@@ -1,0 +1,418 @@
+# -*- coding: utf-8 -*-
+# Mac-App 3.0: ein angeschlossenes Ladegerät (eigener Port, eigener Hintergrund-Thread, eigene Kanäle)
+# Mac app 3.0: one connected charger (own port, own background thread, own channels)
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+#
+# Ein Geraet bildet für die Kanäle die Schnittstelle nach, die früher das Hauptobjekt cls_alc7t
+# hatte (ui, commobject, commthread, kanaele, status, kennung, version). So bleibt cls_kanal fast
+# unverändert. Die Kanäle eines Geräts sind lokal 1..n numeriert; der geräteübergreifende
+# Schlüssel ist bei Gerät 1 gleich der Kanalnummer (alte Dateinamen bleiben gültig), sonst 10·nr+k.
+# A Geraet offers the channels the interface the main object cls_alc7t used to have. Channels are
+# numbered 1..n per device; the cross-device key equals the channel number for device 1 (old file
+# names stay valid), otherwise 10·nr+k.
+
+import sys
+
+from .alccore import *
+from PySide6 import QtCore, QtGui, QtWidgets
+
+from .alcrs232 import Rs232Error
+from . import treiber
+
+
+def schluessel(geraet_nr, kanal):
+   return kanal if geraet_nr == 1 else 10 * geraet_nr + kanal
+
+
+def aus_schluessel(s):
+   """Schlüssel -> (Gerät, lokaler Kanal). / key -> (device, local channel)"""
+   return (1, s) if s < 10 else (s // 10, s % 10)
+
+
+def geraeteliste():
+   """Einstellung „geraete“ lesen; beim ersten Mal aus der alten Einstellung „tty“ übernehmen.
+   Read the "geraete" setting; on first use migrate from the old "tty" setting."""
+   from .alcconfig import ALCCONFIG
+   liste = ALCCONFIG.get("pyalc7t", "geraete", "")
+   if not isinstance(liste, list) or not liste:
+      liste = [dict(id=1, modell="alc7000", port=ALCCONFIG.get("pyalc7t", "tty", "") or "", name="")]
+      ALCCONFIG.put("pyalc7t", "geraete", liste)
+   erg = []
+   for i, e in enumerate(liste):
+      if not isinstance(e, dict):
+         continue
+      erg.append(dict(id=i + 1, modell=e.get("modell") or "alc7000", port=e.get("port") or "", name=e.get("name") or ""))
+   return erg[:9]
+
+
+def geraeteliste_speichern(liste):
+   from .alcconfig import ALCCONFIG
+   liste = [dict(id=i + 1, modell=e["modell"], port=e["port"], name=e.get("name", "")) for i, e in enumerate(liste)]
+   ALCCONFIG.put("pyalc7t", "geraete", liste)
+   # alte Einstellung „tty“ bleibt mit Gerät 1 im Gleichlauf / old "tty" setting follows device 1
+   if liste:
+      ALCCONFIG.put("pyalc7t", "tty", liste[0]["port"])
+   else:
+      ALCCONFIG.put("pyalc7t", "tty", "")     # Mac-App 0.8.6: sonst käme Gerät 1 zurück / else device 1 returns
+
+
+class GeraetSeite(QtWidgets.QWidget):
+   """Tab-Seite eines Geräts: Kacheln der Kanäle, dazu emit_message/emit_crash und kmenus
+   (so wie früher das Hauptfenster). Taugt als Eltern-Widget für Dialoge.
+   Tab page of one device; offers emit_message/emit_crash/kmenus as the main window did."""
+
+   def __init__(self, geraet):
+      """Baut Kopfzeile und die waagrechte Reihe für die Kanal-Kacheln auf.
+      builds the header line and the horizontal row for the channel tiles."""
+      super().__init__()
+      self.geraet = geraet
+      self.kmenus = {}
+      self.vbox = QtWidgets.QVBoxLayout(self)
+      self.vbox.setContentsMargins(0, 4, 0, 0)
+      self.kopf = QtWidgets.QLabel()
+      self.kopf.setStyleSheet("color: gray")
+      self.kopf.setWordWrap(True)
+      self.kopf.setOpenExternalLinks(True)       # Mac-App 0.9.2: Links im Firmware-Hinweis / links in the firmware notice
+      self.vbox.addWidget(self.kopf)
+      # DE: Mac-App 0.9.2: Kacheln in einem Rollbereich – ist das Fenster niedriger als die Kacheln (kleiner
+      #     Bildschirm, 1366×768, Windows mit 200 %), wird gerollt statt die Werte-Tabelle zu quetschen.
+      # EN: Mac app 0.9.2: tiles inside a scroll area – if the window is lower than the tiles (small screen,
+      #     1366×768, Windows at 200 %), it scrolls instead of squeezing the value table.
+      self.rollbereich = QtWidgets.QScrollArea()
+      self.rollbereich.setWidgetResizable(True)
+      self.rollbereich.setFrameShape(QtWidgets.QFrame.NoFrame)
+      self.rollbereich.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Expanding)
+      innen = QtWidgets.QWidget()
+      innen.setAutoFillBackground(False)
+      self.hbox = QtWidgets.QHBoxLayout(innen)
+      self.hbox.setContentsMargins(0, 0, 0, 0)
+      self.hbox.setAlignment(QtCore.Qt.AlignLeft)
+      self.rollbereich.setWidget(innen)
+      self.rollbereich.viewport().setAutoFillBackground(False)
+      self.vbox.addWidget(self.rollbereich, 1)
+
+   def emit_message(self, s):
+      self.geraet.sig_show_message.emit(s)
+
+   def emit_crash(self):
+      self.geraet.sig_crash.emit()
+
+
+class Geraet(QtCore.QObject):
+   """Ein angeschlossenes Ladegerät: Treiberobjekt, Abfrage-Thread, Kanäle und seine Tab-Seite.
+   one connected charger: driver object, polling thread, channels and its tab page."""
+
+   sig_show_message = QtCore.Signal(str)
+   sig_crash = QtCore.Signal()
+   sig_kopf = QtCore.Signal()
+
+   def __init__(self, app, eintrag, einzeln):
+      """Gerät aus einem Eintrag der Geräteliste anlegen (noch nicht verbunden).
+      creates the device from an entry of the device list (not yet connected)."""
+      super().__init__()
+      from .alckanal import cls_kanal
+      self.app = app
+      self.nr = eintrag["id"]
+      self.modell = eintrag["modell"]
+      self.port = eintrag["port"]
+      self.info = treiber.modell(self.modell)
+      self.name = eintrag.get("name") or (self.info.name if einzeln or self.nr == 1 else "%s (%d)" % (self.info.name, self.nr))
+      self.einzeln = einzeln
+      self.kennung = self.info.name
+      self.version = ""
+      self.hinweis = ""
+      self.status = STAT_DISABLED
+      # Treiberobjekt sofort anlegen (noch nicht geöffnet): Grenzen/Nachbarn sind auch ohne Verbindung abfragbar
+      # create the driver object right away (not opened): limits are available without a connection
+      self.commobject = treiber.oeffnen(self.modell, self.port)
+      self.commthread = None
+      self.treibertest = None          # Mac-App 0.5.0: offener Treibertest (Abfrage pausiert) / open driver test
+      self.kanaele = {}
+      self.message = ""
+      self.ui = GeraetSeite(self)
+      self.sig_show_message.connect(self.show_message, QtCore.Qt.QueuedConnection)
+      self.sig_crash.connect(self.do_crash_cleanup, QtCore.Qt.QueuedConnection)
+      self.sig_kopf.connect(self.kopf_zeigen, QtCore.Qt.QueuedConnection)
+      # Menüs: ein Gerät -> „Kanal 1…n“ wie bisher; mehrere -> ein Menü je Gerät mit Untermenüs
+      # menus: one device -> "Kanal 1…n" as before; several -> one menu per device with submenus
+      mb = app.ui.menubar
+      vor = app.ui.menuHelp.menuAction()
+      self.menus = []
+      if einzeln:
+         for k in range(1, self.info.kanaele + 1):
+            m = QtWidgets.QMenu("Kanal %d" % k, mb)
+            mb.insertMenu(vor, m)
+            self.ui.kmenus[k] = m; self.menus.append(m)
+      else:
+         self.hauptmenu = QtWidgets.QMenu(self.name, mb)
+         mb.insertMenu(vor, self.hauptmenu); self.menus.append(self.hauptmenu)
+         a = self.hauptmenu.addAction("Neu verbinden")
+         a.setMenuRole(QtGui.QAction.NoRole)
+         a.triggered.connect(self.do_Reconnect)
+         self.hauptmenu.addSeparator()
+         for k in range(1, self.info.kanaele + 1):
+            self.ui.kmenus[k] = self.hauptmenu.addMenu("Kanal %d" % k)
+      self._geraetemenu()
+      for k in range(1, self.info.kanaele + 1):
+         kan = cls_kanal(self, k)
+         kan.schluessel = schluessel(self.nr, k)
+         # Mac-App 0.8.7: „Gerätename · Kanal n“ statt „… Kn“ / device name and channel instead of "… Kn"
+         kan.titel = ("Kanal %d" % k) if einzeln else ("%s · Kanal %d" % (self.name, k))
+         self.kanaele[k] = kan
+      self.kopf_zeigen()
+
+   def _geraetemenu(self):
+      """Gerätefunktionen der ALC-8xxx-Familie (Datenbank im Gerät, Parameter, Datenlogger).
+      Device functions of the ALC 8xxx family."""
+      from . import geraetefunktionen as GF
+      b = getattr(self.commobject, "b", None)
+      if b is not None and getattr(b, "ungeprueft", False):
+         # Mac-App 3.4: ungeprüfter heruntergeladener Treiber – Freigabe je Gerät / unverified driver unlock
+         from . import sammlungen
+         if self.einzeln:
+            mf = QtWidgets.QMenu("Gerät", self.app.ui.menubar)
+            self.app.ui.menubar.insertMenu(self.app.ui.menuHelp.menuAction(), mf)
+            self.menus.append(mf)
+            self._geraet_menu = mf
+         else:
+            self.hauptmenu.addSeparator()
+            mf = self.hauptmenu
+         a = mf.addAction("Ungeprüften Treiber freigeben …")
+         a.setMenuRole(QtGui.QAction.NoRole)
+         a.triggered.connect(lambda: sammlungen.freigabe_dialog(self))
+      if not hasattr(self.commobject, "db_lesen"):
+         # Mac-App 3.1: ALC 7000 u. ä. – nur der Prüfassistent, wenn die Treiberdatei Prüfschritte hat
+         # ALC 7000 etc.: only the accuracy check assistant if the driver file has check steps
+         # Mac-App 3.9: Treibertest für alle Treiber mit Treiberdatei / driver test for every driver with a file
+         if b is None:
+            return
+         from . import pruefassistent, treibertestdialog
+         if self.einzeln and getattr(self, "_geraet_menu", None) is not None:
+            m = self._geraet_menu
+         elif self.einzeln:
+            m = QtWidgets.QMenu("Gerät", self.app.ui.menubar)
+            self.app.ui.menubar.insertMenu(self.app.ui.menuHelp.menuAction(), m)
+            self.menus.append(m)
+         else:
+            self.hauptmenu.addSeparator()
+            m = self.hauptmenu
+         if b.daten.get("pruefung", {}).get("schritte"):
+            a = m.addAction("Genauigkeit prüfen (Prüfassistent) …")
+            a.setMenuRole(QtGui.QAction.NoRole)
+            a.triggered.connect(lambda: pruefassistent.dialog(self))
+         a = m.addAction("Treibertest …")
+         a.setMenuRole(QtGui.QAction.NoRole)
+         a.triggered.connect(lambda: treibertestdialog.dialog(self))
+         return
+      if self.einzeln and getattr(self, "_geraet_menu", None) is not None:
+         m = self._geraet_menu
+         m.addSeparator()
+      elif self.einzeln:
+         m = QtWidgets.QMenu("Gerät", self.app.ui.menubar)
+         self.app.ui.menubar.insertMenu(self.app.ui.menuHelp.menuAction(), m)
+         self.menus.append(m)
+      else:
+         self.hauptmenu.addSeparator()
+         m = self.hauptmenu
+      GF.menue(self, m)
+
+   # ------------------------------------------------------------------ Anzeige / display
+   def _firmware_hinweis_html(self):
+      """Mac-App 0.9.2: Firmware-Hinweis für den Gerätekopf als HTML ("" = keiner). Links: Archivkopie zuerst.
+         0.9.2: firmware notice for the device header as HTML ("" = none). Links: archive copy first."""
+      if not self.version:
+         return ""
+      import html as _html
+      from . import firmware as _FW
+      from . import texte as _T
+      b = getattr(self.commobject, "b", None) or getattr(self.info, "beschreibung", None)
+      h = _FW.hinweis(b, self.version, _T.sprache())
+      if not h:
+         return ""
+      e_ = _html.escape
+      z = [e_(h["text"])]
+      if h["art"] != "neuer":
+         z += [e_(x) for x in (h["aenderungen"], h.get("empfehlung"), h["treiber_text"]) if x]
+      z.append(e_(h["update_text"]))
+      for k in ("bezug", "werkzeug", "anleitung"):
+         e = h.get(k)
+         if not e:
+            continue
+         s = "%s: %s" % (e_(_T.t("firmware_hinweis." + k)), e_(e["name"]))
+         if e.get("link"):
+            s += " – <a href='%s'>%s</a>" % (e_(e["link"]), e_(e["link"]))
+            if e.get("archiv") and e.get("url"):
+               s += " (%s: %s)" % (e_(_T.t("firmware_hinweis.original")), e_(e["url"]))
+         if e.get("hinweis"):
+            s += " – " + e_(e["hinweis"])
+         z.append(s)
+      if h.get("warnungen"):
+         z.append("%s: %s" % (e_(_T.t("firmware_hinweis.warnungen")), " · ".join(e_(x) for x in h["warnungen"])))
+      if h.get("rat"):
+         z.append(e_(h["rat"]))
+      return "<br><span style='color:#36c'><b>%s:</b> %s</span>" % (e_(_T.t("firmware_hinweis.titel")), "<br>".join(z))
+
+   def kopf_zeigen(self):
+      # Mac-App 0.9.1: Kopfzeile in der Programmsprache / header line in the program language
+      from . import texte as _T
+      _u = _T.uebersetzen
+      t = _T.t("geraet.kopf_an", name=_u(self.info.anzeigename()), port=self.port or _u("(keine Schnittstelle eingestellt)"))
+      if self.version:
+         # DE: 0.9.2: „Serien-Nr.“ aus der Treiber-Kennung in der Programmsprache / EN: 0.9.2: in the program language
+         t += " · " + self.version.replace("Serien-Nr.", _u("Serien-Nr."))
+      # Mac-App 0.9.2: eigener Name · Aufstellort als Zeile ÜBER den Gerätedaten (die bleiben immer sichtbar)
+      # Mac app 0.9.2: own name · location as a line ABOVE the device data (which always stay visible)
+      try:
+         from . import geraetemerker as _GM092
+         _e = _GM092.finden(self.modell, self.port, getattr(self.commobject, "seriennummer", "") or "")
+         if _e and (_e.get("anzeigename") or _e.get("ort")):
+            import html as _html
+            t = "<b>%s</b><br>%s" % (_html.escape(_GM092.anzeige_zeilen(_e)[0]), t)
+      except Exception:
+         pass
+      # Mac-App 0.9.2: Firmware-Hinweis (neuere Fassung bekannt bzw. neuer als bekannt) – nur Hinweis + Links,
+      # das Programm spielt nie etwas ein. / firmware notice – notice and links only, never flashes anything.
+      try:
+         t += self._firmware_hinweis_html()
+      except Exception as _e:
+         print("Firmware-Hinweis: %s" % _e, file=sys.stderr)
+      tm = getattr(self, "temperatur", None)
+      if tm and any(v is not None for v in tm.values()):
+         # Mac-App 3.1: Temperaturen live (Kühlkörper besonders) / live temperatures
+         f = lambda v: "–" if v is None else ("%.1f °C" % v).replace(".", ",")
+         t += "<br>" + _u("Kühlkörper %s · Trafo %s · Akkufühler %s") % (f(tm.get("kuehler")), f(tm.get("trafo")), f(tm.get("akku")))
+      if getattr(self, "treibertest", None) is not None:
+         t += "<br><b style='color:#c00'>%s</b>" % _u("Abfrage pausiert – Treibertest läuft (Start/Stopp an diesem Gerät gesperrt)")
+      if self.hinweis:
+         t += "<br><span style='color:#c60'>%s</span>" % self.hinweis
+      # Mac-App 0.9.1: Schreibsperre klar zeigen / show the write lock clearly
+      b = getattr(self.commobject, "b", None) or getattr(self.info, "beschreibung", None)
+      if b is not None and getattr(b, "ungeprueft", False):
+         from . import sammlungen
+         from . import texte as T
+         if not sammlungen.schreiben_freigegeben(b, getattr(self.commobject, "seriennummer", "") or ""):
+            t += "<br><b style='color:#c60'>%s</b>" % T.t("treiber.schreibsperre")
+      if not self.info.getestet:
+         t += "<br>" + _u("Quelle des Protokolls: %s") % self.info.quelle
+      # Mac-App 0.8.6: Geräte merken – beim ersten Verbinden fragen, Status im Kopf
+      # 0.8.6: remember devices – ask at the first connection, status in the header
+      try:
+         t += self._merken_pruefen()
+      except Exception as e:
+         print("Gerät merken: %s" % e, file=sys.stderr)
+      self.ui.kopf.setText(t)
+
+   def _merken_pruefen(self):
+      """Mac-App 0.8.6: Beim ersten Verbinden (Kennung gelesen) in der Merkliste eintragen; ist noch nicht
+      entschieden, einmal je Sitzung nachfragen (nicht modal). Liefert den Zusatz für die Kopfzeile.
+      0.8.6: at the first connection record the device; if undecided, ask once per session (non-modal)."""
+      from . import texte as _T091                 # Mac-App 0.9.1: Programmsprache / program language
+      from . import geraetemerker as GM
+      verbunden = self.status == STAT_ENABLED and self.commthread is not None and bool(self.kennung)
+      sn = getattr(self.commobject, "seriennummer", "") or ""
+      if verbunden and not getattr(self, "_merk_erfasst", False):
+         self._merk_erfasst = True
+         kan, typen, fuehler = GM.faehigkeiten(self.commobject)
+         g = GM.verbunden(self.modell, self.port, sn, name=self.name, modellname=self.info.name,
+                          kennung=self.kennung, version=self.version, kanaele=len(self.kanaele) or kan,
+                          akkutypen=typen, fuehler=fuehler)
+         if g.get("merken") is None and not getattr(self, "_merk_gefragt", False):
+            self._merk_gefragt = True
+            QtCore.QTimer.singleShot(0, lambda mid=g["id"]: self._merken_fragen(mid))
+      merken, mid = GM.status(self.modell, self.port, sn)
+      if mid is None:
+         return ""
+      if merken == GM.EIGEN:
+         return "<br><span style='color:#2a4'>%s</span>" % _T091.uebersetzen("Eigenes Gerät (gemerkt)")   # Mac-App 0.9.1
+      # DE: Mac-App 0.9.2: auch diese beiden Zeilen in der Programmsprache
+      # EN: Mac app 0.9.2: these two lines in the program language too
+      if merken == GM.LEIH:
+         return "<br><span style='color:#c60'>%s</span>" % _T091.uebersetzen(
+            "Leih- oder Testgerät – wird beim Beenden vergessen")
+      return "<br><span style='color:#c60'>%s</span>" % _T091.uebersetzen(
+         "Neues Gerät – eigenes Gerät merken oder Leih-/Testgerät? (Datei → Gemerkte Ladegeräte …)")
+
+   def _merken_fragen(self, mid):
+      """Fragt nach, ob ein neues Gerät gemerkt werden soll; Fehler nur ins Protokoll, nie ein Absturz.
+      asks whether a new device should be remembered; errors only go to the log, never a crash."""
+      try:
+         from . import geraetemerker_dialog
+         geraetemerker_dialog.fragen(self, mid)
+      except Exception as e:
+         print("Gerät merken (Frage): %s" % e, file=sys.stderr)
+
+   def show_message(self, message):
+      # Mac-App 0.9.2: Statusmeldung VOR dem Gerätenamen übersetzen (sonst kennt die Tabelle die Zeile nicht)
+      # Mac app 0.9.2: translate the status message BEFORE the device name prefix (else the table misses the line)
+      try:
+         from . import texte as _T
+         message = _T.uebersetzen(message)
+      except Exception:
+         pass
+      self.message = message
+      self.app.show_message(message if self.einzeln else "%s: %s" % (self.name, message))
+
+   # ------------------------------------------------------------------ Verbindung / connection
+   def enable(self):
+      """Verbindung öffnen und den Abfrage-Thread starten; ohne Schnittstelle nur ein Hinweis.
+      opens the connection and starts the polling thread; without a port only a hint is shown."""
+      if self.status == STAT_ENABLED:
+         return
+      from .alcthread import cls_AlcThread
+      if not self.port:
+         self.show_message("keine Schnittstelle eingestellt (Einstellungen …)")
+         return
+      try:
+         self.commobject = treiber.oeffnen(self.modell, self.port)
+         self.commobject.open()
+      except Rs232Error as e:
+         QtWidgets.QMessageBox.critical(self.app.ui, 'Fehler', "%s: %s" % (self.name, e.value))
+         return
+      self.commthread = cls_AlcThread(self.ui, self.kanaele)
+      self.commthread.start()
+      self.status = STAT_ENABLED
+
+   def disable(self, beenden=False):
+      """Verbindung trennen. beenden=True beim Programmende: kürzere Frist, kein terminate().
+      Liefert True, wenn kein Thread mehr läuft. / disconnect; returns True if no thread is left running."""
+      if self.status == STAT_DISABLED:
+         return self.commthread is None or self.commthread.isFinished()
+      fertig = True
+      if self.commthread is not None and self.commthread.isRunning:
+         fertig = self.commthread.finish(frist=(8 if beenden else 20), beenden=beenden)
+      for k in self.kanaele.values():
+         try:
+            k.disable()            # schließt Meßdateien / closes measurement files
+         except Exception:
+            pass
+      try:
+         self.commobject.close()
+      except Exception:
+         pass
+      self.status = STAT_DISABLED
+      return fertig
+
+   def do_Reconnect(self):
+      self.disable()
+      self.enable()
+
+   def pause_commthread(self):
+      if self.commthread:
+         self.commthread.halt()
+
+   def resume_commthread(self):
+      if self.commthread:
+         self.commthread.resume()
+
+   def do_crash_cleanup(self):
+      self.commthread = None
+      self.disable()
+
+   def aufraeumen(self):
+      """Menüs und Seite entfernen (vor dem Neuaufbau). / Remove menus and page."""
+      for m in self.menus:
+         self.app.ui.menubar.removeAction(m.menuAction())
+         m.deleteLater()
+      self.menus = []
+      self.ui.deleteLater()

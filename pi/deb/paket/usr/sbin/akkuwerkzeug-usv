@@ -1,0 +1,55 @@
+#!/bin/bash
+# USV-HAT (Raspberry Pi) – ab Werk AUS. / UPS HAT – OFF by default.
+#   akkuwerkzeug-usv an        Wächter einschalten (vorher USV_GPIO_PIN in /etc/akkuwerkzeug/pi.conf setzen)
+#   akkuwerkzeug-usv aus
+#   akkuwerkzeug-usv status
+#   akkuwerkzeug-usv waechter  (vom Dienst akkuwerkzeug-usv.service aufgerufen)
+# Meldet die USV „Akku schwach“ über einen GPIO, werden die Daten gesichert (Dienst stoppen → RAM-Puffer sichern)
+# und der Pi fährt sauber herunter. Die Ladegeräte laufen selbständig weiter.
+# On "battery low" (GPIO) the data is saved and the Pi shuts down cleanly. Chargers keep running on their own.
+# Stand 0.87: vorbereitet, ohne echte USV ungetestet. / prepared, untested without a real UPS.
+set -eu
+. /usr/lib/akkuwerkzeug/pi-gemeinsam.sh
+
+optionen() {
+    o=(--chip "$(wert USV_GPIO_CHIP)")
+    [ "$(wert USV_AKTIV)" = "low" ] && o+=(--active-low)
+    printf '%s\n' "${o[@]}"
+}
+
+case "${1:-status}" in
+    an)
+        nur_root
+        pin=$(wert USV_GPIO_PIN)
+        [ -n "$pin" ] || { echo "Erst USV_GPIO_PIN (BCM-Nummer laut USV-Anleitung) in $KONF eintragen."; exit 2; }
+        command -v gpiomon >/dev/null || { echo "gpiod fehlt: sudo apt install gpiod"; exit 1; }
+        setzen USV an
+        systemctl enable --now akkuwerkzeug-usv.service
+        melden "USV-Wächter an (GPIO $pin, aktiv $(wert USV_AKTIV))."
+        ;;
+    aus)
+        nur_root
+        systemctl disable --now akkuwerkzeug-usv.service 2>/dev/null || true
+        setzen USV aus
+        melden "USV-Wächter aus."
+        ;;
+    status)
+        echo "USV=$(wert USV)  CHIP=$(wert USV_GPIO_CHIP)  PIN=$(wert USV_GPIO_PIN)  AKTIV=$(wert USV_AKTIV)"
+        systemctl is-active akkuwerkzeug-usv.service 2>/dev/null || true
+        ;;
+    waechter)
+        [ "$(wert USV)" = "an" ] || exit 0
+        pin=$(wert USV_GPIO_PIN); [ -n "$pin" ] || exit 2
+        mapfile -t o < <(optionen)
+        if ! gpioget "${o[@]}" "$pin" | grep -q "=active"; then
+            # warten, bis die Leitung aktiv wird / wait until the line becomes active
+            gpiomon "${o[@]}" --edges rising --num-events 1 "$pin" >/dev/null
+        fi
+        melden "USV meldet Akku schwach – Daten sichern und herunterfahren."
+        systemctl stop akkuwerkzeug.service || true        # ExecStopPost sichert den RAM-Puffer
+        /usr/bin/python3 /usr/lib/akkuwerkzeug/ram_abgleich.py sichern || true
+        sync
+        systemctl poweroff
+        ;;
+    *) sed -n '2,6p' "$0"; exit 1 ;;
+esac

@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mathias Akku-Werkzeug – Setup and Administration</title>
+<style>
+body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.4; color: #222; }
+h1 { font-size: 20pt; color: #1f4f8f; margin-bottom: 2pt; }
+h2 { font-size: 15pt; color: #1f4f8f; border-bottom: 1px solid #9ab; margin-top: 18pt; }
+h3 { font-size: 12pt; color: #234; margin-top: 12pt; }
+table.t { border-collapse: collapse; margin: 6pt 0; }
+table.t td, table.t th { border: 1px solid #bbb; padding: 3pt 6pt; vertical-align: top; }
+table.t th { background: #e8eef6; text-align: left; }
+pre { background: #f4f6f8; border: 1px solid #d5dbe1; padding: 5pt 7pt; font-size: 9pt; white-space: pre-wrap; word-wrap: break-word; }
+code { font-size: 9.5pt; background: #f4f6f8; padding: 0 2pt; }
+pre code { background: none; padding: 0; }
+.hinweis { background: #fff6d8; border-left: 4px solid #e0b000; padding: 4pt 8pt; margin: 6pt 0; }
+.warnung { background: #ffe8e8; border-left: 4px solid #d22; padding: 4pt 8pt; margin: 6pt 0; }
+.tip { background: #e8f3ff; border-left: 4px solid #3a7bd5; padding: 4pt 8pt; margin: 6pt 0; }
+.ungeprueft { background: #f1ecff; border-left: 4px solid #7a5bc7; padding: 4pt 8pt; margin: 6pt 0; }
+img { max-width: 100%; height: auto; }
+.inhalt a { text-decoration: none; }
+.inhalt ol { list-style: none; counter-reset: nr; padding-left: 1.6em; }
+.inhalt li { counter-increment: nr; }
+.inhalt li::before { content: counters(nr, ".") ". "; }
+@media print {
+  h2 { page-break-before: always; }
+  h2.erste { page-break-before: avoid; }
+  table.t, pre, .hinweis, .warnung, .ungeprueft { page-break-inside: avoid; }
+  h2, h3 { page-break-after: avoid; break-after: avoid; }
+  a { color: #1f4f8f; }
+}
+</style>
+</head>
+<body>
+
+<p class="kopf"><img src="../gemeinsam/kopf.png" alt="" style="height:22mm;width:auto"></p>
+<h1>Mathias Akku-Werkzeug</h1>
+<p style="margin-top:-8px;color:#555">(Mathias' battery tool) · Manual “Setup and Administration” · for macOS, Windows, Linux, Raspberry Pi and Android</p>
+<p>Version <span class="fassung">0.9.2</span> · as of 27.12.2026<br>
+Licence: GNU General Public License, version 2 or later (GPL v2+), like the original. The program grew out of pyALC7T by Joachim Siebold, which is based on ALC7t by Frank Steinberg (<a href="#dank">Thanks and origin</a>). There is no warranty.</p>
+
+<p>This manual is meant for the person who installs, sets up and administers the Akku-Werkzeug: installation, connecting chargers, the headless service, web page, users and permissions, pairing phones, label printers, home automation, backup and troubleshooting. How to charge, maintain and analyse batteries is described in the manual “Operation” (<a href="../bedienung/bedienung.en.html">bedienung.en.html</a>). Technical details of the interface and the drivers are in the manual “Interfaces and Drivers” (<a href="../schnittstellen/schnittstellen.en.html">schnittstellen.en.html</a>).</p>
+<p>The program name stays German in English, too. Menu and button names are given as they appear in the English user interface.</p>
+
+<div class="inhalt">
+<h3>Contents</h3>
+<p style="margin:2pt 0 2pt 0"><a href="#dank">Thanks and origin</a> (<a href="#beta">Beta version</a>)</p>
+<ol>
+<li><a href="#ueberblick">Overview: who needs what</a>
+  <ol>
+  <li><a href="#bausteine">The building blocks</a></li>
+  <li><a href="#hardware">Hardware recommendation</a></li>
+  <li><a href="#grundsaetze">Principles: off by default, no internet</a></li>
+  <li><a href="#pruefstand">What has been tested on real hardware</a></li>
+  </ol></li>
+<li><a href="#installation">Installation on a computer</a>
+  <ol>
+  <li><a href="#mac">macOS</a></li>
+  <li><a href="#windows">Windows 10 and 11</a></li>
+  <li><a href="#linux">Linux and Debian package</a></li>
+  </ol></li>
+<li><a href="#pi">Raspberry Pi</a>
+  <ol>
+  <li><a href="#pi-karte">Writing the card</a></li>
+  <li><a href="#pi-erststart">First start without internet</a></li>
+  <li><a href="#pi-assistent">Setup assistant in the browser</a></li>
+  <li><a href="#pi-netzdienste">Network services that are switched off</a></li>
+  <li><a href="#pi-schalter">Switches: protect the SD card, network storage, hotspot, printer, UPS</a></li>
+  </ol></li>
+<li><a href="#android">Android app</a></li>
+<li><a href="#anschluss">Connecting chargers and device search</a>
+  <ol>
+  <li><a href="#anschluss-programm">In the program</a></li>
+  <li><a href="#mehrgeraete">Several chargers</a></li>
+  <li><a href="#gemerkt">Remembered devices, loan and test devices</a></li>
+  </ol></li>
+<li><a href="#dienst">Headless service and web page</a>
+  <ol>
+  <li><a href="#dienst-start">Starting the service</a></li>
+  <li><a href="#autostart">Autostart</a></li>
+  <li><a href="#webseite">Turning the web page on and off</a></li>
+  </ol></li>
+<li><a href="#benutzer">Users, roles, permissions and access token</a>
+  <ol>
+  <li><a href="#benutzer-einschalten">Turning on user sign-in</a></li>
+  <li><a href="#rollen">Roles and permissions</a></li>
+  <li><a href="#token">Access token and its switches</a></li>
+  <li><a href="#sitzungen">Sign-ins, lockout, signing everyone out</a></li>
+  <li><a href="#sprache">Language per user</a></li>
+  <li><a href="#neue-sprache">Adding a new language</a></li>
+  <li><a href="#programmsperre">Program lock on the computer</a></li>
+  </ol></li>
+<li><a href="#kopplung">Pairing a phone by code</a>
+  <ol>
+  <li><a href="#kopplung-voraussetzung">Requirements</a></li>
+  <li><a href="#kopplung-code">Showing the code</a></li>
+  <li><a href="#kopplung-sicherheit">Security and revocation</a></li>
+  </ol></li>
+<li><a href="#drucker">Setting up label printers</a>
+  <ol>
+  <li><a href="#drucker-arten">Supported printers</a></li>
+  <li><a href="#drucker-mac-linux">macOS and Linux (CUPS)</a></li>
+  <li><a href="#drucker-windows">Windows</a></li>
+  <li><a href="#drucker-pi">Raspberry Pi and service</a></li>
+  <li><a href="#drucker-freigabe">Printer sharing on the Pi in the home network</a></li>
+  </ol></li>
+<li><a href="#schnittstellen">Interfaces to home automation</a>
+  <ol>
+  <li><a href="#mqtt">MQTT in general</a></li>
+  <li><a href="#homeassistant">Home Assistant</a></li>
+  <li><a href="#ipsymcon">IP-Symcon</a></li>
+  <li><a href="#agfeo">AGFEO SmartHome and system phone</a></li>
+  <li><a href="#webhook">Webhook</a></li>
+  <li><a href="#meldungen-ziele">Notifications: who gets what, quiet time, language</a></li>
+  <li><a href="#fuehler">External temperature sensors</a></li>
+  </ol></li>
+<li><a href="#ibm">IBM i (AS/400) and AIX</a>
+  <ol>
+  <li><a href="#ibmi">IBM i (AS/400)</a></li>
+  <li><a href="#aix">AIX</a></li>
+  </ol></li>
+<li><a href="#sicherung-server">Backup, update, uninstalling, privacy</a>
+  <ol>
+  <li><a href="#datenorte">Data locations per system</a></li>
+  <li><a href="#sicherung-ordner">Backup folder</a></li>
+  <li><a href="#sicherung-pi">Backup on the Pi</a></li>
+  <li><a href="#geraetesicherung">Backing up device settings</a></li>
+  <li><a href="#aktualisieren">Updating</a></li>
+  <li><a href="#deinstallieren">Uninstalling</a></li>
+  <li><a href="#datenschutz">Privacy</a></li>
+  </ol></li>
+<li><a href="#stoerungen">Troubleshooting the setup</a></li>
+</ol>
+</div>
+
+<!-- ============================================================================================== Preface -->
+<h2 id="dank" class="erste">Thanks and origin</h2>
+<p>This program grew out of pyALC7T by Joachim Siebold (2017), which is based on ALC7t by Frank Steinberg (2006, data logger
+for the ALC 7000 under DOS). The two of them were the reason for everything that followed – many thanks!</p>
+<ul>
+<li><a href="https://www.franksteinberg.de/fstAlt/alc7t.html">Frank Steinberg – ALC7t</a> (2006): https://www.franksteinberg.de/fstAlt/alc7t.html (<a href="https://web.archive.org/web/20250328031852/https://www.franksteinberg.de/fstAlt/alc7t.html">archived copy</a>)</li>
+<li><a href="https://github.com/bug400/pyalc7t">Joachim Siebold – pyALC7T</a> (2017): https://github.com/bug400/pyalc7t (<a href="https://web.archive.org/web/20250419223915/https://github.com/bug400/pyalc7t">archived copy</a>)</li>
+</ul>
+<p>Free software under the GNU General Public License, version 2 or later – like the original.</p>
+<h3 id="beta">Beta version</h3>
+<p>Version 0.9 is a beta. So far only the ELV ALC 7000 Expert (firmware 1.6, with NiMH and NiCd batteries: reading; charge, discharge, discharge/charge, test and refresh started from the program; stopping at the device is detected) and the Dymo LabelWriter 320 with
+label 11353 have been checked on real hardware. All other chargers have been checked with the built-in emulator and many
+documents – writing to them stays locked until a device test, reading works.</p>
+<p>Feedback is very welcome, ideally with the result of the driver test (menu Device → Driver test …). It contains no
+personal data.</p>
+<p>How to do it: run the driver test on your own device (a read test is enough to start with), save the report and submit it
+as described in the manual “Interfaces and drivers” (<a href="../schnittstellen/schnittstellen.en.html#treibertest">driver test</a>,
+<a href="../schnittstellen/schnittstellen.en.html#einreichen">submitting</a>). How far each device has been checked is shown in the
+<a href="../bedienung/bedienung.en.html#pruefstand">test status overview</a>; how we made sure the drivers are right is described in the chapter
+<a href="../schnittstellen/schnittstellen.en.html#absicherung">“How we made sure the drivers are right”</a>.</p>
+<p>The same text appears in the program under <i>Help → About Mathias Akku-Werkzeug</i>, on the web page under
+<i>Settings/Account</i> (card “About …”) and in the app under <i>Settings/Account</i>.</p>
+
+<!-- ================================================================== -->
+<h2 id="ueberblick">1. Overview: who needs what</h2>
+
+<h3 id="bausteine">1.1 The building blocks</h3>
+<p>“Mathias Akku-Werkzeug” (Mathias' battery tool) consists of several parts. All of them use the same drivers, the same battery database and the same measurement file format (<code>.amw</code>).</p>
+<table class="t">
+<tr><th>Building block</th><th>What it does</th><th>Who needs it</th></tr>
+<tr><td><b>Program</b> (window on the computer)</td><td>Controls chargers, battery database, analysis, labels, driver test. macOS, Windows, Linux.</td><td>Anyone working at the computer next to the charger. This is the normal case.</td></tr>
+<tr><td><b>Headless service</b></td><td>The same without a window and without Qt: polls chargers, writes measurement files, serves the interfaces. Started with <code>--dienst</code>.</td><td>Anyone who wants to run the charger on a Raspberry Pi, in a VM or as a background service (<a href="#dienst">chapter 6</a>).</td></tr>
+<tr><td><b>Web page</b></td><td>Served by the program or the service itself (port 8657). Overview, charging pilot, batteries, analysis, notifications, settings/account.</td><td>Anyone who wants to watch or operate from a browser, tablet or control panel in the home network.</td></tr>
+<tr><td><b>Android app</b></td><td>Companion app: overview, charging pilot, batteries, label scanning, notifications.</td><td>Anyone who wants notifications on the phone and to scan labels (<a href="#android">chapter 4</a>).</td></tr>
+<tr><td><b>Raspberry Pi</b> (image or Debian package)</td><td>Ready-made service with a setup assistant in the browser.</td><td>Anyone who wants a small, always-on computer at the charger (<a href="#pi">chapter 3</a>).</td></tr>
+</table>
+<p>Web page and app have the same structure: <b>Overview – Charging pilot – Batteries – Analysis – Notifications – Settings/Account</b>. The program keeps its menu bar.</p>
+<p>Typical setups:</p>
+<ul>
+<li><b>Program only:</b> charger on the Mac or PC, start the program, done. No interface needed.</li>
+<li><b>Program plus phone:</b> turn on the web page for the home network in the program and pair the phone by code (<a href="#kopplung">chapter 8</a>).</li>
+<li><b>Raspberry Pi at the charger:</b> Pi with image, chargers via USB, operation via browser and app. The program on a computer is then not needed.</li>
+<li><b>With home automation:</b> additionally MQTT to Home Assistant, IP-Symcon or an AGFEO phone system (<a href="#schnittstellen">chapter 10</a>).</li>
+</ul>
+<div class="hinweis">A charger can only be opened by <b>one</b> program at a time. The program window and the service must therefore not serve the same device simultaneously.</div>
+
+<h3 id="hardware">1.2 Hardware recommendation</h3>
+<table class="t">
+<tr><th>Part</th><th>Recommendation</th></tr>
+<tr><td>Raspberry Pi</td><td><b>At least Raspberry Pi 3 Model B V1.2</b> (1 GB RAM, 100 Mbit LAN). The service is designed for it; without Qt it needs only about 32 MB of memory. Pi 3 B+, Zero 2 W, 4 and 5 work as well (one image for all, 64 bit). For many chargers a Pi 4 has more headroom.</td></tr>
+<tr><td>Power supply</td><td>A good power supply, for the Pi 3 B 5 V / 2.5 A (micro USB) or a PoE splitter. Weak power supplies cause crashes and damaged cards.</td></tr>
+<tr><td>SD card</td><td>Brand-name card, 16 GB or more. For continuous operation protect it with the switches in <a href="#pi-schalter">section 3.5</a>.</td></tr>
+<tr><td>USB serial adapter</td><td><b>Prolific PL2303 or FTDI with a genuine chip.</b> CH340 and CP210x work too. A counterfeit PL2303 often fails under Linux and with new Windows drivers (Windows: “Code 10”). The ALC 8500-2 already has its adapter (CP2102) built in.</td></tr>
+<tr><td>USB hub</td><td>For several chargers, an <b>active</b> USB hub with its own power supply.</td></tr>
+<tr><td>Network</td><td>LAN cable. Wi-Fi works too but is optional.</td></tr>
+</table>
+<div class="warnung"><b>The Raspberry Pi pin header is NOT an RS-232 interface.</b> The GPIO UART (GPIO 14/15) works with 3.3 V TTL. RS-232 works with up to ±12 V. Connecting the serial socket of a charger directly to the pin header destroys the Pi. Connect chargers only via a USB serial adapter; if GPIO at all, then only through a level shifter (MAX3232).</div>
+
+<h3 id="grundsaetze">1.3 Principles: off by default, no internet</h3>
+<ul>
+<li><b>Everything is off by default.</b> Web page, MQTT, AGFEO, notifications, temperature sensors, printer sharing, control via the interfaces: everything must be turned on explicitly. Interfaces only work after <b>consent</b> (tab “General” in the program; on the Pi, the first password).</li>
+<li><b>No internet.</b> The program, the service and the app never go to the internet on their own. There is no cloud and there are no third-party servers. Only addresses you enter yourself are contacted (MQTT broker, AGFEO system, webhook). The program's update check is off by default and only contacts GitHub after your consent (<a href="#datenschutz">section 12.7</a>).</li>
+<li><b>Home network only.</b> By default the web page listens only on the own computer (127.0.0.1). The home network must be enabled explicitly. No port forwarding in the router: for access from outside, use a VPN into the home network.</li>
+<li><b>Control is allowed separately.</b> Starting and stopping via web page, app or MQTT is turned on per interface. Starts only happen with an approved driver, a detected battery and a passed start check. Stop always works.</li>
+<li><b>No interface replaces the cut-off in the charger.</b> A remote display is no reason to charge unattended.</li>
+</ul>
+
+<h3 id="pruefstand">1.4 What has been tested on real hardware</h3>
+<p>Version <span class="fassung">0.9.2</span> is a beta. Many parts have only been tested in simulation (emulator, dummies, VM). Honestly listed (the test status per charger is in the <a href="../bedienung/bedienung.en.html#pruefstand">user manual</a> and in detail in <a href="../schnittstellen/schnittstellen.en.html#geraete">Interfaces and drivers</a>):</p>
+<table class="t">
+<tr><th>Part</th><th>Status</th></tr>
+<tr><td>Program on the Mac with ALC 7000 Expert</td><td>in everyday use</td></tr>
+<tr><td>Label printing Dymo LabelWriter 320 with roll 11353</td><td>tested by Mathias (the only tested combination)</td></tr>
+<tr><td>Raspberry Pi image</td><td><b>untested on real Pi hardware.</b> Package, service and first start have been tested on the Mac with dummies.</td></tr>
+<tr><td>Pi switches (protect SD, network storage, hotspot, printer, UPS)</td><td>syntax-checked only</td></tr>
+<tr><td>Windows program</td><td>built in a Windows VM and briefly operated; <b>label printing under Windows untested</b></td></tr>
+<tr><td>Linux program</td><td>tested in simulation only</td></tr>
+<tr><td>Android app</td><td>tested on a real phone (Pixel 9 Pro, 26 Dec 2026); scanning real labels with a real camera still open</td></tr>
+<tr><td>AGFEO connection, notifications to the system phone</td><td><b>still open on a real phone</b> (checklist in the manual “Interfaces and Drivers”)</td></tr>
+<tr><td>MQTT notifications, Home Assistant, IP-Symcon</td><td>tested against our own test setup, not on Mathias' system</td></tr>
+<tr><td>USB TEMPer sensor</td><td>untested (no device)</td></tr>
+<tr><td>IBM i, AIX</td><td>described only, <b>not tested in practice</b></td></tr>
+</table>
+<p>Feedback on all untested parts is welcome, for chargers ideally with the driver test (<a href="#beta">beta version</a>).</p>
+
+<!-- ================================================================== -->
+<h2 id="installation">2. Installation on a computer</h2>
+<p>The program is the same for macOS, Windows and Linux. Database, exports and backups can be exchanged between the systems. Where the data is stored is shown in the table in <a href="#datenorte">section 12.1</a>.</p>
+
+<h3 id="mac">2.1 macOS</h3>
+<ol>
+<li><b>Install:</b> drag “Mathias Akku-Werkzeug.app” into the <i>Applications</i> folder. An older version is replaced; the data is kept.</li>
+<li><b>Gatekeeper:</b> the program is signed but not notarised by Apple. On the first start macOS therefore reports that it cannot be opened. Then: <i>System Settings → Privacy &amp; Security</i>, at the bottom next to the message about the Akku-Werkzeug choose “Open Anyway” and confirm with your login password. On older macOS versions, right-click the program → “Open” is enough.</li>
+<li><b>Charger:</b> plug in the USB serial adapter. The port is called <code>/dev/cu.usbserial-…</code> (FTDI, Prolific) or <code>/dev/cu.wchusbserial…</code> (CH340). FTDI and newer CH340 work without extra drivers; for older Prolific and CH340 adapters install the manufacturer's driver. Continue in <a href="#anschluss">chapter 5</a>.</li>
+<li><b>Local network:</b> only needed if a phone or browser should access from the home network. On the first access from the home network macOS asks whether the program may find devices on the local network. Agree. Later: <i>System Settings → Privacy &amp; Security → Local Network → turn on “Mathias Akku-Werkzeug”</i>.</li>
+</ol>
+<div class="warnung"><b>Without the “Local Network” permission the phone cannot reach the Mac</b>, even though everything is set correctly in the program. This is the most common cause when the app reports “not reachable” (<a href="#stoerungen">chapter 13</a>).</div>
+<p>Menus on the Mac: <i>Settings …</i>, <i>About …</i> and <i>Quit</i> are in the “Mathias Akku-Werkzeug” menu; shortcuts use ⌘. Notifications appear in Notification Centre.</p>
+
+<h3 id="windows">2.2 Windows 10 and 11</h3>
+<p><b>Building the program.</b> The Windows program is produced by a build script that you start yourself in Windows (for Mathias in his Windows VM; Claude never controls the VM):</p>
+<ol>
+<li>Make the whole project folder visible in Windows (e.g. as a shared folder of the VM, with read and write access).</li>
+<li>Install Python 3.12 (64 bit), e.g. 3.12.10 “Windows installer (64-bit)”, with the box <b>“Add python.exe to PATH”</b> ticked. Python 3.13 works as well.</li>
+<li>Double-click <code>windows\bauen.bat</code> in the project folder. Confirm Windows warnings (“Run” or “More info” → “Run anyway”).</li>
+<li>The script builds locally in <code>C:\Akku-Werkzeug-Bau</code>, downloads the components in fixed versions from pypi.org (the build needs internet for that), briefly tries the result invisibly and reports green <b>FERTIG</b> (done) or red <b>FEHLER</b> (error). The first time this takes 20 to 30 minutes.</li>
+<li>Result: <code>C:\Akku-Werkzeug-Bau\Ergebnis &lt;version&gt;\</code> with the program folder, a ZIP and the build log.</li>
+</ol>
+<p>Step by step this is described in <code>windows/LIESMICH.md</code>, manually in <code>BAUEN.md</code> (both in German).</p>
+<p><b>Install.</b> Copy the folder “Mathias Akku-Werkzeug” e.g. to <code>C:\Program Files\Mathias Akku-Werkzeug</code> and put a shortcut on the desktop or in the Start menu. <b>Keep the folder together.</b> It contains:</p>
+<ul>
+<li><code>Mathias Akku-Werkzeug.exe</code> – the program,</li>
+<li><code>Akku-Werkzeug-Konsole.exe</code> – the same with a console window (shows error messages; with <code>--dienst</code> the headless service).</li>
+</ul>
+<p><b>SmartScreen:</b> on the first start Windows warns about the unknown publisher: “More info” → “Run anyway”.</p>
+<p><b>COM ports and drivers:</b> ports are called <code>COM3</code>, <code>COM4</code> … Which one is shown in Device Manager under “Ports (COM &amp; LPT)” (right-click the Windows logo → Device Manager). Drivers: FTDI “VCP Driver”, Prolific PL2303, WCH CH340/CH341; Windows Update usually installs the driver by itself.</p>
+<div class="hinweis"><b>Prolific with a yellow triangle (“Code 10”, “PL2303HXA PHASED OUT”):</b> the adapter has an old or counterfeit chip that the new Windows driver rejects. Remedy: an older driver, only from Prolific itself, or an adapter with a genuine FTDI chip. The same adapter often still works on the Mac.</div>
+<p><b>Charger on a VM:</b> if the USB adapter is passed to the VM, the Mac loses it. The charger keeps charging, but the Mac no longer records anything.</p>
+<p><b>Printing:</b> there is no CUPS under Windows. The program takes the Windows printer list and prints directly through the Windows driver, without scaling (<a href="#drucker">chapter 9</a>).</p>
+<div class="ungeprueft"><b>Untested:</b> label printing under Windows (printer list, label without margin, printing via web page and console service, Zebra ZPL) has not yet been tested in the VM. Please print a test label first.</div>
+<p>Menus under Windows: menu bar in the window with <i>File</i> (Settings …, Reconnect, Program lock …, Interfaces …), <i>Batteries</i>, <i>Help</i>. Shortcuts use Ctrl, help also F1. Notifications appear as Windows notifications; the program puts an icon in the notification area.</p>
+
+<h3 id="linux">2.3 Linux and Debian package</h3>
+<p><b>Program with window</b> (Debian, Ubuntu, Fedora …, x86_64):</p>
+<pre><code>sudo apt install python3 python3-venv libxcb-cursor0 libnotify-bin
+cd ALC7000-Mac
+./alc7000-linux.sh             # creates venv-linux the first time and starts
+./alc7000-linux.sh --desktop   # create a Start menu entry</code></pre>
+<p>Python 3.11 or newer is required. <code>libxcb-cursor0</code> is needed by Qt under X11, <code>libnotify-bin</code> provides the notifications. A folder for passing on is built with PyInstaller (<code>BAUEN.md</code>).</p>
+<p><b>Access to the port:</b> adapters are called <code>/dev/ttyUSB0</code>, <code>/dev/ttyACM0</code> etc. The user must be in the group <code>dialout</code> (Arch: <code>uucp</code>):</p>
+<pre><code>sudo usermod -aG dialout $USER     # then log out and in again</code></pre>
+<p>Fixed names: enter <code>/dev/serial/by-id/…</code>. This name stays the same even when several adapters are plugged in. Alternatively a udev rule (example in <code>BAUEN.md</code>). For <code>brltty</code> and <code>ModemManager</code> see <a href="#stoerungen">chapter 13</a>.</p>
+<p><b>Debian package (headless service).</b> For servers, VMs and the Raspberry Pi there is the package <code>akkuwerkzeug_&lt;version&gt;-1_all.deb</code>. It contains only the service (pure Python, without Qt) and fits any Debian computer (Pi, PC, VM):</p>
+<pre><code>sudo apt install ./akkuwerkzeug_0.9.2-1_all.deb</code></pre>
+<ul>
+<li>Dependencies only <code>python3 (&gt;= 3.11)</code> and <code>python3-serial</code>; recommended <code>avahi-daemon</code> (name <code>&lt;computer&gt;.local</code>).</li>
+<li>Creates the system user <code>akkuwerkzeug</code> (group <code>dialout</code>), data in <code>/var/lib/akkuwerkzeug</code>.</li>
+<li>Starts the service <code>akkuwerkzeug.service</code> with browser setup. Without configuration there is only the setup page on port 8657, from the home network only. Continue as for the Pi in <a href="#pi-assistent">section 3.3</a>.</li>
+<li>Log: <code>journalctl -u akkuwerkzeug -f</code>.</li>
+</ul>
+
+<!-- ================================================================== -->
+<h2 id="pi">3. Raspberry Pi</h2>
+<p>For the Pi there is a ready-made image based on Raspberry Pi OS Lite (Debian 13 “trixie”, 64 bit, Python 3.13). It runs the headless service with a setup assistant in the browser.</p>
+<div class="ungeprueft"><b>Untested:</b> the image has not yet been tested on real Pi hardware. Package layout, service without Qt, setup, pairing and the first start (with dummies) have been tested on the Mac. Feedback is especially welcome.</div>
+
+<h3 id="pi-karte">3.1 Writing the card</h3>
+<p><b>The user writes the SD card himself.</b> This needs administrator rights on your own computer. Check the checksum first:</p>
+<pre><code>shasum -a 256 -c akkuwerkzeug-0.9-test.img.sha256     # must report “OK”</code></pre>
+<p><b>Way 1, Raspberry Pi Imager:</b> choose “Use custom”, choose the card, write. Answer the question about customisation (user, Wi-Fi, SSH) with <b>No</b>: the image brings its own first-start setup, and custom settings would overwrite it.</p>
+<p><b>Way 2, Terminal on the Mac – one command with a safety check:</b> first determine the card number with
+<code>diskutil list</code> (in the example <code>disk4</code>) and read the exact size in bytes with
+<code>diskutil info /dev/disk4 | grep "Disk Size"</code> (number in brackets, in the example 31637635072). Enter both at the start
+of the line and run the line in the folder of the image. It writes <b>only</b> if the number belongs to <b>removable media</b> (SD card, USB stick) of
+<b>exactly this size</b>; otherwise it reports “ABBRUCH” (abort) and does nothing. A wrong number therefore cannot overwrite a
+different drive.</p>
+<pre><code>D=disk4; G=31637635072; [ "$(diskutil info -plist /dev/$D | plutil -extract TotalSize raw -)" = "$G" ] &amp;&amp; [ "$(diskutil info -plist /dev/$D | plutil -extract RemovableMedia raw -)" = true ] &amp;&amp; diskutil unmountDisk /dev/$D &amp;&amp; sudo dd if=akkuwerkzeug-0.9-test.img of=/dev/r$D bs=4m status=progress &amp;&amp; sync &amp;&amp; diskutil eject /dev/$D &amp;&amp; echo "FERTIG – Karte kann raus" || echo "ABBRUCH oder Fehler – nichts weiter tun"</code></pre>
+<p><code>sudo</code> asks for the Mac login password; the input stays invisible. Writing takes about 2–5 minutes.</p>
+<p>If macOS then reports “The disk you inserted was not readable”: choose <b>Eject</b>, not “Initialise”.</p>
+
+<h3 id="pi-erststart">3.2 First start without internet</h3>
+<ol>
+<li>Insert the card into the Pi, connect the <b>LAN cable</b>. Internet is not needed; Mac and phone only have to find the Pi in the home network.</li>
+<li>Connect power and <b>wait 5 to 10 minutes</b>. The Pi enlarges the file system, sets the name <code>akkuwerkzeug</code>, time zone and keyboard, creates the user, switches off unsolicited network services (<a href="#pi-netzdienste">section 3.4</a>), installs the Akku-Werkzeug from the card (without internet) and starts the service.</li>
+<li>Only if the installation from the card fails does the Pi try via the internet.</li>
+</ol>
+<p>The result can also be viewed without a network: switch off the Pi, insert the card into the computer; on the partition “bootfs” in the folder <code>akkuwerkzeug/</code> you find <code>ERGEBNIS.txt</code> (OK or FEHLER, IP address, installation path) and <code>erststart.log</code>.</p>
+<div class="hinweis"><b>Test image:</b> in the test image SSH is turned on. The user <code>akku</code> has a random password (in a separate access file next to the image) and may use <code>sudo</code>. <b>Change the password before real operation</b> (<code>passwd</code>) and turn SSH off if not needed (<code>sudo systemctl disable --now ssh</code>).</div>
+
+<h3 id="pi-assistent">3.3 Setup assistant in the browser</h3>
+<ol>
+<li>Open in the browser: <b><code>http://akkuwerkzeug.local:8657/</code></b>. If the name does not work, look up the IP address of the device “akkuwerkzeug” in the router and open <code>http://192.168.1.50:8657/</code> (with the real address).</li>
+<li><b>Welcome:</b> enter user name (default <code>admin</code>) and your own password, at least 10 characters, twice, then “Set password”. Nothing else can be set before that. This first user becomes <b>administrator</b>. The password is also the consent to the interfaces.</li>
+<li><b>1. Chargers:</b> plug in the charger via USB serial adapter, device search. The ports found are only listed, nothing is opened. Take the entry <code>/dev/serial/by-id/usb-…</code> (always stays the same), check the model, “Add device”.</li>
+<li><b>2. Printers:</b> skip or set up a USB label printer (<a href="#drucker">chapter 9</a>).</li>
+<li><b>3. Network:</b> LAN with an address from the router (DHCP) needs no setting. Wi-Fi and a fixed address are optional.</li>
+<li><b>4. Interfaces:</b> leave as is, or set MQTT, AGFEO, Home Assistant and permissions (<a href="#schnittstellen">chapter 10</a>).</li>
+<li><b>5. Finish:</b> the service reloads the settings and polls the chargers.</li>
+</ol>
+<p>Afterwards <code>/einrichtung</code> remains as a settings page (chargers, printers, network, interfaces, security, update). The administrator creates further users under <i>Account → Manage users</i> (<a href="#benutzer">chapter 7</a>); the phone is paired under <i>Account → Connect phone by code</i> (<a href="#kopplung">chapter 8</a>).</p>
+<p>Start and stop via the web page are off by default. Without approval of the driver in the program window, the Pi does: reading and recording always, control only with approval.</p>
+
+<h3 id="pi-netzdienste">3.4 Network services that are switched off</h3>
+<p>Raspberry Pi OS comes with services that go to the internet on their own. On the first start the image switches them off:</p>
+<table class="t">
+<tr><th>Service</th><th>What it does</th><th>In the image</th></tr>
+<tr><td><code>rpi-connect-lite</code></td><td>remote access via servers of Raspberry Pi Ltd.</td><td><b>removed</b> and masked</td></tr>
+<tr><td><code>apt-daily</code>, <code>apt-daily-upgrade</code></td><td>fetch package lists twice a day (update check)</td><td><b>masked</b>; updates by hand only</td></tr>
+<tr><td><code>systemd-timesyncd</code></td><td>time synchronisation (NTP)</td><td>stays on; logs need the correct time</td></tr>
+<tr><td><code>avahi-daemon</code></td><td>name <code>akkuwerkzeug.local</code>, home network only</td><td>stays on</td></tr>
+</table>
+<p>System updates by hand: <code>sudo apt update &amp;&amp; sudo apt upgrade</code>. Anyone who wants automatic security updates turns the timers back on deliberately:</p>
+<pre><code>sudo systemctl unmask apt-daily.timer apt-daily-upgrade.timer
+sudo systemctl enable --now apt-daily.timer apt-daily-upgrade.timer</code></pre>
+
+<h3 id="pi-schalter">3.5 Switches: protect the SD card, network storage, hotspot, printer, UPS</h3>
+<p>All switches are <b>off by default</b>. They are set with commands (via SSH, with <code>sudo</code>); the values are in <code>/etc/akkuwerkzeug/pi.conf</code>. Every command knows <code>status</code> and <code>aus</code> (off).</p>
+<table class="t">
+<tr><th>Command</th><th>Effect</th></tr>
+<tr><td><code>akkuwerkzeug-sd-schonen an</code></td><td>Root file system read-only (overlay), system log in RAM only, RAM buffer. Refused as long as the data is on the SD card (it would be lost on every restart), except with <code>--trotzdem</code> (anyway).</td></tr>
+<tr><td><code>akkuwerkzeug-sd-schonen ram-an</code></td><td>RAM buffer only: data in <code>/run/akkuwerkzeug</code>, synchronised every 5 minutes (<code>RAM_INTERVALL_MIN</code>) and on shutdown; the database is copied via the SQLite backup interface.</td></tr>
+<tr><td><code>akkuwerkzeug-netzablage smb //nas/akkus USER</code></td><td>Data on an SMB share (credentials in <code>/etc/akkuwerkzeug/ablage-zugang</code>, readable by root only). Turns on the RAM buffer; the database never lies directly on the network drive. If the network is gone, the service falls back once to <code>/var/lib/akkuwerkzeug/notablage</code> and warns.</td></tr>
+<tr><td><code>akkuwerkzeug-netzablage nfs nas:/path</code> · <code>usb LABEL=…</code> · <code>sd</code> · <code>pruefen</code></td><td>NFS, USB stick/SSD, back to the SD card, check storage</td></tr>
+<tr><td><code>akkuwerkzeug-hotspot an</code></td><td>Setup hotspot: if neither LAN nor Wi-Fi is connected 90 seconds after start, the Pi opens the Wi-Fi “Akkuwerkzeug-Einrichtung” (random password). Then <code>http://10.42.0.1:8657/</code> → setup → network → Wi-Fi.</td></tr>
+<tr><td><code>akkuwerkzeug-drucker an</code></td><td>Installs CUPS and <code>printer-driver-dymo</code> (<b>needs internet once</b>); the service may then set up printers. <code>freigabe-an</code> shares the printers in the home network (<a href="#drucker-freigabe">section 9.5</a>).</td></tr>
+<tr><td><code>akkuwerkzeug-usv an</code></td><td>UPS HAT: when the GPIO input reports “battery low” (<code>USV_GPIO_PIN</code>, <code>USV_AKTIV</code> in <code>pi.conf</code>), the Pi saves the data and shuts down cleanly.</td></tr>
+</table>
+<p><b>Power failure:</b> the chargers keep running on their own. Without a UPS and with the RAM buffer, at most the last write interval is lost (default 5 minutes). After the restart the service resumes running recordings. Recommended for continuous operation: data on network storage or USB SSD, protect the SD card, UPS HAT.</p>
+<div class="ungeprueft"><b>Untested:</b> these switches have only been syntax-checked, not tested on real hardware.</div>
+
+<!-- ================================================================== -->
+<h2 id="android">4. Android app</h2>
+<p>The app is a companion to the program or the service. It only talks to the configured address in the home network. No Google services, no third-party libraries, no internet; it learns about new app versions only via the Mac (<a href="#datenschutz">section 12.7</a>). Android 10 or newer is required.</p>
+<ol>
+<li><b>Install:</b> copy the file <code>Akku-Werkzeug.apk</code> to the phone and open it. Android asks whether the source (e.g. the file manager) may install apps: allow it for this installation.</li>
+<li><b>Prepare the other side:</b> in the program <i>File → Interfaces (HTTP, MQTT, Home Assistant, AGFEO) …</i> give consent, in the tab “HTTP / web page” turn on the interface and tick “also reachable from the home network” (<a href="#dienst">chapter 6</a>). On the Mac grant the “Local Network” permission (<a href="#mac">section 2.1</a>). The Pi is reachable from the home network by default.</li>
+<li><b>Connect, simplest way:</b> in the app <i>Settings/Account → Connection to the Akku-Werkzeug → “Connect with code (scan)”</i> and scan the code on the computer (<a href="#kopplung">chapter 8</a>).</li>
+<li><b>Connect by hand:</b> enter the address, e.g. <code>akkuwerkzeug.local</code>, <code>192.168.1.50</code> or <code>http://computer:8657</code> (port 8657 if none given). Then sign in with user and password or enter the access token.</li>
+</ol>
+<p>The app only asks for permissions when it needs them: camera when scanning, notifications for notifications. Background fetching of notifications is off by default; “Economical” checks about every 15 minutes, Wi-Fi only, “Fast” every minute with a persistent notification (uses more battery). Language: same as the phone, Deutsch or English under <i>Settings/Account → Language</i>; with user sign-in the choice is stored in the account.</p>
+<p><b>Signature:</b> the app built for testing is signed with a test key. A version signed with the real key cannot be installed over it (and vice versa): uninstall the old app first.</p>
+<p>How to use the app is described in the manual “Operation”.</p>
+
+<!-- ================================================================== -->
+<h2 id="anschluss">5. Connecting chargers and device search</h2>
+<p>The ALC 7000 Expert and the ALM devices have a real RS-232 interface (9-pin) and need a USB serial adapter. With the original cable of the device no null-modem cable is needed. The ALC 8500-2 has a USB connector with a built-in adapter.</p>
+<div class="warnung">Connect batteries only with correct polarity. A reversed battery immediately damages the device channel; neither the device nor the program can prevent that.</div>
+
+<h3 id="anschluss-programm">5.1 In the program</h3>
+<ol>
+<li>Open <i>Settings …</i> (Mac: menu “Mathias Akku-Werkzeug”, ⌘,; Windows/Linux: <i>File → Settings …</i>, Ctrl+,).</li>
+<li>Section <b>Chargers</b>: “Add device”, choose the model, enter the port with “Select interface …” or <b>“Search …”</b>, optionally give a name (e.g. “Workbench”).</li>
+<li>“Search …” lists all serial ports with USB ID, manufacturer and description. <b>Listing opens no port.</b> If the USB ID matches a driver file, the port is at the top and the model is preselected. For the ALC 7000 the ID depends on the adapter, so there is no suggestion for it.</li>
+<li>“Query ID” addresses the device briefly, only when the button is pressed, and shows ID, firmware and serial number. Ports already in use are marked “(verbunden)” (connected).</li>
+<li>After a change of the device list the program restarts. If only a port is changed, it reconnects without restart (<i>File → Reconnect</i>).</li>
+</ol>
+<p>Untested models are marked in the list. For writing (starting, setting) a driver must be approved (<i>Driver files …</i>). Details on drivers and device limits: manual “Interfaces and Drivers”, <a href="../schnittstellen/schnittstellen.en.html#treiber">drivers</a> and <a href="../schnittstellen/schnittstellen.en.html#geraete">device list</a>.</p>
+
+<h3 id="mehrgeraete">5.2 Several chargers</h3>
+<p>The program serves several chargers at once, including different models mixed. All share one battery database. With several devices each has its own tab and its own menu. With many devices use an active USB hub and, under Linux, enter the fixed names from <code>/dev/serial/by-id/</code>. With 8 chargers the program needs about 5 % of one processor core at the default 2 s polling pause.</p>
+
+<h3 id="gemerkt">5.3 Remembered devices, loan and test devices</h3>
+<p>When a device is connected for the first time, the program asks: <b>“Remember own device”</b>, <b>“Loan or test device (do not remember)”</b> or <b>“Later”</b>. Own devices are remembered permanently (type, port, name, serial number, channels, battery types), even when switched off. Loan and test devices are never offered by the charging pilot; on quitting they are forgotten and removed from the configured chargers.</p>
+<p><i>File → Remembered chargers …</i> shows all devices with status, “connected” and “last connected”; there you change the status or forget a device. The box “also offer own devices that are switched off” (off by default) lets the charging pilot suggest switched-off own devices as well.</p>
+<p>In the service the same list is in <code>Geraete.json</code> in the data folder. The decision is made via the web page (permission “Set up devices, interfaces, network and printers”) or with <code>merken = "eigen"</code> (own) or <code>"leih"</code> (loan) in the <code>[[geraet]]</code> section of <code>Dienst.toml</code>.</p>
+<p><b>Since 0.9.2:</b> Names and locations are stored in Geraete.json (fields anzeigename, ort, kanalnamen; old files are extended without loss). Via the interface: POST /api/v1/geraete/<g>/name – users with the permission “control channels”, the token only with “steuern” switched on. Responses additionally contain anzeige, anzeige_zeile1/2, hersteller, firmware; older apps keep working.</p>
+
+<!-- ================================================================== -->
+<h2 id="dienst">6. Headless service and web page</h2>
+
+<h3 id="dienst-start">6.1 Starting the service</h3>
+<p>The service runs the chargers without a window and without Qt, with the same drivers, measurement files and interfaces. It only needs Python 3.11 or newer and pyserial (or the finished program).</p>
+<pre><code># create an example configuration
+"/Applications/Mathias Akku-Werkzeug.app/Contents/MacOS/Mathias Akku-Werkzeug" --dienst --beispiel ~/akkuwerkzeug/Dienst.toml
+# check the configuration
+… --dienst --config ~/akkuwerkzeug/Dienst.toml --pruefen
+# start the service
+… --dienst --config ~/akkuwerkzeug/Dienst.toml</code></pre>
+<p>Equivalent from the source code: <code>python3 -m pyalc7t.dienst --config …</code> (in the folder <code>src</code>). Under Windows: <code>Akku-Werkzeug-Konsole.exe --dienst --config …</code>. Without <code>--config</code> the service uses <code>Dienst.toml</code> in the data folder. With <code>--einrichtung</code> it offers the setup page in the browser (this is how it runs on the Pi). <code>--pruefen</code> (check) reports “Konfiguration in Ordnung.” (configuration OK) or the errors.</p>
+<p>The most important entries of <code>Dienst.toml</code>:</p>
+<pre><code>einwilligung = "2026-12-26"     # consent: only after a deliberate decision
+[dienst]
+intervall_s = 2                 # polling interval per device, at least 0.5 s
+ordner = ""                     # measurement files; empty = &lt;data folder&gt;/Dienst-Messungen
+[[geraet]]
+name = "ALC 7000"
+modell = "alc7000"              # key of the driver file
+port = "/dev/serial/by-id/usb-Prolific_…"   # Mac /dev/cu.usbserial-…, Windows COM3
+akkus = ["12", "", "", ""]      # own battery number per channel (optional)
+merken = "eigen"                # or "leih" (loan)
+[http]
+an = true                       # on
+heimnetz = false                # home network
+port = 8657
+token = "…at least 12 characters…"
+steuern = false                 # control
+drucken = false                 # print
+akkus = false                   # create batteries</code></pre>
+<p>If the sections <code>[http]</code>/<code>[mqtt]</code> are missing, the settings of the program window apply (<code>Schnittstellen.toml</code>). Approval of a driver for writing is given once in the program window (<i>Driver files …</i>); the service reads the same approval file.</p>
+<div class="hinweis">Do not run the program window and the service on the same device at the same time: a port can only be opened by one program.</div>
+
+<h3 id="autostart">6.2 Autostart</h3>
+<p><b>Linux (systemd):</b> the Debian package already contains <code>akkuwerkzeug.service</code> (<code>sudo systemctl enable --now akkuwerkzeug</code>). By hand, e.g. from the source code:</p>
+<pre><code># /etc/systemd/system/akkuwerkzeug.service
+[Unit]
+Description=Mathias Akku-Werkzeug (Dienst)
+After=network-online.target
+[Service]
+User=pi
+Group=dialout
+WorkingDirectory=/home/pi/akkuwerkzeug/src
+ExecStart=/usr/bin/python3 -m pyalc7t.dienst --config /home/pi/akkuwerkzeug/Dienst.toml
+Restart=on-failure
+RestartSec=10
+[Install]
+WantedBy=multi-user.target</code></pre>
+<pre><code>sudo systemctl daemon-reload
+sudo systemctl enable --now akkuwerkzeug
+journalctl -u akkuwerkzeug -f</code></pre>
+<p><b>macOS (launchd):</b> file <code>~/Library/LaunchAgents/de.akkuwerkzeug.dienst.plist</code> with <code>ProgramArguments</code> = program path, <code>--dienst</code>, <code>--config</code>, path of <code>Dienst.toml</code>; <code>RunAtLoad</code> and <code>KeepAlive</code> = true. Load with <code>launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/de.akkuwerkzeug.dienst.plist</code>, stop with <code>launchctl bootout gui/$(id -u)/de.akkuwerkzeug.dienst</code>. A complete example is in the manual “Interfaces and Drivers”.</p>
+<p><b>Windows (Task Scheduler):</b></p>
+<pre><code>schtasks /Create /TN "Akku-Werkzeug Dienst" /SC ONSTART /RU "%USERNAME%" ^
+  /TR "\"C:\Program Files\Mathias Akku-Werkzeug\Akku-Werkzeug-Konsole.exe\" --dienst --config \"%APPDATA%\pyalc7t\Dienst.toml\""</code></pre>
+
+<h3 id="webseite">6.3 Turning the web page on and off</h3>
+<p>In the program: <i>File → Interfaces (HTTP, MQTT, Home Assistant, AGFEO) …</i></p>
+<ol>
+<li>Tab <b>“General”</b>: read the notice and tick <b>“I have read this and want to use interfaces”</b>. Without this consent all interfaces stay off.</li>
+<li>Tab <b>“HTTP / web page”</b>: “Turn on HTTP/JSON interface and web page”, “offer built-in web page”. Port (default <b>8657</b>, allowed 1024–65535). A token is created on saving if there is none (“New access token” creates a random one).</li>
+<li><b>Home network:</b> by default the interface only listens on this computer (127.0.0.1). For phones, tablets and other computers tick <b>“also reachable from the home network (otherwise only this computer)”</b>. Then only requests from private address ranges are accepted; user sign-in and pairing only work from the home network.</li>
+<li>“Save” restarts the interfaces. “Open web page in browser” passes the token in the address after the <code>#</code> (it is not sent to the server).</li>
+</ol>
+<p>Further switches in the same tab (all off by default) belong to the access token and are explained in <a href="#token">section 7.3</a>. In the service they correspond to the section <code>[http]</code>. Pages of the web page: <code>/</code> (overview), <code>/lotse</code>, <code>/akkus</code>, <code>/auswertung</code>, <code>/meldungen</code>, <code>/konto</code> (settings/account), <code>/einrichtung</code> (service only), <code>/kiosk</code> (control panel), <code>/hilfe</code> (manuals, without sign-in).</p>
+<p>To turn off: untick and save. When the program quits, the interfaces end too. The programming interface itself (API v1) is described in the manual “Interfaces and Drivers” (<a href="../schnittstellen/schnittstellen.en.html#api">API</a>).</p>
+
+<!-- ================================================================== -->
+<h2 id="benutzer">7. Users, roles, permissions and access token</h2>
+<p>This chapter is the one place where all kinds of access are explained. There are two ways to access the web page, app and interface:</p>
+<ul>
+<li><b>Users</b> with name and password, role and individual permissions. For people: browser, control panel, Android app.</li>
+<li><b>Access token</b> from the interface settings. For machines: Home Assistant, IP-Symcon, scripts, and for the app without user management.</li>
+</ul>
+
+<h3 id="benutzer-einschalten">7.1 Turning on user sign-in</h3>
+<ul>
+<li><b>Service with setup (Pi, Debian package):</b> always on. The setup assistant creates the first user (administrator) (<a href="#pi-assistent">section 3.3</a>).</li>
+<li><b>Program on a computer:</b> off by default. <i>File → Interfaces … → tab “HTTP / web page”</i> → tick “User sign-in (user name and password, e.g. for the Android app; the access token remains valid)”, then create the first user with <b>“Users …”</b>. This user becomes administrator. As long as no user exists, only the token applies.</li>
+</ul>
+<p>The window “Sign-in users” offers “Create …”, “Password …”, “Role …”, “Delete”, “Sign out everywhere”, “Pair phone by code …” and “Paired phones …”. On the web page an administrator manages users under <i>Account → Manage users</i>; individual permissions can also be set and users locked there.</p>
+
+<h3 id="rollen">7.2 Roles and permissions</h3>
+<table class="t">
+<tr><th>Permission</th><th>Meaning</th><th>Viewer</th><th>Operator</th><th>Administrator</th></tr>
+<tr><td><code>lesen</code></td><td>View status, curves and batteries</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td><code>steuern</code></td><td>Start and stop channels</td><td>–</td><td>yes</td><td>yes</td></tr>
+<tr><td><code>drucken</code></td><td>Print labels</td><td>–</td><td>yes</td><td>yes</td></tr>
+<tr><td><code>akkus</code></td><td>Create and edit batteries</td><td>–</td><td>yes</td><td>yes</td></tr>
+<tr><td><code>einstellungen</code></td><td>Set up devices, interfaces, network and printers</td><td>–</td><td>–</td><td>yes</td></tr>
+<tr><td><code>aktualisieren</code></td><td>Install program updates</td><td>–</td><td>–</td><td>yes</td></tr>
+<tr><td><code>benutzer</code></td><td>Manage users</td><td>–</td><td>–</td><td>yes</td></tr>
+</table>
+<p>The role sets the basic permissions. Individual permissions can additionally be granted or withdrawn per user. At least one active user with the permission “Manage users” must always remain; the program prevents you from locking yourself out.</p>
+<div class="hinweis">A permission alone is not always enough: starting and stopping via the web page only works if, in addition, the switch “allow start/stop via HTTP” is on and the driver is approved. Printing additionally needs the switch “allow printing labels via HTTP/web page (CUPS)”.</div>
+
+<h3 id="token">7.3 Access token and its switches</h3>
+<p>The token is the machine access. It has at least 12 characters; “New access token” creates a random one. It is sent as the header <code>Authorization: Bearer &lt;token&gt;</code>, as <code>X-Token</code> or, for devices that can only call an address, as <code>?token=…</code>.</p>
+<p>The token may always <b>read</b>. Everything else is turned on separately; <b>everything is off by default</b>:</p>
+<table class="t">
+<tr><th>Switch in the program (tab “HTTP / web page”)</th><th>Dienst.toml <code>[http]</code></th><th>Effect</th></tr>
+<tr><td>allow start/stop via HTTP</td><td><code>steuern = true</code></td><td>start/stop channels (also applies to users)</td></tr>
+<tr><td>allow printing labels via HTTP/web page (CUPS)</td><td><code>drucken = true</code></td><td>print labels (also applies to users)</td></tr>
+<tr><td>allow creating batteries and battery types via HTTP/web page/phone</td><td><code>akkus = true</code></td><td>create batteries and battery types with the token, trim runs. Signed-in users need the permission “akkus” instead.</td></tr>
+</table>
+<p>MQTT has its own switch “allow start/stop via MQTT” (<a href="#mqtt">section 10.1</a>). <b>The token may never set up, manage users, remember devices or create guest batteries.</b></p>
+<p>The token is stored in <code>Schnittstellen.toml</code> in the data folder (readable only by your own user). Whoever passes it on passes on the access. A new token immediately invalidates the old one, but <b>not</b> the phones paired by code (<a href="#kopplung">chapter 8</a>).</p>
+
+<h3 id="sitzungen">7.4 Sign-ins, lockout, signing everyone out</h3>
+<ul>
+<li><b>Passwords:</b> at least 10 characters. Only check values (scrypt) are stored, never the passwords themselves (<code>Konto.json</code>, readable only by your own user).</li>
+<li><b>Sessions:</b> every sign-in is a session per device. Without “stay signed in” it is valid for 12 hours. Under <i>Account</i> everyone sees their sign-ins and can revoke them one by one or <b>“Sign out everywhere”</b>.</li>
+<li><b>Lockout after failed attempts:</b> after 5 wrong passwords from one address the service blocks this address for one minute; after 15 failed attempts for one user across all addresses it blocks this user likewise.</li>
+<li><b>Signing everyone out:</b> an administrator can sign out a user under <i>Account → Manage users</i> or “Sign out all users everywhere”. A new password ends the sessions of that user.</li>
+<li>When a user starts a process, the service remembers who started it (for notifications, <a href="#meldungen-ziele">section 10.6</a>).</li>
+</ul>
+
+<h3 id="sprache">7.5 Language per user</h3>
+<p>Program, web page and app are available in German and English; further languages can be added as text files
+(<a href="#neue-sprache">section 7.6</a>). The selection lists always show all available languages.</p>
+<ul>
+<li><b>Program:</b> <i>Settings → “Sprache / Language”</i>: same as the system or one of the available languages. Takes effect after a restart. Selection lists show the chosen language, the German value is still what gets stored; device names stay unchanged.</li>
+<li><b>Web page and app:</b> language per user account (<i>Account → Language</i>); without an account, the browser or phone remembers the choice. Without a choice, the browser or phone language applies if available, otherwise English (web page: otherwise German).</li>
+<li><b>Notifications</b> are sent in the recipient's language (<a href="#meldungen-ziele">section 10.6</a>).</li>
+</ul>
+<p>The program name stays German in all languages.</p>
+
+<h3 id="neue-sprache">7.6 Adding a new language</h3>
+<p>All texts of program, web page and app are kept in text files, <b>one folder per language</b>:
+<code>pyalc7t/texte/de/</code> (German, the source), <code>pyalc7t/texte/en/</code> (English). A new language is a new folder named
+after the language code (two lower-case letters, e.g. <code>fr</code>). The language lists follow from the available folders; a
+text missing in a language appears in English, and if it is missing there too, in German.</p>
+<ol>
+<li><b>Copy the template:</b> copy the folder <code>pyalc7t/texte/_vorlage/</code> and name it after the language code, or in the
+source tree run <code>python3 werkzeuge/sprachen_pruefen.py --neu fr</code>. Folders starting with “_” are not languages.</li>
+<li><b>Fill in sprache.toml:</b> <code>code</code>, <code>name</code> (name of the language in itself), <code>name_de</code>,
+<code>name_en</code>, <code>dezimal</code> (decimal sign) and <code>datum</code> (date format, e.g. <code>%d/%m/%Y</code>).</li>
+<li><b>Translate the texts:</b> in <code>katalog.toml</code>, <code>web.toml</code> and <code>app.toml</code> the German text stands
+as a comment above each line, the English one in the value. Translate only the text right of “=”; leave the keys on the left and
+placeholders such as <code>{nummer}</code> or <code>%s</code> unchanged. In the files <code>uebersetzung_*.toml</code> the German
+text is on the left (never change it), the translation on the right. Untranslated lines may be deleted.</li>
+<li><b>Check:</b> <code>python3 werkzeuge/sprachen_pruefen.py fr</code> lists missing and surplus keys, unequal placeholders and
+empty texts. Missing keys are not an error (English fallback), surplus keys and unequal placeholders are.</li>
+<li><b>Use:</b> restart the program or service – the language appears in all selection lists. The app gets it with the next
+build (<code>werkzeuge/gemeinsam_erzeugen.py</code>) or reloads the catalogue from the connected Mac or Pi.</li>
+</ol>
+<p>Manuals and help remain available in German and English; for another language the English version opens. The project gladly
+takes in finished translations.</p>
+
+<h3 id="programmsperre">7.7 Program lock on the computer</h3>
+<p><i>File → Program lock …</i> sets a password (at least 10 characters) that the program asks for on start (optionally also after idle time). <b>Off by default.</b> The chargers keep running unaffected, measurement data keeps being recorded.</p>
+<p>The lock protects against curious co-users at a shared computer, <b>not</b> against someone with access to your user account. It has nothing to do with the user sign-in of the web page.</p>
+<div class="tip"><b>Emergency path for a forgotten password:</b> quit the program and delete the file <code>Programmsperre.json</code> – Mac: <code>~/Library/Application Support/pyalc7t/</code>, Windows: <code>%APPDATA%\pyalc7t\</code>, Linux: <code>~/.local/share/pyalc7t/</code>. The program then starts without the lock.</div>
+
+<!-- ================================================================== -->
+<h2 id="kopplung">8. Pairing a phone by code</h2>
+<p>Instead of typing address, user and password, the Android app scans a connection code. It is a DataMatrix symbol like on the battery labels.</p>
+<h3 id="kopplung-voraussetzung">8.1 Requirements</h3>
+<ul>
+<li>HTTP is turned on and <b>“also reachable from the home network”</b> is on (on the Pi by default).</li>
+<li>On the Mac the <b>“Local Network”</b> permission has been granted (<a href="#mac">section 2.1</a>).</li>
+<li>Phone and computer are in the same home network (no guest Wi-Fi, no VPN on the phone).</li>
+</ul>
+<h3 id="kopplung-code">8.2 Showing the code</h3>
+<table class="t">
+<tr><th>Where</th><th>What the phone gets</th></tr>
+<tr><td>Program: <i>Interfaces → HTTP / web page → “Connect phone by code …”</i></td><td>its own access with the same permissions as the token</td></tr>
+<tr><td>Program: <i>Users … → choose user → “Pair phone by code …”</i></td><td>sign-in as this user, with their permissions and notifications</td></tr>
+<tr><td>Web page: <i>Account → “Connect phone by code”</i></td><td>sign-in as yourself</td></tr>
+<tr><td>Web page, as administrator: <i>Account → Manage users → “Pair phone”</i></td><td>sign-in as the chosen user</td></tr>
+</table>
+<p>In the app: <i>Settings/Account → “Connect with code (scan)”</i>, scan the code. The app tries the addresses from the code one after the other and is then connected and signed in. The code can also be typed into the address field.</p>
+<h3 id="kopplung-sicherheit">8.3 Security and revocation</h3>
+<ul>
+<li>Content: <code>AWV1:&lt;address&gt;[,&lt;address&gt;…]:&lt;port&gt;:&lt;one-time code&gt;</code>. The addresses are the home network addresses of the computer, last <code>&lt;computer&gt;.local</code>; networks of VMs and VPNs are left out.</li>
+<li><b>The code is valid for 10 minutes and only once</b> and only works from the home network. Neither the token nor the password is in it. Open codes expire on quitting.</li>
+<li>Whoever redeems it gets their own key for exactly this phone. After 5 failed attempts per minute and address the service blocks.</li>
+<li><b>Revoke:</b> in the program under “Paired phones …” (HTTP tab and user dialog), on the web page under <i>Account</i> (own sign-ins; for administrators “Phones paired by code”). A new token does <b>not</b> invalidate paired phones – use “Revoke” for that.</li>
+</ul>
+
+<!-- ================================================================== -->
+<h2 id="drucker">9. Setting up label printers</h2>
+<p>The program prints battery labels with a DataMatrix code (or QR code). How labels are designed and printed is described in the manual “Operation” (<a href="../bedienung/bedienung.en.html#etiketten">labels</a>). This chapter is about setting up the printers.</p>
+<div class="hinweis"><b>Tested by Mathias is only the Dymo LabelWriter 320 with roll 11353 (25 × 13 mm).</b> All other printers and labels are untested: print a test label first. Printing only happens on an explicit button press.</div>
+
+<h3 id="drucker-arten">9.1 Supported printers</h3>
+<table class="t">
+<tr><th>Printer</th><th>Labels</th><th>Notes</th></tr>
+<tr><td>Dymo LabelWriter 3xx (320 …)</td><td>11353, 11355, 11352, 11354, 99010</td><td>300 dpi; 11353 = two labels per page. <b>Tested: LW 320 with 11353.</b></td></tr>
+<tr><td>Dymo LabelWriter 4xx (400/450)</td><td>as above</td><td>untested</td></tr>
+<tr><td>Dymo LabelWriter 5xx (550)</td><td>original labels with chip only</td><td>untested</td></tr>
+<tr><td>Brother QL</td><td>DK rolls 12/29/62 mm, DK-11204</td><td>untested</td></tr>
+<tr><td>Brother P-touch with PC connection</td><td>TZe 9/12/18 mm</td><td>laminated tapes last longer in warm appliances; untested</td></tr>
+<tr><td>Zebra ZPL (203/300 dpi)</td><td>free size</td><td>raw without driver; untested</td></tr>
+<tr><td>Zebra EPL (older LP/TLP)</td><td>free size</td><td>via the CUPS or Windows driver as PDF; untested</td></tr>
+<tr><td>Ordinary printer</td><td>A4 sheets (Avery Zweckform L4730, L4731, 3666, 3667, 3474 or free grid)</td><td>via the print dialog</td></tr>
+<tr><td>Any other printer with a driver</td><td>free size</td><td>size from the driver, otherwise a careful 2 mm margin</td></tr>
+</table>
+
+<h3 id="drucker-mac-linux">9.2 macOS and Linux (CUPS)</h3>
+<p>The printer must be set up in CUPS (Mac: <i>System Settings → Printers &amp; Scanners</i>; Linux: printer settings of the desktop or <code>http://localhost:631</code>). The program installs <b>no</b> driver; that remains a deliberate decision.</p>
+<ul>
+<li><b>Dymo LW 320 on the Mac:</b> needs a CUPS driver, e.g. the free <i>dymo-cups-drivers</i> or the old software DYMO Label 8.x, which brings the driver. A Windows driver does not help on the Mac.</li>
+<li>Rolls and tapes are sent by the program as a PDF in exactly the label size with the printer's page size (e.g. <code>w72h72</code> for 11353) and without scaling to the print queue. A4 sheets go via the print dialog.</li>
+<li>Without a driver: “Save as PDF …” and print later (scaling 100 %, paper = label size), e.g. <code>lp -d DYMO_LabelWriter_320 -o PageSize=w72h72 file.pdf</code>.</li>
+</ul>
+
+<h3 id="drucker-windows">9.3 Windows</h3>
+<p>There is no CUPS under Windows. Install the printer with the manufacturer's driver. The program shows the Windows printer list (Dymo preselected), matches the driver format to ±1 mm and prints without margin and without scaling. The button “Windows-Druckdialog …” (Windows print dialog) opens the familiar dialog if needed. Zebra ZPL is sent raw to the printer.</p>
+<div class="ungeprueft"><b>Untested:</b> Windows printing has not yet been tested in the VM (printer list, borderless label, 11354 landscape, printing via web page and console service).</div>
+
+<h3 id="drucker-pi">9.4 Raspberry Pi and service</h3>
+<ol>
+<li>Once via SSH: <code>sudo akkuwerkzeug-drucker an</code>. This installs CUPS and <code>printer-driver-dymo</code> and needs <b>internet once</b> for that.</li>
+<li>Plug in the printer via USB, in the browser <i>Setup → 2. Printers</i>, “Search again”, “Set up”.</li>
+<li>Allow printing via web page and app: the switch “drucken” in the interfaces (<code>[http] drucken = true</code>) and the permission “drucken” for users.</li>
+</ol>
+<p>The service creates the PDF without Qt and sends it to CUPS with <code>lp</code>; for the Dymo the matching page is chosen.</p>
+
+<h3 id="drucker-freigabe">9.5 Printer sharing on the Pi in the home network</h3>
+<p>A label printer connected to the Pi can be shared in the home network for other computers. <b>Off by default</b>, local network only:</p>
+<pre><code>sudo akkuwerkzeug-drucker freigabe-an      # share (IPP, AirPrint via Avahi)
+sudo akkuwerkzeug-drucker freigabe-aus     # off again
+sudo akkuwerkzeug-drucker status</code></pre>
+<ul>
+<li><b>Mac:</b> <i>System Settings → Printers &amp; Scanners → Add Printer</i>; the shared printer appears via Bonjour. For the label size still choose a suitable driver.</li>
+<li><b>Windows:</b> <i>Settings → Printers &amp; scanners → Add device</i> or “Add a printer using an IP address or hostname” with <code>http://akkuwerkzeug.local:631/printers/&lt;printer name&gt;</code> (IPP).</li>
+<li><b>Phone:</b> Android print services that support IPP find the printer on the Wi-Fi. For battery labels, printing from the app via the Pi (button “Print label”) is the better way.</li>
+</ul>
+<div class="ungeprueft"><b>Untested:</b> printer sharing and access from Mac, Windows and phone have not been tested on real hardware.</div>
+
+<!-- ================================================================== -->
+<h2 id="schnittstellen">10. Interfaces to home automation</h2>
+<p>All interfaces are set in the program under <i>File → Interfaces (HTTP, MQTT, Home Assistant, AGFEO) …</i>, on the Pi in the setup assistant (step 4) or in <code>Dienst.toml</code>. Tabs: “General”, “HTTP / web page”, “MQTT / Home Assistant”, “AGFEO”, “Notifications”, “Temperature sensors”. The consent in the tab “General” is always required. Passwords and token are stored in <code>Schnittstellen.toml</code> in the data folder (readable only by your own user).</p>
+
+<h3 id="mqtt">10.1 MQTT in general</h3>
+<p>The program has its own small MQTT client (MQTT 3.1.1, no third-party library). Tab <b>“MQTT / Home Assistant”</b>:</p>
+<table class="t">
+<tr><th>Field</th><th>Meaning</th></tr>
+<tr><td>Turn on MQTT</td><td>off by default</td></tr>
+<tr><td>Broker, Port</td><td>address of the broker (e.g. Mosquitto, AGFEO system, IP-Symcon), default 1883</td></tr>
+<tr><td>User, Password</td><td>if the broker requires them</td></tr>
+<tr><td>TLS (encrypted, usually port 8883)</td><td>optional</td></tr>
+<tr><td>Topic prefix</td><td>default <code>akkuwerkzeug</code>; only a–z, 0–9 and “_” (AGFEO cannot handle hyphens and umlauts)</td></tr>
+<tr><td>Send Home Assistant discovery</td><td><a href="#homeassistant">section 10.2</a></td></tr>
+<tr><td>Voltage/current in mV/mA instead of V/A</td><td>for systems that handle integers better</td></tr>
+<tr><td>allow start/stop via MQTT (…/k&lt;n&gt;/set)</td><td>off by default; only with an approved driver</td></tr>
+<tr><td>JSON key for commands</td><td>default <code>value</code></td></tr>
+</table>
+<p><b>Topics</b> (example device 1, channel 1; values as bare numbers with decimal point, status topics retained):</p>
+<table class="t">
+<tr><th>Topic</th><th>Content</th></tr>
+<tr><td><code>akkuwerkzeug/status</code></td><td><code>online</code> / <code>offline</code> (program or service; “offline” also as Last Will)</td></tr>
+<tr><td><code>akkuwerkzeug/g1/status</code></td><td>device connected</td></tr>
+<tr><td><code>akkuwerkzeug/g1/k1/spannung</code>, <code>…/strom</code>, <code>…/kapazitaet</code>, <code>…/temperatur</code></td><td>V, A, mAh, °C (voltage, current, capacity, temperature)</td></tr>
+<tr><td><code>akkuwerkzeug/g1/k1/dauer</code>, <code>…/restzeit</code></td><td>seconds (duration, remaining time)</td></tr>
+<tr><td><code>akkuwerkzeug/g1/k1/statuscode</code></td><td>0 no connection, 1 ready, 2 charging, 3 discharging, 4 trickle/pause, 5 finished, 6 error</td></tr>
+<tr><td><code>akkuwerkzeug/g1/k1/laeuft</code>, <code>…/fertig</code>, <code>…/fehler</code></td><td>1 / 0 (running, finished, error)</td></tr>
+<tr><td><code>akkuwerkzeug/alle/laeuft</code>, <code>…/fertig</code>, <code>…/fehler</code></td><td>summary over all channels</td></tr>
+<tr><td><code>akkuwerkzeug/g1/k1/set</code></td><td>command: 1/ON/START = start, 0/OFF/STOP = stop (only with “allow start/stop via MQTT”)</td></tr>
+<tr><td><code>akkuwerkzeug/meldungen/&lt;art&gt;</code></td><td>notification as JSON (when delivery is on, <a href="#meldungen-ziele">section 10.6</a>)</td></tr>
+</table>
+<p><b>Notifications per type:</b> if delivery is on in the tab “Notifications” and “one MQTT topic … per notification type” is ticked, every notification goes to <code>&lt;praefix&gt;/meldungen/&lt;art&gt;</code> with the types <code>fertig</code> (finished), <code>fehler</code> (error), <code>warnung</code> (warning), <code>lotse</code> (charging pilot), <code>erinnerung</code> (reminder), <code>system</code>. Content: JSON with <code>art</code>, <code>text</code>, <code>text_de</code>, <code>text_en</code>, <code>akku</code>, <code>geraet</code>, <code>kanal</code>, <code>zeit</code>. Notifications are not retained. Retained commands are discarded by the program.</p>
+<p>The complete topic list is in the manual “Interfaces and Drivers” (<a href="../schnittstellen/schnittstellen.en.html#api">API</a>).</p>
+
+<h3 id="homeassistant">10.2 Home Assistant</h3>
+<ol>
+<li>Set up the MQTT integration and a broker in Home Assistant (e.g. the Mosquitto add-on).</li>
+<li>Enter the broker in the Akku-Werkzeug and tick <b>“Send Home Assistant discovery”</b> (prefix <code>homeassistant/</code>).</li>
+<li>Home Assistant creates the sensors itself: per channel voltage, current, capacity, temperature, remaining time, duration, status code, status and the binary sensors running/finished/error, grouped per charger.</li>
+<li>A “Start/Stop” switch only exists if control via MQTT is allowed and the driver is approved. If control is turned off, the program removes the switch again.</li>
+</ol>
+<pre><code>automation:
+  - alias: "Report battery finished"
+    trigger:
+      - platform: mqtt
+        topic: akkuwerkzeug/alle/fertig
+        payload: "1"
+    action:
+      - service: notify.mobile_app_phone
+        data: { message: "A battery has finished charging." }</code></pre>
+<p>Without MQTT the REST integration against <code>/api/v1/status</code> with the header <code>Authorization: Bearer …</code> works too (home network on).</p>
+
+<h3 id="ipsymcon">10.3 IP-Symcon</h3>
+<ol>
+<li>In IP-Symcon create an <i>MQTT Server</i> (or the <i>MQTT Client</i> with an existing broker). In the Akku-Werkzeug enter the IP-Symcon address and port 1883 as broker.</li>
+<li>One MQTT server device per value with the topic, e.g. <code>akkuwerkzeug/g1/k1/spannung</code> as Float (profile “~Volt”), <code>…/kapazitaet</code> Float, <code>…/statuscode</code> Integer, <code>…/laeuft</code> Boolean.</li>
+<li>Control: let a Boolean variable write to <code>akkuwerkzeug/g1/k1/set</code> (1/0), feedback via <code>…/laeuft</code>.</li>
+<li>Notifications: create a WebHook in IP-Symcon and enter its address in the tab “Notifications” as webhook (<a href="#webhook">section 10.5</a>).</li>
+</ol>
+<p>Alternatively by script: <code>Sys_GetURLContentEx("http://&lt;computer&gt;:8657/api/v1/status", ["Headers" =&gt; ["Authorization: Bearer …"]])</code> and evaluate the JSON (home network on).</p>
+
+<h3 id="agfeo">10.4 AGFEO SmartHome and system phone</h3>
+<p>AGFEO systems (ES 5xx/6xx/7xx, HyperVoice) read the values via their MQTT client; no separate module, KNX IP or HomeMatic is needed.</p>
+<ol>
+<li><b>Broker:</b> simplest case from firmware 3.3 is the broker built into the system (address = system, port 1883, no user, no TLS). Future-proof is a shared Mosquitto (e.g. on the Pi) to which the system, Home Assistant and the Akku-Werkzeug connect.</li>
+<li>In the system (web interface → SmartHome → MQTT) create an MQTT client to the broker, subscription topic <code>akkuwerkzeug/#</code>.</li>
+<li>Tab <b>“AGFEO”</b> in the Akku-Werkzeug: “Copy table” provides name, address, KNX datapoint type, format, JSON key and on/off values per value for typing in.</li>
+<li>Datapoint types: voltage 14.027 (V) or 9.020 (mV), current 14.019 (A) or 9.021 (mA), mAh 12.001, status code 5.010, temperature 9.001, finished/error/running 1.001. AGFEO knows no text – hence the status code.</li>
+<li>Without an additional licence 3 inputs and 3 outputs are free. Create the summary notifications <code>alle/fertig</code>, <code>alle/fehler</code> and the connection <code>status</code> first.</li>
+</ol>
+<p><b>Fallback without MQTT</b> (older firmware): in the tab “AGFEO” under “Fallback without MQTT” → “Send notifications to the system via HTTP”, address of the system, user, password and the numbers of the HTTP sensors for “fertig” (finished), “Fehler” (error) and “läuft” (running). Only the configured system is contacted, and only on changes.</p>
+<p><b>“My system phone”:</b> with users, everyone enters “My system phone” on the web page under <i>Account</i> (extension, several separated by commas). Notifications of the processes they start then go to their phone. The route is chosen in the tab “Notifications” under “Route to the system phone”:</p>
+<ul>
+<li><b>via MQTT:</b> <code>&lt;praefix&gt;/meldungen/telefon/&lt;extension&gt;/&lt;art&gt;</code> goes to 1 and after “Notification shown on the phone” (default 60 s) back to 0. In the system make an MQTT sensor from it and trigger an action in a link (display message, call via batch dialling, lamp or function key, as far as the system supports it).</li>
+<li><b>via the HTTP input of the AGFEO system:</b> “AGFEO sensors per extension”, e.g. <code>21=11, 22=12</code> (extension=HTTP sensor).</li>
+</ul>
+<p>In addition, global sensors per type can be entered in the tab “Notifications” under “AGFEO HTTP sensor per notification type” (0 = none).</p>
+<div class="ungeprueft"><b>Untested:</b> the AGFEO connection and the notifications to the system phone have not yet been tested on a real phone. The open points (JSON numbers, command format, feedback, object count limits, internal broker, Last Will, HTTP sensor) are in the AGFEO checklist of the manual “Interfaces and Drivers”.</div>
+
+<h3 id="webhook">10.5 Webhook</h3>
+<p>In the tab “Notifications” enter an address under “Webhook (POST JSON)”, e.g. <code>http://192.168.1.5:3777/hook/akku</code> (IP-Symcon). Every notification is then sent there as JSON by POST: <code>art</code>, <code>text</code> (in the configured language), <code>text_de</code>, <code>text_en</code>, <code>akku</code>, <code>geraet</code>, <code>kanal</code>, <code>zeit</code>. Empty = off. Only this address is contacted; it should be in the home network.</p>
+
+<h3 id="meldungen-ziele">10.6 Notifications: who gets what, quiet time, language</h3>
+<p>Tab <b>“Notifications”</b> → “Deliver notifications” (off by default). Notification types:</p>
+<table class="t">
+<tr><th>Type</th><th>Text in the user interface</th></tr>
+<tr><td><code>fertig</code></td><td>Process finished</td></tr>
+<tr><td><code>fehler</code></td><td>Process failed / error</td></tr>
+<tr><td><code>warnung</code></td><td>Warnings (temperature, deviation)</td></tr>
+<tr><td><code>lotse</code></td><td>Charging pilot: re-plug, next step</td></tr>
+<tr><td><code>erinnerung</code></td><td>Charging reminders</td></tr>
+<tr><td><code>system</code></td><td>System messages (storage, network drive, update)</td></tr>
+</table>
+<p><b>Targets:</b> MQTT (one topic per type), AGFEO (HTTP sensor per type), webhook, and – if there are users – their system phone and phones. The global topics, sensors and the webhook receive every notification. Without users, notifications only go to MQTT, AGFEO and the webhook.</p>
+<p><b>Per user</b> (web page, <i>Account</i>):</p>
+<ul>
+<li>Choose notification types. Default for new users: only “finished” and “failed”.</li>
+<li>Filter: all processes, only self-started, without guest batteries, only guest batteries; plus only certain devices.</li>
+<li><b>Quiet time</b> (e.g. <code>22:00-07:00</code>): the system phone does not ring, phones notify silently. The notification is still in the inbox.</li>
+<li><b>Administrators always receive error and system notifications</b>, even if they have deselected the type.</li>
+</ul>
+<p><b>Per phone:</b> in the app, types can be deselected and a quiet time set for this phone. Each type is its own Android notification channel and can be turned off individually in the system.</p>
+<p><b>Notification to the starter:</b> whoever starts a process via web page, charging pilot or app chooses “notification to”: my phone, my phones, nobody or another person (default from the profile). “Finished”, “failed” and pilot steps then go only to them; an error additionally to the administrators.</p>
+<p><b>Language:</b> “Sprache der Meldungstexte” (language of notification texts: Deutsch/English) applies to the field <code>text</code> in MQTT and webhook and to the phone system; <code>text_de</code> and <code>text_en</code> are always both included. Phones and the web page get the language of their user account.</p>
+<p>How to read and acknowledge notifications is described in the manual “Operation” (<a href="../bedienung/bedienung.en.html#meldungen">notifications</a>); your own account there under <a href="../bedienung/bedienung.en.html#konto">account</a>.</p>
+
+<h3 id="fuehler">10.7 External temperature sensors</h3>
+<p>Tab <b>“Temperature sensors”</b> → “Poll temperature sensors” (off by default). Sources:</p>
+<ul>
+<li><b>DS18B20</b> on the 1-Wire bus, e.g. on the Raspberry Pi (turn on 1-Wire in the Pi configuration; values from <code>/sys/bus/w1/devices/28-…</code>). The value 85.0 °C right after power-up and read errors are discarded.</li>
+<li><b>USB TEMPer</b>: only read with the known read command. <b>Untested for lack of a device.</b></li>
+<li><b>MQTT topic(s)</b>, e.g. a Zigbee sensor via zigbee2mqtt (<code>zigbee2mqtt/workshop_temp</code>, several separated by commas). A number or JSON with <code>temperature</code>, <code>temp</code> or <code>value</code> is accepted. MQTT must be turned on for this.</li>
+</ul>
+<p>Polling takes place every 30 seconds. <b>“Warn above”</b> (default 45 °C): if a sensor is above it, a “warning” notification is sent; a new one only after it has fallen 2 K below the limit in between. “Last read” shows the current values and the sensor IDs.</p>
+<p><b>Assignment to a channel:</b> under “Assignment to channels” as <code>sensor ID=device/channel</code>, e.g. <code>ds18b20:28-0123=g1/k2</code>. The assignment appears in the notification and in the API. <b>Since 0.9.0</b> program and service also write the value of the assigned sensor into the measurement file (at most every 30 seconds, line “Temperatur … Fühler …”), so that it appears in the analysis.</p>
+<p>The built-in sensor of the ALC 8500/8500-2 (KTY81-121 at the jack socket, channel 1 only) is independent of this and is read via the driver.</p>
+
+<!-- ================================================================== -->
+<h2 id="ibm">11. IBM i (AS/400) and AIX</h2>
+<div class="ungeprueft"><b>Not tested in practice.</b> This chapter only describes ways in which the Akku-Werkzeug could be connected to IBM i and AIX. None of it has been tried on an IBM system. The SQL examples have <b>not been checked against the IBM documentation</b> (there was no network access for looking things up while writing). Please look up function names, parameters and minimum releases in the IBM documentation before use. No promises.</div>
+
+<h3 id="ibmi">11.1 IBM i (AS/400)</h3>
+<p><b>Storage location in the IFS.</b> The IFS can be provided as an SMB share via NetServer or via NFS. Then</p>
+<ul>
+<li>the Raspberry Pi can store its data there: <code>sudo akkuwerkzeug-netzablage smb //ibmi/akkus USER</code> (or <code>nfs ibmi:/path</code>, <a href="#pi-schalter">section 3.5</a>),</li>
+<li>the program on a computer can write its backups there (set the backup folder to the mounted share, <a href="#sicherung-server">chapter 12</a>).</li>
+</ul>
+<p>For the share, the IBM i user needs write access to the IFS folder (*RWX for the folder, object authority accordingly). The Pi never puts the database directly on the network drive but synchronises a copy.</p>
+<p><b>Querying the status with SQL.</b> Newer IBM i releases have HTTP functions in SQL (<code>QSYS2.HTTP_GET</code>, <code>QSYS2.HTTP_GET_VERBOSE</code>). With them <code>/api/v1/status</code> can be read and split into rows with <code>JSON_TABLE</code>. The Akku-Werkzeug must be reachable from the home network for this (<a href="#webseite">section 6.3</a>). <i>Only an example, unchecked:</i></p>
+<pre><code>-- EXAMPLE, NOT checked against the IBM documentation
+-- token as header (please check the option syntax in the IBM documentation):
+SELECT k.*
+  FROM JSON_TABLE(
+         QSYS2.HTTP_GET(
+           'http://192.168.1.50:8657/api/v1/status',
+           '{"headers":{"Authorization":"Bearer YOUR_TOKEN"}}'),
+         'lax $.geraete[*]'
+         COLUMNS(
+           geraet     VARCHAR(10)  PATH 'lax $.id',
+           NESTED PATH 'lax $.kanaele[*]' COLUMNS(
+             kanal      INTEGER      PATH 'lax $.nr',
+             statuscode INTEGER      PATH 'lax $.statuscode',
+             spannung_v DECIMAL(7,3) PATH 'lax $.spannung_v',
+             strom_a    DECIMAL(7,3) PATH 'lax $.strom_a',
+             akku       VARCHAR(20)  PATH 'lax $.akku'))
+       ) AS k;</code></pre>
+<p>If the header causes difficulties: the interface also accepts the token as <code>?token=…</code> in the address. It then appears in logs on the IBM i side, however; best use a separate token that may only read (all switches off).</p>
+<p>The result can be written into your own Db2 table with <code>INSERT INTO … SELECT …</code> and queried regularly, e.g. via the job scheduler. The field names of the response are in the manual “Interfaces and Drivers” (<a href="../schnittstellen/schnittstellen.en.html#api">API</a>).</p>
+<p><b>Other ways:</b> HTTPAPI for RPG (free library) for the same query from RPG; Python or Node.js in PASE, e.g. for an MQTT subscriber to <code>akkuwerkzeug/alle/fertig</code>.</p>
+
+<h3 id="aix">11.2 AIX</h3>
+<ul>
+<li><b>NFS export as storage location:</b> export a folder via NFS and mount it on the Pi with <code>sudo akkuwerkzeug-netzablage nfs aix:/export/akkus</code>, or use it on a computer as the backup folder.</li>
+<li><b>Status via curl and cron:</b> <code>curl</code> from the AIX Toolbox, e.g. every 5 minutes via cron:
+<pre><code>*/5 * * * * curl -s -H "Authorization: Bearer YOUR_TOKEN" http://192.168.1.50:8657/api/v1/status &gt;&gt; /var/log/akku-status.json</code></pre></li>
+<li><b>MQTT via mosquitto_sub:</b> <code>mosquitto_sub -h 192.168.1.10 -t 'akkuwerkzeug/meldungen/#'</code>, if the Mosquitto tools are available on AIX.</li>
+<li><b>The service on AIX itself:</b> with Python 3 from the AIX Toolbox and pyserial, without Qt – probably possible, <b>untested</b>. No promises; serial adapters under AIX are a topic of their own.</li>
+</ul>
+
+<!-- ================================================================== -->
+<h2 id="sicherung-server">12. Backup, update, uninstalling, privacy</h2>
+<p>This is the administrator's view. Backing up and restoring the battery database in the program (menu <i>Batteries</i>) is described in the manual “Operation” (<a href="../bedienung/bedienung.en.html#sicherung">backup</a>).</p>
+
+<h3 id="datenorte">12.1 Data locations per system</h3>
+<table class="t">
+<tr><th></th><th>Data (database, state, account, interfaces)</th><th>Settings</th><th>Logs</th><th>Backups (default)</th></tr>
+<tr><td>macOS</td><td><code>~/Library/Application Support/pyalc7t</code></td><td>there</td><td><code>~/Library/Logs</code></td><td rowspan="3">“Akku-Werkzeug Sicherungen” in the Documents folder (an existing old folder “ALC 7000 Sicherungen” keeps being used)</td></tr>
+<tr><td>Windows</td><td><code>%APPDATA%\pyalc7t</code></td><td>there</td><td><code>%LOCALAPPDATA%\pyalc7t\Logs</code></td></tr>
+<tr><td>Linux</td><td><code>~/.local/share/pyalc7t</code></td><td><code>~/.config/pyalc7t</code></td><td><code>~/.local/state/pyalc7t</code></td></tr>
+<tr><td>Pi / Debian package</td><td><code>/var/lib/akkuwerkzeug/daten/pyalc7t</code> (with RAM buffer <code>/run/akkuwerkzeug/daten</code>)</td><td><code>/var/lib/akkuwerkzeug/konfig</code>, switches <code>/etc/akkuwerkzeug/pi.conf</code></td><td><code>journalctl -u akkuwerkzeug</code></td><td>no automatic backup, see below</td></tr>
+</table>
+<p>Important files in the data folder: <code>akkus.sqlite</code> (battery database), <code>Schnittstellen.toml</code> (interfaces, token), <code>Konto.json</code> (users, check values only), <code>Kopplungen.json</code> (paired phones), <code>Geraete.json</code> (remembered chargers), <code>Dienst.toml</code> (service), <code>Programmsperre.json</code>. Measurement curves are in the working folder (settings) in the subfolder <code>Akkus</code>, in the service in <code>Dienst-Messungen</code>.</p>
+
+<h3 id="sicherung-ordner">12.2 Backup folder</h3>
+<p>The program backs up the battery database once a day on start and before every change of the database structure (setting: <i>Batteries → Settings: backup and LSD check …</i>). The backup folder can be placed on a network drive or a USB drive; if it is not reachable, the program falls back to <code>…/pyalc7t/Sicherungen</code> and reports this. For a complete backup also include the data folder and the working folder in your usual system backup (Time Machine, File History …).</p>
+
+<h3 id="sicherung-pi">12.3 Backup on the Pi</h3>
+<p>The service has no daily database backup like the program window. Recommended:</p>
+<ul>
+<li>Put the data on <b>network storage</b> (<code>akkuwerkzeug-netzablage</code>, <a href="#pi-schalter">section 3.5</a>) and use snapshots or the backup of the NAS there.</li>
+<li>Take a copy by hand (stop the service briefly so that the database is consistent):
+<pre><code>sudo systemctl stop akkuwerkzeug
+sudo tar czf ~/akkuwerkzeug-backup.tar.gz -C /var/lib/akkuwerkzeug daten konfig
+sudo systemctl start akkuwerkzeug</code></pre></li>
+<li>Restore: stop the service, unpack the archive into <code>/var/lib/akkuwerkzeug</code>, set the owner (<code>sudo chown -R akkuwerkzeug:akkuwerkzeug /var/lib/akkuwerkzeug</code>), start the service.</li>
+</ul>
+
+<h3 id="geraetesicherung">12.4 Backing up device settings</h3>
+<p>For chargers with this capability (ALC 8500-2, 8500, 8000, 3000 PC, 5000 Mobile) the device menu offers “Back up device settings …” and “Restore device settings …”. The backup is a readable JSON file. Before every restore the program saves the current state to <code>&lt;data folder&gt;/Gerätesicherungen/</code>. It is advisable to back up the settings once after setting up a device.</p>
+
+<h3 id="aktualisieren">12.5 Updating</h3>
+<ul>
+<li><b>Mac:</b> quit the program, drag the new “Mathias Akku-Werkzeug.app” into the Applications folder (replace). Data is kept. Running recordings are resumed after the start.</li>
+<li><b>Windows:</b> quit the program, replace the program folder with the new one. Data in <code>%APPDATA%\pyalc7t</code> is kept.</li>
+<li><b>Linux:</b> replace the source code and start <code>./alc7000-linux.sh</code>, or use the new folder.</li>
+<li><b>Pi / Debian package:</b> <code>sudo apt install ./akkuwerkzeug_&lt;version&gt;-1_all.deb</code>. Data and configuration are kept. On the web page there is an “Update without internet” under <i>Setup → Update</i> (permission “Install program updates”): a signed <code>.akkuupdate</code> file is uploaded, checked (signature, checksum, newer version) and made ready. As long as the package brings no update helper, it is installed by hand.</li>
+</ul>
+<p>Make a backup before every update. Without consent the program never searches for new versions by itself; with consent it
+reports them via <i>Help → Check for updates …</i> and downloads them on request – installing is still done by hand as above
+(<a href="../bedienung/bedienung.en.html#aktualisierung">user manual, Updates</a>). The headless service and the Pi do not check
+by themselves.</p>
+
+<h3 id="deinstallieren">12.6 Uninstalling</h3>
+<ul>
+<li><b>Mac:</b> quit the program, delete it from the Applications folder. To remove everything, also delete <code>~/Library/Application Support/pyalc7t</code>, the logs <code>~/Library/Logs/ALC7000-*.log</code>, any launchd entry of your own and the backup folder.</li>
+<li><b>Windows:</b> delete the program folder and shortcuts, and the task in Task Scheduler if any; data in <code>%APPDATA%\pyalc7t</code> and <code>%LOCALAPPDATA%\pyalc7t</code>.</li>
+<li><b>Linux:</b> delete the folder, remove the Start menu entry; data in <code>~/.local/share/pyalc7t</code>, <code>~/.config/pyalc7t</code>, <code>~/.local/state/pyalc7t</code>.</li>
+<li><b>Pi / Debian package:</b> <code>sudo apt remove akkuwerkzeug</code> removes the program, the data stays. <code>sudo apt purge akkuwerkzeug</code> also deletes <code>/var/lib/akkuwerkzeug</code> and the system user.</li>
+<li><b>Android:</b> uninstall the app. In the program or on the web page revoke the pairing or session of the phone.</li>
+</ul>
+<p>Check the backup folder first: it contains the battery database with all measurements.</p>
+
+<h3 id="datenschutz">12.7 Privacy</h3>
+<ul>
+<li><b>No network access by default.</b> Program, service and app do not go to the internet. There are no usage statistics and no cloud.</li>
+<li><b>Update check (since 0.9.2, off by default):</b> only after explicit consent in the window <i>Help → Check for updates …</i>
+does the program send one single request to GitHub (<code>api.github.com</code>), asking only for the list of published versions.
+No data about computer, batteries or chargers is sent; as with any web page, GitHub sees the IP address. Consent can be withdrawn
+at any time (this also switches the automatic check off). Program, Android app and each manual per language can be selected one
+by one; downloads only happen on request, nothing is installed automatically. The app does not query the internet itself but
+learns about a new version via the Mac. Service and Pi do not check by themselves. Details:
+<a href="../bedienung/bedienung.en.html#aktualisierung">user manual, Updates</a>.</li>
+<li>Only targets you enter are contacted: MQTT broker, AGFEO system, webhook, network storage. The app only talks to the configured address.</li>
+<li>On the Pi, after the first setup only the time synchronisation (NTP) goes to the network on its own. Internet is only needed for deliberate steps such as <code>akkuwerkzeug-drucker an</code> or <code>apt upgrade</code>.</li>
+<li>Passwords are only stored as check values. Files with credentials are readable only by your own user.</li>
+<li>The data stays on your devices. The code for phone pairing contains neither token nor password.</li>
+</ul>
+
+<!-- ================================================================== -->
+<h2 id="stoerungen">13. Troubleshooting the setup</h2>
+<table class="t">
+<tr><th>Problem</th><th>Cause and remedy</th></tr>
+<tr><td><b>Phone cannot find the Mac</b> (“Akku-Werkzeug not reachable”)</td><td>
+1. On the Mac turn on <i>Privacy &amp; Security → Local Network</i> for “Mathias Akku-Werkzeug”.<br>
+2. In the tab “HTTP / web page” HTTP on and “also reachable from the home network” on, saved?<br>
+3. Phone on the same Wi-Fi (no guest Wi-Fi with client isolation, no VPN on the phone)?<br>
+4. Mac firewall: allow incoming connections for the program.<br>
+5. Enter the IP address instead of <code>…local</code>; a pairing code is only valid for 10 minutes.</td></tr>
+<tr><td><b>Phone cannot find the Windows PC</b></td><td>Windows Firewall: when the home network is first turned on, Windows asks; allow access on <b>private</b> networks. The PC's network profile must be “Private”.</td></tr>
+<tr><td><b>Pi not reachable</b> at <code>akkuwerkzeug.local</code></td><td>Wait 5–10 minutes after the first start. Some devices (older Android versions, Windows without mDNS) do not resolve <code>.local</code>: take the IP address from the router. Result without network: <code>ERGEBNIS.txt</code> on the card (<a href="#pi-erststart">section 3.2</a>). Without LAN use the hotspot (<a href="#pi-schalter">section 3.5</a>).</td></tr>
+<tr><td><b>Port in use</b> (“HTTP: kann nicht starten …”, cannot start)</td><td>Another program or a second service uses port 8657. Quit the other one or choose a different port (1024–65535) and use it in app and browser.</td></tr>
+<tr><td><b>Serial port busy</b></td><td>Program window and service access the same device, or the adapter is attached to a VM. Only one program may open the port.</td></tr>
+<tr><td><b>No permission for <code>/dev/ttyUSB0</code></b> (Linux)</td><td>Add the user to the group <code>dialout</code> (<code>sudo usermod -aG dialout $USER</code>), log out and in again. The Debian package does this for the service user.</td></tr>
+<tr><td><b>CH340 adapter disappears immediately</b> (Ubuntu)</td><td>The braille display service <code>brltty</code> grabs it: <code>sudo apt remove brltty</code>.</td></tr>
+<tr><td><b>Device does not answer right after plugging in</b> (Linux)</td><td><code>ModemManager</code> probes new ports and occupies them briefly. Wait a little or, if no modem is used, <code>sudo systemctl disable --now ModemManager</code>.</td></tr>
+<tr><td><b>Adapter name changes</b> (<code>ttyUSB0</code> ↔ <code>ttyUSB1</code>)</td><td>Enter the fixed name from <code>/dev/serial/by-id/</code>.</td></tr>
+<tr><td><b>Prolific “Code 10”</b> (Windows)</td><td>Old or counterfeit PL2303 chip: older driver from Prolific or adapter with a genuine FTDI chip (<a href="#windows">section 2.2</a>).</td></tr>
+<tr><td><b>macOS: program cannot be opened</b></td><td>Gatekeeper: <i>Privacy &amp; Security → “Open Anyway”</i> (<a href="#mac">section 2.1</a>).</td></tr>
+<tr><td><b>Windows: “Windows protected your PC”</b></td><td>SmartScreen: “More info” → “Run anyway”.</td></tr>
+<tr><td><b>Interfaces stay off</b></td><td>Consent in the tab “General” is missing, or the token is shorter than 12 characters. The status line in the tab “General” gives the reason.</td></tr>
+<tr><td><b>Start via web page or app does not work</b></td><td>“allow start/stop via HTTP” off, driver not approved, permission “steuern” missing or start check failed. The message gives the reason.</td></tr>
+<tr><td><b>Printing via web page does not work</b></td><td>Switch “drucken” or permission “drucken” missing; printer not in CUPS (<code>lpstat -p</code>), or on the Pi <code>akkuwerkzeug-drucker an</code> not yet run.</td></tr>
+<tr><td><b>Sign-in blocked</b></td><td>After 5 failed attempts the address is blocked for one minute. Wait, check the password. Forgotten password: another administrator sets a new one.</td></tr>
+<tr><td><b>Program lock password forgotten</b></td><td>Delete <code>Programmsperre.json</code> (<a href="#programmsperre">section 7.7</a>).</td></tr>
+<tr><td><b>MQTT does not connect</b></td><td>Check broker address, port, user, TLS; the tab “General” shows “MQTT nicht verbunden (…)” (not connected) with the reason. Prefix only a–z, 0–9 and “_”.</td></tr>
+<tr><td><b>App cannot be installed over the old one</b></td><td>Different signature (test and real key): uninstall the old app.</td></tr>
+<tr><td><b>Window is outside the screen</b></td><td><i>Help → Reset window layout</i>.</td></tr>
+</table>
+<p>Useful logs: program in <code>~/Library/Logs</code> or the folders from <a href="#datenorte">section 12.1</a>; Windows error messages with <code>Akku-Werkzeug-Konsole.exe</code>; service under Linux with <code>journalctl -u akkuwerkzeug -n 100 --no-pager</code>; Pi first start in <code>/var/log/akkuwerkzeug-erststart.log</code>. Device communication is shown by the data monitor (<i>Batteries → Data monitor (device communication) …</i>).</p>
+
+<p style="margin-top:24pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Setup and Administration · version <span class="fassung">0.9.2</span> · December 2026 · GPL v2 or later</p>
+</body>
+</html>

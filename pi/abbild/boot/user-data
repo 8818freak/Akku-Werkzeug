@@ -1,0 +1,28 @@
+#cloud-config
+# Mathias Akku-Werkzeug – Testabbild Stufe 0.9 (Raspberry Pi OS Lite trixie arm64)
+# cloud-init liest diese Datei beim ersten Start von /boot/firmware (NoCloud, siehe rpi-cloud-init-mods,
+# /etc/cloud/cloud.cfg.d/99_raspberry-pi.cfg). Der Benutzer „akku“ kommt aus userconf.txt (userconf-pi).
+# cloud-init reads this file on first boot from /boot/firmware (NoCloud). The user "akku" comes from userconf.txt.
+
+# Rechnername → im Heimnetz als akkuwerkzeug.local (avahi-daemon ist im Abbild) / host name → akkuwerkzeug.local
+hostname: akkuwerkzeug
+manage_etc_hosts: true
+
+timezone: Europe/Berlin
+
+keyboard:
+  model: pc105
+  layout: de
+
+# SSH mit Kennwort (Testabbild; vor Produktivbetrieb Kennwort ändern bzw. SSH aus)
+# SSH with password (test image; change password or switch SSH off before production use)
+ssh_pwauth: true
+
+# LAN: NetworkManager holt die Adresse per DHCP, ohne Einstellung (network-config bleibt unverändert).
+# LAN: NetworkManager uses DHCP without configuration (network-config unchanged).
+
+# Akku-Werkzeug installieren – ohne Internet, Pakete liegen auf der Boot-Partition; rpi-connect-lite entfernen,
+# apt-Updateprüfung aus (einmalig, Protokoll auch auf der Boot-Partition)
+# install Akku-Werkzeug offline from the boot partition, remove rpi-connect-lite, apt update timers off (once)
+runcmd:
+  - [ bash, /boot/firmware/akkuwerkzeug/erststart.sh ]

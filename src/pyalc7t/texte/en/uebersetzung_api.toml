@@ -1,0 +1,7 @@
+# Mathias Akku-Werkzeug – häufige Werte in API-Antworten (Erinnerungen, Vorgangsergebnis) DE → EN
+# frequent values in API responses (reminders, process result) DE → EN
+[uebersetzung]
+"Lagerladung" = "Storage charge"
+"Kapazitätstest" = "Capacity test"
+"Formierung" = "Forming"
+"Programmende" = "Program end"

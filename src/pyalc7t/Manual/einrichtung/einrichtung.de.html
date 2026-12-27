@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Mathias Akku-Werkzeug – Einrichtung und Verwaltung</title>
+<style>
+body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.4; color: #222; }
+h1 { font-size: 20pt; color: #1f4f8f; margin-bottom: 2pt; }
+h2 { font-size: 15pt; color: #1f4f8f; border-bottom: 1px solid #9ab; margin-top: 18pt; }
+h3 { font-size: 12pt; color: #234; margin-top: 12pt; }
+table.t { border-collapse: collapse; margin: 6pt 0; }
+table.t td, table.t th { border: 1px solid #bbb; padding: 3pt 6pt; vertical-align: top; }
+table.t th { background: #e8eef6; text-align: left; }
+pre { background: #f4f6f8; border: 1px solid #d5dbe1; padding: 5pt 7pt; font-size: 9pt; white-space: pre-wrap; word-wrap: break-word; }
+code { font-size: 9.5pt; background: #f4f6f8; padding: 0 2pt; }
+pre code { background: none; padding: 0; }
+.hinweis { background: #fff6d8; border-left: 4px solid #e0b000; padding: 4pt 8pt; margin: 6pt 0; }
+.warnung { background: #ffe8e8; border-left: 4px solid #d22; padding: 4pt 8pt; margin: 6pt 0; }
+.tip { background: #e8f3ff; border-left: 4px solid #3a7bd5; padding: 4pt 8pt; margin: 6pt 0; }
+.ungeprueft { background: #f1ecff; border-left: 4px solid #7a5bc7; padding: 4pt 8pt; margin: 6pt 0; }
+img { max-width: 100%; height: auto; }
+.inhalt a { text-decoration: none; }
+.inhalt ol { list-style: none; counter-reset: nr; padding-left: 1.6em; }
+.inhalt li { counter-increment: nr; }
+.inhalt li::before { content: counters(nr, ".") ". "; }
+@media print {
+  h2 { page-break-before: always; }
+  h2.erste { page-break-before: avoid; }
+  table.t, pre, .hinweis, .warnung, .ungeprueft { page-break-inside: avoid; }
+  h2, h3 { page-break-after: avoid; break-after: avoid; }
+  a { color: #1f4f8f; }
+}
+</style>
+</head>
+<body>
+
+<p class="kopf"><img src="../gemeinsam/kopf.png" alt="" style="height:22mm;width:auto"></p>
+<h1>Mathias Akku-Werkzeug</h1>
+<p style="margin-top:-8px;color:#555">Handbuch „Einrichtung und Verwaltung“ · für macOS, Windows, Linux, Raspberry Pi und Android</p>
+<p>Fassung <span class="fassung">0.9.2</span> · Stand: 27.12.2026<br>
+Lizenz: GNU General Public License, Version 2 oder später (GPL v2+), wie das Original. Das Programm ist aus pyALC7T von Joachim Siebold hervorgegangen, das auf ALC7t von Frank Steinberg beruht (<a href="#dank">Dank und Ursprung</a>). Es gibt keine Gewährleistung.</p>
+
+<p>Dieses Handbuch ist für die Person gedacht, die das Akku-Werkzeug aufstellt, einrichtet und verwaltet: Installation, Ladegeräte anschließen, Dienst ohne Bildschirm, Webseite, Benutzer und Rechte, Handy koppeln, Etikettendrucker, Hausautomation, Sicherung und Störungen. Wie man Akkus lädt, pflegt und auswertet, steht im Handbuch „Bedienung“ (<a href="../bedienung/bedienung.de.html">bedienung.de.html</a>). Die technischen Einzelheiten der Schnittstelle und der Treiber stehen im Handbuch „Schnittstellen und Treiber“ (<a href="../schnittstellen/schnittstellen.de.html">schnittstellen.de.html</a>).</p>
+
+<div class="inhalt">
+<h3>Inhalt</h3>
+<p style="margin:2pt 0 2pt 0"><a href="#dank">Dank und Ursprung</a> (<a href="#beta">Beta-Fassung</a>)</p>
+<ol>
+<li><a href="#ueberblick">Überblick: wer braucht was</a>
+  <ol>
+  <li><a href="#bausteine">Die Bausteine</a></li>
+  <li><a href="#hardware">Hardware-Empfehlung</a></li>
+  <li><a href="#grundsaetze">Grundsätze: ab Werk aus, kein Internet</a></li>
+  <li><a href="#pruefstand">Was auf echter Hardware geprüft ist</a></li>
+  </ol></li>
+<li><a href="#installation">Installation am Rechner</a>
+  <ol>
+  <li><a href="#mac">macOS</a></li>
+  <li><a href="#windows">Windows 10 und 11</a></li>
+  <li><a href="#linux">Linux und Debian-Paket</a></li>
+  </ol></li>
+<li><a href="#pi">Raspberry Pi</a>
+  <ol>
+  <li><a href="#pi-karte">Karte schreiben</a></li>
+  <li><a href="#pi-erststart">Erster Start ohne Internet</a></li>
+  <li><a href="#pi-assistent">Einrichtungsassistent im Browser</a></li>
+  <li><a href="#pi-netzdienste">Abgeschaltete Netzdienste</a></li>
+  <li><a href="#pi-schalter">Schalter: SD-Karte schonen, Netzablage, Hotspot, Drucker, USV</a></li>
+  </ol></li>
+<li><a href="#android">Android-App</a></li>
+<li><a href="#anschluss">Ladegeräte anschließen und Gerätesuche</a>
+  <ol>
+  <li><a href="#anschluss-programm">Im Programm</a></li>
+  <li><a href="#mehrgeraete">Mehrere Ladegeräte</a></li>
+  <li><a href="#gemerkt">Gemerkte Geräte, Leih- und Testgeräte</a></li>
+  </ol></li>
+<li><a href="#dienst">Dienst ohne Bildschirm und Webseite</a>
+  <ol>
+  <li><a href="#dienst-start">Dienst starten</a></li>
+  <li><a href="#autostart">Autostart</a></li>
+  <li><a href="#webseite">Webseite ein- und ausschalten</a></li>
+  </ol></li>
+<li><a href="#benutzer">Benutzer, Rollen, Rechte und Zugangsschlüssel</a>
+  <ol>
+  <li><a href="#benutzer-einschalten">Benutzeranmeldung einschalten</a></li>
+  <li><a href="#rollen">Rollen und Rechte</a></li>
+  <li><a href="#token">Zugangsschlüssel (Token) und seine Schalter</a></li>
+  <li><a href="#sitzungen">Anmeldungen, Sperre, alle abmelden</a></li>
+  <li><a href="#sprache">Sprache je Benutzer</a></li>
+  <li><a href="#neue-sprache">Neue Sprache hinzufügen</a></li>
+  <li><a href="#programmsperre">Programmsperre am Rechner</a></li>
+  </ol></li>
+<li><a href="#kopplung">Handy per Code koppeln</a>
+  <ol>
+  <li><a href="#kopplung-voraussetzung">Voraussetzungen</a></li>
+  <li><a href="#kopplung-code">Code anzeigen</a></li>
+  <li><a href="#kopplung-sicherheit">Sicherheit und Widerruf</a></li>
+  </ol></li>
+<li><a href="#drucker">Etikettendrucker einrichten</a>
+  <ol>
+  <li><a href="#drucker-arten">Unterstützte Drucker</a></li>
+  <li><a href="#drucker-mac-linux">macOS und Linux (CUPS)</a></li>
+  <li><a href="#drucker-windows">Windows</a></li>
+  <li><a href="#drucker-pi">Raspberry Pi und Dienst</a></li>
+  <li><a href="#drucker-freigabe">Druckerfreigabe am Pi im Heimnetz</a></li>
+  </ol></li>
+<li><a href="#schnittstellen">Schnittstellen zur Hausautomation</a>
+  <ol>
+  <li><a href="#mqtt">MQTT allgemein</a></li>
+  <li><a href="#homeassistant">Home Assistant</a></li>
+  <li><a href="#ipsymcon">IP-Symcon</a></li>
+  <li><a href="#agfeo">AGFEO SmartHome und Systemtelefon</a></li>
+  <li><a href="#webhook">Webhook</a></li>
+  <li><a href="#meldungen-ziele">Meldungen: wer bekommt was, Ruhezeit, Sprache</a></li>
+  <li><a href="#fuehler">Externe Temperaturfühler</a></li>
+  </ol></li>
+<li><a href="#ibm">IBM i (AS/400) und AIX</a>
+  <ol>
+  <li><a href="#ibmi">IBM i (AS/400)</a></li>
+  <li><a href="#aix">AIX</a></li>
+  </ol></li>
+<li><a href="#sicherung-server">Sicherung, Aktualisierung, Deinstallation, Datenschutz</a>
+  <ol>
+  <li><a href="#datenorte">Datenorte je System</a></li>
+  <li><a href="#sicherung-ordner">Sicherungsordner</a></li>
+  <li><a href="#sicherung-pi">Sicherung am Pi</a></li>
+  <li><a href="#geraetesicherung">Geräteeinstellungen sichern</a></li>
+  <li><a href="#aktualisieren">Aktualisieren</a></li>
+  <li><a href="#deinstallieren">Deinstallieren</a></li>
+  <li><a href="#datenschutz">Datenschutz</a></li>
+  </ol></li>
+<li><a href="#stoerungen">Störungen bei der Einrichtung</a></li>
+</ol>
+</div>
+
+<!-- ============================================================================================== Vorwort -->
+<h2 id="dank" class="erste">Dank und Ursprung</h2>
+<p>Dieses Programm ist aus pyALC7T von Joachim Siebold (2017) hervorgegangen, das auf ALC7t von Frank Steinberg (2006,
+Datenlogger für das ALC 7000 unter DOS) beruht. Die beiden waren der Grund für alles Weitere – herzlichen Dank!</p>
+<ul>
+<li><a href="https://www.franksteinberg.de/fstAlt/alc7t.html">Frank Steinberg – ALC7t</a> (2006): https://www.franksteinberg.de/fstAlt/alc7t.html (<a href="https://web.archive.org/web/20250328031852/https://www.franksteinberg.de/fstAlt/alc7t.html">Archivkopie</a>)</li>
+<li><a href="https://github.com/bug400/pyalc7t">Joachim Siebold – pyALC7T</a> (2017): https://github.com/bug400/pyalc7t (<a href="https://web.archive.org/web/20250419223915/https://github.com/bug400/pyalc7t">Archivkopie</a>)</li>
+</ul>
+<p>Freie Software unter der GNU General Public License, Version 2 oder später – wie das Original.</p>
+<h3 id="beta">Beta-Fassung</h3>
+<p>Fassung 0.9 ist eine Beta. Am echten Gerät geprüft sind bisher nur das ELV ALC 7000 Expert (Firmware 1.6, mit NiMH- und NiCd-Akkus: Lesen; Laden, Entladen, Entladen/Laden, Test und Auffrischen vom Programm gestartet; Abbruch am Gerät wird erkannt) und der
+Dymo LabelWriter 320 mit Etikett 11353. Alle anderen Ladegeräte sind mit dem eingebauten Emulator und vielen Unterlagen
+geprüft – ihr Schreiben bleibt bis zum Gerätetest gesperrt, Lesen geht.</p>
+<p>Rückmeldungen sind sehr willkommen, am besten mit dem Ergebnis des Treibertests (Menü Gerät → Treibertest …). Er enthält
+keine persönlichen Daten.</p>
+<p>So geht es: den Treibertest am eigenen Gerät laufen lassen (ein Lesetest genügt für den Anfang), den Bericht speichern und
+einreichen, wie im Handbuch „Schnittstellen und Treiber“ beschrieben
+(<a href="../schnittstellen/schnittstellen.de.html#treibertest">Treibertest</a>, <a href="../schnittstellen/schnittstellen.de.html#einreichen">Einreichen</a>). Wie weit jedes Gerät
+geprüft ist, steht in der <a href="../bedienung/bedienung.de.html#pruefstand">Übersicht zum Prüfstand</a>; wie wir die Treiber abgesichert haben, im Kapitel
+<a href="../schnittstellen/schnittstellen.de.html#absicherung">„Wie wir sichergestellt haben, daß die Treiber stimmen“</a>.</p>
+<p>Derselbe Text steht im Programm unter <i>Hilfe → Über Mathias Akku-Werkzeug</i>, auf der Webseite unter
+<i>Einstellungen/Konto</i> (Karte „Über …“) und in der App unter <i>Einstellungen/Konto</i>.</p>
+
+<!-- ================================================================== -->
+<h2 id="ueberblick">1. Überblick: wer braucht was</h2>
+
+<h3 id="bausteine">1.1 Die Bausteine</h3>
+<p>„Mathias Akku-Werkzeug“ besteht aus mehreren Teilen. Alle benutzen dieselben Treiber, dieselbe Akku-Datenbank und dasselbe Meßdateiformat (<code>.amw</code>).</p>
+<table class="t">
+<tr><th>Baustein</th><th>Was er tut</th><th>Wer ihn braucht</th></tr>
+<tr><td><b>Programm</b> (Fenster am Rechner)</td><td>Ladegeräte steuern, Akku-Datenbank, Auswertung, Etiketten, Treibertest. macOS, Windows, Linux.</td><td>Jeder, der am Rechner neben dem Ladegerät arbeitet. Das ist der Normalfall.</td></tr>
+<tr><td><b>Dienst ohne Bildschirm</b></td><td>Dasselbe ohne Fenster und ohne Qt: Ladegeräte abfragen, Meßdateien schreiben, Schnittstellen bedienen. Aufruf mit <code>--dienst</code>.</td><td>Wer das Ladegerät an einem Raspberry Pi, in einer VM oder als Hintergrunddienst betreiben will (<a href="#dienst">Kapitel 6</a>).</td></tr>
+<tr><td><b>Webseite</b></td><td>Wird vom Programm oder vom Dienst selbst angeboten (Port 8657). Übersicht, Ladelotse, Akkus, Auswertung, Meldungen, Einstellungen/Konto.</td><td>Wer im Heimnetz mit Browser, Tablet oder Bedienfeld zusehen oder bedienen will.</td></tr>
+<tr><td><b>Android-App</b></td><td>Begleit-App: Übersicht, Ladelotse, Akkus, Etikett scannen, Meldungen als Benachrichtigung.</td><td>Wer am Handy Meldungen bekommen und Etiketten scannen möchte (<a href="#android">Kapitel 4</a>).</td></tr>
+<tr><td><b>Raspberry Pi</b> (Abbild bzw. Debian-Paket)</td><td>Fertig eingerichteter Dienst mit Einrichtungsassistent im Browser.</td><td>Wer einen kleinen, ständig laufenden Rechner am Ladegerät möchte (<a href="#pi">Kapitel 3</a>).</td></tr>
+</table>
+<p>Die Gliederung ist in Webseite und App gleich: <b>Übersicht – Ladelotse – Akkus – Auswertung – Meldungen – Einstellungen/Konto</b>. Das Programm behält seine Menüleiste.</p>
+<p>Typische Aufbauten:</p>
+<ul>
+<li><b>Nur Programm:</b> Ladegerät am Mac oder PC, Programm starten, fertig. Keine Schnittstelle nötig.</li>
+<li><b>Programm plus Handy:</b> Im Programm die Webseite für das Heimnetz einschalten und das Handy per Code koppeln (<a href="#kopplung">Kapitel 8</a>).</li>
+<li><b>Raspberry Pi am Ladegerät:</b> Pi mit Abbild, Ladegeräte per USB, Bedienung über Browser und App. Das Programm am Rechner ist dann nicht nötig.</li>
+<li><b>Mit Hausautomation:</b> zusätzlich MQTT zu Home Assistant, IP-Symcon oder einer AGFEO-Anlage (<a href="#schnittstellen">Kapitel 10</a>).</li>
+</ul>
+<div class="hinweis">Ein Ladegerät kann immer nur von <b>einem</b> Programm geöffnet werden. Programmfenster und Dienst dürfen also nicht gleichzeitig dasselbe Gerät bedienen.</div>
+
+<h3 id="hardware">1.2 Hardware-Empfehlung</h3>
+<table class="t">
+<tr><th>Teil</th><th>Empfehlung</th></tr>
+<tr><td>Raspberry Pi</td><td><b>Mindestens Raspberry Pi 3 Model B V1.2</b> (1 GB RAM, 100-MBit-LAN). Darauf ist der Dienst ausgelegt; er braucht ohne Qt nur rund 32 MB Arbeitsspeicher. Pi 3 B+, Zero 2 W, 4 und 5 gehen ebenso (ein Abbild für alle, 64 Bit). Für viele Ladegeräte hat ein Pi 4 mehr Reserve.</td></tr>
+<tr><td>Netzteil</td><td>Ein gutes Netzteil, für den Pi 3 B 5 V / 2,5 A (Micro-USB) oder PoE-Splitter. Schwache Netzteile verursachen Abstürze und beschädigte Karten.</td></tr>
+<tr><td>SD-Karte</td><td>Markenkarte ab 16 GB. Dauerbetrieb schont man mit den Schaltern aus <a href="#pi-schalter">Abschnitt 3.5</a>.</td></tr>
+<tr><td>USB-Seriell-Adapter</td><td><b>Prolific PL2303 oder FTDI mit echtem Chip.</b> CH340 und CP210x gehen auch. Ein gefälschter PL2303 läuft unter Linux und unter neuen Windows-Treibern oft nicht (Windows: „Code 10“). Das ALC 8500-2 hat seinen Adapter (CP2102) schon eingebaut.</td></tr>
+<tr><td>USB-Hub</td><td>Bei mehreren Ladegeräten einen <b>aktiven</b> USB-Hub mit eigenem Netzteil.</td></tr>
+<tr><td>Netz</td><td>LAN-Kabel. WLAN geht auch, ist aber freiwillig.</td></tr>
+</table>
+<div class="warnung"><b>Die Stiftleiste des Raspberry Pi ist KEINE RS-232-Schnittstelle.</b> Die GPIO-UART (GPIO 14/15) arbeitet mit 3,3 V TTL. RS-232 arbeitet mit bis zu ±12 V. Wer die serielle Buchse eines Ladegeräts direkt an die Stiftleiste anschließt, zerstört den Pi. Ladegeräte nur über einen USB-Seriell-Adapter anschließen, wenn überhaupt GPIO, dann nur über einen Pegelwandler (MAX3232).</div>
+
+<h3 id="grundsaetze">1.3 Grundsätze: ab Werk aus, kein Internet</h3>
+<ul>
+<li><b>Ab Werk ist alles aus.</b> Webseite, MQTT, AGFEO, Meldungen, Temperaturfühler, Druckerfreigabe, Steuern über die Schnittstellen: alles muß ausdrücklich eingeschaltet werden. Schnittstellen arbeiten erst nach einer <b>Einwilligung</b> (Reiter „Allgemein“ im Programm, auf dem Pi das erste Paßwort).</li>
+<li><b>Kein Internet.</b> Das Programm, der Dienst und die App gehen nie ungefragt ins Internet. Es gibt keine Cloud und keine Fremdserver. Angesprochen werden nur Adressen, die Du selbst einträgst (MQTT-Broker, AGFEO-Anlage, Webhook). Die Updateprüfung des Programms ist ab Werk aus und fragt erst nach Deiner Einwilligung bei GitHub nach (<a href="#datenschutz">Abschnitt 12.7</a>).</li>
+<li><b>Nur Heimnetz.</b> Die Webseite lauscht ab Werk nur auf dem eigenen Rechner (127.0.0.1). Das Heimnetz muß ausdrücklich freigegeben werden. Keine Portfreigabe im Router: Für den Zugriff von unterwegs ein VPN ins Heimnetz verwenden.</li>
+<li><b>Steuern ist getrennt erlaubt.</b> Starten und Stoppen über Webseite, App oder MQTT ist je Schnittstelle einzeln einzuschalten. Gestartet wird nur mit freigegebenem Treiber, erkanntem Akku und bestandener Startprüfung. Stopp geht immer.</li>
+<li><b>Keine Schnittstelle ersetzt die Abschaltung im Ladegerät.</b> Eine Fernanzeige ist kein Grund, unbeaufsichtigt zu laden.</li>
+</ul>
+
+<h3 id="pruefstand">1.4 Was auf echter Hardware geprüft ist</h3>
+<p>Fassung <span class="fassung">0.9.2</span> ist eine Beta. Viele Teile sind nur nachgestellt geprüft (Emulator, Attrappen, VM). Ehrlich aufgelistet (der Prüfstand je Ladegerät steht in der <a href="../bedienung/bedienung.de.html#pruefstand">Bedienungsanleitung</a> und ausführlich in <a href="../schnittstellen/schnittstellen.de.html#geraete">Schnittstellen und Treiber</a>):</p>
+<table class="t">
+<tr><th>Teil</th><th>Stand</th></tr>
+<tr><td>Programm am Mac mit ALC 7000 Expert</td><td>im Alltag benutzt</td></tr>
+<tr><td>Etikettendruck Dymo LabelWriter 320 mit Rolle 11353</td><td>von Mathias geprüft (einzige geprüfte Kombination)</td></tr>
+<tr><td>Raspberry-Pi-Abbild</td><td><b>auf echter Pi-Hardware ungetestet.</b> Paket, Dienst und Erststart sind am Mac mit Attrappen geprüft.</td></tr>
+<tr><td>Schalter des Pi (SD schonen, Netzablage, Hotspot, Drucker, USV)</td><td>nur auf Syntax geprüft</td></tr>
+<tr><td>Windows-Programm</td><td>in einer Windows-VM gebaut und kurz bedient; <b>Etikettendruck unter Windows ungeprüft</b></td></tr>
+<tr><td>Linux-Programm</td><td>nur nachgestellt geprüft</td></tr>
+<tr><td>Android-App</td><td>auf einem echten Handy geprüft (Pixel 9 Pro, 26.12.2026); Scan echter Etiketten mit echter Kamera noch offen</td></tr>
+<tr><td>AGFEO-Anbindung, Meldungen ans Systemtelefon</td><td><b>am echten Telefon offen</b> (Prüfliste im Handbuch „Schnittstellen und Treiber“)</td></tr>
+<tr><td>MQTT-Meldungen, Home Assistant, IP-Symcon</td><td>gegen den eigenen Testaufbau geprüft, nicht an Mathias' Anlage</td></tr>
+<tr><td>USB-TEMPer-Fühler</td><td>ungetestet (kein Gerät)</td></tr>
+<tr><td>IBM i, AIX</td><td>nur beschrieben, <b>nicht ausführbar getestet</b></td></tr>
+</table>
+<p>Rückmeldungen zu allen ungeprüften Teilen sind willkommen, bei Ladegeräten am besten mit dem Treibertest (<a href="#beta">Beta-Fassung</a>).</p>
+
+<!-- ================================================================== -->
+<h2 id="installation">2. Installation am Rechner</h2>
+<p>Das Programm ist für macOS, Windows und Linux dasselbe. Datenbank, Exporte und Sicherungen lassen sich zwischen den Systemen austauschen. Wo die Daten liegen, zeigt die Tabelle in <a href="#datenorte">Abschnitt 12.1</a>.</p>
+
+<h3 id="mac">2.1 macOS</h3>
+<ol>
+<li><b>Installieren:</b> „Mathias Akku-Werkzeug.app“ in den Ordner <i>Programme</i> ziehen. Eine ältere Fassung wird dabei ersetzt; die Daten bleiben erhalten.</li>
+<li><b>Gatekeeper:</b> Das Programm ist signiert, aber nicht von Apple beglaubigt (nicht notarisiert). Beim ersten Start meldet macOS deshalb, daß es nicht geöffnet werden kann. Dann: <i>Systemeinstellungen → Datenschutz &amp; Sicherheit</i>, ganz unten bei der Meldung zum Akku-Werkzeug „Dennoch öffnen“ wählen und mit dem Anmeldekennwort bestätigen. Bei älteren macOS-Fassungen genügt Rechtsklick auf das Programm → „Öffnen“.</li>
+<li><b>Ladegerät:</b> USB-Seriell-Adapter anstecken. Die Schnittstelle heißt <code>/dev/cu.usbserial-…</code> (FTDI, Prolific) bzw. <code>/dev/cu.wchusbserial…</code> (CH340). FTDI und neuere CH340 laufen ohne Zusatztreiber; für ältere Prolific- und CH340-Adapter den Treiber des Herstellers installieren. Weiter in <a href="#anschluss">Kapitel 5</a>.</li>
+<li><b>Lokales Netzwerk:</b> Nur nötig, wenn Handy oder Browser aus dem Heimnetz zugreifen sollen. macOS fragt beim ersten Zugriff aus dem Heimnetz, ob das Programm Geräte im lokalen Netzwerk finden darf. Zustimmen. Nachträglich: <i>Systemeinstellungen → Datenschutz &amp; Sicherheit → Lokales Netzwerk → „Mathias Akku-Werkzeug“ einschalten</i>.</li>
+</ol>
+<div class="warnung"><b>Ohne die Freigabe „Lokales Netzwerk“ erreicht das Handy den Mac nicht</b>, obwohl im Programm alles richtig eingestellt ist. Das ist die häufigste Ursache, wenn die App „nicht erreichbar“ meldet (<a href="#stoerungen">Kapitel 13</a>).</div>
+<p>Menüs am Mac: <i>Einstellungen …</i>, <i>Über …</i> und <i>Beenden</i> stehen im Menü „Mathias Akku-Werkzeug“; Tastenkürzel mit ⌘. Mitteilungen erscheinen in der Mitteilungszentrale.</p>
+
+<h3 id="windows">2.2 Windows 10 und 11</h3>
+<p><b>Programm bauen.</b> Das Windows-Programm wird mit einem Bauskript erzeugt, das man selbst in Windows startet (bei Mathias in seiner Windows-VM; Claude steuert die VM nie):</p>
+<ol>
+<li>Den ganzen Projektordner in Windows sichtbar machen (z. B. als geteilten Ordner der VM, mit Lese- und Schreibrecht).</li>
+<li>Python 3.12 (64 Bit) installieren, z. B. 3.12.10 „Windows installer (64-bit)“, mit Haken <b>„Add python.exe to PATH“</b>. Python 3.13 geht auch.</li>
+<li>Im Projektordner <code>windows\bauen.bat</code> doppelklicken. Warnungen von Windows („Run“ bzw. „More info“ → „Run anyway“) bestätigen.</li>
+<li>Das Skript baut lokal in <code>C:\Akku-Werkzeug-Bau</code>, lädt die Bausteine in festen Fassungen von pypi.org (dafür braucht der Bau Internet), probiert das Ergebnis kurz unsichtbar aus und meldet grün <b>FERTIG</b> oder rot <b>FEHLER</b>. Beim ersten Mal dauert das 20 bis 30 Minuten.</li>
+<li>Ergebnis: <code>C:\Akku-Werkzeug-Bau\Ergebnis &lt;Fassung&gt;\</code> mit dem Programmordner, einem ZIP und dem Bauprotokoll.</li>
+</ol>
+<p>Schritt für Schritt steht das in <code>windows/LIESMICH.md</code>, von Hand in <code>BAUEN.md</code>.</p>
+<p><b>Installieren.</b> Den Ordner „Mathias Akku-Werkzeug“ z. B. nach <code>C:\Programme\Mathias Akku-Werkzeug</code> kopieren und eine Verknüpfung auf den Desktop oder ins Startmenü legen. <b>Den Ordner zusammen lassen.</b> Darin liegen:</p>
+<ul>
+<li><code>Mathias Akku-Werkzeug.exe</code> – das Programm,</li>
+<li><code>Akku-Werkzeug-Konsole.exe</code> – dasselbe mit Konsolenfenster (zeigt Fehlermeldungen; mit <code>--dienst</code> der Dienst ohne Bildschirm).</li>
+</ul>
+<p><b>SmartScreen:</b> Windows warnt beim ersten Start vor dem unbekannten Herausgeber: „Weitere Informationen“ → „Trotzdem ausführen“.</p>
+<p><b>COM-Schnittstellen und Treiber:</b> Die Schnittstellen heißen <code>COM3</code>, <code>COM4</code> … Welche, zeigt der Geräte-Manager unter „Anschlüsse (COM &amp; LPT)“ (Rechtsklick auf das Windows-Zeichen → Geräte-Manager). Treiber: FTDI „VCP Driver“, Prolific PL2303, WCH CH340/CH341; meist installiert Windows Update den Treiber selbst.</p>
+<div class="hinweis"><b>Prolific mit gelbem Dreieck („Code 10“, „PL2303HXA PHASED OUT“):</b> Der Adapter hat einen alten oder nachgemachten Chip, den der neue Windows-Treiber ablehnt. Abhilfe: ein älterer Treiber, nur von Prolific selbst, oder ein Adapter mit echtem FTDI-Chip. Am Mac läuft derselbe Adapter oft trotzdem.</div>
+<p><b>Ladegerät an einer VM:</b> Wird der USB-Adapter an die VM gegeben, verliert ihn der Mac. Das Ladegerät lädt weiter, aber der Mac zeichnet nichts mehr auf.</p>
+<p><b>Drucken:</b> Unter Windows gibt es kein CUPS. Das Programm nimmt die Druckerliste von Windows und druckt direkt über den Windows-Treiber, ohne Skalierung (<a href="#drucker">Kapitel 9</a>).</p>
+<div class="ungeprueft"><b>Ungeprüft:</b> Der Etikettendruck unter Windows (Druckerliste, Etikett ohne Rand, Druck über Webseite und Konsolen-Dienst, Zebra-ZPL) ist in der VM noch nicht geprüft. Bitte zuerst ein Probeetikett drucken.</div>
+<p>Menüs unter Windows: Menüleiste im Fenster mit <i>Datei</i> (Einstellungen …, Neu verbinden, Programmsperre …, Schnittstellen …), <i>Akkus</i>, <i>Hilfe</i>. Tastenkürzel mit Strg, Hilfe auch mit F1. Mitteilungen erscheinen als Windows-Benachrichtigung; das Programm legt ein Symbol in den Infobereich.</p>
+
+<h3 id="linux">2.3 Linux und Debian-Paket</h3>
+<p><b>Programm mit Fenster</b> (Debian, Ubuntu, Fedora …, x86_64):</p>
+<pre><code>sudo apt install python3 python3-venv libxcb-cursor0 libnotify-bin
+cd ALC7000-Mac
+./alc7000-linux.sh             # legt beim ersten Mal venv-linux an und startet
+./alc7000-linux.sh --desktop   # Eintrag im Startmenü anlegen</code></pre>
+<p>Nötig ist Python 3.11 oder neuer. <code>libxcb-cursor0</code> braucht Qt unter X11, <code>libnotify-bin</code> liefert die Mitteilungen. Einen weitergebbaren Ordner baut man mit PyInstaller (<code>BAUEN.md</code>).</p>
+<p><b>Zugriff auf die Schnittstelle:</b> Adapter heißen <code>/dev/ttyUSB0</code>, <code>/dev/ttyACM0</code> usw. Der Benutzer muß in der Gruppe <code>dialout</code> sein (Arch: <code>uucp</code>):</p>
+<pre><code>sudo usermod -aG dialout $USER     # danach ab- und wieder anmelden</code></pre>
+<p>Feste Namen: <code>/dev/serial/by-id/…</code> eintragen. Dieser Name bleibt gleich, auch wenn mehrere Adapter stecken. Alternativ eine udev-Regel (Beispiel in <code>BAUEN.md</code>). Zu <code>brltty</code> und <code>ModemManager</code> siehe <a href="#stoerungen">Kapitel 13</a>.</p>
+<p><b>Debian-Paket (Dienst ohne Bildschirm).</b> Für Server, VMs und den Raspberry Pi gibt es das Paket <code>akkuwerkzeug_&lt;Fassung&gt;-1_all.deb</code>. Es enthält nur den Dienst (reines Python, ohne Qt) und paßt auf jeden Debian-Rechner (Pi, PC, VM):</p>
+<pre><code>sudo apt install ./akkuwerkzeug_0.9.2-1_all.deb</code></pre>
+<ul>
+<li>Abhängigkeiten nur <code>python3 (&gt;= 3.11)</code> und <code>python3-serial</code>; empfohlen <code>avahi-daemon</code> (Name <code>&lt;rechner&gt;.local</code>).</li>
+<li>Legt den Systembenutzer <code>akkuwerkzeug</code> an (Gruppe <code>dialout</code>), Daten in <code>/var/lib/akkuwerkzeug</code>.</li>
+<li>Startet den Dienst <code>akkuwerkzeug.service</code> mit Browser-Einrichtung. Ohne Konfiguration gibt es nur die Einrichtungsseite auf Port 8657, nur aus dem Heimnetz. Weiter wie beim Pi in <a href="#pi-assistent">Abschnitt 3.3</a>.</li>
+<li>Protokoll: <code>journalctl -u akkuwerkzeug -f</code>.</li>
+</ul>
+
+<!-- ================================================================== -->
+<h2 id="pi">3. Raspberry Pi</h2>
+<p>Für den Pi gibt es ein fertiges Abbild auf Grundlage von Raspberry Pi OS Lite (Debian 13 „trixie“, 64 Bit, Python 3.13). Darauf läuft der Dienst ohne Bildschirm mit Einrichtungsassistent im Browser.</p>
+<div class="ungeprueft"><b>Ungeprüft:</b> Das Abbild ist auf echter Pi-Hardware noch nicht getestet. Paketaufbau, Dienst ohne Qt, Einrichtung, Kopplung und der Erststart (mit Attrappen) sind am Mac geprüft. Rückmeldungen sind besonders willkommen.</div>
+
+<h3 id="pi-karte">3.1 Karte schreiben</h3>
+<p><b>Die SD-Karte schreibt der Nutzer selbst.</b> Dafür braucht man Verwalterrechte am eigenen Rechner. Vorher die Prüfsumme kontrollieren:</p>
+<pre><code>shasum -a 256 -c akkuwerkzeug-0.9-test.img.sha256     # muß „OK“ melden</code></pre>
+<p><b>Weg 1, Raspberry Pi Imager:</b> „Eigenes Abbild“ (Use custom) wählen, die Karte wählen, schreiben. Die Frage nach eigenen Einstellungen (Benutzer, WLAN, SSH) mit <b>Nein</b> beantworten: Das Abbild bringt seine Ersteinrichtung selbst mit, eigene Einstellungen würden sie überschreiben.</p>
+<p><b>Weg 2, Terminal am Mac – ein Befehl mit Sicherheitsprüfung:</b> Zuerst mit <code>diskutil list</code> die Kartennummer
+bestimmen (im Beispiel <code>disk4</code>) und mit <code>diskutil info /dev/disk4 | grep "Disk Size"</code> die genaue Größe in
+Byte ablesen (Zahl in Klammern, im Beispiel 31637635072). Beides vorne in die Zeile eintragen und die Zeile im Ordner des Abbilds
+ausführen. Sie schreibt <b>nur</b>, wenn die Nummer zu einem <b>Wechseldatenträger</b> (SD-Karte, USB-Stick) mit <b>genau dieser Größe</b> gehört; sonst
+meldet sie „ABBRUCH“ und tut nichts. Eine falsche Nummer kann so kein anderes Laufwerk überschreiben.</p>
+<pre><code>D=disk4; G=31637635072; [ "$(diskutil info -plist /dev/$D | plutil -extract TotalSize raw -)" = "$G" ] &amp;&amp; [ "$(diskutil info -plist /dev/$D | plutil -extract RemovableMedia raw -)" = true ] &amp;&amp; diskutil unmountDisk /dev/$D &amp;&amp; sudo dd if=akkuwerkzeug-0.9-test.img of=/dev/r$D bs=4m status=progress &amp;&amp; sync &amp;&amp; diskutil eject /dev/$D &amp;&amp; echo "FERTIG – Karte kann raus" || echo "ABBRUCH oder Fehler – nichts weiter tun"</code></pre>
+<p><code>sudo</code> fragt nach dem Anmeldekennwort des Mac; die Eingabe bleibt unsichtbar. Das Schreiben dauert etwa 2–5 Minuten.</p>
+<p>Meldet macOS danach „Das eingelegte Volume kann nicht gelesen werden“: <b>Auswerfen</b> wählen, nicht „Initialisieren“.</p>
+
+<h3 id="pi-erststart">3.2 Erster Start ohne Internet</h3>
+<ol>
+<li>Karte in den Pi stecken, <b>LAN-Kabel</b> anschließen. Internet ist nicht nötig; Mac und Handy müssen den Pi nur im Heimnetz finden.</li>
+<li>Strom anschließen und <b>fünf bis zehn Minuten warten</b>. Der Pi vergrößert das Dateisystem, setzt Name <code>akkuwerkzeug</code>, Zeitzone und Tastatur, legt den Benutzer an, schaltet ungefragte Netzdienste ab (<a href="#pi-netzdienste">Abschnitt 3.4</a>), installiert das Akku-Werkzeug von der Karte (ohne Internet) und startet den Dienst.</li>
+<li>Nur wenn die Installation von der Karte scheitert, versucht der Pi es über das Internet.</li>
+</ol>
+<p>Das Ergebnis läßt sich auch ohne Netz ansehen: Pi ausschalten, Karte in den Rechner stecken, auf der Partition „bootfs“ im Ordner <code>akkuwerkzeug/</code> stehen <code>ERGEBNIS.txt</code> (OK oder FEHLER, IP-Adresse, Installationsweg) und <code>erststart.log</code>.</p>
+<div class="hinweis"><b>Testabbild:</b> Im Testabbild ist SSH eingeschaltet. Der Benutzer <code>akku</code> hat ein zufälliges Kennwort (steht in einer eigenen Zugangsdatei neben dem Abbild) und darf <code>sudo</code>. <b>Vor dem richtigen Betrieb das Kennwort ändern</b> (<code>passwd</code>) und SSH bei Bedarf abschalten (<code>sudo systemctl disable --now ssh</code>).</div>
+
+<h3 id="pi-assistent">3.3 Einrichtungsassistent im Browser</h3>
+<ol>
+<li>Im Browser öffnen: <b><code>http://akkuwerkzeug.local:8657/</code></b>. Geht der Name nicht, im Router die IP-Adresse des Geräts „akkuwerkzeug“ suchen und <code>http://192.168.1.50:8657/</code> (mit der echten Adresse) öffnen.</li>
+<li><b>Willkommen:</b> Benutzername (Vorgabe <code>admin</code>) und ein eigenes Paßwort, mindestens zehn Zeichen, zweimal eingeben, „Paßwort festlegen“. Vorher läßt sich nichts anderes einstellen. Dieser erste Benutzer wird <b>Verwalter</b>. Das Paßwort ist zugleich die Einwilligung zu den Schnittstellen.</li>
+<li><b>1. Ladegeräte:</b> Ladegerät per USB-Seriell-Adapter anstecken, Gerätesuche. Die gefundenen Anschlüsse werden nur aufgezählt, nichts wird geöffnet. Den Eintrag <code>/dev/serial/by-id/usb-…</code> nehmen (bleibt immer gleich), Modell prüfen, „Gerät hinzufügen“.</li>
+<li><b>2. Drucker:</b> überspringen oder einen USB-Etikettendrucker einrichten (<a href="#drucker">Kapitel 9</a>).</li>
+<li><b>3. Netzwerk:</b> LAN mit Adresse vom Router (DHCP) braucht keine Einstellung. WLAN und feste Adresse sind freiwillig.</li>
+<li><b>4. Schnittstellen:</b> so lassen oder MQTT, AGFEO, Home Assistant und Rechte einstellen (<a href="#schnittstellen">Kapitel 10</a>).</li>
+<li><b>5. Fertig:</b> Der Dienst lädt die Einstellungen neu und fragt die Ladegeräte ab.</li>
+</ol>
+<p>Danach bleibt <code>/einrichtung</code> als Einstellungsseite (Ladegeräte, Drucker, Netzwerk, Schnittstellen, Sicherheit, Aktualisierung). Weitere Benutzer legt der Verwalter unter <i>Konto → Benutzer verwalten</i> an (<a href="#benutzer">Kapitel 7</a>), das Handy koppelt man unter <i>Konto → Handy per Code verbinden</i> (<a href="#kopplung">Kapitel 8</a>).</p>
+<p>Start und Stopp über die Webseite sind ab Werk aus. Ohne Freigabe des Treibers im Programmfenster gilt auf dem Pi: Lesen und Aufzeichnen immer, Steuern nur mit Freigabe.</p>
+
+<h3 id="pi-netzdienste">3.4 Abgeschaltete Netzdienste</h3>
+<p>Raspberry Pi OS bringt Dienste mit, die ungefragt ins Internet gehen. Beim ersten Start schaltet das Abbild sie ab:</p>
+<table class="t">
+<tr><th>Dienst</th><th>Was er tut</th><th>Im Abbild</th></tr>
+<tr><td><code>rpi-connect-lite</code></td><td>Fernzugang über Server von Raspberry Pi Ltd.</td><td><b>entfernt</b> und gesperrt</td></tr>
+<tr><td><code>apt-daily</code>, <code>apt-daily-upgrade</code></td><td>holen zweimal täglich Paketlisten (Updateprüfung)</td><td><b>gesperrt</b>; Updates nur von Hand</td></tr>
+<tr><td><code>systemd-timesyncd</code></td><td>Zeitabgleich (NTP)</td><td>bleibt an; Protokolle brauchen die richtige Uhrzeit</td></tr>
+<tr><td><code>avahi-daemon</code></td><td>Name <code>akkuwerkzeug.local</code>, nur Heimnetz</td><td>bleibt an</td></tr>
+</table>
+<p>Updates des Systems von Hand: <code>sudo apt update &amp;&amp; sudo apt upgrade</code>. Wer automatische Sicherheitsupdates möchte, schaltet die Zeitgeber bewußt wieder ein:</p>
+<pre><code>sudo systemctl unmask apt-daily.timer apt-daily-upgrade.timer
+sudo systemctl enable --now apt-daily.timer apt-daily-upgrade.timer</code></pre>
+
+<h3 id="pi-schalter">3.5 Schalter: SD-Karte schonen, Netzablage, Hotspot, Drucker, USV</h3>
+<p>Alle Schalter sind <b>ab Werk aus</b>. Eingestellt wird mit Befehlen (per SSH, mit <code>sudo</code>); die Werte stehen in <code>/etc/akkuwerkzeug/pi.conf</code>. Jeder Befehl kennt <code>status</code> und <code>aus</code>.</p>
+<table class="t">
+<tr><th>Befehl</th><th>Wirkung</th></tr>
+<tr><td><code>akkuwerkzeug-sd-schonen an</code></td><td>Wurzeldateisystem schreibgeschützt (Overlay), Systemprotokoll nur im RAM, RAM-Puffer. Wird verweigert, solange die Daten auf der SD-Karte liegen (sie wären sonst nach jedem Neustart weg), außer mit <code>--trotzdem</code>.</td></tr>
+<tr><td><code>akkuwerkzeug-sd-schonen ram-an</code></td><td>nur RAM-Puffer: Daten in <code>/run/akkuwerkzeug</code>, Abgleich alle 5 Minuten (<code>RAM_INTERVALL_MIN</code>) und beim Beenden; die Datenbank wird über die SQLite-Sicherungsschnittstelle kopiert.</td></tr>
+<tr><td><code>akkuwerkzeug-netzablage smb //nas/akkus BENUTZER</code></td><td>Daten auf eine SMB-Freigabe (Zugangsdaten in <code>/etc/akkuwerkzeug/ablage-zugang</code>, nur für root lesbar). Schaltet den RAM-Puffer ein; die Datenbank liegt nie direkt auf dem Netzlaufwerk. Ist das Netz weg, weicht der Dienst einmalig auf <code>/var/lib/akkuwerkzeug/notablage</code> aus und warnt.</td></tr>
+<tr><td><code>akkuwerkzeug-netzablage nfs nas:/pfad</code> · <code>usb LABEL=…</code> · <code>sd</code> · <code>pruefen</code></td><td>NFS, USB-Stick/SSD, zurück auf die SD-Karte, Ablage prüfen</td></tr>
+<tr><td><code>akkuwerkzeug-hotspot an</code></td><td>Einrichtungs-Hotspot: Ist 90 Sekunden nach dem Start weder LAN noch WLAN verbunden, öffnet der Pi das WLAN „Akkuwerkzeug-Einrichtung“ (Kennwort zufällig). Dann <code>http://10.42.0.1:8657/</code> → Einrichtung → Netzwerk → WLAN.</td></tr>
+<tr><td><code>akkuwerkzeug-drucker an</code></td><td>CUPS und <code>printer-driver-dymo</code> installieren (<b>braucht einmal Internet</b>); der Dienst darf dann Drucker einrichten. <code>freigabe-an</code> gibt die Drucker im Heimnetz frei (<a href="#drucker-freigabe">Abschnitt 9.5</a>).</td></tr>
+<tr><td><code>akkuwerkzeug-usv an</code></td><td>USV-Aufsatz: Meldet der GPIO-Eingang „Akku schwach“ (<code>USV_GPIO_PIN</code>, <code>USV_AKTIV</code> in <code>pi.conf</code>), sichert der Pi die Daten und fährt sauber herunter.</td></tr>
+</table>
+<p><b>Stromausfall:</b> Die Ladegeräte laufen selbständig weiter. Ohne USV geht mit RAM-Puffer höchstens das letzte Schreibintervall verloren (Vorgabe 5 Minuten). Nach dem Neustart setzt der Dienst laufende Aufzeichnungen fort. Für den Dauerbetrieb empfohlen: Daten auf Netzablage oder USB-SSD, SD-Karte schonen, USV-Aufsatz.</p>
+<div class="ungeprueft"><b>Ungeprüft:</b> Diese Schalter sind nur auf Syntax geprüft, nicht auf echter Hardware.</div>
+
+<!-- ================================================================== -->
+<h2 id="android">4. Android-App</h2>
+<p>Die App ist eine Begleiterin zum Programm bzw. zum Dienst. Sie spricht nur mit der eingetragenen Adresse im Heimnetz. Keine Google-Dienste, keine Fremdbibliotheken, kein Internet; von neuen App-Fassungen erfährt sie nur über den Mac (<a href="#datenschutz">Abschnitt 12.7</a>). Nötig ist Android 10 oder neuer.</p>
+<ol>
+<li><b>Installieren:</b> Die Datei <code>Akku-Werkzeug.apk</code> aufs Handy bringen und öffnen. Android fragt, ob die Quelle (z. B. der Dateimanager) Apps installieren darf: für diese Installation erlauben.</li>
+<li><b>Gegenstelle vorbereiten:</b> Im Programm <i>Datei → Schnittstellen (HTTP, MQTT, Home Assistant, AGFEO) …</i> die Einwilligung geben, im Reiter „HTTP / Webseite“ die Schnittstelle einschalten und „auch aus dem Heimnetz erreichbar“ anhaken (<a href="#dienst">Kapitel 6</a>). Am Mac die Freigabe „Lokales Netzwerk“ erteilen (<a href="#mac">Abschnitt 2.1</a>). Der Pi ist ab Werk aus dem Heimnetz erreichbar.</li>
+<li><b>Verbinden, einfachster Weg:</b> In der App <i>Einstellungen/Konto → Verbindung zum Akku-Werkzeug → „Mit Code verbinden (scannen)“</i> und den Code am Rechner scannen (<a href="#kopplung">Kapitel 8</a>).</li>
+<li><b>Verbinden von Hand:</b> Adresse eintragen, z. B. <code>akkuwerkzeug.local</code>, <code>192.168.1.50</code> oder <code>http://rechner:8657</code> (ohne Angabe Port 8657). Dann mit Benutzer und Paßwort anmelden oder den Zugangsschlüssel (Token) eintragen.</li>
+</ol>
+<p>Die App fragt ihre Rechte erst, wenn sie sie braucht: Kamera beim Scannen, Benachrichtigungen für Meldungen. Die Abholung der Meldungen im Hintergrund ist ab Werk aus; „Sparsam“ fragt etwa alle fünfzehn Minuten nur im WLAN, „Schnell“ jede Minute mit Daueranzeige (braucht mehr Akku). Sprache: wie Handy, Deutsch oder English unter <i>Einstellungen/Konto → Sprache</i>; mit Benutzeranmeldung wird die Wahl im Konto gespeichert.</p>
+<p><b>Signatur:</b> Die zum Testen gebaute App ist mit einem Testschlüssel signiert. Eine mit dem echten Schlüssel signierte Fassung läßt sich nicht darüber installieren (und umgekehrt): vorher die alte App deinstallieren.</p>
+<p>Die Bedienung der App steht im Handbuch „Bedienung“.</p>
+
+<!-- ================================================================== -->
+<h2 id="anschluss">5. Ladegeräte anschließen und Gerätesuche</h2>
+<p>Das ALC 7000 Expert und die ALM-Geräte haben eine echte RS-232-Schnittstelle (9-polig) und brauchen einen USB-Seriell-Adapter. Mit dem Originalkabel des Geräts ist kein Nullmodemkabel nötig. Das ALC 8500-2 hat einen USB-Anschluß mit eingebautem Adapter.</p>
+<div class="warnung">Akkus nur richtig gepolt anschließen. Ein verpolter Akku beschädigt sofort den Gerätekanal; das kann weder das Gerät noch das Programm verhindern.</div>
+
+<h3 id="anschluss-programm">5.1 Im Programm</h3>
+<ol>
+<li><i>Einstellungen …</i> öffnen (Mac: Menü „Mathias Akku-Werkzeug“, ⌘,; Windows/Linux: <i>Datei → Einstellungen …</i>, Strg+,).</li>
+<li>Abschnitt <b>Ladegeräte</b>: „Gerät hinzufügen“, Modell wählen, Schnittstelle mit „Schnittstelle wählen …“ oder <b>„Suchen …“</b> eintragen, auf Wunsch einen Namen geben (z. B. „Werkbank“).</li>
+<li>„Suchen …“ listet alle seriellen Schnittstellen mit USB-Kennung, Hersteller und Beschreibung. <b>Das Auflisten öffnet keine Schnittstelle.</b> Paßt die USB-Kennung zu einer Treiberdatei, steht die Schnittstelle oben und das Modell ist vorgewählt. Beim ALC 7000 hängt die Kennung vom Adapter ab, deshalb gibt es dafür keinen Vorschlag.</li>
+<li>„Kennung abfragen“ spricht das Gerät nur auf Knopfdruck kurz an und zeigt Kennung, Firmware und Seriennummer. Schnittstellen, die schon benutzt werden, sind mit „(verbunden)“ markiert.</li>
+<li>Nach einer Änderung der Geräteliste startet das Programm neu. Wird nur ein Port geändert, verbindet es sich ohne Neustart neu (<i>Datei → Neu verbinden</i>).</li>
+</ol>
+<p>Ungeprüfte Modelle sind in der Liste gekennzeichnet. Zum Schreiben (Starten, Einstellen) muß ein Treiber freigegeben sein (<i>Treiberdateien …</i>). Einzelheiten zu Treibern und Gerätegrenzen: Handbuch „Schnittstellen und Treiber“, <a href="../schnittstellen/schnittstellen.de.html#treiber">Treiber</a> und <a href="../schnittstellen/schnittstellen.de.html#geraete">Geräteliste</a>.</p>
+
+<h3 id="mehrgeraete">5.2 Mehrere Ladegeräte</h3>
+<p>Das Programm bedient mehrere Ladegeräte zugleich, auch verschiedene Modelle gemischt. Alle teilen sich eine Akku-Datenbank. Bei mehreren Geräten hat jedes eine eigene Registerkarte und ein eigenes Menü. Bei vielen Geräten einen aktiven USB-Hub verwenden und unter Linux die festen Namen aus <code>/dev/serial/by-id/</code> eintragen. Mit acht Ladegeräten braucht das Programm bei der Vorgabe 2 s Abfragepause etwa 5 % eines Prozessorkerns.</p>
+
+<h3 id="gemerkt">5.3 Gemerkte Geräte, Leih- und Testgeräte</h3>
+<p>Beim ersten Verbinden eines Geräts fragt das Programm: <b>„Eigenes Gerät merken“</b>, <b>„Leih- oder Testgerät (nicht merken)“</b> oder <b>„Später“</b>. Eigene Geräte merkt es sich dauerhaft (Typ, Schnittstelle, Name, Seriennummer, Kanäle, Akkutypen), auch wenn sie ausgeschaltet sind. Leih- und Testgeräte bietet der Ladelotse nie an; beim Beenden werden sie vergessen und aus den eingerichteten Ladegeräten entfernt.</p>
+<p><i>Datei → Gemerkte Ladegeräte …</i> zeigt alle Geräte mit Status, „verbunden“ und „zuletzt verbunden“; dort ändert man den Status oder vergißt ein Gerät. Der Haken „auch ausgeschaltete eigene Geräte anbieten“ (ab Werk aus) läßt den Ladelotsen auch ausgeschaltete eigene Geräte vorschlagen.</p>
+<p>Im Dienst liegt dieselbe Liste in <code>Geraete.json</code> im Datenordner. Entschieden wird über die Webseite (Recht „Geräte, Schnittstellen, Netz und Drucker einrichten“) oder mit <code>merken = "eigen"</code> bzw. <code>"leih"</code> im Abschnitt <code>[[geraet]]</code> der <code>Dienst.toml</code>.</p>
+<p><b>Seit 0.9.2:</b> Namen und Aufstellorte stehen in Geraete.json (Felder anzeigename, ort, kanalnamen; alte Dateien werden ohne Verlust ergänzt). Über die Schnittstelle: POST /api/v1/geraete/<g>/name – Benutzer mit Recht „Kanäle steuern“, Token nur bei eingeschaltetem „steuern“. Antworten enthalten zusätzlich anzeige, anzeige_zeile1/2, hersteller, firmware; ältere Apps arbeiten unverändert.</p>
+
+<!-- ================================================================== -->
+<h2 id="dienst">6. Dienst ohne Bildschirm und Webseite</h2>
+
+<h3 id="dienst-start">6.1 Dienst starten</h3>
+<p>Der Dienst betreibt die Ladegeräte ohne Fenster und ohne Qt, mit denselben Treibern, Meßdateien und Schnittstellen. Er braucht nur Python ab 3.11 und pyserial (bzw. das fertige Programm).</p>
+<pre><code># Beispielkonfiguration anlegen
+"/Applications/Mathias Akku-Werkzeug.app/Contents/MacOS/Mathias Akku-Werkzeug" --dienst --beispiel ~/akkuwerkzeug/Dienst.toml
+# Konfiguration prüfen
+… --dienst --config ~/akkuwerkzeug/Dienst.toml --pruefen
+# Dienst starten
+… --dienst --config ~/akkuwerkzeug/Dienst.toml</code></pre>
+<p>Gleichwertig aus dem Quelltext: <code>python3 -m pyalc7t.dienst --config …</code> (im Ordner <code>src</code>). Unter Windows: <code>Akku-Werkzeug-Konsole.exe --dienst --config …</code>. Ohne <code>--config</code> nimmt der Dienst <code>Dienst.toml</code> im Datenordner. Mit <code>--einrichtung</code> bietet er die Einrichtungsseite im Browser an (so läuft er auf dem Pi). <code>--pruefen</code> meldet „Konfiguration in Ordnung.“ oder die Fehler.</p>
+<p>Die wichtigsten Einträge der <code>Dienst.toml</code>:</p>
+<pre><code>einwilligung = "2026-12-26"     # erst nach bewußter Entscheidung
+[dienst]
+intervall_s = 2                 # Abfrageabstand je Gerät, mindestens 0,5 s
+ordner = ""                     # Meßdateien; leer = &lt;Datenordner&gt;/Dienst-Messungen
+[[geraet]]
+name = "ALC 7000"
+modell = "alc7000"              # Schlüssel der Treiberdatei
+port = "/dev/serial/by-id/usb-Prolific_…"   # Mac /dev/cu.usbserial-…, Windows COM3
+akkus = ["12", "", "", ""]      # eigene Akkunummer je Kanal (wahlweise)
+merken = "eigen"                # oder "leih"
+[http]
+an = true
+heimnetz = false
+port = 8657
+token = "…mindestens 12 Zeichen…"
+steuern = false
+drucken = false
+akkus = false</code></pre>
+<p>Fehlen die Abschnitte <code>[http]</code>/<code>[mqtt]</code>, gelten die Einstellungen des Programmfensters (<code>Schnittstellen.toml</code>). Die Freigabe eines Treibers zum Schreiben erteilt man einmal im Programmfenster (<i>Treiberdateien …</i>); der Dienst liest dieselbe Freigabedatei.</p>
+<div class="hinweis">Programmfenster und Dienst nicht gleichzeitig am selben Gerät betreiben: Eine Schnittstelle kann nur ein Programm öffnen.</div>
+
+<h3 id="autostart">6.2 Autostart</h3>
+<p><b>Linux (systemd):</b> Das Debian-Paket bringt <code>akkuwerkzeug.service</code> fertig mit (<code>sudo systemctl enable --now akkuwerkzeug</code>). Von Hand, z. B. aus dem Quelltext:</p>
+<pre><code># /etc/systemd/system/akkuwerkzeug.service
+[Unit]
+Description=Mathias Akku-Werkzeug (Dienst)
+After=network-online.target
+[Service]
+User=pi
+Group=dialout
+WorkingDirectory=/home/pi/akkuwerkzeug/src
+ExecStart=/usr/bin/python3 -m pyalc7t.dienst --config /home/pi/akkuwerkzeug/Dienst.toml
+Restart=on-failure
+RestartSec=10
+[Install]
+WantedBy=multi-user.target</code></pre>
+<pre><code>sudo systemctl daemon-reload
+sudo systemctl enable --now akkuwerkzeug
+journalctl -u akkuwerkzeug -f</code></pre>
+<p><b>macOS (launchd):</b> Datei <code>~/Library/LaunchAgents/de.akkuwerkzeug.dienst.plist</code> mit <code>ProgramArguments</code> = Programmpfad, <code>--dienst</code>, <code>--config</code>, Pfad der <code>Dienst.toml</code>; <code>RunAtLoad</code> und <code>KeepAlive</code> = true. Laden mit <code>launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/de.akkuwerkzeug.dienst.plist</code>, beenden mit <code>launchctl bootout gui/$(id -u)/de.akkuwerkzeug.dienst</code>. Ein vollständiges Beispiel steht im Handbuch „Schnittstellen und Treiber“.</p>
+<p><b>Windows (Aufgabenplanung):</b></p>
+<pre><code>schtasks /Create /TN "Akku-Werkzeug Dienst" /SC ONSTART /RU "%USERNAME%" ^
+  /TR "\"C:\Programme\Mathias Akku-Werkzeug\Akku-Werkzeug-Konsole.exe\" --dienst --config \"%APPDATA%\pyalc7t\Dienst.toml\""</code></pre>
+
+<h3 id="webseite">6.3 Webseite ein- und ausschalten</h3>
+<p>Im Programm: <i>Datei → Schnittstellen (HTTP, MQTT, Home Assistant, AGFEO) …</i></p>
+<ol>
+<li>Reiter <b>„Allgemein“</b>: den Hinweis lesen und <b>„Ich habe das gelesen und möchte Schnittstellen nutzen“</b> anhaken. Ohne diese Einwilligung bleiben alle Schnittstellen aus.</li>
+<li>Reiter <b>„HTTP / Webseite“</b>: „HTTP/JSON-Schnittstelle und Webseite einschalten“, „eingebaute Webseite anbieten“. Port (Vorgabe <b>8657</b>, erlaubt 1024–65535). Ein Token wird beim Speichern erzeugt, falls keins da ist („Neues Token“ erzeugt ein zufälliges).</li>
+<li><b>Heimnetz:</b> Ab Werk lauscht die Schnittstelle nur auf diesem Rechner (127.0.0.1). Für Handy, Tablet und andere Rechner <b>„auch aus dem Heimnetz erreichbar (sonst nur dieser Rechner)“</b> anhaken. Angenommen werden dann nur Anfragen aus privaten Adreßbereichen; Benutzeranmeldung und Kopplung gehen nur aus dem Heimnetz.</li>
+<li>„Speichern“ startet die Schnittstellen neu. „Webseite im Browser öffnen“ übergibt das Token in der Adresse hinter dem <code>#</code> (es geht nicht an den Server).</li>
+</ol>
+<p>Weitere Schalter im selben Reiter (alle ab Werk aus) gehören zum Zugangsschlüssel und sind in <a href="#token">Abschnitt 7.3</a> erklärt. Im Dienst entsprechen sie dem Abschnitt <code>[http]</code>. Seiten der Webseite: <code>/</code> (Übersicht), <code>/lotse</code>, <code>/akkus</code>, <code>/auswertung</code>, <code>/meldungen</code>, <code>/konto</code> (Einstellungen/Konto), <code>/einrichtung</code> (nur Dienst), <code>/kiosk</code> (Bedienfeld), <code>/hilfe</code> (Handbücher, ohne Anmeldung).</p>
+<p>Ausschalten: Haken entfernen und speichern. Beim Beenden des Programms enden auch die Schnittstellen. Die Programmierschnittstelle selbst (API v1) ist im Handbuch „Schnittstellen und Treiber“ beschrieben (<a href="../schnittstellen/schnittstellen.de.html#api">API</a>).</p>
+
+<!-- ================================================================== -->
+<h2 id="benutzer">7. Benutzer, Rollen, Rechte und Zugangsschlüssel</h2>
+<p>Dieses Kapitel ist die eine Stelle, an der alle Zugänge erklärt sind. Es gibt zwei Arten, auf Webseite, App und Schnittstelle zuzugreifen:</p>
+<ul>
+<li><b>Benutzer</b> mit Name und Paßwort, Rolle und Einzelrechten. Für Menschen: Browser, Bedienfeld, Android-App.</li>
+<li><b>Zugangsschlüssel (Token)</b> aus den Schnittstellen-Einstellungen. Für Maschinen: Home Assistant, IP-Symcon, Skripte, und für die App ohne Benutzerverwaltung.</li>
+</ul>
+
+<h3 id="benutzer-einschalten">7.1 Benutzeranmeldung einschalten</h3>
+<ul>
+<li><b>Dienst mit Einrichtung (Pi, Debian-Paket):</b> immer an. Den ersten Benutzer (Verwalter) legt der Einrichtungsassistent an (<a href="#pi-assistent">Abschnitt 3.3</a>).</li>
+<li><b>Programm am Rechner:</b> ab Werk aus. <i>Datei → Schnittstellen … → Reiter „HTTP / Webseite“</i> → „Benutzeranmeldung (Benutzer und Paßwort, z. B. für die Android-App; das Token gilt weiter)“ anhaken, dann mit <b>„Benutzer …“</b> den ersten Benutzer anlegen. Er wird Verwalter. Solange noch kein Benutzer angelegt ist, gilt nur das Token.</li>
+</ul>
+<p>Im Fenster „Benutzer der Anmeldung“ gibt es „Anlegen …“, „Paßwort …“, „Rolle …“, „Löschen“, „Überall abmelden“, „Handy per Code koppeln …“ und „Gekoppelte Handys …“. Auf der Webseite verwaltet ein Verwalter die Benutzer unter <i>Konto → Benutzer verwalten</i>; dort lassen sich auch Einzelrechte setzen und Benutzer sperren.</p>
+
+<h3 id="rollen">7.2 Rollen und Rechte</h3>
+<table class="t">
+<tr><th>Recht</th><th>Bedeutung</th><th>Betrachter</th><th>Bediener</th><th>Verwalter</th></tr>
+<tr><td><code>lesen</code></td><td>Status, Kurven und Akkus ansehen</td><td>ja</td><td>ja</td><td>ja</td></tr>
+<tr><td><code>steuern</code></td><td>Kanäle starten und stoppen</td><td>–</td><td>ja</td><td>ja</td></tr>
+<tr><td><code>drucken</code></td><td>Etiketten drucken</td><td>–</td><td>ja</td><td>ja</td></tr>
+<tr><td><code>akkus</code></td><td>Akkus anlegen und ändern</td><td>–</td><td>ja</td><td>ja</td></tr>
+<tr><td><code>einstellungen</code></td><td>Geräte, Schnittstellen, Netz und Drucker einrichten</td><td>–</td><td>–</td><td>ja</td></tr>
+<tr><td><code>aktualisieren</code></td><td>Programm-Aktualisierung einspielen</td><td>–</td><td>–</td><td>ja</td></tr>
+<tr><td><code>benutzer</code></td><td>Benutzer verwalten</td><td>–</td><td>–</td><td>ja</td></tr>
+</table>
+<p>Die Rolle gibt die Grundrechte vor. Einzelne Rechte lassen sich je Benutzer zusätzlich geben oder entziehen. Es muß immer mindestens ein aktiver Benutzer mit dem Recht „Benutzer verwalten“ übrig bleiben; das Programm verhindert, daß man sich selbst aussperrt.</p>
+<div class="hinweis">Ein Recht allein genügt nicht immer: Starten und Stoppen über die Webseite geht nur, wenn zusätzlich der Schalter „Start/Stopp über HTTP erlauben“ an und der Treiber freigegeben ist. Drucken braucht zusätzlich den Schalter „Etiketten über HTTP/Webseite drucken erlauben (CUPS)“.</div>
+
+<h3 id="token">7.3 Zugangsschlüssel (Token) und seine Schalter</h3>
+<p>Das Token ist der Maschinenzugang. Es hat mindestens zwölf Zeichen; „Neues Token“ erzeugt ein zufälliges. Mitgeschickt wird es als Kopfzeile <code>Authorization: Bearer &lt;token&gt;</code>, als <code>X-Token</code> oder, für Geräte, die nur eine Adresse aufrufen können, als <code>?token=…</code>.</p>
+<p>Das Token darf immer <b>lesen</b>. Alles andere schaltet man getrennt ein; <b>ab Werk ist alles aus</b>:</p>
+<table class="t">
+<tr><th>Schalter im Programm (Reiter „HTTP / Webseite“)</th><th>Dienst.toml <code>[http]</code></th><th>Wirkung</th></tr>
+<tr><td>Start/Stopp über HTTP erlauben</td><td><code>steuern = true</code></td><td>Kanäle starten/stoppen (gilt auch für Benutzer)</td></tr>
+<tr><td>Etiketten über HTTP/Webseite drucken erlauben (CUPS)</td><td><code>drucken = true</code></td><td>Etiketten drucken (gilt auch für Benutzer)</td></tr>
+<tr><td>Akkus und Akkutypen über HTTP/Webseite/Handy anlegen erlauben</td><td><code>akkus = true</code></td><td>Akkus und Akkutypen mit dem Token anlegen, Läufe beschneiden. Angemeldete Benutzer brauchen statt dessen das Recht „akkus“.</td></tr>
+</table>
+<p>MQTT hat einen eigenen Schalter „Start/Stopp über MQTT erlauben“ (<a href="#mqtt">Abschnitt 10.1</a>). <b>Einrichten, Benutzer verwalten, Geräte merken und Gastakkus anlegen darf das Token nie.</b></p>
+<p>Das Token steht in <code>Schnittstellen.toml</code> im Datenordner (nur für den eigenen Benutzer lesbar). Wer es weitergibt, gibt den Zugang weiter. Ein neues Token macht das alte sofort ungültig, aber <b>nicht</b> die per Code gekoppelten Handys (<a href="#kopplung">Kapitel 8</a>).</p>
+
+<h3 id="sitzungen">7.4 Anmeldungen, Sperre, alle abmelden</h3>
+<ul>
+<li><b>Paßwörter:</b> mindestens zehn Zeichen. Gespeichert werden nur Prüfwerte (scrypt), nie die Paßwörter selbst (<code>Konto.json</code>, nur für den eigenen Benutzer lesbar).</li>
+<li><b>Sitzungen:</b> Jede Anmeldung ist eine Sitzung je Gerät. Ohne „angemeldet bleiben“ gilt sie zwölf Stunden. Unter <i>Konto</i> sieht jeder seine Anmeldungen und kann sie einzeln widerrufen oder <b>„Überall abmelden“</b>.</li>
+<li><b>Sperre nach Fehlversuchen:</b> Nach fünf falschen Paßwörtern von einer Adresse sperrt der Dienst diese Adresse eine Minute; nach fünfzehn Fehlversuchen für einen Benutzer über alle Adressen ebenso diesen Benutzer.</li>
+<li><b>Alle abmelden:</b> Ein Verwalter kann unter <i>Konto → Benutzer verwalten</i> einen Benutzer abmelden oder „Alle Benutzer überall abmelden“. Ein neues Paßwort beendet die Sitzungen dieses Benutzers.</li>
+<li>Startet ein Benutzer einen Vorgang, merkt sich der Dienst, wer gestartet hat (für die Meldungen, <a href="#meldungen-ziele">Abschnitt 10.6</a>).</li>
+</ul>
+
+<h3 id="sprache">7.5 Sprache je Benutzer</h3>
+<p>Programm, Webseite und App gibt es auf Deutsch und Englisch; weitere Sprachen lassen sich als Textdateien ergänzen
+(<a href="#neue-sprache">Abschnitt 7.6</a>). Die Auswahllisten zeigen immer alle vorhandenen Sprachen.</p>
+<ul>
+<li><b>Programm:</b> <i>Einstellungen → „Sprache / Language“</i>: wie das System oder eine der vorhandenen Sprachen. Gilt nach dem Neustart. Auswahllisten zeigen die gewählte Sprache, gespeichert wird weiter der deutsche Wert; Gerätebezeichnungen bleiben unverändert.</li>
+<li><b>Webseite und App:</b> Sprache je Benutzerkonto (<i>Konto → Sprache</i>); ohne Konto merken sich Browser bzw. Handy die Wahl. Ohne Wahl gilt die Browser- bzw. Handysprache, wenn es sie gibt, sonst Englisch (Webseite: sonst Deutsch).</li>
+<li><b>Meldungen</b> gehen in der Sprache des Empfängers hinaus (<a href="#meldungen-ziele">Abschnitt 10.6</a>).</li>
+</ul>
+<p>Der Programmname bleibt in allen Sprachen deutsch.</p>
+
+<h3 id="neue-sprache">7.6 Neue Sprache hinzufügen</h3>
+<p>Alle Texte von Programm, Webseite und App stehen in Textdateien, <b>ein Ordner je Sprache</b>:
+<code>pyalc7t/texte/de/</code> (Deutsch, Quelle), <code>pyalc7t/texte/en/</code> (Englisch). Eine neue Sprache ist ein neuer
+Ordner mit dem Sprachcode (zwei Kleinbuchstaben, z. B. <code>fr</code>). Die Sprachlisten ergeben sich aus den vorhandenen
+Ordnern; fehlt in einer Sprache ein Text, erscheint er auf Englisch, fehlt er dort, auf Deutsch.</p>
+<ol>
+<li><b>Vorlage kopieren:</b> den Ordner <code>pyalc7t/texte/_vorlage/</code> kopieren und nach dem Sprachcode benennen, oder im
+Quelltext <code>python3 werkzeuge/sprachen_pruefen.py --neu fr</code>. Ordner mit „_“ vorne zählen nicht als Sprache.</li>
+<li><b>sprache.toml</b> ausfüllen: <code>code</code>, <code>name</code> (Name der Sprache in ihr selbst), <code>name_de</code>,
+<code>name_en</code>, <code>dezimal</code> (Dezimalzeichen) und <code>datum</code> (Datumsform, z. B. <code>%d/%m/%Y</code>).</li>
+<li><b>Texte übersetzen:</b> In <code>katalog.toml</code>, <code>web.toml</code> und <code>app.toml</code> steht über jeder Zeile
+als Kommentar der deutsche Text, im Wert der englische. Nur den Text rechts vom „=“ übersetzen; Schlüssel links und Platzhalter
+wie <code>{nummer}</code> oder <code>%s</code> unverändert lassen. In den Dateien <code>uebersetzung_*.toml</code> steht links der
+deutsche Text (nie ändern), rechts die Übersetzung. Nicht übersetzte Zeilen dürfen gelöscht werden.</li>
+<li><b>Prüfen:</b> <code>python3 werkzeuge/sprachen_pruefen.py fr</code> zeigt fehlende und überzählige Schlüssel, ungleiche
+Platzhalter und leere Texte. Fehlende Schlüssel sind kein Fehler (Rückfall Englisch), überzählige und ungleiche Platzhalter
+schon.</li>
+<li><b>Verwenden:</b> Programm bzw. Dienst neu starten – die Sprache erscheint in allen Auswahllisten. Die App bekommt sie beim
+nächsten Bau (<code>werkzeuge/gemeinsam_erzeugen.py</code>) oder lädt den Katalog vom verbundenen Mac bzw. Pi nach.</li>
+</ol>
+<p>Handbücher und Hilfe gibt es weiter auf Deutsch und Englisch; bei einer anderen Sprache öffnet sich die englische Fassung.
+Fertige Übersetzungen nimmt das Projekt gern auf.</p>
+
+<h3 id="programmsperre">7.7 Programmsperre am Rechner</h3>
+<p><i>Datei → Programmsperre …</i> legt ein Paßwort (mindestens zehn Zeichen) fest, nach dem das Programm beim Start fragt (auf Wunsch auch nach Leerlauf). <b>Ab Werk aus.</b> Die Ladegeräte laufen davon unberührt weiter, Meßdaten werden weiter aufgezeichnet.</p>
+<p>Die Sperre schützt vor neugierigen Mitbenutzern am gemeinsamen Rechner, <b>nicht</b> vor jemandem mit Zugriff auf Dein Benutzerkonto. Sie hat nichts mit der Benutzeranmeldung der Webseite zu tun.</p>
+<div class="tip"><b>Notfallweg bei vergessenem Paßwort:</b> Programm beenden und die Datei <code>Programmsperre.json</code> löschen – Mac: <code>~/Library/Application Support/pyalc7t/</code>, Windows: <code>%APPDATA%\pyalc7t\</code>, Linux: <code>~/.local/share/pyalc7t/</code>. Danach startet das Programm ohne Sperre.</div>
+
+<!-- ================================================================== -->
+<h2 id="kopplung">8. Handy per Code koppeln</h2>
+<p>Statt Adresse, Benutzer und Paßwort abzutippen, scannt die Android-App einen Verbindungscode. Er ist ein DataMatrix-Symbol wie auf den Akku-Etiketten.</p>
+<h3 id="kopplung-voraussetzung">8.1 Voraussetzungen</h3>
+<ul>
+<li>HTTP ist eingeschaltet und <b>„auch aus dem Heimnetz erreichbar“</b> ist an (am Pi ab Werk).</li>
+<li>Am Mac ist die Freigabe <b>„Lokales Netzwerk“</b> erteilt (<a href="#mac">Abschnitt 2.1</a>).</li>
+<li>Handy und Rechner sind im selben Heimnetz (kein Gast-WLAN, kein VPN am Handy).</li>
+</ul>
+<h3 id="kopplung-code">8.2 Code anzeigen</h3>
+<table class="t">
+<tr><th>Wo</th><th>Was das Handy bekommt</th></tr>
+<tr><td>Programm: <i>Schnittstellen → HTTP / Webseite → „Handy per Code verbinden …“</i></td><td>einen eigenen Zugang mit denselben Rechten wie das Token</td></tr>
+<tr><td>Programm: <i>Benutzer … → Benutzer wählen → „Handy per Code koppeln …“</i></td><td>Anmeldung als dieser Benutzer, mit dessen Rechten und Meldungen</td></tr>
+<tr><td>Webseite: <i>Konto → „Handy per Code verbinden“</i></td><td>Anmeldung als man selbst</td></tr>
+<tr><td>Webseite, als Verwalter: <i>Konto → Benutzer verwalten → „Handy koppeln“</i></td><td>Anmeldung als der gewählte Benutzer</td></tr>
+</table>
+<p>In der App: <i>Einstellungen/Konto → „Mit Code verbinden (scannen)“</i>, Code scannen. Die App probiert die Adressen aus dem Code der Reihe nach und ist danach verbunden und angemeldet. Der Code läßt sich auch ins Adreßfeld tippen.</p>
+<h3 id="kopplung-sicherheit">8.3 Sicherheit und Widerruf</h3>
+<ul>
+<li>Inhalt: <code>AWV1:&lt;adresse&gt;[,&lt;adresse&gt;…]:&lt;port&gt;:&lt;einmalcode&gt;</code>. Die Adressen sind die Heimnetz-Adressen des Rechners, zuletzt <code>&lt;rechner&gt;.local</code>; Netze von VMs und VPN werden ausgelassen.</li>
+<li><b>Der Code gilt zehn Minuten und nur einmal</b> und funktioniert nur aus dem Heimnetz. Das Token und das Paßwort stehen nicht darin. Offene Codes verfallen beim Beenden.</li>
+<li>Wer ihn einlöst, bekommt einen eigenen Schlüssel für genau dieses Handy. Nach fünf Fehlversuchen je Minute und Adresse sperrt der Dienst.</li>
+<li><b>Widerrufen:</b> im Programm unter „Gekoppelte Handys …“ (Reiter HTTP und Benutzerdialog), auf der Webseite unter <i>Konto</i> (eigene Anmeldungen; für Verwalter „Per Code gekoppelte Handys“). Ein neues Token macht gekoppelte Handys <b>nicht</b> ungültig – dafür „Widerrufen“ verwenden.</li>
+</ul>
+
+<!-- ================================================================== -->
+<h2 id="drucker">9. Etikettendrucker einrichten</h2>
+<p>Das Programm druckt Akku-Etiketten mit DataMatrix-Code (oder QR-Code). Wie man Etiketten gestaltet und druckt, steht im Handbuch „Bedienung“ (<a href="../bedienung/bedienung.de.html#etiketten">Etiketten</a>). Hier geht es um die Einrichtung der Drucker.</p>
+<div class="hinweis"><b>Von Mathias geprüft ist nur der Dymo LabelWriter 320 mit der Rolle 11353 (25 × 13 mm).</b> Alle anderen Drucker und Etiketten sind ungeprüft: zuerst ein Probeetikett drucken. Gedruckt wird nur auf ausdrücklichen Knopfdruck.</div>
+
+<h3 id="drucker-arten">9.1 Unterstützte Drucker</h3>
+<table class="t">
+<tr><th>Drucker</th><th>Etiketten</th><th>Hinweise</th></tr>
+<tr><td>Dymo LabelWriter 3xx (320 …)</td><td>11353, 11355, 11352, 11354, 99010</td><td>300 dpi; 11353 = zwei Etiketten je Seite. <b>Geprüft: LW 320 mit 11353.</b></td></tr>
+<tr><td>Dymo LabelWriter 4xx (400/450)</td><td>wie oben</td><td>ungeprüft</td></tr>
+<tr><td>Dymo LabelWriter 5xx (550)</td><td>nur Original-Etiketten mit Chip</td><td>ungeprüft</td></tr>
+<tr><td>Brother QL</td><td>DK-Rollen 12/29/62 mm, DK-11204</td><td>ungeprüft</td></tr>
+<tr><td>Brother P-touch mit PC-Anschluß</td><td>TZe 9/12/18 mm</td><td>laminierte Bänder halten in warmen Geräten länger; ungeprüft</td></tr>
+<tr><td>Zebra ZPL (203/300 dpi)</td><td>freie Größe</td><td>roh ohne Treiber; ungeprüft</td></tr>
+<tr><td>Zebra EPL (ältere LP/TLP)</td><td>freie Größe</td><td>über den CUPS- bzw. Windows-Treiber als PDF; ungeprüft</td></tr>
+<tr><td>Normaler Drucker</td><td>A4-Bögen (Avery Zweckform L4730, L4731, 3666, 3667, 3474 oder freies Raster)</td><td>über den Druckdialog</td></tr>
+<tr><td>Jeder andere Drucker mit Treiber</td><td>freie Größe</td><td>Größe aus dem Treiber, sonst vorsichtig 2 mm Rand</td></tr>
+</table>
+
+<h3 id="drucker-mac-linux">9.2 macOS und Linux (CUPS)</h3>
+<p>Der Drucker muß in CUPS eingerichtet sein (Mac: <i>Systemeinstellungen → Drucker &amp; Scanner</i>; Linux: Druckereinstellungen der Arbeitsumgebung oder <code>http://localhost:631</code>). Das Programm installiert <b>keinen</b> Treiber, das bleibt eine bewußte Entscheidung.</p>
+<ul>
+<li><b>Dymo LW 320 am Mac:</b> braucht einen CUPS-Treiber, z. B. die freien <i>dymo-cups-drivers</i> oder die alte Software DYMO Label 8.x, die den Treiber mitbringt. Ein Windows-Treiber hilft am Mac nicht.</li>
+<li>Rollen und Bänder schickt das Programm als PDF in genau der Etikettengröße mit der Seitengröße des Druckers (z. B. <code>w72h72</code> für 11353) und ohne Skalierung an die Druckwarteschlange. A4-Bögen gehen über den Druckdialog.</li>
+<li>Ohne Treiber: „Als PDF sichern …“ und später drucken (Skalierung 100 %, Papier = Etikettengröße), z. B. <code>lp -d DYMO_LabelWriter_320 -o PageSize=w72h72 datei.pdf</code>.</li>
+</ul>
+
+<h3 id="drucker-windows">9.3 Windows</h3>
+<p>Unter Windows gibt es kein CUPS. Den Drucker mit dem Treiber des Herstellers installieren. Das Programm zeigt die Windows-Druckerliste (Dymo vorgewählt), ordnet das Treiberformat auf ±1 mm zu und druckt ohne Rand und ohne Skalierung. Der Knopf „Windows-Druckdialog …“ öffnet bei Bedarf den gewohnten Dialog. Zebra-ZPL geht roh an den Drucker.</p>
+<div class="ungeprueft"><b>Ungeprüft:</b> Der Windows-Druck ist in der VM noch nicht geprüft (Druckerliste, randloses Etikett, 11354 quer, Druck über Webseite und Konsolen-Dienst).</div>
+
+<h3 id="drucker-pi">9.4 Raspberry Pi und Dienst</h3>
+<ol>
+<li>Einmalig per SSH: <code>sudo akkuwerkzeug-drucker an</code>. Das installiert CUPS und <code>printer-driver-dymo</code> und braucht dafür <b>einmal Internet</b>.</li>
+<li>Drucker per USB anstecken, im Browser <i>Einrichtung → 2. Drucker</i>, „Neu suchen“, „Einrichten“.</li>
+<li>Drucken über Webseite und App erlauben: in den Schnittstellen den Schalter „drucken“ (<code>[http] drucken = true</code>) und für Benutzer das Recht „drucken“.</li>
+</ol>
+<p>Der Dienst erzeugt das PDF ohne Qt und schickt es mit <code>lp</code> an CUPS; beim Dymo wird die passende Seite gewählt.</p>
+
+<h3 id="drucker-freigabe">9.5 Druckerfreigabe am Pi im Heimnetz</h3>
+<p>Ein am Pi angeschlossener Etikettendrucker läßt sich im Heimnetz für andere Rechner freigeben. <b>Ab Werk aus</b>, nur lokales Netz:</p>
+<pre><code>sudo akkuwerkzeug-drucker freigabe-an      # freigeben (IPP, AirPrint über Avahi)
+sudo akkuwerkzeug-drucker freigabe-aus     # wieder aus
+sudo akkuwerkzeug-drucker status</code></pre>
+<ul>
+<li><b>Mac:</b> <i>Systemeinstellungen → Drucker &amp; Scanner → Drucker hinzufügen</i>; der freigegebene Drucker erscheint über Bonjour. Für die Etikettengröße trotzdem einen passenden Treiber wählen.</li>
+<li><b>Windows:</b> <i>Einstellungen → Drucker &amp; Scanner → Gerät hinzufügen</i> bzw. „Drucker über TCP/IP-Adresse oder Hostnamen hinzufügen“ mit <code>http://akkuwerkzeug.local:631/printers/&lt;Druckername&gt;</code> (IPP).</li>
+<li><b>Handy:</b> Android-Druckdienste, die IPP können, finden den Drucker im WLAN. Für Akku-Etiketten ist der Druck aus der App über den Pi (Knopf „Etikett drucken“) der bessere Weg.</li>
+</ul>
+<div class="ungeprueft"><b>Ungeprüft:</b> Druckerfreigabe und Zugriff von Mac, Windows und Handy sind nicht auf echter Hardware geprüft.</div>
+
+<!-- ================================================================== -->
+<h2 id="schnittstellen">10. Schnittstellen zur Hausautomation</h2>
+<p>Alle Schnittstellen stellt man im Programm unter <i>Datei → Schnittstellen (HTTP, MQTT, Home Assistant, AGFEO) …</i> ein, auf dem Pi im Einrichtungsassistenten (Schritt 4) bzw. in der <code>Dienst.toml</code>. Reiter: „Allgemein“, „HTTP / Webseite“, „MQTT / Home Assistant“, „AGFEO“, „Meldungen“, „Temperaturfühler“. Voraussetzung ist immer die Einwilligung im Reiter „Allgemein“. Paßwörter und Token stehen in <code>Schnittstellen.toml</code> im Datenordner (nur für den eigenen Benutzer lesbar).</p>
+
+<h3 id="mqtt">10.1 MQTT allgemein</h3>
+<p>Das Programm hat einen eigenen kleinen MQTT-Client (MQTT 3.1.1, keine Fremdbibliothek). Reiter <b>„MQTT / Home Assistant“</b>:</p>
+<table class="t">
+<tr><th>Feld</th><th>Bedeutung</th></tr>
+<tr><td>MQTT einschalten</td><td>ab Werk aus</td></tr>
+<tr><td>Broker, Port</td><td>Adresse des Brokers (z. B. Mosquitto, AGFEO-Anlage, IP-Symcon), Vorgabe 1883</td></tr>
+<tr><td>Benutzer, Paßwort</td><td>falls der Broker sie verlangt</td></tr>
+<tr><td>TLS (verschlüsselt, meist Port 8883)</td><td>wahlweise</td></tr>
+<tr><td>Topic-Präfix</td><td>Vorgabe <code>akkuwerkzeug</code>; nur a–z, 0–9 und „_“ (AGFEO verträgt keine Bindestriche und Umlaute)</td></tr>
+<tr><td>Home-Assistant-Discovery senden</td><td><a href="#homeassistant">Abschnitt 10.2</a></td></tr>
+<tr><td>Spannung/Strom in mV/mA statt V/A</td><td>für Anlagen, die ganze Zahlen besser verarbeiten</td></tr>
+<tr><td>Start/Stopp über MQTT erlauben (…/k&lt;n&gt;/set)</td><td>ab Werk aus; nur mit freigegebenem Treiber</td></tr>
+<tr><td>JSON-Schlüssel für Befehle</td><td>Vorgabe <code>value</code></td></tr>
+</table>
+<p><b>Topics</b> (Beispiel Gerät 1, Kanal 1; Werte als nackte Zahlen mit Dezimalpunkt, Status-Topics gespeichert/retained):</p>
+<table class="t">
+<tr><th>Topic</th><th>Inhalt</th></tr>
+<tr><td><code>akkuwerkzeug/status</code></td><td><code>online</code> / <code>offline</code> (Programm bzw. Dienst; „offline“ auch als Last Will)</td></tr>
+<tr><td><code>akkuwerkzeug/g1/status</code></td><td>Gerät verbunden</td></tr>
+<tr><td><code>akkuwerkzeug/g1/k1/spannung</code>, <code>…/strom</code>, <code>…/kapazitaet</code>, <code>…/temperatur</code></td><td>V, A, mAh, °C</td></tr>
+<tr><td><code>akkuwerkzeug/g1/k1/dauer</code>, <code>…/restzeit</code></td><td>Sekunden</td></tr>
+<tr><td><code>akkuwerkzeug/g1/k1/statuscode</code></td><td>0 keine Verbindung, 1 bereit, 2 lädt, 3 entlädt, 4 Erhaltung/Pause, 5 fertig, 6 Fehler</td></tr>
+<tr><td><code>akkuwerkzeug/g1/k1/laeuft</code>, <code>…/fertig</code>, <code>…/fehler</code></td><td>1 / 0</td></tr>
+<tr><td><code>akkuwerkzeug/alle/laeuft</code>, <code>…/fertig</code>, <code>…/fehler</code></td><td>Sammelmeldung über alle Kanäle</td></tr>
+<tr><td><code>akkuwerkzeug/g1/k1/set</code></td><td>Befehl: 1/ON/START = Start, 0/OFF/STOP = Stopp (nur mit „Start/Stopp über MQTT erlauben“)</td></tr>
+<tr><td><code>akkuwerkzeug/meldungen/&lt;art&gt;</code></td><td>Meldung als JSON (wenn die Zustellung an ist, <a href="#meldungen-ziele">Abschnitt 10.6</a>)</td></tr>
+</table>
+<p><b>Meldungen je Art:</b> Ist im Reiter „Meldungen“ die Zustellung an und „je Meldungsart ein MQTT-Topic“ angehakt, geht jede Meldung an <code>&lt;praefix&gt;/meldungen/&lt;art&gt;</code> mit den Arten <code>fertig</code>, <code>fehler</code>, <code>warnung</code>, <code>lotse</code>, <code>erinnerung</code>, <code>system</code>. Inhalt: JSON mit <code>art</code>, <code>text</code>, <code>text_de</code>, <code>text_en</code>, <code>akku</code>, <code>geraet</code>, <code>kanal</code>, <code>zeit</code>. Meldungen werden nicht gespeichert (nicht retained). Gespeicherte Befehle verwirft das Programm.</p>
+<p>Die vollständige Topic-Liste steht im Handbuch „Schnittstellen und Treiber“ (<a href="../schnittstellen/schnittstellen.de.html#api">API</a>).</p>
+
+<h3 id="homeassistant">10.2 Home Assistant</h3>
+<ol>
+<li>In Home Assistant die MQTT-Integration und einen Broker einrichten (z. B. das Mosquitto-Add-on).</li>
+<li>Im Akku-Werkzeug den Broker eintragen und <b>„Home-Assistant-Discovery senden“</b> anhaken (Präfix <code>homeassistant/</code>).</li>
+<li>Home Assistant legt die Sensoren selbst an: je Kanal Spannung, Strom, Kapazität, Temperatur, Restzeit, Dauer, Statuscode, Status und die Binärsensoren Läuft/Fertig/Fehler, zusammengefaßt je Ladegerät.</li>
+<li>Einen Schalter „Start/Stopp“ gibt es nur, wenn Steuern über MQTT erlaubt und der Treiber freigegeben ist. Wird Steuern ausgeschaltet, entfernt das Programm den Schalter wieder.</li>
+</ol>
+<pre><code>automation:
+  - alias: "Akku fertig melden"
+    trigger:
+      - platform: mqtt
+        topic: akkuwerkzeug/alle/fertig
+        payload: "1"
+    action:
+      - service: notify.mobile_app_handy
+        data: { message: "Ein Akku ist fertig geladen." }</code></pre>
+<p>Ohne MQTT geht auch die REST-Integration gegen <code>/api/v1/status</code> mit der Kopfzeile <code>Authorization: Bearer …</code> (dafür Heimnetz an).</p>
+
+<h3 id="ipsymcon">10.3 IP-Symcon</h3>
+<ol>
+<li>In IP-Symcon einen <i>MQTT Server</i> anlegen (oder den <i>MQTT Client</i> mit einem vorhandenen Broker). Im Akku-Werkzeug als Broker die IP-Symcon-Adresse und Port 1883 eintragen.</li>
+<li>Je Wert ein MQTT-Server-Gerät mit dem Topic, z. B. <code>akkuwerkzeug/g1/k1/spannung</code> als Float (Profil „~Volt“), <code>…/kapazitaet</code> Float, <code>…/statuscode</code> Integer, <code>…/laeuft</code> Boolean.</li>
+<li>Steuern: Boolean-Variable auf <code>akkuwerkzeug/g1/k1/set</code> schreiben lassen (1/0), Rückmeldung über <code>…/laeuft</code>.</li>
+<li>Meldungen: in IP-Symcon einen WebHook anlegen und dessen Adresse im Reiter „Meldungen“ als Webhook eintragen (<a href="#webhook">Abschnitt 10.5</a>).</li>
+</ol>
+<p>Alternativ per Skript: <code>Sys_GetURLContentEx("http://&lt;rechner&gt;:8657/api/v1/status", ["Headers" =&gt; ["Authorization: Bearer …"]])</code> und das JSON auswerten (Heimnetz an).</p>
+
+<h3 id="agfeo">10.4 AGFEO SmartHome und Systemtelefon</h3>
+<p>AGFEO-Anlagen (ES 5xx/6xx/7xx, HyperVoice) lesen die Werte über ihren MQTT-Client; ein eigenes Modul, KNX-IP oder HomeMatic braucht es nicht.</p>
+<ol>
+<li><b>Broker:</b> einfachster Fall ab Firmware 3.3 der in die Anlage eingebaute Broker (Adresse = Anlage, Port 1883, ohne Benutzer, ohne TLS). Zukunftssicher ist ein gemeinsamer Mosquitto (z. B. auf dem Pi), mit dem sich Anlage, Home Assistant und Akku-Werkzeug verbinden.</li>
+<li>In der Anlage (Weboberfläche → SmartHome → MQTT) einen MQTT-Client zum Broker anlegen, Abo-Topic <code>akkuwerkzeug/#</code>.</li>
+<li>Reiter <b>„AGFEO“</b> im Akku-Werkzeug: „Tabelle kopieren“ liefert je Wert Name, Adresse, KNX-Datenpunkttyp, Format, JSON-Schlüssel und On/Off-Werte zum Abtippen.</li>
+<li>Datenpunkttypen: Spannung 14.027 (V) bzw. 9.020 (mV), Strom 14.019 (A) bzw. 9.021 (mA), mAh 12.001, Statuscode 5.010, Temperatur 9.001, fertig/Fehler/läuft 1.001. Text kennt AGFEO nicht – deshalb der Statuscode.</li>
+<li>Ohne Zusatzlizenz sind drei Eingänge und drei Ausgänge frei. Zuerst die Sammelmeldungen <code>alle/fertig</code>, <code>alle/fehler</code> und die Verbindung <code>status</code> anlegen.</li>
+</ol>
+<p><b>Rückfallweg ohne MQTT</b> (ältere Firmware): Im Reiter „AGFEO“ unter „Rückfallweg ohne MQTT“ → „Meldungen per HTTP an die Anlage senden“, Adresse der Anlage, Benutzer, Paßwort und die Nummern der HTTP-Sensoren für „fertig“, „Fehler“ und „läuft“. Gesendet wird nur an die eingetragene Anlage und nur bei Änderungen.</p>
+<p><b>„Mein Systemtelefon“:</b> Mit Benutzern trägt jeder auf der Webseite unter <i>Konto</i> „Mein Systemtelefon“ ein (Nebenstelle, mehrere mit Komma). Meldungen der Vorgänge, die er startet, gehen dann an sein Telefon. Der Weg wird im Reiter „Meldungen“ unter „Weg zum Systemtelefon“ gewählt:</p>
+<ul>
+<li><b>über MQTT:</b> <code>&lt;praefix&gt;/meldungen/telefon/&lt;Nebenstelle&gt;/&lt;art&gt;</code> geht auf 1 und nach „Meldung steht am Telefon“ (Vorgabe 60 s) wieder auf 0. In der Anlage daraus einen MQTT-Sensor machen und in einer Verknüpfung eine Aktion auslösen (Displaymeldung, Ruf über Stapelwahl, Lampe oder Funktionstaste, soweit die Anlage das kann).</li>
+<li><b>über den HTTP-Eingang der AGFEO-Anlage:</b> „AGFEO-Sensoren je Nebenstelle“, z. B. <code>21=11, 22=12</code> (Nebenstelle=HTTP-Sensor).</li>
+</ul>
+<p>Zusätzlich lassen sich im Reiter „Meldungen“ unter „AGFEO-HTTP-Sensor je Meldungsart“ globale Sensoren je Art eintragen (0 = keiner).</p>
+<div class="ungeprueft"><b>Ungeprüft:</b> Die AGFEO-Anbindung und die Meldungen ans Systemtelefon sind am echten Telefon noch nicht geprüft. Die offenen Punkte (JSON-Zahlen, Befehlsformat, Rückmeldung, Grenzen der Objektzahl, interner Broker, Last Will, HTTP-Sensor) stehen in der AGFEO-Prüfliste des Handbuchs „Schnittstellen und Treiber“.</div>
+
+<h3 id="webhook">10.5 Webhook</h3>
+<p>Im Reiter „Meldungen“ unter „Webhook (POST JSON)“ eine Adresse eintragen, z. B. <code>http://192.168.1.5:3777/hook/akku</code> (IP-Symcon). Jede Meldung geht dann als JSON per POST dorthin: <code>art</code>, <code>text</code> (in der eingestellten Sprache), <code>text_de</code>, <code>text_en</code>, <code>akku</code>, <code>geraet</code>, <code>kanal</code>, <code>zeit</code>. Leer = aus. Angesprochen wird nur diese Adresse; sie sollte im Heimnetz liegen.</p>
+
+<h3 id="meldungen-ziele">10.6 Meldungen: wer bekommt was, Ruhezeit, Sprache</h3>
+<p>Reiter <b>„Meldungen“</b> → „Meldungen zustellen“ (ab Werk aus). Meldungsarten:</p>
+<table class="t">
+<tr><th>Art</th><th>Text in der Oberfläche</th></tr>
+<tr><td><code>fertig</code></td><td>Vorgang fertig</td></tr>
+<tr><td><code>fehler</code></td><td>Vorgang fehlgeschlagen / Fehler</td></tr>
+<tr><td><code>warnung</code></td><td>Warnungen (Temperatur, Abweichung)</td></tr>
+<tr><td><code>lotse</code></td><td>Ladelotse: Umstecken, nächster Schritt</td></tr>
+<tr><td><code>erinnerung</code></td><td>Ladeerinnerungen</td></tr>
+<tr><td><code>system</code></td><td>Systemmeldungen (Speicher, Netzlaufwerk, Aktualisierung)</td></tr>
+</table>
+<p><b>Ziele:</b> MQTT (je Art ein Topic), AGFEO (HTTP-Sensor je Art), Webhook, und – wenn es Benutzer gibt – deren Systemtelefon und Handys. Die globalen Topics, Sensoren und der Webhook bekommen jede Meldung. Ohne Benutzer gehen die Meldungen nur an MQTT, AGFEO und den Webhook.</p>
+<p><b>Je Benutzer</b> (Webseite, <i>Konto</i>):</p>
+<ul>
+<li>Meldungsarten wählen. Vorgabe für neue Benutzer: nur „fertig“ und „fehlgeschlagen“.</li>
+<li>Filter: alle Vorgänge, nur selbst gestartete, ohne Gastakkus, nur Gastakkus; dazu nur bestimmte Geräte.</li>
+<li><b>Ruhezeit</b> (z. B. <code>22:00-07:00</code>): Dann klingelt das Systemtelefon nicht, Handys melden still. Die Meldung steht trotzdem im Eingang.</li>
+<li><b>Verwalter bekommen Fehler- und Systemmeldungen immer</b>, auch wenn sie die Art abgewählt haben.</li>
+</ul>
+<p><b>Je Handy:</b> In der App lassen sich Arten abwählen und eine Ruhezeit für dieses Handy setzen. Jede Art ist ein eigener Benachrichtigungskanal von Android und im System einzeln abschaltbar.</p>
+<p><b>Meldung an den Starter:</b> Wer einen Vorgang über Webseite, Ladelotse oder App startet, wählt „Meldung an“: mein Telefon, meine Handys, niemand oder andere Person (Vorgabe aus dem Profil). „Fertig“, „fehlgeschlagen“ und Lotse-Schritte gehen dann nur an ihn; ein Fehler zusätzlich an die Verwalter.</p>
+<p><b>Sprache:</b> „Sprache der Meldungstexte“ (Deutsch/English) gilt für das Feld <code>text</code> in MQTT und Webhook und für das Telefon; <code>text_de</code> und <code>text_en</code> stehen immer beide dabei. Handys und Webseite bekommen die Sprache ihres Benutzerkontos.</p>
+<p>Wie man Meldungen liest und abhakt, steht im Handbuch „Bedienung“ (<a href="../bedienung/bedienung.de.html#meldungen">Meldungen</a>); das eigene Konto dort unter <a href="../bedienung/bedienung.de.html#konto">Konto</a>.</p>
+
+<h3 id="fuehler">10.7 Externe Temperaturfühler</h3>
+<p>Reiter <b>„Temperaturfühler“</b> → „Temperaturfühler abfragen“ (ab Werk aus). Quellen:</p>
+<ul>
+<li><b>DS18B20</b> am 1-Wire-Bus, z. B. am Raspberry Pi (1-Wire in der Pi-Konfiguration einschalten; Werte aus <code>/sys/bus/w1/devices/28-…</code>). Der Wert 85,0 °C direkt nach dem Einschalten und Lesefehler werden verworfen.</li>
+<li><b>USB-TEMPer</b>: gelesen wird nur mit dem bekannten Lesebefehl. <b>Mangels Gerät ungetestet.</b></li>
+<li><b>MQTT-Topic(s)</b>, z. B. ein Zigbee-Fühler über zigbee2mqtt (<code>zigbee2mqtt/werkstatt_temp</code>, mehrere mit Komma). Angenommen wird eine Zahl oder JSON mit <code>temperature</code>, <code>temp</code> oder <code>value</code>. Dafür muß MQTT eingeschaltet sein.</li>
+</ul>
+<p>Abgefragt wird alle 30 Sekunden. <b>„Warnung über“</b> (Vorgabe 45 °C): Liegt ein Fühler darüber, kommt eine Meldung „Warnung“; eine neue erst, wenn er zwischendurch 2 K unter die Grenze gefallen war. „Zuletzt gelesen“ zeigt die aktuellen Werte und die Fühler-IDs.</p>
+<p><b>Zuordnung zum Kanal:</b> unter „Zuordnung zu Kanälen“ als <code>Fühler-ID=Gerät/Kanal</code>, z. B. <code>ds18b20:28-0123=g1/k2</code>. Die Zuordnung steht in der Meldung und in der API. <b>Seit 0.9.0</b> schreiben Programm und Dienst den Wert des zugeordneten Fühlers auch in die Meßdatei (höchstens alle 30 Sekunden, Zeile „Temperatur … Fühler …“), so daß er in der Auswertung erscheint.</p>
+<p>Der eingebaute Fühler des ALC 8500/8500-2 (KTY81-121 an der Klinkenbuchse, nur Kanal 1) ist davon unabhängig und wird über den Treiber gelesen.</p>
+
+<!-- ================================================================== -->
+<h2 id="ibm">11. IBM i (AS/400) und AIX</h2>
+<div class="ungeprueft"><b>Nicht ausführbar getestet.</b> Dieses Kapitel beschreibt nur Wege, wie man das Akku-Werkzeug mit IBM i und AIX verbinden könnte. Nichts davon wurde auf einem IBM-System ausprobiert. Die SQL-Beispiele sind <b>gegen die IBM-Dokumentation nicht geprüft</b> (beim Schreiben gab es keinen Netzzugang zum Nachschlagen). Funktionsnamen, Parameter und Mindest-Releases bitte vor dem Einsatz in der IBM-Dokumentation nachsehen. Keine Zusagen.</div>
+
+<h3 id="ibmi">11.1 IBM i (AS/400)</h3>
+<p><b>Ablageort im IFS.</b> Das IFS läßt sich über den NetServer als SMB-Freigabe oder per NFS bereitstellen. Dann kann</p>
+<ul>
+<li>der Raspberry Pi seine Daten dort ablegen: <code>sudo akkuwerkzeug-netzablage smb //ibmi/akkus BENUTZER</code> (bzw. <code>nfs ibmi:/pfad</code>, <a href="#pi-schalter">Abschnitt 3.5</a>),</li>
+<li>das Programm am Rechner seine Sicherungen dorthin schreiben (Sicherungsordner auf die eingebundene Freigabe stellen, <a href="#sicherung-server">Kapitel 12</a>).</li>
+</ul>
+<p>Für die Freigabe braucht der IBM-i-Benutzer Schreibrecht auf den IFS-Ordner (*RWX für den Ordner, Objektberechtigung entsprechend). Die Datenbank legt der Pi nie direkt auf das Netzlaufwerk, sondern gleicht ein Abbild ab.</p>
+<p><b>Status per SQL abfragen.</b> Neuere IBM-i-Fassungen haben HTTP-Funktionen in SQL (<code>QSYS2.HTTP_GET</code>, <code>QSYS2.HTTP_GET_VERBOSE</code>). Damit läßt sich <code>/api/v1/status</code> lesen und mit <code>JSON_TABLE</code> in Zeilen zerlegen. Das Akku-Werkzeug muß dafür aus dem Heimnetz erreichbar sein (<a href="#webseite">Abschnitt 6.3</a>). <i>Nur ein Beispiel, ungeprüft:</i></p>
+<pre><code>-- BEISPIEL, gegen die IBM-Doku NICHT geprüft
+-- Token als Kopfzeile (Schreibweise der Optionen bitte in der IBM-Doku prüfen):
+SELECT k.*
+  FROM JSON_TABLE(
+         QSYS2.HTTP_GET(
+           'http://192.168.1.50:8657/api/v1/status',
+           '{"headers":{"Authorization":"Bearer DEIN_TOKEN"}}'),
+         'lax $.geraete[*]'
+         COLUMNS(
+           geraet     VARCHAR(10)  PATH 'lax $.id',
+           NESTED PATH 'lax $.kanaele[*]' COLUMNS(
+             kanal      INTEGER      PATH 'lax $.nr',
+             statuscode INTEGER      PATH 'lax $.statuscode',
+             spannung_v DECIMAL(7,3) PATH 'lax $.spannung_v',
+             strom_a    DECIMAL(7,3) PATH 'lax $.strom_a',
+             akku       VARCHAR(20)  PATH 'lax $.akku'))
+       ) AS k;</code></pre>
+<p>Falls die Kopfzeile Schwierigkeiten macht: Die Schnittstelle nimmt das Token auch als <code>?token=…</code> in der Adresse an. Dann steht es allerdings in Protokollen der IBM-i-Seite; dafür am besten ein eigenes Token verwenden, das nur lesen darf (alle Schalter aus).</p>
+<p>Das Ergebnis läßt sich mit <code>INSERT INTO … SELECT …</code> in eine eigene Db2-Tabelle schreiben und z. B. regelmäßig über den Job Scheduler abfragen. Die Feldnamen der Antwort stehen im Handbuch „Schnittstellen und Treiber“ (<a href="../schnittstellen/schnittstellen.de.html#api">API</a>).</p>
+<p><b>Weitere Wege:</b> HTTPAPI für RPG (freie Bibliothek) für dieselbe Abfrage aus RPG; Python oder Node.js in PASE, z. B. für einen MQTT-Teilnehmer, der <code>akkuwerkzeug/alle/fertig</code> abonniert.</p>
+
+<h3 id="aix">11.2 AIX</h3>
+<ul>
+<li><b>NFS-Export als Ablageort:</b> einen Ordner per NFS exportieren und am Pi mit <code>sudo akkuwerkzeug-netzablage nfs aix:/export/akkus</code> einbinden bzw. am Rechner als Sicherungsordner nutzen.</li>
+<li><b>Status per curl und cron:</b> <code>curl</code> aus der AIX Toolbox, z. B. alle fünf Minuten per cron:
+<pre><code>*/5 * * * * curl -s -H "Authorization: Bearer DEIN_TOKEN" http://192.168.1.50:8657/api/v1/status &gt;&gt; /var/log/akku-status.json</code></pre></li>
+<li><b>MQTT per mosquitto_sub:</b> <code>mosquitto_sub -h 192.168.1.10 -t 'akkuwerkzeug/meldungen/#'</code>, falls die Mosquitto-Werkzeuge auf AIX verfügbar sind.</li>
+<li><b>Dienst auf AIX selbst:</b> mit Python 3 aus der AIX Toolbox und pyserial, ohne Qt – vermutlich möglich, <b>ungetestet</b>. Keine Zusagen; serielle Adapter unter AIX sind ein eigenes Thema.</li>
+</ul>
+
+<!-- ================================================================== -->
+<h2 id="sicherung-server">12. Sicherung, Aktualisierung, Deinstallation, Datenschutz</h2>
+<p>Hier geht es um die Sicht des Verwalters. Sicherung und Wiederherstellung der Akku-Datenbank im Programm (Menü <i>Akkus</i>) beschreibt das Handbuch „Bedienung“ (<a href="../bedienung/bedienung.de.html#sicherung">Sicherung</a>).</p>
+
+<h3 id="datenorte">12.1 Datenorte je System</h3>
+<table class="t">
+<tr><th></th><th>Daten (Datenbank, Zustand, Konto, Schnittstellen)</th><th>Einstellungen</th><th>Protokolle</th><th>Sicherungen (Vorgabe)</th></tr>
+<tr><td>macOS</td><td><code>~/Library/Application Support/pyalc7t</code></td><td>dort</td><td><code>~/Library/Logs</code></td><td rowspan="3">„Akku-Werkzeug Sicherungen“ im Dokumente-Ordner (ein vorhandener alter Ordner „ALC 7000 Sicherungen“ wird weiter benutzt)</td></tr>
+<tr><td>Windows</td><td><code>%APPDATA%\pyalc7t</code></td><td>dort</td><td><code>%LOCALAPPDATA%\pyalc7t\Logs</code></td></tr>
+<tr><td>Linux</td><td><code>~/.local/share/pyalc7t</code></td><td><code>~/.config/pyalc7t</code></td><td><code>~/.local/state/pyalc7t</code></td></tr>
+<tr><td>Pi / Debian-Paket</td><td><code>/var/lib/akkuwerkzeug/daten/pyalc7t</code> (mit RAM-Puffer <code>/run/akkuwerkzeug/daten</code>)</td><td><code>/var/lib/akkuwerkzeug/konfig</code>, Schalter <code>/etc/akkuwerkzeug/pi.conf</code></td><td><code>journalctl -u akkuwerkzeug</code></td><td>keine automatische Sicherung, siehe unten</td></tr>
+</table>
+<p>Wichtige Dateien im Datenordner: <code>akkus.sqlite</code> (Akku-Datenbank), <code>Schnittstellen.toml</code> (Schnittstellen, Token), <code>Konto.json</code> (Benutzer, nur Prüfwerte), <code>Kopplungen.json</code> (gekoppelte Handys), <code>Geraete.json</code> (gemerkte Ladegeräte), <code>Dienst.toml</code> (Dienst), <code>Programmsperre.json</code>. Meßkurven liegen im Arbeitsordner (Einstellungen) im Unterordner <code>Akkus</code>, im Dienst in <code>Dienst-Messungen</code>.</p>
+
+<h3 id="sicherung-ordner">12.2 Sicherungsordner</h3>
+<p>Das Programm sichert die Akku-Datenbank einmal täglich beim Start und vor jeder Änderung des Datenbankaufbaus (Einstellung: <i>Akkus → Einstellungen: Sicherung und LSD-Prüfung …</i>). Den Sicherungsordner kann man auf ein Netzlaufwerk oder einen USB-Datenträger legen; ist er nicht erreichbar, weicht das Programm auf <code>…/pyalc7t/Sicherungen</code> aus und meldet das. Für eine vollständige Sicherung zusätzlich den Datenordner und den Arbeitsordner mit der üblichen Systemsicherung (Time Machine, Dateiversionsverlauf …) erfassen.</p>
+
+<h3 id="sicherung-pi">12.3 Sicherung am Pi</h3>
+<p>Im Dienst gibt es keine tägliche Datenbanksicherung wie im Programmfenster. Empfohlen:</p>
+<ul>
+<li>Daten auf eine <b>Netzablage</b> legen (<code>akkuwerkzeug-netzablage</code>, <a href="#pi-schalter">Abschnitt 3.5</a>) und dort Schnappschüsse bzw. die Sicherung des NAS nutzen.</li>
+<li>Von Hand eine Kopie ziehen (Dienst kurz anhalten, damit die Datenbank in sich stimmig ist):
+<pre><code>sudo systemctl stop akkuwerkzeug
+sudo tar czf ~/akkuwerkzeug-sicherung.tar.gz -C /var/lib/akkuwerkzeug daten konfig
+sudo systemctl start akkuwerkzeug</code></pre></li>
+<li>Wiederherstellen: Dienst anhalten, Archiv nach <code>/var/lib/akkuwerkzeug</code> zurückspielen, Besitzer setzen (<code>sudo chown -R akkuwerkzeug:akkuwerkzeug /var/lib/akkuwerkzeug</code>), Dienst starten.</li>
+</ul>
+
+<h3 id="geraetesicherung">12.4 Geräteeinstellungen sichern</h3>
+<p>Für Ladegeräte mit dieser Fähigkeit (ALC 8500-2, 8500, 8000, 3000 PC, 5000 Mobile) stehen im Gerät-Menü „Geräteeinstellungen sichern …“ und „Geräteeinstellungen wiederherstellen …“. Die Sicherung ist eine lesbare JSON-Datei. Vor jedem Wiederherstellen sichert das Programm den jetzigen Stand nach <code>&lt;Datenordner&gt;/Gerätesicherungen/</code>. Es empfiehlt sich, die Einstellungen nach der Einrichtung eines Geräts einmal zu sichern.</p>
+
+<h3 id="aktualisieren">12.5 Aktualisieren</h3>
+<ul>
+<li><b>Mac:</b> Programm beenden, neue „Mathias Akku-Werkzeug.app“ in den Ordner Programme ziehen (ersetzen). Daten bleiben. Laufende Aufzeichnungen werden nach dem Start fortgesetzt.</li>
+<li><b>Windows:</b> Programm beenden, den Programmordner durch den neuen ersetzen. Daten in <code>%APPDATA%\pyalc7t</code> bleiben.</li>
+<li><b>Linux:</b> Quelltext ersetzen und <code>./alc7000-linux.sh</code> starten bzw. den neuen Ordner verwenden.</li>
+<li><b>Pi / Debian-Paket:</b> <code>sudo apt install ./akkuwerkzeug_&lt;Fassung&gt;-1_all.deb</code>. Daten und Konfiguration bleiben. Auf der Webseite gibt es unter <i>Einrichtung → Aktualisierung</i> eine „Aktualisierung ohne Internet“ (Recht „Programm-Aktualisierung einspielen“): Eine signierte Datei <code>.akkuupdate</code> wird hochgeladen, geprüft (Signatur, Prüfsumme, neuere Fassung) und bereitgelegt. Solange das Paket keinen Aktualisierungshelfer mitbringt, wird von Hand eingespielt.</li>
+</ul>
+<p>Vor jeder Aktualisierung eine Sicherung anlegen. Ohne Einwilligung sucht das Programm nie selbst nach neuen Fassungen; mit
+Einwilligung meldet es sie über <i>Hilfe → Nach Aktualisierungen suchen …</i> und lädt sie auf Wunsch herunter – installiert
+wird trotzdem von Hand wie oben (<a href="../bedienung/bedienung.de.html#aktualisierung">Bedienungsanleitung, Aktualisierungen</a>).
+Der Dienst ohne Bildschirm und der Pi prüfen nicht selbst.</p>
+
+<h3 id="deinstallieren">12.6 Deinstallieren</h3>
+<ul>
+<li><b>Mac:</b> Programm beenden, aus dem Ordner Programme löschen. Wer alles entfernen will, löscht zusätzlich <code>~/Library/Application Support/pyalc7t</code>, die Protokolle <code>~/Library/Logs/ALC7000-*.log</code>, gegebenenfalls einen eigenen launchd-Eintrag und den Sicherungsordner.</li>
+<li><b>Windows:</b> Programmordner und Verknüpfungen löschen, gegebenenfalls die Aufgabe in der Aufgabenplanung; Daten in <code>%APPDATA%\pyalc7t</code> und <code>%LOCALAPPDATA%\pyalc7t</code>.</li>
+<li><b>Linux:</b> Ordner löschen, Startmenü-Eintrag entfernen; Daten in <code>~/.local/share/pyalc7t</code>, <code>~/.config/pyalc7t</code>, <code>~/.local/state/pyalc7t</code>.</li>
+<li><b>Pi / Debian-Paket:</b> <code>sudo apt remove akkuwerkzeug</code> entfernt das Programm, die Daten bleiben. <code>sudo apt purge akkuwerkzeug</code> löscht auch <code>/var/lib/akkuwerkzeug</code> und den Systembenutzer.</li>
+<li><b>Android:</b> App deinstallieren. Im Programm bzw. auf der Webseite die Kopplung bzw. Sitzung des Handys widerrufen.</li>
+</ul>
+<p>Den Sicherungsordner vorher prüfen: Er enthält die Akku-Datenbank mit allen Messungen.</p>
+
+<h3 id="datenschutz">12.7 Datenschutz</h3>
+<ul>
+<li><b>Keine Netzzugriffe ab Werk.</b> Programm, Dienst und App gehen nicht ins Internet. Es gibt keine Nutzungsstatistik und keine Cloud.</li>
+<li><b>Updateprüfung (seit 0.9.2, ab Werk aus):</b> Erst nach ausdrücklicher Einwilligung im Fenster <i>Hilfe → Nach
+Aktualisierungen suchen …</i> stellt das Programm eine einzige Anfrage an GitHub (<code>api.github.com</code>) und fragt nur die
+Liste der veröffentlichten Fassungen ab. Dabei werden keine Daten über Rechner, Akkus oder Ladegeräte gesendet; GitHub sieht wie
+bei jedem Webseitenaufruf die IP-Adresse. Die Einwilligung ist jederzeit zurücknehmbar (das schaltet auch die Automatik aus).
+Programm, Android-App und jede Anleitung je Sprache sind einzeln wählbar; geladen wird nur nach Rückfrage, installiert nie von
+selbst. Die App fragt nicht selbst im Internet nach, sondern erfährt über den Mac von einer neuen Fassung. Dienst und Pi prüfen
+nicht selbst. Einzelheiten: <a href="../bedienung/bedienung.de.html#aktualisierung">Bedienungsanleitung, Aktualisierungen</a>.</li>
+<li>Angesprochen werden nur Ziele, die Du einträgst: MQTT-Broker, AGFEO-Anlage, Webhook, Netzablage. Die App spricht nur mit der eingetragenen Adresse.</li>
+<li>Auf dem Pi geht nach der Ersteinrichtung nur noch der Zeitabgleich (NTP) ungefragt ins Netz. Internet braucht man nur für bewußte Schritte wie <code>akkuwerkzeug-drucker an</code> oder <code>apt upgrade</code>.</li>
+<li>Paßwörter werden nur als Prüfwerte gespeichert. Dateien mit Zugangsdaten sind nur für den eigenen Benutzer lesbar.</li>
+<li>Die Daten bleiben auf Deinen Geräten. Der Code für die Handy-Kopplung enthält weder Token noch Paßwort.</li>
+</ul>
+
+<!-- ================================================================== -->
+<h2 id="stoerungen">13. Störungen bei der Einrichtung</h2>
+<table class="t">
+<tr><th>Störung</th><th>Ursache und Abhilfe</th></tr>
+<tr><td><b>Handy findet den Mac nicht</b> („Akku-Werkzeug nicht erreichbar“)</td><td>
+1. Am Mac <i>Datenschutz &amp; Sicherheit → Lokales Netzwerk</i> für „Mathias Akku-Werkzeug“ einschalten.<br>
+2. Im Reiter „HTTP / Webseite“ HTTP an und „auch aus dem Heimnetz erreichbar“ an, gespeichert?<br>
+3. Handy im selben WLAN (kein Gast-WLAN mit Geräte-Trennung, kein VPN am Handy)?<br>
+4. Firewall des Mac: eingehende Verbindungen für das Programm erlauben.<br>
+5. Statt <code>…local</code> die IP-Adresse eintragen; ein Kopplungscode ist nur 10 Minuten gültig.</td></tr>
+<tr><td><b>Handy findet den Windows-PC nicht</b></td><td>Windows-Firewall: Beim ersten Einschalten des Heimnetzes fragt Windows; Zugriff in <b>privaten</b> Netzwerken erlauben. Das Netzwerkprofil des PCs muß „Privat“ sein.</td></tr>
+<tr><td><b>Pi nicht erreichbar</b> unter <code>akkuwerkzeug.local</code></td><td>5–10 Minuten nach dem ersten Start warten. Manche Geräte (ältere Android-Fassungen, Windows ohne mDNS) lösen <code>.local</code> nicht auf: IP-Adresse aus dem Router nehmen. Ergebnis ohne Netz: <code>ERGEBNIS.txt</code> auf der Karte (<a href="#pi-erststart">Abschnitt 3.2</a>). Ohne LAN den Hotspot nutzen (<a href="#pi-schalter">Abschnitt 3.5</a>).</td></tr>
+<tr><td><b>Port belegt</b> („HTTP: kann nicht starten …“)</td><td>Ein anderes Programm oder ein zweiter Dienst benutzt Port 8657. Den anderen beenden oder einen anderen Port wählen (1024–65535) und in App bzw. Browser mitnehmen.</td></tr>
+<tr><td><b>Schnittstelle belegt</b></td><td>Programmfenster und Dienst greifen auf dasselbe Gerät zu, oder der Adapter steckt an einer VM. Nur ein Programm darf die Schnittstelle öffnen.</td></tr>
+<tr><td><b>Keine Rechte an <code>/dev/ttyUSB0</code></b> (Linux)</td><td>Benutzer in die Gruppe <code>dialout</code> aufnehmen (<code>sudo usermod -aG dialout $USER</code>), ab- und wieder anmelden. Das Debian-Paket erledigt das für den Dienstbenutzer.</td></tr>
+<tr><td><b>CH340-Adapter verschwindet sofort wieder</b> (Ubuntu)</td><td>Der Braillezeilen-Dienst <code>brltty</code> schnappt ihn sich: <code>sudo apt remove brltty</code>.</td></tr>
+<tr><td><b>Gerät antwortet kurz nach dem Anstecken nicht</b> (Linux)</td><td><code>ModemManager</code> prüft neue Schnittstellen und belegt sie kurz. Etwas warten oder, wenn kein Modem benutzt wird, <code>sudo systemctl disable --now ModemManager</code>.</td></tr>
+<tr><td><b>Adaptername wechselt</b> (<code>ttyUSB0</code> ↔ <code>ttyUSB1</code>)</td><td>Den festen Namen aus <code>/dev/serial/by-id/</code> eintragen.</td></tr>
+<tr><td><b>Prolific „Code 10“</b> (Windows)</td><td>Alter oder nachgemachter PL2303-Chip: älteren Treiber von Prolific oder Adapter mit echtem FTDI-Chip (<a href="#windows">Abschnitt 2.2</a>).</td></tr>
+<tr><td><b>macOS: Programm läßt sich nicht öffnen</b></td><td>Gatekeeper: <i>Datenschutz &amp; Sicherheit → „Dennoch öffnen“</i> (<a href="#mac">Abschnitt 2.1</a>).</td></tr>
+<tr><td><b>Windows: „Der Computer wurde durch Windows geschützt“</b></td><td>SmartScreen: „Weitere Informationen“ → „Trotzdem ausführen“.</td></tr>
+<tr><td><b>Schnittstellen bleiben aus</b></td><td>Einwilligung im Reiter „Allgemein“ fehlt, oder das Token ist kürzer als 12 Zeichen. Die Statuszeile im Reiter „Allgemein“ nennt den Grund.</td></tr>
+<tr><td><b>Start über Webseite oder App geht nicht</b></td><td>„Start/Stopp über HTTP erlauben“ aus, Treiber nicht freigegeben, Recht „steuern“ fehlt oder Startprüfung nicht bestanden. Die Meldung nennt den Grund.</td></tr>
+<tr><td><b>Drucken über Webseite geht nicht</b></td><td>Schalter „drucken“ bzw. Recht „drucken“ fehlt; Drucker nicht in CUPS (<code>lpstat -p</code>) bzw. am Pi <code>akkuwerkzeug-drucker an</code> noch nicht ausgeführt.</td></tr>
+<tr><td><b>Anmeldung gesperrt</b></td><td>Nach 5 Fehlversuchen ist die Adresse eine Minute gesperrt. Warten, Paßwort prüfen. Vergessenes Paßwort: ein anderer Verwalter setzt ein neues.</td></tr>
+<tr><td><b>Programmsperre-Paßwort vergessen</b></td><td><code>Programmsperre.json</code> löschen (<a href="#programmsperre">Abschnitt 7.7</a>).</td></tr>
+<tr><td><b>MQTT verbindet nicht</b></td><td>Broker-Adresse, Port, Benutzer, TLS prüfen; der Reiter „Allgemein“ zeigt „MQTT nicht verbunden (…)“ mit Grund. Präfix nur a–z, 0–9 und „_“.</td></tr>
+<tr><td><b>App läßt sich nicht über die alte installieren</b></td><td>Andere Signatur (Test- und echter Schlüssel): alte App deinstallieren.</td></tr>
+<tr><td><b>Fenster liegt außerhalb des Bildschirms</b></td><td><i>Hilfe → Fensteranordnung zurücksetzen</i>.</td></tr>
+</table>
+<p>Hilfreiche Protokolle: Programm in <code>~/Library/Logs</code> bzw. den Ordnern aus <a href="#datenorte">Abschnitt 12.1</a>; Windows-Fehlermeldungen mit <code>Akku-Werkzeug-Konsole.exe</code>; Dienst unter Linux mit <code>journalctl -u akkuwerkzeug -n 100 --no-pager</code>; Pi-Erststart in <code>/var/log/akkuwerkzeug-erststart.log</code>. Die Gerätekommunikation zeigt der Datenmonitor (<i>Akkus → Datenmonitor (Gerätekommunikation) …</i>).</p>
+
+<p style="margin-top:24pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Einrichtung und Verwaltung · Fassung <span class="fassung">0.9.2</span> · Dezember 2026 · GPL v2 oder später</p>
+</body>
+</html>

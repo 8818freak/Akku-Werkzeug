@@ -1,0 +1,73 @@
+# =============================================================================================
+#  Treiberdatei für „Mathias Akku-Werkzeug“ / driver file
+#  Voltcraft ALC 8500 Expert / „ALC-8500 Expert“ (Conrad Best.-Nr. 200850), Firmware 2.x
+#
+#  UNGETESTET. Das Voltcraft-Gerät ist das ELV/eQ-3 ALC 8500-2 Expert unter Conrads Eigenmarke:
+#  gleiche Anleitung (Conrad-Ausgabe 03/2019 nennt es „ALC 8500-2 Expert“, Best.-Nr. 200850),
+#  gleiche Firmware-Datei (updateALC8xxx_2_V2_08.enc, SHA-256 04608b6b…, byte-gleich mit ELV),
+#  gleiche PC-Software (ChargeProfessional 3.0.1 von eQ-3, Programmklassen byte-gleich),
+#  gleiche USB-Kennungen (FTDI 0403:F06E und SiLabs 18EF:E030, beide „ALC 8500 Expert“ in den INF-Dateien).
+#  Mac-App 3.2: Die Datei ERBT alles von treiber/alc8500-2.toml („basiert_auf“) und setzt nur Name,
+#  Hersteller, Quellen, Hinweis und Reihenfolge neu – Änderungen am ELV-Treiber gelten so automatisch mit.
+#  Ältere Voltcraft-Geräte derselben Best.-Nr. ohne Kanal-LEDs auf der Frontplatte sind die
+#  1. Generation (Kennung „b“, FW 1.x) – dafür den Treiber „alc8500“ wählen.
+#  Vergleich und Belege: Doku/Voltcraft_ALC-8500.md.
+#
+#  Quellen:
+#   - Conrad: Bedienungsanleitung „Akkuladestation ALC 8500-2 Expert“, Best.-Nr. 200850,
+#     Version 200850_V2_0319_01, Kap. 24 „Schnittstellenprotokoll“ (S. 50–57), mit Befehlen e/E und z/Z
+#     https://asset.conrad.com/media10/add/160267/c1/-/de/000200850ML02/
+#   - Conrad: Download-Paket 000200850DL01 (FW 2.08 + ChargeProfessional 3.0, 2017-03)
+#   - ELV: Bedienungsanleitung ALC 8500-2 Expert Kap. 18; ELVjournal 1/2006, 3/2009, 2/2017
+#
+#  Vererbung: Tabellen werden Schlüssel für Schlüssel ergänzt, alles andere ersetzt den Wert der Basis
+#  (Doku/Treiberdatei_schreiben.md, Abschnitt „basiert_auf“).
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+basiert_auf = "alc8500-2"
+# Mac-App 3.6: Stand der Gegenprüfung (Doku/Gegenpruefung_Treiber.md, Abschnitt 9): wie ALC 8500-2 (baugleich, Conrad-Anleitung 03/2019)
+gegenprueft = "quellen-3"
+
+schluessel = "voltcraft-alc8500"
+reihenfolge = 7          # Platz in der Auswahlliste (nach den ELV-Geräten)
+name = "Voltcraft ALC 8500 Expert (Conrad 200850)"
+hersteller = "Voltcraft (Conrad; Entwicklung ELV/eQ-3)"
+getestet = false
+quelle = """Conrad: Bedienungsanleitung ALC 8500-2 Expert, Best.-Nr. 200850, Version 03/2019, Kap. 24; \
+Conrad-Download 000200850DL01 (FW 2.08, ChargeProfessional 3.0); ELV: Bedienungsanleitung ALC 8500-2 Expert Kap. 18; \
+ELVjournal 1/2006, 3/2009, 2/2017; ChargeProfessional 3.0.1 (nur gelesen)"""
+hinweis = "Voltcraft-Ausführung des ALC 8500-2 Expert. Am echten Gerät ungetestet – bitte Rückmeldung. Gerät ohne Kanal-LEDs (Kennung b): Treiber „ALC 8500 Expert“ wählen."
+
+[emulator]
+seriennummer = "VC00000001"
+
+# Mac-App 0.9.2: Firmware-Hinweis – Stände und Warnungen wie ALC 8500-2 (geerbt); Bezugsquelle zuerst das
+# Conrad-Paket (Firmware 2.08 + ChargeProfessional 3.0, byte-gleich mit ELV). Nicht Teil der Treiber-Prüfsumme.
+# 0.9.2: firmware notice – versions and warnings as ALC 8500-2 (inherited); source first the Conrad package.
+[firmware.bezug]
+name = "Conrad: Firmware 2.08 und ChargeProfessional 3.0 für Voltcraft ALC 8500 Expert (Best.-Nr. 200850, Download DL01)"
+name_en = "Conrad: firmware 2.08 and ChargeProfessional 3.0 for the Voltcraft ALC 8500 Expert (item 200850, download DL01)"
+url = "https://asset.conrad.com/media10/add/160267/c1/-/de/000200850DL01/"
+archiv = "https://web.archive.org/web/20261226215815id_/https://asset.conrad.com/media10/add/160267/c1/-/de/000200850DL01/"
+quelle_art = "archiv"
+erreichbar = true
+geprueft = "2026-12-26"
+
+[firmware.werkzeug]
+name = "ChargeProfessional 3.0 (Menü Gerät → Firmwareupdate) – im selben Conrad-Paket"
+name_en = "ChargeProfessional 3.0 (menu Device → Firmware update) – in the same Conrad package"
+url = "https://asset.conrad.com/media10/add/160267/c1/-/de/000200850DL01/"
+archiv = "https://web.archive.org/web/20261226215815id_/https://asset.conrad.com/media10/add/160267/c1/-/de/000200850DL01/"
+quelle_art = "archiv"
+erreichbar = true
+geprueft = "2026-12-26"
+
+[firmware.anleitung]
+name = "Conrad: Bedienungsanleitung Voltcraft ALC 8500 Expert (Best.-Nr. 200850)"
+name_en = "Conrad: operating instructions Voltcraft ALC 8500 Expert (item 200850)"
+url = "https://asset.conrad.com/media10/add/160267/c1/-/de/000200850ML02/gebruiksaanwijzing-200850-voltcraft-alc-8500-expert-lader.pdf"
+archiv = "https://web.archive.org/web/20261226215828id_/https://asset.conrad.com/media10/add/160267/c1/-/de/000200850ML02/gebruiksaanwijzing-200850-voltcraft-alc-8500-expert-lader.pdf"
+quelle_art = "archiv"
+erreichbar = true
+geprueft = "2026-12-26"

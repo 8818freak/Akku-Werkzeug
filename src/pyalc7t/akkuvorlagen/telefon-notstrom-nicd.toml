@@ -1,0 +1,3012 @@
+# =============================================================================================
+#  Akkuvorlagen für „Mathias Akku-Werkzeug“ – Telefon, Notstrom, NiCd (Recherche 25.12.2026)
+#  Battery templates for "Mathias Akku-Werkzeug" – telephone, emergency power, NiCd
+#
+#  Schwerpunkte: NiCd (auch alte, abgekündigte Typen – in der EU seit 2016 weitgehend verboten,
+#  Ausnahmen Notlicht/Medizin), Akkus für schnurlose Telefone (NiMH-Telefonreihen, NiCd-Telefonpacks),
+#  Blei-AGM für Telefonanlagen-Notstrom, USV und Alarmanlagen.
+#  Nur Einzelwerte aus Hersteller-Datenblättern/-Katalogen, je Eintrag mit Quelle (quelle).
+#  Fehlendes Feld = im Datenblatt nicht (eindeutig) angegeben – nie 0 eintragen.
+#  Einheiten: V, mAh, A, °C, mΩ, g. akkutyp = App-Schlüssel wie in treiber/*.toml.
+#  Packs: bauform = "Pack", Gerätetypen im hinweis. CSB-HR-Typen: Blatt nennt nur W/Zelle → keine Kapazität.
+#  Einige Quellen untersagen die Weitergabe der Blätter (VARTA) oder tragen Copyright-Vermerke
+#  (Panasonic-Handbuch 1999) – hier nur Einzelwerte + Link; vor einer Veröffentlichung prüfen.
+#  Die Datenblätter selbst liegen im privaten Archiv (Servicedinge/Datenblätter/Akkus); datenblatt_archiv = Pfad
+#  relativ zum Basisordner (nur Information). Saft-Telefonpacks: Ladewerte generisch (0,1 C, siehe quellen).
+#  Mac-App 3.5.1: 99 Vorlagen (ANSMANN 5035332 = Alias von ansmann-5035042 in mitgeliefert.toml).
+# =============================================================================================
+format = "akku-werkzeug-akkuvorlagen"
+formatversion = 1
+sammlung = "Telefon, Notstrom und NiCd"
+stand = "2026-12-25"
+lizenz = "CC BY 4.0"
+namensnennung = "Mathias Akku-Werkzeug"
+lizenz_link = "https://creativecommons.org/licenses/by/4.0/deed.de"
+
+# -------------------------------------------------------------------------------- NiCd (Zellen, Notlicht, Modellbau)
+[[vorlage]]
+id = "panasonic-p60aa-aa-600"
+version = 1
+hersteller = "Panasonic"
+modell = "P-60AA"
+bezeichnung = "Panasonic AA 600 mAh NiCd (Typ N, Standard)"
+bauform = "AA"
+iec = "KR15/51"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 640
+c_min_mah = 600
+i_lad_std_a = 0.06
+t_lad_std_h = 16
+i_lad_max_a = 0.2
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 65]
+temp_lager_c = [-20, 35]
+ri_mohm = 15
+masse_g = 21
+einsatz = "allzweck"
+quelle = "https://www.hobbielektronika.hu/forum/getfile.php?id=211504"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic Nickel Cadmium Technical Handbook [EN] 1999-09.pdf"
+hinweis = "Panasonic 'Nickel Cadmium Batteries Technical Handbook ’99' (Sept. 1999, Forenkopie hobbielektronika.hu), Einzeldatenblatt S. 50. Standard 60 mA x 16 h, 'Short Time' 200 mA (0,33 It) x 4,5 h bei 10…45 °C (zeitgesteuert, kein Schnelladen). Erhaltungsladung 20–30 mA (0,033–0,05 It). Ri ca. 15 mΩ @1 kHz geladen. Kapazität 0,2 It nach 0,1 It x 16 h; c_typ = 'Average, for reference only'. Lagerung <2 Jahre -20…35 °C (<6 Monate bis 45 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "panasonic-p70aa-aa-700"
+version = 1
+hersteller = "Panasonic"
+modell = "P-70AA"
+bezeichnung = "Panasonic AA 700 mAh NiCd (Typ N, Standard)"
+bauform = "AA"
+iec = "KR15/51"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 740
+c_min_mah = 700
+i_lad_std_a = 0.07
+t_lad_std_h = 16
+i_lad_max_a = 0.233
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 65]
+temp_lager_c = [-20, 35]
+ri_mohm = 13
+masse_g = 22
+einsatz = "allzweck"
+quelle = "https://www.hobbielektronika.hu/forum/getfile.php?id=211504"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic Nickel Cadmium Technical Handbook [EN] 1999-09.pdf"
+hinweis = "Panasonic 'Nickel Cadmium Batteries Technical Handbook ’99' (Sept. 1999, Forenkopie hobbielektronika.hu), Einzeldatenblatt S. 51. Standard 70 mA x 16 h, 'Short Time' 233 mA (0,33 It) x 4,5 h bei 10…45 °C. Erhaltungsladung 23–35 mA. Ri ca. 13 mΩ @1 kHz geladen. Typische Zelle in schnurlosen Telefonen der 1990er. Kapazität 0,2 It nach 0,1 It x 16 h; c_typ = 'Average, for reference only'. Lagerung <2 Jahre -20…35 °C (<6 Monate bis 45 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "panasonic-p25aaa-aaa-250"
+version = 1
+hersteller = "Panasonic"
+modell = "P-25AAA"
+bezeichnung = "Panasonic AAA 250 mAh NiCd (Typ N, Standard)"
+bauform = "AAA"
+iec = "KR11/45"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 280
+c_min_mah = 250
+i_lad_std_a = 0.025
+t_lad_std_h = 16
+i_lad_max_a = 0.083
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 65]
+temp_lager_c = [-20, 35]
+ri_mohm = 17
+masse_g = 10
+einsatz = "allzweck"
+quelle = "https://www.hobbielektronika.hu/forum/getfile.php?id=211504"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic Nickel Cadmium Technical Handbook [EN] 1999-09.pdf"
+hinweis = "Panasonic 'Nickel Cadmium Batteries Technical Handbook ’99' (Sept. 1999, Forenkopie hobbielektronika.hu), Einzeldatenblatt S. 43. Standard 25 mA x 16 h, 'Short Time' 83 mA (0,33 It) x 4,5 h bei 10…45 °C. Erhaltungsladung 8–13 mA. Ri ca. 17 mΩ @1 kHz geladen. Kapazität 0,2 It nach 0,1 It x 16 h; c_typ = 'Average, for reference only'. Lagerung <2 Jahre -20…35 °C (<6 Monate bis 45 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "panasonic-p140scr-subc-1400"
+version = 1
+hersteller = "Panasonic"
+modell = "P-140SCR"
+bezeichnung = "Panasonic SubC 1400 mAh NiCd (Typ R, Schnelladung)"
+bauform = "SubC"
+iec = "KR23/43"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 1550
+c_min_mah = 1400
+i_lad_std_a = 0.14
+t_lad_std_h = 16
+i_lad_max_a = 1.4
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 65]
+temp_lager_c = [-20, 35]
+masse_g = 48
+einsatz = "zyklisch"
+quelle = "https://www.hobbielektronika.hu/forum/getfile.php?id=211504"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic Nickel Cadmium Technical Handbook [EN] 1999-09.pdf"
+hinweis = "Panasonic 'Nickel Cadmium Batteries Technical Handbook ’99' (Sept. 1999, Forenkopie hobbielektronika.hu), Einzeldatenblatt S. 67. Rapid-Ladung 1 It x 1,5 h bei 10…40 °C mit Ladeende-Erkennung (-ΔV bzw. dT/dt nach Handbuch-Kapitel 'Charge Methods'). Standard 140 mA x 16 h. Ri im Blatt nicht lesbar. Verbreitet in Akkuwerkzeug- und Modellbau-Packs. Kapazität 0,2 It nach 0,1 It x 16 h; c_typ = 'Average, for reference only'. Lagerung <2 Jahre -20…35 °C (<6 Monate bis 45 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "panasonic-p180scr-subc-1800"
+version = 1
+hersteller = "Panasonic"
+modell = "P-180SCR"
+bezeichnung = "Panasonic SubC 1800 mAh NiCd (Typ R, Schnelladung)"
+bauform = "SubC"
+iec = "KR23/43"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 1950
+c_min_mah = 1800
+i_lad_std_a = 0.18
+t_lad_std_h = 16
+i_lad_max_a = 1.8
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 65]
+temp_lager_c = [-20, 35]
+masse_g = 49
+einsatz = "zyklisch"
+quelle = "https://www.hobbielektronika.hu/forum/getfile.php?id=211504"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic Nickel Cadmium Technical Handbook [EN] 1999-09.pdf"
+hinweis = "Panasonic 'Nickel Cadmium Batteries Technical Handbook ’99' (Sept. 1999, Forenkopie hobbielektronika.hu), Einzeldatenblatt S. 68. Rapid-Ladung 1 It x 1,5 h bei 10…40 °C mit Ladeende-Erkennung (-ΔV bzw. dT/dt nach Handbuch-Kapitel 'Charge Methods'). Standard 180 mA x 16 h. Kapazität 0,2 It nach 0,1 It x 16 h; c_typ = 'Average, for reference only'. Lagerung <2 Jahre -20…35 °C (<6 Monate bis 45 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "panasonic-p170scrp-subc-1650"
+version = 1
+hersteller = "Panasonic"
+modell = "P-170SCRP"
+bezeichnung = "Panasonic SubC 1650 mAh NiCd (Typ P, Hochstrom)"
+bauform = "SubC"
+iec = "KR23/43"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 1800
+c_min_mah = 1650
+i_lad_std_a = 0.17
+t_lad_std_h = 16
+i_lad_max_a = 1.7
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 65]
+temp_lager_c = [-20, 35]
+masse_g = 49
+einsatz = "zyklisch"
+quelle = "https://www.hobbielektronika.hu/forum/getfile.php?id=211504"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic Nickel Cadmium Technical Handbook [EN] 1999-09.pdf"
+hinweis = "Panasonic 'Nickel Cadmium Batteries Technical Handbook ’99' (Sept. 1999, Forenkopie hobbielektronika.hu), Einzeldatenblatt S. 70. Typ P = 'High Rate Discharge and Rapid Charge' (Hochstrom, u. a. Modellbau/Elektrowerkzeug). Rapid-Ladung 1 It x 1,5 h bei 10…40 °C mit Ladeende-Erkennung (-ΔV bzw. dT/dt nach Handbuch-Kapitel 'Charge Methods'). Standard 170 mA x 16 h. Kapazität 0,2 It nach 0,1 It x 16 h; c_typ = 'Average, for reference only'. Lagerung <2 Jahre -20…35 °C (<6 Monate bis 45 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "panasonic-p200scp-subc-2000"
+version = 1
+hersteller = "Panasonic"
+modell = "P-200SCP"
+bezeichnung = "Panasonic SubC 2000 mAh NiCd (Typ P, Hochstrom)"
+bauform = "SubC"
+iec = "KR23/43"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 2100
+c_min_mah = 2000
+i_lad_std_a = 0.2
+t_lad_std_h = 16
+i_lad_max_a = 2.0
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 65]
+temp_lager_c = [-20, 35]
+masse_g = 52
+einsatz = "zyklisch"
+quelle = "https://www.hobbielektronika.hu/forum/getfile.php?id=211504"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic Nickel Cadmium Technical Handbook [EN] 1999-09.pdf"
+hinweis = "Panasonic 'Nickel Cadmium Batteries Technical Handbook ’99' (Sept. 1999, Forenkopie hobbielektronika.hu), Einzeldatenblatt S. 71. Im Handbuch als 'NEW' markiert; Höhe 50 mm (verlängerte SubC). Typ P = Hochstrom/Schnelladung, klassische Modellbau-Zelle der späten 1990er. Rapid-Ladung 1 It x 1,5 h bei 10…40 °C mit Ladeende-Erkennung (-ΔV bzw. dT/dt nach Handbuch-Kapitel 'Charge Methods'). Standard 200 mA x 16 h. Kapazität 0,2 It nach 0,1 It x 16 h; c_typ = 'Average, for reference only'. Lagerung <2 Jahre -20…35 °C (<6 Monate bis 45 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "panasonic-p230scs-5-4subc-2300"
+version = 1
+hersteller = "Panasonic"
+modell = "P-230SCS"
+bezeichnung = "Panasonic L-SubC 2300 mAh NiCd (Typ S, hohe Kapazität)"
+bauform = "5/4SubC"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 2490
+c_min_mah = 2300
+i_lad_std_a = 0.23
+t_lad_std_h = 16
+i_lad_max_a = 2.3
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 65]
+temp_lager_c = [-20, 35]
+masse_g = 57
+einsatz = "zyklisch"
+quelle = "https://www.hobbielektronika.hu/forum/getfile.php?id=211504"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic Nickel Cadmium Technical Handbook [EN] 1999-09.pdf"
+hinweis = "Panasonic 'Nickel Cadmium Batteries Technical Handbook ’99' (Sept. 1999, Forenkopie hobbielektronika.hu), Einzeldatenblatt S. 72. Bauform L-SC (23 x 50 mm). Rapid-Ladung 2300 mA (1 It) bei 10…40 °C mit Ladeende-Erkennung (Zeit im Blatt nicht lesbar). Standard 230 mA x 16 h. Kapazität 0,2 It nach 0,1 It x 16 h; c_typ = 'Average, for reference only'. Lagerung <2 Jahre -20…35 °C (<6 Monate bis 45 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "panasonic-p240c-c-2400"
+version = 1
+hersteller = "Panasonic"
+modell = "P-240C"
+bezeichnung = "Panasonic C 2400 mAh NiCd (Typ N, Standard)"
+bauform = "C"
+iec = "KR26/50"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 2600
+c_min_mah = 2400
+i_lad_std_a = 0.24
+t_lad_std_h = 16
+i_lad_max_a = 0.8
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 65]
+temp_lager_c = [-20, 35]
+masse_g = 75
+einsatz = "allzweck"
+quelle = "https://www.hobbielektronika.hu/forum/getfile.php?id=211504"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic Nickel Cadmium Technical Handbook [EN] 1999-09.pdf"
+hinweis = "Panasonic 'Nickel Cadmium Batteries Technical Handbook ’99' (Sept. 1999, Forenkopie hobbielektronika.hu), Einzeldatenblatt S. 73. Standard 240 mA x 16 h, 'Short Time' 800 mA (0,33 It) x 4,5 h bei 10…45 °C. Erhaltungsladung 80–120 mA. Kapazität 0,2 It nach 0,1 It x 16 h; c_typ = 'Average, for reference only'. Lagerung <2 Jahre -20…35 °C (<6 Monate bis 45 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "panasonic-p280cr-c-2800"
+version = 1
+hersteller = "Panasonic"
+modell = "P-280CR"
+bezeichnung = "Panasonic C 2800 mAh NiCd (Typ R, Schnelladung)"
+bauform = "C"
+iec = "KR26/50"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 3000
+c_min_mah = 2800
+i_lad_std_a = 0.28
+t_lad_std_h = 16
+i_lad_max_a = 2.8
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 65]
+temp_lager_c = [-20, 35]
+masse_g = 79
+einsatz = "zyklisch"
+quelle = "https://www.hobbielektronika.hu/forum/getfile.php?id=211504"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic Nickel Cadmium Technical Handbook [EN] 1999-09.pdf"
+hinweis = "Panasonic 'Nickel Cadmium Batteries Technical Handbook ’99' (Sept. 1999, Forenkopie hobbielektronika.hu), Einzeldatenblatt S. 74. Rapid-Ladung 1 It x 1,5 h bei 10…40 °C mit Ladeende-Erkennung (-ΔV bzw. dT/dt nach Handbuch-Kapitel 'Charge Methods'). Standard 280 mA x 16 h. Kapazität 0,2 It nach 0,1 It x 16 h; c_typ = 'Average, for reference only'. Lagerung <2 Jahre -20…35 °C (<6 Monate bis 45 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "panasonic-p440d-d-4400"
+version = 1
+hersteller = "Panasonic"
+modell = "P-440D"
+bezeichnung = "Panasonic D 4400 mAh NiCd (Typ N, Standard)"
+bauform = "D"
+iec = "KR33/62"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 4600
+c_min_mah = 4400
+i_lad_std_a = 0.44
+t_lad_std_h = 16
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 65]
+temp_lager_c = [-20, 35]
+ri_mohm = 5
+masse_g = 139
+einsatz = "allzweck"
+quelle = "https://www.hobbielektronika.hu/forum/getfile.php?id=211504"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic Nickel Cadmium Technical Handbook [EN] 1999-09.pdf"
+hinweis = "Panasonic 'Nickel Cadmium Batteries Technical Handbook ’99' (Sept. 1999, Forenkopie hobbielektronika.hu), Einzeldatenblatt S. 75. Standard 440 mA x 16 h, Erhaltungsladung 220 mA (0,05 It) ab 30 h. Laden 0…45 °C. Ri ca. 5 mΩ @1 kHz geladen. Kapazität 0,2 It nach 0,1 It x 16 h; c_typ = 'Average, for reference only'. Lagerung <2 Jahre -20…35 °C (<6 Monate bis 45 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "panasonic-p500dr-d-5000"
+version = 1
+hersteller = "Panasonic"
+modell = "P-500DR"
+bezeichnung = "Panasonic D 5000 mAh NiCd (Typ R, Schnelladung)"
+bauform = "D"
+iec = "KR33/62"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 5500
+c_min_mah = 5000
+i_lad_std_a = 0.5
+t_lad_std_h = 16
+i_lad_max_a = 5.0
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 65]
+temp_lager_c = [-20, 35]
+masse_g = 145
+einsatz = "zyklisch"
+quelle = "https://www.hobbielektronika.hu/forum/getfile.php?id=211504"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic Nickel Cadmium Technical Handbook [EN] 1999-09.pdf"
+hinweis = "Panasonic 'Nickel Cadmium Batteries Technical Handbook ’99' (Sept. 1999, Forenkopie hobbielektronika.hu), Einzeldatenblatt S. 76. Rapid-Ladung 5000 mA (1 It) x 1,5 h bei 10…45 °C mit Ladeende-Erkennung. Standard 500 mA x 16 h. Kapazität 0,2 It nach 0,1 It x 16 h; c_typ = 'Average, for reference only'. Lagerung <2 Jahre -20…35 °C (<6 Monate bis 45 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "panasonic-p50aah-aa-500"
+version = 1
+hersteller = "Panasonic"
+modell = "P-50AAH"
+bezeichnung = "Panasonic AA 500 mAh NiCd (Typ H, Hochtemperatur-Dauerladung)"
+bauform = "AA"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 580
+c_min_mah = 500
+i_lad_std_a = 0.05
+t_lad_std_h = 16
+temp_laden_c = [0, 50]
+temp_entladen_c = [-20, 65]
+temp_lager_c = [-20, 35]
+ri_mohm = 20
+masse_g = 21
+einsatz = "standby"
+quelle = "https://www.hobbielektronika.hu/forum/getfile.php?id=211504"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic Nickel Cadmium Technical Handbook [EN] 1999-09.pdf"
+hinweis = "Panasonic 'Nickel Cadmium Batteries Technical Handbook ’99' (Sept. 1999, Forenkopie hobbielektronika.hu), Einzeldatenblatt S. 78. Typ H = 'Most suitable for high temperature trickle charge' (Notlicht/Standby). Dauerladung 17–25 mA (0,033–0,05 It) ab 30–48 h, Standard 50 mA x 16 h, Laden 0…50 °C. Ri ca. 20 mΩ. Bauform (AA) mit 48,3 mm Höhe. Kapazität 0,2 It nach 0,1 It x 16 h; c_typ = 'Average, for reference only'. Lagerung <2 Jahre -20…35 °C (<6 Monate bis 45 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "panasonic-p120sch-subc-1200"
+version = 1
+hersteller = "Panasonic"
+modell = "P-120SCH"
+bezeichnung = "Panasonic SubC 1200 mAh NiCd (Typ H, Hochtemperatur-Dauerladung)"
+bauform = "SubC"
+iec = "KR23/43"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 1350
+c_min_mah = 1200
+i_lad_std_a = 0.12
+t_lad_std_h = 16
+temp_laden_c = [0, 50]
+temp_entladen_c = [-20, 65]
+temp_lager_c = [-20, 35]
+ri_mohm = 10
+masse_g = 48
+einsatz = "standby"
+quelle = "https://www.hobbielektronika.hu/forum/getfile.php?id=211504"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic Nickel Cadmium Technical Handbook [EN] 1999-09.pdf"
+hinweis = "Panasonic 'Nickel Cadmium Batteries Technical Handbook ’99' (Sept. 1999, Forenkopie hobbielektronika.hu), Einzeldatenblatt S. 80. Typ H für Hochtemperatur-Dauerladung (Notleuchten). Dauerladung 40–60 mA (0,033–0,05 It) ab 30–48 h, Standard 120 mA x 16 h, Laden 0…50 °C. Ri ca. 10 mΩ. Mindestkapazität aus Übersichtstabelle S. 25. Einzelblatt auch im Handbuch Aug. 2003 (S. 62). Kapazität 0,2 It nach 0,1 It x 16 h; c_typ = 'Average, for reference only'. Lagerung <2 Jahre -20…35 °C (<6 Monate bis 45 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "panasonic-p200ck-c-2000"
+version = 1
+hersteller = "Panasonic"
+modell = "P-200CK"
+bezeichnung = "Panasonic C 2000 mAh NiCd (Typ K, Dauerladung niedrige Temp.)"
+bauform = "C"
+iec = "KR26/50"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 2300
+c_min_mah = 2000
+i_lad_std_a = 0.2
+t_lad_std_h = 16
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 65]
+temp_lager_c = [-20, 35]
+ri_mohm = 8
+masse_g = 78
+einsatz = "standby"
+quelle = "https://www.hobbielektronika.hu/forum/getfile.php?id=211504"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic Nickel Cadmium Technical Handbook [EN] 1999-09.pdf"
+hinweis = "Panasonic 'Nickel Cadmium Batteries Technical Handbook ’99' (Sept. 1999, Forenkopie hobbielektronika.hu), Einzeldatenblatt S. 84. Typ K = 'Most suitable for low temperature trickle charge' (Standby). Dauerladung 67–100 mA ab 30–48 h, Standard 200 mA x 16 h, Laden 0…45 °C. Ri ca. 8 mΩ. Kapazität 0,2 It nach 0,1 It x 16 h; c_typ = 'Average, for reference only'. Lagerung <2 Jahre -20…35 °C (<6 Monate bis 45 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "panasonic-p400dh-d-4000"
+version = 1
+hersteller = "Panasonic"
+modell = "P-400DH"
+bezeichnung = "Panasonic D 4000 mAh NiCd (Typ H, Hochtemperatur-Dauerladung)"
+bauform = "D"
+iec = "KR33/62"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 4400
+c_min_mah = 4000
+i_lad_std_a = 0.4
+t_lad_std_h = 16
+temp_laden_c = [0, 50]
+temp_entladen_c = [-20, 65]
+temp_lager_c = [-20, 35]
+masse_g = 139
+einsatz = "standby"
+quelle = "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/806/P-400DH.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic P-400DH Datenblatt [EN] 2003-08.pdf"
+hinweis = "Panasonic 'Nickel Cadmium Handbook' Aug. 2003, Einzeldatenblatt S. 64 (Händlerkopie). Typ H für Notlicht/Standby: Dauerladung 133–200 mA (0,033–0,05 It) ab 30–48 h, Standard 400 mA x 16 h, Laden 0…50 °C. Ri im Blatt nicht angegeben. Kapazität 0,2 It nach 0,1 It x 16 h; c_typ = 'Average, for reference only'. Lagerung <2 Jahre -20…35 °C (<6 Monate bis 45 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "panasonic-p140as-a-1400"
+version = 1
+hersteller = "Panasonic"
+modell = "P-140AS"
+bezeichnung = "Panasonic A 1400 mAh NiCd (Typ S, hohe Kapazität)"
+bauform = "A"
+iec = "KR17/50"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 1530
+c_min_mah = 1400
+i_lad_std_a = 0.14
+t_lad_std_h = 16
+i_lad_max_a = 1.4
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 65]
+temp_lager_c = [-20, 35]
+ri_mohm = 14
+masse_g = 32
+einsatz = "zyklisch"
+quelle = "https://datasheet.sic-components.com/P-140AS.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic P-140AS Datenblatt [EN] 2003-08.pdf"
+hinweis = "Panasonic 'Nickel Cadmium Handbook' Aug. 2003, Einzeldatenblatt S. 50 (Händlerkopie). Rapid-Ladung 1400 mA (1 It) x 1,5 h bei 10…40 °C mit Ladeende-Erkennung; Standard 140 mA x 16 h. Ri ca. 14 mΩ @1 kHz geladen. Kapazität 0,2 It nach 0,1 It x 16 h; c_typ = 'Average, for reference only'. Lagerung <2 Jahre -20…35 °C (<6 Monate bis 45 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "sanyo-n600aac-aa-600"
+version = 1
+hersteller = "Sanyo"
+marke = "Cadnica"
+modell = "N-600AAC"
+bezeichnung = "Sanyo Cadnica AA 600 mAh NiCd (C-Serie, lange Lebensdauer)"
+bauform = "AA"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 650
+c_min_mah = 600
+i_lad_std_a = 0.06
+t_lad_std_h = 16
+i_lad_max_a = 0.18
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-30, 50]
+ri_mohm = 12
+masse_g = 22
+einsatz = "allzweck"
+quelle = "https://static.mercateo.com/23/4579243ec47b4292ae7760e4194b12e0/pdf/sanyo_oplaadbaar.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Sanyo/Sanyo Cadnica SEB-042 Katalog [EN] 00-00.pdf"
+hinweis = "Sanyo-Katalog 'Rechargeable CADNICA Batteries' SEB-042 (Ratings of CADNICA Batteries, S. 7–8; Händlerkopie Mercateo, PDF von 2008). Serie 'Extended service life' (C). Standard 60 mA x 14–16 h, Quick 180 mA x 4–6 h bei 10…45 °C (zeitgesteuert). Ri 12 mΩ. Nachfolger der klassischen N-600AA; Variante mit Lötfahnen N-600AACL. Kapazität bei 0,2 It nach 0,1 It x 16 h (c_min = Minimum, c_typ = Typical). Lagerung -30…50 °C (lange: -30…35 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "sanyo-n700aac-aa-700"
+version = 1
+hersteller = "Sanyo"
+marke = "Cadnica"
+modell = "N-700AAC"
+bezeichnung = "Sanyo Cadnica AA 700 mAh NiCd (C-Serie, lange Lebensdauer)"
+bauform = "AA"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 750
+c_min_mah = 700
+i_lad_std_a = 0.07
+t_lad_std_h = 16
+i_lad_max_a = 0.21
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-30, 50]
+ri_mohm = 16
+masse_g = 23
+einsatz = "allzweck"
+quelle = "https://static.mercateo.com/23/4579243ec47b4292ae7760e4194b12e0/pdf/sanyo_oplaadbaar.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Sanyo/Sanyo Cadnica SEB-042 Katalog [EN] 00-00.pdf"
+hinweis = "Sanyo-Katalog 'Rechargeable CADNICA Batteries' SEB-042 (Ratings of CADNICA Batteries, S. 7–8; Händlerkopie Mercateo, PDF von 2008). Serie 'Extended service life' (C). Standard 70 mA x 14–16 h, Quick 210 mA x 4–6 h bei 10…45 °C (zeitgesteuert). Ri 16 mΩ. Kapazität bei 0,2 It nach 0,1 It x 16 h (c_min = Minimum, c_typ = Typical). Lagerung -30…50 °C (lange: -30…35 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "sanyo-kr600ae-2-3a-600"
+version = 1
+hersteller = "Sanyo"
+marke = "Cadnica"
+modell = "KR-600AE"
+bezeichnung = "Sanyo Cadnica 2/3A 600 mAh NiCd (E-Serie, hohe Kapazität)"
+bauform = "2/3A"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 650
+c_min_mah = 600
+i_lad_std_a = 0.06
+t_lad_std_h = 16
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-30, 50]
+ri_mohm = 9.5
+masse_g = 19
+einsatz = "allzweck"
+quelle = "https://static.mercateo.com/23/4579243ec47b4292ae7760e4194b12e0/pdf/sanyo_oplaadbaar.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Sanyo/Sanyo Cadnica SEB-042 Katalog [EN] 00-00.pdf"
+hinweis = "Sanyo-Katalog 'Rechargeable CADNICA Batteries' SEB-042 (Ratings of CADNICA Batteries, S. 7–8; Händlerkopie Mercateo, PDF von 2008). Serie 'High-capacity' (E/U). Maße 17,0 x 28,5 mm. Standard 60 mA x 14–16 h; 1-h-Ladung nur nach Rücksprache mit Sanyo, daher kein Höchstladestrom eingetragen. Ri 9,5 mΩ. Kapazität bei 0,2 It nach 0,1 It x 16 h (c_min = Minimum, c_typ = Typical). Lagerung -30…50 °C (lange: -30…35 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "sanyo-kr1700au-a-1700"
+version = 1
+hersteller = "Sanyo"
+marke = "Cadnica"
+modell = "KR-1700AU"
+bezeichnung = "Sanyo Cadnica A 1700 mAh NiCd (U-Serie, hohe Kapazität)"
+bauform = "A"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 1750
+c_min_mah = 1700
+i_lad_std_a = 0.17
+t_lad_std_h = 16
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-30, 50]
+ri_mohm = 17
+masse_g = 35
+einsatz = "allzweck"
+quelle = "https://static.mercateo.com/23/4579243ec47b4292ae7760e4194b12e0/pdf/sanyo_oplaadbaar.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Sanyo/Sanyo Cadnica SEB-042 Katalog [EN] 00-00.pdf"
+hinweis = "Sanyo-Katalog 'Rechargeable CADNICA Batteries' SEB-042 (Ratings of CADNICA Batteries, S. 7–8; Händlerkopie Mercateo, PDF von 2008). Serie 'High-capacity' (E/U). Maße 17,0 x 49,5 mm. Standard 170 mA x 14–16 h; kein Schnelladestrom angegeben. Ri 17 mΩ. Kapazität bei 0,2 It nach 0,1 It x 16 h (c_min = Minimum, c_typ = Typical). Lagerung -30…50 °C (lange: -30…35 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "sanyo-kr1800sce-subc-1800"
+version = 1
+hersteller = "Sanyo"
+marke = "Cadnica"
+modell = "KR-1800SCE"
+bezeichnung = "Sanyo Cadnica SubC 1800 mAh NiCd (E-Serie, hohe Kapazität)"
+bauform = "SubC"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 1900
+c_min_mah = 1800
+i_lad_std_a = 0.18
+t_lad_std_h = 16
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-30, 50]
+ri_mohm = 6.5
+masse_g = 49
+einsatz = "allzweck"
+quelle = "https://static.mercateo.com/23/4579243ec47b4292ae7760e4194b12e0/pdf/sanyo_oplaadbaar.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Sanyo/Sanyo Cadnica SEB-042 Katalog [EN] 00-00.pdf"
+hinweis = "Sanyo-Katalog 'Rechargeable CADNICA Batteries' SEB-042 (Ratings of CADNICA Batteries, S. 7–8; Händlerkopie Mercateo, PDF von 2008). Serie 'High-capacity' (E/U). Standard 180 mA x 14–16 h; kein Schnelladestrom angegeben. Ri 6,5 mΩ. Kapazität bei 0,2 It nach 0,1 It x 16 h (c_min = Minimum, c_typ = Typical). Lagerung -30…50 °C (lange: -30…35 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "sanyo-n1250scrl-4-5subc-1250"
+version = 1
+hersteller = "Sanyo"
+marke = "Cadnica"
+modell = "N-1250SCRL"
+bezeichnung = "Sanyo Cadnica 4/5SubC 1250 mAh NiCd (R-Serie, Schnelladung)"
+bauform = "4/5SubC"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 1250
+c_min_mah = 1200
+i_lad_std_a = 0.125
+t_lad_std_h = 16
+i_lad_max_a = 1.9
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-30, 50]
+ri_mohm = 5.0
+masse_g = 43
+einsatz = "zyklisch"
+quelle = "https://static.mercateo.com/23/4579243ec47b4292ae7760e4194b12e0/pdf/sanyo_oplaadbaar.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Sanyo/Sanyo Cadnica SEB-042 Katalog [EN] 00-00.pdf"
+hinweis = "Sanyo-Katalog 'Rechargeable CADNICA Batteries' SEB-042 (Ratings of CADNICA Batteries, S. 7–8; Händlerkopie Mercateo, PDF von 2008). Serie 'Fast-charge' (R). Maße 22,9 x 34,0 mm. Standard 125 mA x 14–16 h, Quick 380 mA x 4–6 h, 1-h-Ladung 1900 mA bei 5…40 °C (Ladeende-Erkennung nötig, siehe Katalog 'Charging Circuit'). Ri 5,0 mΩ. Kapazität bei 0,2 It nach 0,1 It x 16 h (c_min = Minimum, c_typ = Typical). Lagerung -30…50 °C (lange: -30…35 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "sanyo-n1700scr-subc-1700"
+version = 1
+hersteller = "Sanyo"
+marke = "Cadnica"
+modell = "N-1700SCR"
+bezeichnung = "Sanyo Cadnica SubC 1700 mAh NiCd (R-Serie, Schnelladung)"
+bauform = "SubC"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 1850
+c_min_mah = 1700
+i_lad_std_a = 0.17
+t_lad_std_h = 16
+i_lad_max_a = 2.6
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-30, 50]
+ri_mohm = 4.0
+masse_g = 55
+einsatz = "zyklisch"
+quelle = "https://static.mercateo.com/23/4579243ec47b4292ae7760e4194b12e0/pdf/sanyo_oplaadbaar.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Sanyo/Sanyo Cadnica SEB-042 Katalog [EN] 00-00.pdf"
+hinweis = "Sanyo-Katalog 'Rechargeable CADNICA Batteries' SEB-042 (Ratings of CADNICA Batteries, S. 7–8; Händlerkopie Mercateo, PDF von 2008). Serie 'Fast-charge' (R). Standard 170 mA x 14–16 h, 1-h-Ladung 2600 mA bei 5…40 °C mit Ladeende-Erkennung. Ri 4,0 mΩ. Verbreitete Modellbau-/Werkzeugzelle. Kapazität bei 0,2 It nach 0,1 It x 16 h (c_min = Minimum, c_typ = Typical). Lagerung -30…50 °C (lange: -30…35 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "sanyo-n1900scr-subc-1900"
+version = 1
+hersteller = "Sanyo"
+marke = "Cadnica"
+modell = "N-1900SCR"
+bezeichnung = "Sanyo Cadnica SubC 1900 mAh NiCd (R-Serie, Schnelladung)"
+bauform = "SubC"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 2000
+c_min_mah = 1900
+i_lad_std_a = 0.19
+t_lad_std_h = 16
+i_lad_max_a = 2.9
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-30, 50]
+ri_mohm = 4.0
+masse_g = 58
+einsatz = "zyklisch"
+quelle = "https://static.mercateo.com/23/4579243ec47b4292ae7760e4194b12e0/pdf/sanyo_oplaadbaar.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Sanyo/Sanyo Cadnica SEB-042 Katalog [EN] 00-00.pdf"
+hinweis = "Sanyo-Katalog 'Rechargeable CADNICA Batteries' SEB-042 (Ratings of CADNICA Batteries, S. 7–8; Händlerkopie Mercateo, PDF von 2008). Serie 'Fast-charge' (R). Standard 190 mA x 14–16 h, 1-h-Ladung 2900 mA bei 5…40 °C mit Ladeende-Erkennung. Ri 4,0 mΩ. Kapazität bei 0,2 It nach 0,1 It x 16 h (c_min = Minimum, c_typ = Typical). Lagerung -30…50 °C (lange: -30…35 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "sanyo-cp2400scr-subc-2400"
+version = 1
+hersteller = "Sanyo"
+marke = "Cadnica"
+modell = "CP-2400SCR"
+bezeichnung = "Sanyo Cadnica SubC 2400 mAh NiCd (CP-Serie, Schnelladung)"
+bauform = "SubC"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 2400
+c_min_mah = 2350
+i_lad_std_a = 0.24
+t_lad_std_h = 16
+i_lad_max_a = 3.6
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-30, 50]
+ri_mohm = 4.5
+masse_g = 62
+einsatz = "zyklisch"
+quelle = "https://static.mercateo.com/23/4579243ec47b4292ae7760e4194b12e0/pdf/sanyo_oplaadbaar.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Sanyo/Sanyo Cadnica SEB-042 Katalog [EN] 00-00.pdf"
+hinweis = "Sanyo-Katalog 'Rechargeable CADNICA Batteries' SEB-042 (Ratings of CADNICA Batteries, S. 7–8; Händlerkopie Mercateo, PDF von 2008). Serie 'Fast-charge' (CP). Höhe 43,5 mm. Standard 240 mA x 14–16 h, 1-h-Ladung 3600 mA bei 5…40 °C mit Ladeende-Erkennung (30-min-Ladung nach Rücksprache). Ri 4,5 mΩ. Bekannte Modellbau-Zelle (RC-2400-Klasse) für 7,2-V-/8,4-V-Fahrakkus (6/7 Zellen). Kapazität bei 0,2 It nach 0,1 It x 16 h (c_min = Minimum, c_typ = Typical). Lagerung -30…50 °C (lange: -30…35 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "sanyo-n3000cr-c-3000"
+version = 1
+hersteller = "Sanyo"
+marke = "Cadnica"
+modell = "N-3000CR"
+bezeichnung = "Sanyo Cadnica C 3000 mAh NiCd (R-Serie, Schnelladung)"
+bauform = "C"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 3200
+c_min_mah = 3000
+i_lad_std_a = 0.3
+t_lad_std_h = 16
+i_lad_max_a = 4.5
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-30, 50]
+ri_mohm = 3.4
+masse_g = 86
+einsatz = "zyklisch"
+quelle = "https://static.mercateo.com/23/4579243ec47b4292ae7760e4194b12e0/pdf/sanyo_oplaadbaar.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Sanyo/Sanyo Cadnica SEB-042 Katalog [EN] 00-00.pdf"
+hinweis = "Sanyo-Katalog 'Rechargeable CADNICA Batteries' SEB-042 (Ratings of CADNICA Batteries, S. 7–8; Händlerkopie Mercateo, PDF von 2008). Serie 'Fast-charge' (R). Standard 300 mA x 14–16 h, 1-h-Ladung 4500 mA bei 5…40 °C mit Ladeende-Erkennung. Ri 3,4 mΩ. Kapazität bei 0,2 It nach 0,1 It x 16 h (c_min = Minimum, c_typ = Typical). Lagerung -30…50 °C (lange: -30…35 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "sanyo-n4000drl-d-4000"
+version = 1
+hersteller = "Sanyo"
+marke = "Cadnica"
+modell = "N-4000DRL"
+bezeichnung = "Sanyo Cadnica D 4000 mAh NiCd (R-Serie, Schnelladung)"
+bauform = "D"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 4300
+c_min_mah = 4000
+i_lad_std_a = 0.4
+t_lad_std_h = 16
+i_lad_max_a = 6.0
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-30, 50]
+ri_mohm = 2.8
+masse_g = 160
+einsatz = "zyklisch"
+quelle = "https://static.mercateo.com/23/4579243ec47b4292ae7760e4194b12e0/pdf/sanyo_oplaadbaar.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Sanyo/Sanyo Cadnica SEB-042 Katalog [EN] 00-00.pdf"
+hinweis = "Sanyo-Katalog 'Rechargeable CADNICA Batteries' SEB-042 (Ratings of CADNICA Batteries, S. 7–8; Händlerkopie Mercateo, PDF von 2008). Serie 'Fast-charge' (R). Höhe 59,5 mm (kurze D). Standard 400 mA x 14–16 h, 1-h-Ladung 6000 mA bei 5…40 °C mit Ladeende-Erkennung; bei Packs Erwärmung beachten. Ri 2,8 mΩ. Kapazität bei 0,2 It nach 0,1 It x 16 h (c_min = Minimum, c_typ = Typical). Lagerung -30…50 °C (lange: -30…35 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "sanyo-kraah-aa-600"
+version = 1
+hersteller = "Sanyo"
+marke = "Cadnica"
+modell = "KR-AAH"
+bezeichnung = "Sanyo Cadnica AA 600 mAh NiCd (H-Serie, Hochtemperatur)"
+bauform = "AA"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 650
+c_min_mah = 600
+i_lad_std_a = 0.06
+t_lad_std_h = 16
+temp_laden_c = [0, 70]
+temp_entladen_c = [-20, 70]
+temp_lager_c = [-30, 70]
+ri_mohm = 15
+masse_g = 23
+einsatz = "standby"
+quelle = "https://static.mercateo.com/23/4579243ec47b4292ae7760e4194b12e0/pdf/sanyo_oplaadbaar.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Sanyo/Sanyo Cadnica SEB-042 Katalog [EN] 00-00.pdf"
+hinweis = "Sanyo-Katalog 'Rechargeable CADNICA Batteries' SEB-042 (Ratings of CADNICA Batteries, S. 7–8; Händlerkopie Mercateo, PDF von 2008). Serie 'High Temperature' (H). Für Notlicht/Dauerladung bei hoher Temperatur: Erhaltungsladung 20 mA ab 48 h, Standard 60 mA x 14–16 h, Laden 0…70 °C. Höhe 48,9 mm. Ri 15 mΩ. Kapazität bei 0,2 It nach 0,1 It x 16 h. Lagerung -30…70 °C (lange: -30…45 °C). Laut Katalog erfüllbar: IEC 61951-1 MT-Klasse. NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "sanyo-krch-c-2500"
+version = 1
+hersteller = "Sanyo"
+marke = "Cadnica"
+modell = "KR-CH (2.5)"
+bezeichnung = "Sanyo Cadnica C 2500 mAh NiCd (H-Serie, Hochtemperatur)"
+bauform = "C"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 2600
+c_min_mah = 2500
+i_lad_std_a = 0.25
+t_lad_std_h = 16
+temp_laden_c = [0, 70]
+temp_entladen_c = [-20, 70]
+temp_lager_c = [-30, 70]
+ri_mohm = 6.5
+masse_g = 75
+einsatz = "standby"
+quelle = "https://static.mercateo.com/23/4579243ec47b4292ae7760e4194b12e0/pdf/sanyo_oplaadbaar.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Sanyo/Sanyo Cadnica SEB-042 Katalog [EN] 00-00.pdf"
+hinweis = "Sanyo-Katalog 'Rechargeable CADNICA Batteries' SEB-042 (Ratings of CADNICA Batteries, S. 7–8; Händlerkopie Mercateo, PDF von 2008). Serie 'High Temperature' (H). Für Notlicht: Erhaltungsladung 83 mA ab 48 h, Standard 250 mA x 14–16 h, Laden 0…70 °C. Typ KR-CH gab es in 2,0/2,5/3,0 Ah; hier 2,5 Ah. Ri 6,5 mΩ. Kapazität bei 0,2 It nach 0,1 It x 16 h. Lagerung -30…70 °C (lange: -30…45 °C). Laut Katalog erfüllbar: IEC 61951-1 MT-Klasse. NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "sanyo-krdhl-d-4000"
+version = 1
+hersteller = "Sanyo"
+marke = "Cadnica"
+modell = "KR-DHL"
+bezeichnung = "Sanyo Cadnica D 4000 mAh NiCd (H-Serie, Hochtemperatur)"
+bauform = "D"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 4500
+c_min_mah = 4000
+i_lad_std_a = 0.4
+t_lad_std_h = 16
+temp_laden_c = [0, 70]
+temp_entladen_c = [-20, 70]
+temp_lager_c = [-30, 70]
+ri_mohm = 4.2
+masse_g = 146
+einsatz = "standby"
+quelle = "https://static.mercateo.com/23/4579243ec47b4292ae7760e4194b12e0/pdf/sanyo_oplaadbaar.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Sanyo/Sanyo Cadnica SEB-042 Katalog [EN] 00-00.pdf"
+hinweis = "Sanyo-Katalog 'Rechargeable CADNICA Batteries' SEB-042 (Ratings of CADNICA Batteries, S. 7–8; Händlerkopie Mercateo, PDF von 2008). Serie 'High Temperature' (H). Für Notlicht: Erhaltungsladung 133 mA ab 48 h, Standard 400 mA x 14–16 h, Laden 0…70 °C. Höhe 59,5 mm. Ri 4,2 mΩ. Kapazität bei 0,2 It nach 0,1 It x 16 h. Lagerung -30…70 °C (lange: -30…45 °C). Laut Katalog erfüllbar: IEC 61951-1 MT-Klasse. NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "sanyo-kr4400d-d-4400"
+version = 1
+hersteller = "Sanyo"
+marke = "Cadnica"
+modell = "KR-4400D"
+bezeichnung = "Sanyo Cadnica D 4400 mAh NiCd (KR-Serie, Standard)"
+bauform = "D"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 4800
+c_min_mah = 4400
+i_lad_std_a = 0.44
+t_lad_std_h = 16
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-30, 50]
+ri_mohm = 3.8
+masse_g = 146
+einsatz = "allzweck"
+quelle = "https://static.mercateo.com/23/4579243ec47b4292ae7760e4194b12e0/pdf/sanyo_oplaadbaar.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Sanyo/Sanyo Cadnica SEB-042 Katalog [EN] 00-00.pdf"
+hinweis = "Sanyo-Katalog 'Rechargeable CADNICA Batteries' SEB-042 (Ratings of CADNICA Batteries, S. 7–8; Händlerkopie Mercateo, PDF von 2008). Serie 'General-use' (N/KR). Standard 440 mA x 14–16 h; keine Schnelladung angegeben. Ri 3,8 mΩ. Auch im älteren Cadnica-Katalog (KR-4400D, 150 g). Kapazität bei 0,2 It nach 0,1 It x 16 h (c_min = Minimum, c_typ = Typical). Lagerung -30…50 °C (lange: -30…35 °C). NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "sanyo-n1300scr-subc-1300"
+version = 1
+hersteller = "Sanyo"
+marke = "Cadnica"
+modell = "N-1300SCR"
+bezeichnung = "Sanyo Cadnica SubC 1300 mAh NiCd (R-Serie, Schnelladung)"
+bauform = "SubC"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 1400
+c_min_mah = 1300
+i_lad_std_a = 0.13
+t_lad_std_h = 16
+i_lad_max_a = 2.0
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-30, 50]
+ri_mohm = 4.0
+masse_g = 51
+einsatz = "zyklisch"
+quelle = "https://hallaweb.jlab.org/tech/Detectors/public_html/manuals/data_sheets-manuals/S-T/S/sanyo/sanyo_n-1300scr.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Sanyo/Sanyo N-1300SCR Datenblatt [EN] 2001-03.pdf"
+hinweis = "Sanyo-Einzeldatenblatt 'Cell Type N-1300SCR' (Registration Date 19.03.2001, Archivkopie JLab). Standard 130 mA x 14–16 h, Quick 390 mA x 4–6 h (10…45 °C), Fast 2000 mA ca. 1 h (5…40 °C) mit Ladeende-Erkennung. Ri 4,0 mΩ @1 kHz bei 50 % Entladung. c_min aus Katalog SEB-042 (1300/1400 mAh). Klassische Modellbau-/Werkzeugzelle. Lagerung -30…50 °C. NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "sanyo-n6pt-9v-120"
+version = 1
+hersteller = "Sanyo"
+marke = "Cadnica"
+modell = "N-6PT"
+bezeichnung = "Sanyo Cadnica 9V-Block 7,2 V 120 mAh NiCd (6F22)"
+bauform = "9V"
+iec = "6F22"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 6
+u_nenn_v = 7.2
+c_typ_mah = 120
+i_lad_std_a = 0.012
+t_lad_std_h = 16
+i_lad_max_a = 0.024
+u_entladeschluss_v = 6.0
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-30, 50]
+masse_g = 42
+einsatz = "allzweck"
+quelle = "https://www.mikrocontroller.net/attachment/307696/Sanyo_CADNICA.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Sanyo/Sanyo Cadnica Katalog [EN] 00-00.pdf"
+hinweis = "Alter Sanyo-Cadnica-Katalog (Tabelle 'Standard Charge Batteries', gescannt/OCR, Forenanhang; Datum unbekannt, US-Ausgabe San Diego). 9-V-Block aus 6 Zellen, 17,0 x 26,0 x 48,5 mm. Standard 12 mA x 14–16 h, Quick 24 mA x 7–8 h (zeitgesteuert), max. Ladespannung 9,6 V, Entladeschluß 6,0 V. Nennkapazität 'nominal'. NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "saft-vreaa700-aa-700"
+version = 1
+hersteller = "Saft"
+modell = "VRE AA 700"
+bezeichnung = "Saft VRE AA 700 mAh NiCd (Standard Series)"
+bauform = "AA"
+iec = "KRMR 15/51"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 780
+c_min_mah = 700
+i_lad_std_a = 0.07
+t_lad_std_h = 16
+i_lad_max_a = 0.7
+i_entl_max_a = 2.1
+i_entl_max_bedingung = "Dauerstrom bei +20 °C"
+temp_laden_c = [0, 50]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [5, 25]
+ri_mohm = 16
+masse_g = 21
+einsatz = "zyklisch"
+quelle = "https://static.datasheets.com/doc/17856711-saft-789056-ds.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+lagerhinweis = "Empfohlen +5…+25 °C bei 65 ± 5 % rel. Feuchte"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Saft/Saft VRE AA 700 Datenblatt [EN] 2004-06.pdf"
+hinweis = "Saft-Datenblatt 'VRE AA 700' (DOC 11091-2-0604, Händlerkopie datasheets.com). Kapazität: Laden 16 h mit C/10, Entladen C/5 (c_min = IEC-Minimum). Schnelladung bis 700 mA ca. 1 h bei +10…+45 °C, Ladeende -ΔV oder dT/dt erforderlich; danach Erhaltung 17,5–35 mA. Impuls 46 A (0,3 s bis 0,65 V). Gesinterte Plus-, kunststoffgebundene Minus-Elektrode. temp_laden = Standardladung 0…+50 °C. NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "saft-vseaa-aa-940"
+version = 1
+hersteller = "Saft"
+modell = "VSE AA"
+bezeichnung = "Saft VSE AA 940 mAh NiCd (High Energy Series)"
+bauform = "AA"
+iec = "KRMR 15/51"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 980
+c_min_mah = 940
+i_lad_std_a = 0.094
+t_lad_std_h = 16
+i_lad_max_a = 0.94
+i_entl_max_a = 2.9
+i_entl_max_bedingung = "Dauerstrom bei +20 °C"
+temp_laden_c = [0, 50]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [5, 25]
+ri_mohm = 16
+masse_g = 22
+einsatz = "zyklisch"
+quelle = "https://static.datasheets.com/doc/10416329-saft-786413-ds.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+lagerhinweis = "Empfohlen +5…+25 °C bei 65 ± 5 % rel. Feuchte"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Saft/Saft VSE AA Datenblatt [EN] 2004-06.pdf"
+hinweis = "Saft-Datenblatt 'VSE AA' (DOC 11054-2-0604, Händlerkopie datasheets.com). Kapazität: Laden 16 h mit C/10, Entladen C/5 (c_min = IEC-Minimum). Schaum-Plus-Elektrode ('ultra-high energy'). Schnelladung 940 mA ca. 1 h bei +10…+40 °C, Ladeende -ΔV oder dT/dt; Erhaltung 23–47 mA. Impuls 41 A (0,3 s). Auch für Modellbau genannt. temp_laden = Standardladung 0…+50 °C. NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "saft-vrecs1800-subc-1700"
+version = 1
+hersteller = "Saft"
+modell = "VRE Cs 1800"
+bezeichnung = "Saft VRE Cs 1800 mAh NiCd (Standard Series)"
+bauform = "SubC"
+iec = "KRHR 23/43"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 1800
+c_min_mah = 1700
+i_lad_std_a = 0.17
+t_lad_std_h = 16
+i_lad_max_a = 1.7
+i_entl_max_a = 17
+i_entl_max_bedingung = "Dauerstrom bei +20 °C"
+temp_laden_c = [0, 50]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [5, 25]
+ri_mohm = 5
+masse_g = 49
+einsatz = "zyklisch"
+quelle = "https://www.acdcshop.gr/content/VRECS1800.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+lagerhinweis = "Empfohlen +5…+25 °C bei 65 ± 5 % rel. Feuchte"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Saft/Saft VRE Cs 1800 Datenblatt [EN] 2009-03.pdf"
+hinweis = "Saft-Datenblatt 'VRE Cs 1800' (DOC 11090-2-0309, Händlerkopie acdcshop.gr). Kapazität: Laden 16 h mit C/10, Entladen C/5 (c_min = IEC-Minimum). Schnelladung bis 1700 mA ca. 1 h bei +10…+45 °C, Ladeende -ΔV oder dT/dt; Erhaltung 45–80 mA. Impuls 130 A (0,3 s). Für Elektrowerkzeug, Fernsteuerungen/Modellbau, Kassenterminals. Später unter ARTS Energy weitergeführt. temp_laden = Standardladung 0…+50 °C. NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "saft-ve2-3a-2-3a-600"
+version = 1
+hersteller = "Saft"
+modell = "VE 2/3 A"
+bezeichnung = "Saft VE 2/3 A 600 mAh NiCd (High Energy Series)"
+bauform = "2/3A"
+iec = "KRMR 17/29"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 670
+c_min_mah = 600
+i_lad_std_a = 0.06
+t_lad_std_h = 16
+i_lad_max_a = 0.6
+i_entl_max_a = 3.0
+i_entl_max_bedingung = "Dauerstrom bei +20 °C"
+temp_laden_c = [0, 50]
+temp_entladen_c = [-40, 60]
+temp_lager_c = [5, 25]
+ri_mohm = 25
+masse_g = 18
+einsatz = "zyklisch"
+quelle = "https://res.cloudinary.com/sonepar-fr/raw/upload/s--Rqq9Eaph--/v1/documents/399/ACN7431_UK.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+lagerhinweis = "Empfohlen +5…+25 °C bei 65 ± 5 % rel. Feuchte"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Saft/Saft VE 2-3 A Datenblatt [EN] 2004-06.pdf"
+hinweis = "Saft-Datenblatt 'VE 2/3 A' (DOC 11070-2-0604, Händlerkopie Sonepar). Kapazität: Laden 16 h mit C/10, Entladen C/5 (c_min = IEC-Minimum). Schnelladung 600 mA ca. 1 h bei +10…+40 °C, Ladeende -ΔV oder dT/dt; Erhaltung 15–30 mA. Entladen -40…+60 °C. Für Funkgeräte (PMR)/Profi-Elektronik. temp_laden = Standardladung 0…+50 °C. NiCd ist in der EU seit 2016 für Endverbraucher weitgehend verboten (Ausnahmen u. a. Notlicht/Medizin); Produkt abgekündigt."
+
+[[vorlage]]
+id = "tridonic-accu-nicd-4a55-pack-4500"
+version = 1
+hersteller = "Tridonic"
+modell = "Accu-NiCd 4A 55"
+bezeichnung = "Tridonic Notlicht-Akku 4,8 V 4,5 Ah NiCd (4 x D, Stange)"
+bauform = "Pack"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 4
+u_nenn_v = 4.8
+c_typ_mah = 4500
+masse_g = 500
+einsatz = "standby"
+quelle = "https://resources.tridonic.com/PDB/Ressource/GroupPdf/en/NiCd_Akkus_45_Ah_13257.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Tridonic/Tridonic Accu-NiCd 4.5 Ah Datenblatt [EN] 2026-12.pdf"
+hinweis = "Tridonic Artikelblatt 'EM Batteries NiCd Accus 4.5 Ah' (12/26-EM004-36), Artikelnr. 89800092-Familie: 4A 55 = 89800089, 4 Hochtemperatur-NiCd-D-Zellen in Stange (263 x 36 x 35 mm), Blade-Anschluß. Für Notleuchten nach EN 60598-2-22, Dauerladung durch das Notlicht-Vorschaltgerät (Ladedaten im jeweiligen EM-Gerätedatenblatt, hier keine Ladeströme angegeben); Auslegung 4 Jahre, Gehäusetemperatur min. +5 °C. Laut Blatt wegen EU-Recht nur außerhalb der EU erhältlich. Weitere Varianten: 2A/3A/5A (Stange), 4C/5C/6C (zwei Stangen), 3B/4B (nebeneinander)."
+
+# -------------------------------------------------------------------------------- Telefon-Akkus (NiMH-Zellen, NiCd-Telefonpacks)
+[[vorlage]]
+id = "gp-gp50aaaalh-aaaa-500"
+version = 1
+hersteller = "GP Batteries"
+modell = "GP50AAAALH"
+bezeichnung = "GP 50AAAALH NiMH AAAA 500 mAh (Telefonreihe)"
+bauform = "AAAA"
+akkutyp = "nimh"
+chemie = "NiMH"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 520
+c_min_mah = 500
+i_lad_std_a = 0.05
+t_lad_std_h = 16
+i_lad_max_a = 0.5
+i_entl_std_a = 0.1
+i_entl_max_a = 1.5
+i_entl_max_bedingung = "obere Grenze des empfohlenen Entladestrombereichs (Blatt)"
+u_entladeschluss_v = 1.0
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 50]
+temp_lager_c = [-20, 35]
+zyklen = 500
+zyklen_bedingung = "IEC-Norm (Blatt: >500 Zyklen)"
+ri_mohm = 35
+masse_g = 9.5
+quelle = "https://ind.gpbatteries.com/pub/media/uploads/pdf/rechargeable_NiMH/by_applications/cordless_phone/GP50AAAALH.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "zyklisch"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/GP/GP GP50AAAALH Datenblatt [EN] 00-00.pdf"
+hinweis = "GP-Datenblatt GP50AAAALH (TRS0443 rev.04) aus der GP-Industriereihe „Cordless Phone“ (Schnurlos-/DECT-Telefone). Standardladung 0,1C 50 mA x 16 h bei 20 °C; Schnelladung 0,5–1C nur mit Ladeende-Erkennung (-ΔV 0–5 mV, dT/dt ca. 0,8 °C/min, Abschalttemperatur 45–50 °C, Zeitbegrenzung). Schnelladen nur 10–45 °C. Max. Ladespannung 1,5 V bei 0,1C. Dauer-Erhaltungsladung höchstens 0,1C. Kapazität: Nennwert = Mindestwert, typisch bei 0,2C bis 1,0 V. Maße 8,6 x 52,6 mm (AAAA, z. B. in flachen DECT-Mobilteilen). Ladeerhalt 80 % der Nennkapazität nach 12 Monaten bei 20 °C (Blatt). Datum aus PDF-Metadaten."
+
+[[vorlage]]
+id = "gp-gp50aaah-aaa-500"
+version = 1
+hersteller = "GP Batteries"
+modell = "GP50AAAH"
+bezeichnung = "GP 50AAAH NiMH AAA 500 mAh (Telefonreihe)"
+bauform = "AAA"
+iec = "HR03"
+akkutyp = "nimh"
+chemie = "NiMH"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 520
+c_min_mah = 500
+i_lad_std_a = 0.05
+t_lad_std_h = 16
+i_lad_max_a = 0.5
+i_entl_std_a = 0.1
+i_entl_max_a = 1.5
+i_entl_max_bedingung = "obere Grenze des empfohlenen Entladestrombereichs (Blatt)"
+u_entladeschluss_v = 1.0
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 50]
+temp_lager_c = [-20, 35]
+zyklen = 500
+zyklen_bedingung = "IEC-Norm (Blatt: >500 Zyklen)"
+ri_mohm = 50
+masse_g = 12.5
+quelle = "https://ind.gpbatteries.com/pub/media/uploads/pdf/rechargeable_NiMH/by_applications/cordless_phone/GP50AAAH.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "zyklisch"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/GP/GP GP50AAAH Datenblatt [EN] 00-00.pdf"
+hinweis = "GP-Datenblatt GP50AAAH (TRS0306 rev.04) aus der GP-Industriereihe „Cordless Phone“ (Schnurlos-/DECT-Telefone). Standardladung 0,1C 50 mA x 16 h bei 20 °C; Schnelladung 0,5–1C nur mit Ladeende-Erkennung (-ΔV 0–5 mV, dT/dt ca. 0,8 °C/min, Abschalttemperatur 45–50 °C, Zeitbegrenzung). Schnelladen nur 10–45 °C. Max. Ladespannung 1,5 V bei 0,1C. Dauer-Erhaltungsladung höchstens 0,1C. Kapazität: Nennwert = Mindestwert, typisch bei 0,2C bis 1,0 V. Flachkopf-Zelle 10,5 x 43,7 mm (für Lötfahnen/Packs). Ladeerhalt 80 % nach 12 Monaten bei 20 °C. Datum aus PDF-Metadaten."
+
+[[vorlage]]
+id = "gp-gp50aaahc-aaa-500"
+version = 1
+hersteller = "GP Batteries"
+modell = "GP50AAAHC"
+bezeichnung = "GP 50AAAHC NiMH AAA 500 mAh (Telefonreihe)"
+bauform = "AAA"
+iec = "HR03"
+akkutyp = "nimh"
+chemie = "NiMH"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 520
+c_min_mah = 500
+i_lad_std_a = 0.05
+t_lad_std_h = 16
+i_lad_max_a = 0.5
+i_entl_std_a = 0.1
+i_entl_max_a = 1.5
+i_entl_max_bedingung = "obere Grenze des empfohlenen Entladestrombereichs (Blatt)"
+u_entladeschluss_v = 1.0
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 50]
+temp_lager_c = [-20, 35]
+zyklen = 500
+zyklen_bedingung = "IEC-Norm (Blatt: >500 Zyklen)"
+ri_mohm = 50
+masse_g = 12.5
+quelle = "https://ind.gpbatteries.com/pub/media/uploads/pdf/rechargeable_NiMH/by_applications/cordless_phone/GP50AAAHC.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "zyklisch"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/GP/GP GP50AAAHC Datenblatt [EN] 00-00.pdf"
+hinweis = "GP-Datenblatt GP50AAAHC (TRS0925 rev.00) aus der GP-Industriereihe „Cordless Phone“ (Schnurlos-/DECT-Telefone). Standardladung 0,1C 50 mA x 16 h bei 20 °C; Schnelladung 0,5–1C nur mit Ladeende-Erkennung (-ΔV 0–5 mV, dT/dt ca. 0,8 °C/min, Abschalttemperatur 45–50 °C, Zeitbegrenzung). Schnelladen nur 10–45 °C. Max. Ladespannung 1,5 V bei 0,1C. Dauer-Erhaltungsladung höchstens 0,1C. Kapazität: Nennwert = Mindestwert, typisch bei 0,2C bis 1,0 V. Knopfkopf-Ausführung (C = Button Top) 10,5 x 44,5 mm, als Einzelzelle für DECT-Mobilteile mit 2×/3×AAA. Ladeerhalt 80 % nach 12 Monaten bei 20 °C. Datum aus PDF-Metadaten."
+
+[[vorlage]]
+id = "gp-gp60aaah-aaa-600"
+version = 1
+hersteller = "GP Batteries"
+modell = "GP60AAAH"
+bezeichnung = "GP 60AAAH NiMH AAA 600 mAh (Telefonreihe)"
+bauform = "AAA"
+iec = "HR03"
+akkutyp = "nimh"
+chemie = "NiMH"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 630
+c_min_mah = 600
+i_lad_std_a = 0.06
+t_lad_std_h = 16
+i_lad_max_a = 0.6
+i_entl_std_a = 0.12
+i_entl_max_a = 1.8
+i_entl_max_bedingung = "obere Grenze des empfohlenen Entladestrombereichs (Blatt)"
+u_entladeschluss_v = 1.0
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 50]
+temp_lager_c = [-20, 35]
+zyklen = 500
+zyklen_bedingung = "IEC-Norm (Blatt: >500 Zyklen)"
+ri_mohm = 50
+masse_g = 13.0
+quelle = "https://ind.gpbatteries.com/pub/media/uploads/pdf/rechargeable_NiMH/by_applications/cordless_phone/GP60AAAH.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "zyklisch"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/GP/GP GP60AAAH Datenblatt [EN] 00-00.pdf"
+hinweis = "GP-Datenblatt GP60AAAH (TRS0227 Rev.05) aus der GP-Industriereihe „Cordless Phone“ (Schnurlos-/DECT-Telefone). Standardladung 0,1C 60 mA x 16 h bei 20 °C; Schnelladung 0,5–1C nur mit Ladeende-Erkennung (-ΔV 0–5 mV, dT/dt ca. 0,8 °C/min, Abschalttemperatur 45–50 °C, Zeitbegrenzung). Schnelladen nur 10–45 °C. Max. Ladespannung 1,5 V bei 0,1C. Dauer-Erhaltungsladung höchstens 0,1C. Kapazität: Nennwert = Mindestwert, typisch bei 0,2C bis 1,0 V. Flachkopf 10,5 x 43,7 mm, typische Zelle der GP-Telefonpacks (z. B. GP60AAAH3BMU = 3×60AAAH, 3,6 V). Ri Ø 50 mΩ (30–70 mΩ). Erhaltung max. 60 mA für 9 Monate. Datum aus PDF-Metadaten."
+
+[[vorlage]]
+id = "gp-gp75aaah-aaa-750"
+version = 1
+hersteller = "GP Batteries"
+modell = "GP75AAAH"
+bezeichnung = "GP 75AAAH NiMH AAA 750 mAh (Telefonreihe)"
+bauform = "AAA"
+iec = "HR03"
+akkutyp = "nimh"
+chemie = "NiMH"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 780
+c_min_mah = 750
+i_lad_std_a = 0.075
+t_lad_std_h = 16
+i_lad_max_a = 0.75
+i_entl_std_a = 0.15
+i_entl_max_a = 2.25
+i_entl_max_bedingung = "obere Grenze des empfohlenen Entladestrombereichs (Blatt)"
+u_entladeschluss_v = 1.0
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 50]
+temp_lager_c = [-20, 35]
+zyklen = 500
+zyklen_bedingung = "IEC-Norm (Blatt: >500 Zyklen)"
+ri_mohm = 40
+masse_g = 13.0
+quelle = "https://ind.gpbatteries.com/pub/media/uploads/pdf/rechargeable_NiMH/by_applications/cordless_phone/GP75AAAH.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "zyklisch"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/GP/GP GP75AAAH Datenblatt [EN] 00-00.pdf"
+hinweis = "GP-Datenblatt GP75AAAH (TRS0837 rev.00) aus der GP-Industriereihe „Cordless Phone“ (Schnurlos-/DECT-Telefone). Standardladung 0,1C 75 mA x 16 h bei 20 °C; Schnelladung 0,5–1C nur mit Ladeende-Erkennung (-ΔV 0–5 mV, dT/dt ca. 0,8 °C/min, Abschalttemperatur 45–50 °C, Zeitbegrenzung). Schnelladen nur 10–45 °C. Max. Ladespannung 1,5 V bei 0,1C. Dauer-Erhaltungsladung höchstens 0,1C. Kapazität: Nennwert = Mindestwert, typisch bei 0,2C bis 1,0 V. Flachkopf 10,5 x 43,7 mm. Ladeerhalt 80 % nach 12 Monaten bei 20 °C. Datum aus PDF-Metadaten."
+
+[[vorlage]]
+id = "gp-gp85aaahc-aaa-850"
+version = 1
+hersteller = "GP Batteries"
+modell = "GP85AAAHC"
+bezeichnung = "GP 85AAAHC NiMH AAA 850 mAh (Telefonreihe)"
+bauform = "AAA"
+iec = "HR03"
+akkutyp = "nimh"
+chemie = "NiMH"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 860
+c_min_mah = 850
+i_lad_std_a = 0.085
+t_lad_std_h = 16
+i_lad_max_a = 0.85
+i_entl_std_a = 0.17
+i_entl_max_a = 2.55
+i_entl_max_bedingung = "obere Grenze des empfohlenen Entladestrombereichs (Blatt)"
+u_entladeschluss_v = 1.0
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 50]
+temp_lager_c = [-20, 35]
+zyklen = 500
+zyklen_bedingung = "IEC-Norm (Blatt: >500 Zyklen)"
+ri_mohm = 40
+masse_g = 14.5
+quelle = "https://ind.gpbatteries.com/pub/media/uploads/pdf/rechargeable_NiMH/by_applications/cordless_phone/GP85AAAHC.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "zyklisch"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/GP/GP GP85AAAHC Datenblatt [EN] 00-00.pdf"
+hinweis = "GP-Datenblatt GP85AAAHC (TRS0340 rev.16) aus der GP-Industriereihe „Cordless Phone“ (Schnurlos-/DECT-Telefone). Standardladung 0,1C 85 mA x 16 h bei 20 °C; Schnelladung 0,5–1C nur mit Ladeende-Erkennung (-ΔV 0–5 mV, dT/dt ca. 0,8 °C/min, Abschalttemperatur 45–50 °C, Zeitbegrenzung). Schnelladen nur 10–45 °C. Max. Ladespannung 1,5 V bei 0,1C. Dauer-Erhaltungsladung höchstens 0,1C. Kapazität: Nennwert = Mindestwert, typisch bei 0,2C bis 1,0 V. Knopfkopf 10,5 x 44,5 mm (Industrie-/Telefonreihe; nicht identisch mit der Verbraucherzelle GP85AAAHCE). Ladeerhalt 80 % nach 12 Monaten bei 20 °C. Datum aus PDF-Metadaten."
+
+[[vorlage]]
+id = "gp-gp95aaah-aaa-900"
+version = 1
+hersteller = "GP Batteries"
+modell = "GP95AAAH"
+bezeichnung = "GP 95AAAH NiMH AAA 900 mAh (Telefonreihe)"
+bauform = "AAA"
+iec = "HR03"
+akkutyp = "nimh"
+chemie = "NiMH"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 920
+c_min_mah = 900
+i_lad_std_a = 0.09
+t_lad_std_h = 16
+i_lad_max_a = 0.9
+i_entl_std_a = 0.18
+i_entl_max_a = 2.7
+i_entl_max_bedingung = "obere Grenze des empfohlenen Entladestrombereichs (Blatt)"
+u_entladeschluss_v = 1.0
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 50]
+temp_lager_c = [-20, 35]
+zyklen = 500
+zyklen_bedingung = "IEC-Norm (Blatt: >500 Zyklen)"
+ri_mohm = 40
+masse_g = 15.2
+quelle = "https://ind.gpbatteries.com/pub/media/uploads/pdf/rechargeable_NiMH/by_applications/cordless_phone/GP95AAAH.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "zyklisch"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/GP/GP GP95AAAH Datenblatt [EN] 00-00.pdf"
+hinweis = "GP-Datenblatt GP95AAAH (TRS0806 rev.02) aus der GP-Industriereihe „Cordless Phone“ (Schnurlos-/DECT-Telefone). Standardladung 0,1C 90 mA x 16 h bei 20 °C; Schnelladung 0,5–1C nur mit Ladeende-Erkennung (-ΔV 0–5 mV, dT/dt ca. 0,8 °C/min, Abschalttemperatur 45–50 °C, Zeitbegrenzung). Schnelladen nur 10–45 °C. Max. Ladespannung 1,5 V bei 0,1C. Dauer-Erhaltungsladung höchstens 0,1C. Kapazität: Nennwert = Mindestwert, typisch bei 0,2C bis 1,0 V. Flachkopf 10,5 x 43,7 mm. Ri Ø 40 mΩ (max. 55). Ladeerhalt laut Blatt 70 % nach 6 Monaten bei 20 °C. Datum aus PDF-Metadaten."
+
+[[vorlage]]
+id = "gp-gp130aahc-aa-1300"
+version = 1
+hersteller = "GP Batteries"
+modell = "GP130AAHC"
+bezeichnung = "GP 130AAHC NiMH AA 1300 mAh (Telefonreihe)"
+bauform = "AA"
+iec = "HR6"
+akkutyp = "nimh"
+chemie = "NiMH"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 1350
+c_min_mah = 1300
+i_lad_std_a = 0.13
+t_lad_std_h = 16
+i_lad_max_a = 1.3
+i_entl_std_a = 0.26
+i_entl_max_a = 3.9
+i_entl_max_bedingung = "obere Grenze des empfohlenen Entladestrombereichs (Blatt)"
+u_entladeschluss_v = 1.0
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 50]
+temp_lager_c = [-20, 35]
+zyklen = 500
+zyklen_bedingung = "IEC-Norm (Blatt: >500 Zyklen)"
+ri_mohm = 25
+masse_g = 25.0
+quelle = "https://ind.gpbatteries.com/pub/media/uploads/pdf/rechargeable_NiMH/by_applications/cordless_phone/GP130AAHC.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "zyklisch"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/GP/GP GP130AAHC Datenblatt [EN] 00-00.pdf"
+hinweis = "GP-Datenblatt GP130AAHC aus der GP-Industriereihe „Cordless Phone“ (Schnurlos-/DECT-Telefone). Standardladung 0,1C 130 mA x 16 h bei 20 °C; Schnelladung 0,5–1C nur mit Ladeende-Erkennung (-ΔV 0–5 mV, dT/dt ca. 0,8 °C/min, Abschalttemperatur 45–50 °C, Zeitbegrenzung). Schnelladen nur 10–45 °C. Max. Ladespannung 1,5 V bei 0,1C. Dauer-Erhaltungsladung höchstens 0,1C. Kapazität: Nennwert = Mindestwert, typisch bei 0,2C bis 1,0 V. Knopfkopf 14,5 x 50,5 mm, für DECT-Mobilteile mit 2×AA. Ri Ø 25 mΩ (max. 35). Ladeerhalt 80 % nach 12 Monaten bei 20 °C. Datum aus PDF-Metadaten."
+
+[[vorlage]]
+id = "gp-gp150aam-aa-1500"
+version = 1
+hersteller = "GP Batteries"
+modell = "GP150AAM"
+bezeichnung = "GP 150AAM NiMH AA 1500 mAh (Telefonreihe)"
+bauform = "AA"
+iec = "HR6"
+akkutyp = "nimh"
+chemie = "NiMH"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 1550
+c_min_mah = 1500
+i_lad_std_a = 0.15
+t_lad_std_h = 16
+i_lad_max_a = 1.5
+i_entl_std_a = 0.3
+i_entl_max_a = 4.5
+i_entl_max_bedingung = "obere Grenze des empfohlenen Entladestrombereichs (Blatt)"
+u_entladeschluss_v = 1.0
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 50]
+temp_lager_c = [-20, 35]
+zyklen = 500
+zyklen_bedingung = "IEC-Norm (Blatt: >500 Zyklen)"
+ri_mohm = 25
+masse_g = 26.0
+quelle = "https://ind.gpbatteries.com/pub/media/uploads/pdf/rechargeable_NiMH/by_applications/cordless_phone/GP150AAM.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "zyklisch"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/GP/GP GP150AAM Datenblatt [EN] 00-00.pdf"
+hinweis = "GP-Datenblatt GP150AAM aus der GP-Industriereihe „Cordless Phone“ (Schnurlos-/DECT-Telefone). Standardladung 0,1C 150 mA x 16 h bei 20 °C; Schnelladung 0,5–1C nur mit Ladeende-Erkennung (-ΔV 0–5 mV, dT/dt ca. 0,8 °C/min, Abschalttemperatur 45–50 °C, Zeitbegrenzung). Schnelladen nur 10–45 °C. Max. Ladespannung 1,5 V bei 0,1C. Dauer-Erhaltungsladung höchstens 0,1C. Kapazität: Nennwert = Mindestwert, typisch bei 0,2C bis 1,0 V. 14,4 x 48,2 mm (etwas kürzer als Standard-AA – für Packs). Ri Ø 25 mΩ (max. 35). Ladeerhalt 80 % nach 12 Monaten bei 20 °C. Datum aus PDF-Metadaten."
+
+[[vorlage]]
+id = "gp-gp180aahc-aa-1800"
+version = 1
+hersteller = "GP Batteries"
+modell = "GP180AAHC"
+bezeichnung = "GP 180AAHC NiMH AA 1800 mAh (Telefonreihe)"
+bauform = "AA"
+iec = "HR6"
+akkutyp = "nimh"
+chemie = "NiMH"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 1850
+c_min_mah = 1800
+i_lad_std_a = 0.18
+t_lad_std_h = 16
+i_lad_max_a = 1.8
+i_entl_std_a = 0.36
+i_entl_max_a = 5.4
+i_entl_max_bedingung = "obere Grenze des empfohlenen Entladestrombereichs (Blatt)"
+u_entladeschluss_v = 1.0
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 50]
+temp_lager_c = [-20, 35]
+zyklen = 500
+zyklen_bedingung = "IEC-Norm (Blatt: >500 Zyklen)"
+ri_mohm = 25
+masse_g = 28.0
+quelle = "https://ind.gpbatteries.com/pub/media/uploads/pdf/rechargeable_NiMH/by_applications/cordless_phone/GP180AAHC.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "zyklisch"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/GP/GP GP180AAHC Datenblatt [EN] 00-00.pdf"
+hinweis = "GP-Datenblatt GP180AAHC aus der GP-Industriereihe „Cordless Phone“ (Schnurlos-/DECT-Telefone). Standardladung 0,1C 180 mA x 16 h bei 20 °C; Schnelladung 0,5–1C nur mit Ladeende-Erkennung (-ΔV 0–5 mV, dT/dt ca. 0,8 °C/min, Abschalttemperatur 45–50 °C, Zeitbegrenzung). Schnelladen nur 10–45 °C. Max. Ladespannung 1,5 V bei 0,1C. Dauer-Erhaltungsladung höchstens 0,1C. Kapazität: Nennwert = Mindestwert, typisch bei 0,2C bis 1,0 V. Knopfkopf 14,5 x 50,5 mm. Ri Ø 25 mΩ (max. 35). Ladeerhalt 80 % nach 12 Monaten bei 20 °C. Datum aus PDF-Metadaten."
+
+[[vorlage]]
+id = "gp-gp5m70-prismatisch-600"
+version = 1
+hersteller = "GP Batteries"
+modell = "GP5M70"
+bezeichnung = "GP 5M70 NiMH Prismatisch 600 mAh (Telefonreihe)"
+bauform = "Prismatisch"
+akkutyp = "nimh"
+chemie = "NiMH"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 630
+c_min_mah = 600
+i_lad_std_a = 0.06
+t_lad_std_h = 16
+i_lad_max_a = 0.6
+i_entl_std_a = 0.12
+i_entl_max_a = 1.8
+i_entl_max_bedingung = "obere Grenze des empfohlenen Entladestrombereichs (Blatt)"
+u_entladeschluss_v = 1.0
+temp_laden_c = [0, 45]
+temp_entladen_c = [-20, 50]
+temp_lager_c = [-20, 35]
+zyklen = 500
+zyklen_bedingung = "IEC-Norm (Blatt: >500 Zyklen)"
+ri_mohm = 28.5
+masse_g = 11.0
+quelle = "https://ind.gpbatteries.com/pub/media/uploads/pdf/rechargeable_NiMH/by_applications/cordless_phone/GP5M70.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "zyklisch"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/GP/GP GP5M70 Datenblatt [EN] 00-00.pdf"
+hinweis = "GP-Datenblatt GP5M70 (TRS0513 rev.05) aus der GP-Industriereihe „Cordless Phone“ (Schnurlos-/DECT-Telefone). Standardladung 0,1C 60 mA x 16 h bei 20 °C; Schnelladung 0,5–1C nur mit Ladeende-Erkennung (-ΔV 0–5 mV, dT/dt ca. 0,8 °C/min, Abschalttemperatur 45–50 °C, Zeitbegrenzung). Schnelladen nur 10–45 °C. Max. Ladespannung 1,5 V bei 0,1C. Dauer-Erhaltungsladung höchstens 0,1C. Kapazität: Nennwert = Mindestwert, typisch bei 0,2C bis 1,0 V. Prismatische Zelle 6,1 x 17,0 x 35,3 mm (Handy-/Telefonpacks der 1990er/2000er). Ladeerhalt laut Blatt 60 % nach 28 Tagen bei 20 °C. Datum aus PDF-Metadaten."
+
+[[vorlage]]
+id = "panasonic-bk70aaaj-aaa-700"
+version = 1
+hersteller = "Panasonic"
+modell = "BK-70AAAJ"
+bezeichnung = "Panasonic BK-70AAAJ (alt HHR-70AAAJ) NiMH AAA 700 mAh"
+bauform = "AAA"
+iec = "HR11/45"
+akkutyp = "nimh"
+chemie = "NiMH"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 730
+c_min_mah = 700
+i_lad_std_a = 0.07
+t_lad_std_h = 16
+i_lad_max_a = 0.65
+i_entl_std_a = 0.14
+temp_laden_c = [0, 45]
+temp_entladen_c = [-10, 65]
+temp_lager_c = [-20, 35]
+ri_mohm = 35
+masse_g = 12
+quelle = "https://mikrocontroller.net/attachment/534915/Panasonic_Ni-MH_Batteries_Handbook.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "zyklisch"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic Ni-MH Handbook [EN] 2021-00.pdf"
+hinweis = "Panasonic Ni-MH Batteries Handbook (Panasonic Industry Europe, 2021), Einzeldatenblatt BK-70AAAJ; Kopie auf mikrocontroller.net (Original energy.panasonic.com nicht direkt ladbar). Standardladung 0,1It 70 mA x 16 h; Schnelladung 650 mA x 1,2 h nur mit eigens ausgelegter Ladesteuerung (Panasonic fragen). Laden 0–45 °C (Schnelladen 0–40 °C). Kapazität nach 0,1It x 16 h, Entladung 0,2It; Nennwert = Mindestwert, typisch nur Richtwert. Ri ca. 35 mΩ bei 1 kHz geladen. Lagern < 1 Jahr -20–35 °C (< 6 Monate bis 45 °C). Entladeschlußspannung im Blatt nicht angegeben. Flachkopf-Standardzelle, früher HHR-70AAAJ – typische Zelle in Telefon- und Gerätepacks."
+
+[[vorlage]]
+id = "panasonic-bk80aaab-aaa-750"
+version = 1
+hersteller = "Panasonic"
+modell = "BK-80AAAB"
+bezeichnung = "Panasonic BK-80AAAB (alt HHR-80AAAB) NiMH AAA 750 mAh"
+bauform = "AAA"
+iec = "HR11/45"
+akkutyp = "nimh"
+chemie = "NiMH"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 780
+c_min_mah = 750
+i_lad_std_a = 0.075
+t_lad_std_h = 16
+i_lad_max_a = 0.75
+i_entl_std_a = 0.15
+temp_laden_c = [0, 45]
+temp_entladen_c = [-10, 65]
+temp_lager_c = [-20, 35]
+ri_mohm = 30
+masse_g = 12
+quelle = "https://mikrocontroller.net/attachment/534915/Panasonic_Ni-MH_Batteries_Handbook.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "zyklisch"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic Ni-MH Handbook [EN] 2021-00.pdf"
+hinweis = "Panasonic Ni-MH Batteries Handbook (Panasonic Industry Europe, 2021), Einzeldatenblatt BK-80AAAB; Kopie auf mikrocontroller.net (Original energy.panasonic.com nicht direkt ladbar). Standardladung 0,1It 75 mA x 16 h; Schnelladung 750 mA x 1,2 h nur mit eigens ausgelegter Ladesteuerung (Panasonic fragen). Laden 0–45 °C (Schnelladen 0–40 °C). Kapazität nach 0,1It x 16 h, Entladung 0,2It; Nennwert = Mindestwert, typisch nur Richtwert. Ri ca. 30 mΩ bei 1 kHz geladen. Lagern < 1 Jahr -20–35 °C (< 6 Monate bis 45 °C). Entladeschlußspannung im Blatt nicht angegeben. Knopfkopf (B), laut Handbuch zur Verbraucher-AAA kompatibel – als Einzelzelle für DECT-Mobilteile; früher HHR-80AAAB."
+
+[[vorlage]]
+id = "varta-58398-aaa-800"
+version = 1
+hersteller = "VARTA"
+marke = "Phone Power"
+modell = "58398"
+bezeichnung = "VARTA Phone Power T398 (58398) NiMH AAA 800 mAh"
+bauform = "AAA"
+iec = "HR03"
+akkutyp = "nimh"
+chemie = "NiMH"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 800
+i_lad_std_a = 0.08
+t_lad_std_h = 16
+i_lad_max_a = 0.8
+i_entl_std_a = 0.16
+i_entl_max_a = 2.4
+i_entl_max_bedingung = "Dauerentladung bis 0,8 V (Blatt)"
+u_entladeschluss_v = 1.0
+temp_laden_c = [0, 40]
+temp_entladen_c = [0, 50]
+temp_lager_c = [-20, 40]
+ri_mohm = 50
+masse_g = 12
+quelle = "https://asset.conrad.com/media10/add/160267/c1/-/en/000251310DS01/tehnicni-podatki-251310-micro-aaa-akumulator-nimh-varta-phonepower-hr03-800-mah-12-v-2-kosa.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "zyklisch"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Varta/Varta Phone Power T398 Datenblatt [EN] 2013-05.pdf"
+hinweis = "VARTA-Datenblatt „Phone Power T398“ (58398), Ausgabe 2013-05-28, Händlerkopie Conrad. Für analoge und DECT-Schnurlostelefone. Standardladung 80 mA x 16 h, Schnelladung 800 mA mit -ΔV-Abschaltung. Kapazität 800 mAh bei 0,2C bis 1,00 V; 750 mAh bei 1C bis 0,97 V. Ri: 50 mΩ AC 1 kHz (eingetragen), 75 mΩ DC. Temperaturen = zulässige Grenzen; empfohlen Laden 15–30 °C, Entladen 0–40 °C, Lagern 20–25 °C. Maße 10,5 x 44,5 mm. Erhaltungsladung 0,03–0,05C (24–40 mA). VARTA untersagt die Weitergabe des Blatts an Dritte – vor Veröffentlichung prüfen (hier nur Einzelwerte + Link). Später als „Phone Accu“ geführt."
+
+[[vorlage]]
+id = "varta-58399-aa-1600"
+version = 1
+hersteller = "VARTA"
+marke = "Phone Power"
+modell = "58399"
+bezeichnung = "VARTA Phone Power T399 (58399) NiMH AA 1600 mAh"
+bauform = "AA"
+iec = "HR6"
+akkutyp = "nimh"
+chemie = "NiMH"
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 1600
+i_lad_std_a = 0.16
+t_lad_std_h = 16
+i_lad_max_a = 1.6
+i_entl_std_a = 0.32
+i_entl_max_a = 3.2
+i_entl_max_bedingung = "Dauerentladung bis 0,8 V (Blatt)"
+u_entladeschluss_v = 1.0
+temp_laden_c = [0, 45]
+temp_entladen_c = [0, 50]
+temp_lager_c = [-20, 40]
+ri_mohm = 38
+masse_g = 25
+quelle = "https://asset.conrad.com/media10/add/160267/c1/-/en/000251311DS01/tehnicni-podatki-251311-mignon-aa-akumulator-nimh-varta-phonepower-hr06-1600-mah-12-v-2-kosa.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "zyklisch"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Varta/Varta Phone Power T399 Datenblatt [EN] 2013-05.pdf"
+hinweis = "VARTA-Datenblatt „Phone Power T399“ (58399), Ausgabe 2013-05-28, Händlerkopie Conrad. Für analoge und DECT-Schnurlostelefone. Standardladung 160 mA x 16 h, Schnelladung 1600 mA mit -ΔV-Abschaltung. Kapazität 1600 mAh bei 0,2C bis 1,00 V; 1400 mAh bei 1C bis 0,90 V, 1500 mAh bei 2C bis 0,95 V. Ri: 38 mΩ AC 1 kHz (eingetragen), 45 mΩ DC. Temperaturen = zulässige Grenzen; empfohlen Laden 15–30 °C, Entladen 0–40 °C, Lagern 20–25 °C. Maße 14,5 x 50,5 mm. Erhaltungsladung 0,03–0,05C (48–80 mA). Schnelladen nur 0–40 °C. VARTA untersagt die Weitergabe des Blatts an Dritte – vor Veröffentlichung prüfen (hier nur Einzelwerte + Link). Später als „Phone Accu“ geführt."
+
+[[vorlage]]
+id = "ansmann-5035523-aaa-550"
+version = 1
+hersteller = "ANSMANN"
+marke = "maxE"
+modell = "5035523"
+bezeichnung = "ANSMANN Dect maxE AAA 550 mAh (5035523)"
+bauform = "AAA"
+iec = "HR03"
+akkutyp = "nimh"
+chemie = "LSD-NiMH"
+lsd = true
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 550
+zyklen = 1500
+zyklen_bedingung = "Herstellerangabe „bis zu 1500 Ladezyklen“ (ohne Prüfbedingung)"
+masse_g = 11
+selbstentladung = "rund 80 % der Anfangskapazität nach einem Jahr"
+quelle = "https://media.ansmann.de/files/Products/Standard/5035523_Dect-NiMH-Rechargeable-battery-AAA-HR03-550-mAh-maxE-2-pcs/5035523_Dect-NiMH-Rechargeable-battery-AAA-HR03-550-mAh-maxE-2-pcs._PIB_EN.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "zyklisch"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Ansmann/Ansmann 5035523 Dect AAA 550 mAh Datenblatt [EN] 2026-12.pdf"
+hinweis = "ANSMANN Dect-Akku (maxE, geringe Selbstentladung) Art.-Nr. 5035523, Herstellerblatt. Produktinformation (PIB) gültig ab 01.12.2026; keine Temperaturangaben. Laut Händlern Ersatz für Gigaset-A-Mobilteile mit 2×AAA. Schnelladefähig laut Blatt, Ladeströme/-zeiten nicht angegeben – übliches NiMH-Verfahren mit -ΔV. Betriebstemperatur des Blatts als Entladebereich eingetragen. Maße 10,5 x 44,5 mm. Wird vorgeladen geliefert."
+
+[[vorlage]]
+id = "ansmann-5030902-aa-800"
+version = 1
+hersteller = "ANSMANN"
+marke = "maxE"
+modell = "5030902"
+bezeichnung = "ANSMANN Dect maxE AA 800 mAh (5030902)"
+bauform = "AA"
+iec = "HR6"
+akkutyp = "nimh"
+chemie = "LSD-NiMH"
+lsd = true
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 800
+zyklen = 1500
+zyklen_bedingung = "Herstellerangabe „bis zu 1500 Ladezyklen“ (ohne Prüfbedingung)"
+masse_g = 26
+selbstentladung = "rund 80 % der Anfangskapazität nach einem Jahr"
+quelle = "https://media.ansmann.de/files/Products/Standard/5030902_Dect-NiMH-Rechargeable-battery-AA-HR6-800-mAh-maxE-2-pcs/5030902_Dect-NiMH-Rechargeable-battery-AA-HR6-800-mAh-maxE-2-pcs._PIB_EN.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "zyklisch"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Ansmann/Ansmann 5030902 Dect AA 800 mAh Datenblatt [EN] 2026-12.pdf"
+hinweis = "ANSMANN Dect-Akku (maxE, geringe Selbstentladung) Art.-Nr. 5030902, Herstellerblatt. Produktinformation (PIB) gültig ab 01.12.2026; keine Temperaturangaben. AA mit nur 800 mAh – für DECT-Telefone mit geringer Ladeleistung gedacht. Schnelladefähig laut Blatt, Ladeströme/-zeiten nicht angegeben – übliches NiMH-Verfahren mit -ΔV. Betriebstemperatur des Blatts als Entladebereich eingetragen. Maße 14,5 x 50,5 mm. Wird vorgeladen geliefert."
+
+[[vorlage]]
+id = "ansmann-1312-0038-aa-1600"
+version = 1
+hersteller = "ANSMANN"
+marke = "maxE"
+modell = "1312-0038"
+bezeichnung = "ANSMANN Dect maxE AA 1800 mAh (1312-0038)"
+bauform = "AA"
+iec = "HR6"
+akkutyp = "nimh"
+chemie = "LSD-NiMH"
+lsd = true
+zellen = 1
+u_nenn_v = 1.2
+c_typ_mah = 1800
+c_min_mah = 1600
+temp_entladen_c = [-20, 65]
+temp_lager_c = [-20, 30]
+zyklen = 1500
+zyklen_bedingung = "Herstellerangabe „bis zu 1500 Ladezyklen“ (ohne Prüfbedingung)"
+selbstentladung = "rund 80 % der Anfangskapazität nach einem Jahr"
+quelle = "https://shop.ansmann.de/media/datasheets/1312-0038_Dect-NiMH-Akku-Mignon-AA-Typ-1800-(min.-1600-mAh)-maxE-2er-Papierblister_DS_DE.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "zyklisch"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Ansmann/Ansmann 1312-0038 Dect AA 1800 mAh Datenblatt 2026-11.pdf"
+hinweis = "ANSMANN Dect-Akku (maxE, geringe Selbstentladung) Art.-Nr. 1312-0038, Herstellerblatt. Produktdatenblatt Stand 28.11.2026 („Typ 1800 (min. 1600 mAh)“, 2,16 Wh), Kennzeichnung „für Telefone“. Schnelladefähig laut Blatt, Ladeströme/-zeiten nicht angegeben – übliches NiMH-Verfahren mit -ΔV. Betriebstemperatur des Blatts als Entladebereich eingetragen. Maße 14,5 x 50,5 mm. Wird vorgeladen geliefert."
+
+[[vorlage]]
+id = "saft-784443-pack-600"
+version = 1
+hersteller = "Saft"
+modell = "784443"
+bezeichnung = "Saft NiCd-Telefonakku Typ A 4,8 V 600 mAh (784443)"
+bauform = "Pack"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 4
+u_nenn_v = 4.8
+c_typ_mah = 600
+quelle = "https://static.datasheets.com/doc/11885276-saft-784130-ds.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "allzweck"
+i_lad_std_a = 0.06
+t_lad_std_h = 14
+quellen = { i_lad_std_a = "generisch nach Chemie (NiCd 0,1 C Normalladung)", t_lad_std_h = "generisch nach Chemie (NiCd 14 h bei 0,1 C)" }
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Saft/Saft NiCd-Telefonakkus Typen A-F Katalog [EN] 00-00.pdf"
+hinweis = "Saft-Blatt „NiCd batteries for cordless telephones“ (Typen A–F, Schrumpfschlauch), Händlerkopie datasheets.com (Deckblatt nennt „Size D“ = Gehäusetyp D, nicht Zellgröße). Typ A, Saft-Ref. 784443, 4,8 V (4 Zellen), 600 mAh, 29 x 50 x 29 mm. Geräte: Telic Alcatel T 290. Zellbauform, Ladestrom und Temperaturen im Blatt nicht angegeben – für NiCd üblich 0,1C (60 mA) x 14–16 h; Schnelladung nur nach Zelldatenblatt. Für alte (analoge/CT1-)Schnurlostelefone; Erscheinungsjahr des Blatts unbekannt, Lieferbarkeit vermutlich eingestellt. NiCd ist in der EU seit 2016 für Geräte wie Telefone weitgehend verboten (Ausnahmen Notlicht/Medizin); Ersatz heute meist NiMH gleicher Spannung."
+
+[[vorlage]]
+id = "saft-784444-pack-600"
+version = 1
+hersteller = "Saft"
+modell = "784444"
+bezeichnung = "Saft NiCd-Telefonakku Typ B1 3,6 V 600 mAh (784444)"
+bauform = "Pack"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 3
+u_nenn_v = 3.6
+c_typ_mah = 600
+quelle = "https://static.datasheets.com/doc/11885276-saft-784130-ds.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "allzweck"
+i_lad_std_a = 0.06
+t_lad_std_h = 14
+quellen = { i_lad_std_a = "generisch nach Chemie (NiCd 0,1 C Normalladung)", t_lad_std_h = "generisch nach Chemie (NiCd 14 h bei 0,1 C)" }
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Saft/Saft NiCd-Telefonakkus Typen A-F Katalog [EN] 00-00.pdf"
+hinweis = "Saft-Blatt „NiCd batteries for cordless telephones“ (Typen A–F, Schrumpfschlauch), Händlerkopie datasheets.com (Deckblatt nennt „Size D“ = Gehäusetyp D, nicht Zellgröße). Typ B1, Saft-Ref. 784444, 3,6 V (3 Zellen), 600 mAh, 43 x 51 x 17 mm. Geräte: Matra Latitude (mit Steckverbinder; B1 und B2 baugleich, nur Lage/Länge des Kabels verschieden). Zellbauform, Ladestrom und Temperaturen im Blatt nicht angegeben – für NiCd üblich 0,1C (60 mA) x 14–16 h; Schnelladung nur nach Zelldatenblatt. Für alte (analoge/CT1-)Schnurlostelefone; Erscheinungsjahr des Blatts unbekannt, Lieferbarkeit vermutlich eingestellt. NiCd ist in der EU seit 2016 für Geräte wie Telefone weitgehend verboten (Ausnahmen Notlicht/Medizin); Ersatz heute meist NiMH gleicher Spannung."
+
+[[vorlage]]
+id = "saft-783329-pack-600"
+version = 1
+hersteller = "Saft"
+modell = "783329"
+bezeichnung = "Saft NiCd-Telefonakku Typ B2 3,6 V 600 mAh (783329)"
+bauform = "Pack"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 3
+u_nenn_v = 3.6
+c_typ_mah = 600
+quelle = "https://static.datasheets.com/doc/11885276-saft-784130-ds.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "allzweck"
+i_lad_std_a = 0.06
+t_lad_std_h = 14
+quellen = { i_lad_std_a = "generisch nach Chemie (NiCd 0,1 C Normalladung)", t_lad_std_h = "generisch nach Chemie (NiCd 14 h bei 0,1 C)" }
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Saft/Saft NiCd-Telefonakkus Typen A-F Katalog [EN] 00-00.pdf"
+hinweis = "Saft-Blatt „NiCd batteries for cordless telephones“ (Typen A–F, Schrumpfschlauch), Händlerkopie datasheets.com (Deckblatt nennt „Size D“ = Gehäusetyp D, nicht Zellgröße). Typ B2, Saft-Ref. 783329, 3,6 V (3 Zellen), 600 mAh, 43 x 51 x 17 mm. Geräte: Matra Amarys 150, Amarys 250 (mit Steckverbinder; B1 und B2 baugleich, nur Lage/Länge des Kabels verschieden). Zellbauform, Ladestrom und Temperaturen im Blatt nicht angegeben – für NiCd üblich 0,1C (60 mA) x 14–16 h; Schnelladung nur nach Zelldatenblatt. Für alte (analoge/CT1-)Schnurlostelefone; Erscheinungsjahr des Blatts unbekannt, Lieferbarkeit vermutlich eingestellt. NiCd ist in der EU seit 2016 für Geräte wie Telefone weitgehend verboten (Ausnahmen Notlicht/Medizin); Ersatz heute meist NiMH gleicher Spannung."
+
+[[vorlage]]
+id = "saft-784445-pack-600"
+version = 1
+hersteller = "Saft"
+modell = "784445"
+bezeichnung = "Saft NiCd-Telefonakku Typ C 4,8 V 600 mAh (784445)"
+bauform = "Pack"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 4
+u_nenn_v = 4.8
+c_typ_mah = 600
+quelle = "https://static.datasheets.com/doc/11885276-saft-784130-ds.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "allzweck"
+i_lad_std_a = 0.06
+t_lad_std_h = 14
+quellen = { i_lad_std_a = "generisch nach Chemie (NiCd 0,1 C Normalladung)", t_lad_std_h = "generisch nach Chemie (NiCd 14 h bei 0,1 C)" }
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Saft/Saft NiCd-Telefonakkus Typen A-F Katalog [EN] 00-00.pdf"
+hinweis = "Saft-Blatt „NiCd batteries for cordless telephones“ (Typen A–F, Schrumpfschlauch), Händlerkopie datasheets.com (Deckblatt nennt „Size D“ = Gehäusetyp D, nicht Zellgröße). Typ C, Saft-Ref. 784445, 4,8 V (4 Zellen), 600 mAh, 57 x 50 x 15 mm. Geräte: Philips TD 92//50 (Schreibweise laut Blatt). Zellbauform, Ladestrom und Temperaturen im Blatt nicht angegeben – für NiCd üblich 0,1C (60 mA) x 14–16 h; Schnelladung nur nach Zelldatenblatt. Für alte (analoge/CT1-)Schnurlostelefone; Erscheinungsjahr des Blatts unbekannt, Lieferbarkeit vermutlich eingestellt. NiCd ist in der EU seit 2016 für Geräte wie Telefone weitgehend verboten (Ausnahmen Notlicht/Medizin); Ersatz heute meist NiMH gleicher Spannung."
+
+[[vorlage]]
+id = "saft-784130-pack-600"
+version = 1
+hersteller = "Saft"
+modell = "784130"
+bezeichnung = "Saft NiCd-Telefonakku Typ D 3,6 V 600 mAh (784130)"
+bauform = "Pack"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 3
+u_nenn_v = 3.6
+c_typ_mah = 600
+quelle = "https://static.datasheets.com/doc/11885276-saft-784130-ds.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "allzweck"
+i_lad_std_a = 0.06
+t_lad_std_h = 14
+quellen = { i_lad_std_a = "generisch nach Chemie (NiCd 0,1 C Normalladung)", t_lad_std_h = "generisch nach Chemie (NiCd 14 h bei 0,1 C)" }
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Saft/Saft NiCd-Telefonakkus Typen A-F Katalog [EN] 00-00.pdf"
+hinweis = "Saft-Blatt „NiCd batteries for cordless telephones“ (Typen A–F, Schrumpfschlauch), Händlerkopie datasheets.com (Deckblatt nennt „Size D“ = Gehäusetyp D, nicht Zellgröße). Typ D, Saft-Ref. 784130, 3,6 V (3 Zellen), 600 mAh, 44 x 50 x 15 mm. Geräte: Panasonic KX-T-Reihe (im Blatt u. a. 3821, 3830, 3831, 800, VA 7020 sowie 3815, 3824…3845), Sony SSP 100/200/300, Uniden EX-Reihe (ca. 30 Modelle), Cobra CP-Reihe; außerdem „alle amerikanischen, japanischen und koreanischen Modelle“ (Typ D oder F). Zellbauform, Ladestrom und Temperaturen im Blatt nicht angegeben – für NiCd üblich 0,1C (60 mA) x 14–16 h; Schnelladung nur nach Zelldatenblatt. Für alte (analoge/CT1-)Schnurlostelefone; Erscheinungsjahr des Blatts unbekannt, Lieferbarkeit vermutlich eingestellt. NiCd ist in der EU seit 2016 für Geräte wie Telefone weitgehend verboten (Ausnahmen Notlicht/Medizin); Ersatz heute meist NiMH gleicher Spannung."
+
+[[vorlage]]
+id = "saft-784115-pack-600"
+version = 1
+hersteller = "Saft"
+modell = "784115"
+bezeichnung = "Saft NiCd-Telefonakku Typ F 4,8 V 600 mAh (784115)"
+bauform = "Pack"
+akkutyp = "nicd"
+chemie = "NiCd"
+zellen = 4
+u_nenn_v = 4.8
+c_typ_mah = 600
+quelle = "https://static.datasheets.com/doc/11885276-saft-784130-ds.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+einsatz = "allzweck"
+i_lad_std_a = 0.06
+t_lad_std_h = 14
+quellen = { i_lad_std_a = "generisch nach Chemie (NiCd 0,1 C Normalladung)", t_lad_std_h = "generisch nach Chemie (NiCd 14 h bei 0,1 C)" }
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Saft/Saft NiCd-Telefonakkus Typen A-F Katalog [EN] 00-00.pdf"
+hinweis = "Saft-Blatt „NiCd batteries for cordless telephones“ (Typen A–F, Schrumpfschlauch), Händlerkopie datasheets.com (Deckblatt nennt „Size D“ = Gehäusetyp D, nicht Zellgröße). Typ F, Saft-Ref. 784115, 4,8 V (4 Zellen), 600 mAh, 57 x 50 x 15 mm. Geräte: „alle amerikanischen, japanischen und koreanischen Modelle“ (Typ D oder F laut Blatt). Zellbauform, Ladestrom und Temperaturen im Blatt nicht angegeben – für NiCd üblich 0,1C (60 mA) x 14–16 h; Schnelladung nur nach Zelldatenblatt. Für alte (analoge/CT1-)Schnurlostelefone; Erscheinungsjahr des Blatts unbekannt, Lieferbarkeit vermutlich eingestellt. NiCd ist in der EU seit 2016 für Geräte wie Telefone weitgehend verboten (Ausnahmen Notlicht/Medizin); Ersatz heute meist NiMH gleicher Spannung."
+
+
+# -------------------------------------------------------------------------------- Blei-AGM: TK-Notstrom, USV, Alarmanlagen
+# ---------------------------------------------------------------- teil_blei: Blei-AGM für TK-Notstrom, USV, Alarmanlagen (Recherche 25.12.2026)
+[[vorlage]]
+id = "csb-gp645-pb-4580"
+version = 1
+hersteller = "CSB"
+marke = "GP"
+modell = "GP645"
+bezeichnung = "CSB GP645 6 V 4,58 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 3
+u_nenn_v = 6.0
+c_typ_mah = 4580
+c_bedingung = "C20 bis 1,75 V/Zelle, 25 °C"
+i_lad_max_a = 1.35
+i_entl_max_a = 90.0
+u_ladeschluss_v = 7.2
+u_erhaltung_v = 6.75
+u_entladeschluss_v = 5.25
+lagerhinweis = "Lagerung bis 6 Monate bei 25 °C möglich, vor Gebrauch voll aufladen; bei höherer Temperatur früher nachladen"
+temp_laden_c = [-15, 40]
+temp_entladen_c = [-15, 50]
+temp_lager_c = [-15, 40]
+ri_mohm = 18.5
+masse_g = 840
+selbstentladung = "unter 10 % nach 90 Tagen bei 25 °C"
+quelle = "https://csb-battery.com/wp-content/uploads/2026/03/CSB-Datasheet-GP645-01312026.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/CSB/CSB GP645 Datenblatt [EN] 2026-01.pdf"
+hinweis = "CSB-Datenblatt RA260131 (31.01.2026), Herstellerseite csb-battery.com. Kapazität laut Datenblatt 4,58 Ah (20 h bis 1,75 V/Zelle, 25 °C) bzw. 4,25 Ah (8 h). Typbezeichnung 4,5 Ah. Ladung bei 25 °C: Erhaltung (Float) 6,75–6,90 V, Ausgleich/zyklisch 7,20–7,50 V (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient angegeben. Max. Ladestrom 1,35 A. Max. Entladestrom 90 A (F2-Faston-250-Anschluß; mit F1-Anschluß 60 A), Kurzschlußstrom 137 A. Brauchbarkeitsdauer bis 5 Jahre Standby bei 25 °C (EUROBAT 3–5 J., Standard Commercial)."
+
+[[vorlage]]
+id = "csb-gp672-pb-8400"
+version = 1
+hersteller = "CSB"
+marke = "GP"
+modell = "GP672"
+bezeichnung = "CSB GP672 6 V 8,4 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 3
+u_nenn_v = 6.0
+c_typ_mah = 8400
+c_bedingung = "C20 bis 1,75 V/Zelle, 25 °C"
+i_lad_max_a = 2.16
+i_entl_max_a = 130.0
+u_ladeschluss_v = 7.2
+u_erhaltung_v = 6.75
+u_entladeschluss_v = 5.25
+lagerhinweis = "Lagerung bis 6 Monate bei 25 °C möglich, vor Gebrauch voll aufladen; bei höherer Temperatur früher nachladen"
+temp_laden_c = [-15, 40]
+temp_entladen_c = [-15, 50]
+temp_lager_c = [-15, 40]
+ri_mohm = 12.3
+masse_g = 1220
+selbstentladung = "unter 10 % nach 90 Tagen bei 25 °C"
+quelle = "https://csb-battery.com/wp-content/uploads/2026/03/CSB-Datasheet-GP672-01312026.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/CSB/CSB GP672 Datenblatt [EN] 2026-01.pdf"
+hinweis = "CSB-Datenblatt RA260131 (31.01.2026), Herstellerseite csb-battery.com. Kapazität laut Datenblatt 8,4 Ah (20 h bis 1,75 V/Zelle, 25 °C) bzw. 7,04 Ah (8 h). Typbezeichnung 7,2 Ah – das Datenblatt nennt 8,4 Ah (20 h); eingetragen ist der Datenblattwert. Ladung bei 25 °C: Erhaltung (Float) 6,75–6,90 V, Ausgleich/zyklisch 7,20–7,50 V (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient angegeben. Max. Ladestrom 2,16 A. Max. Entladestrom 130 A (F2-Faston-250-Anschluß; mit F1-Anschluß 100 A), Kurzschlußstrom 259 A. Brauchbarkeitsdauer bis 5 Jahre Standby bei 25 °C (EUROBAT 3–5 J., Standard Commercial)."
+
+[[vorlage]]
+id = "csb-gp6120-pb-12000"
+version = 1
+hersteller = "CSB"
+marke = "GP"
+modell = "GP6120"
+bezeichnung = "CSB GP6120 6 V 12 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 3
+u_nenn_v = 6.0
+c_typ_mah = 12000
+c_bedingung = "C20 bis 1,75 V/Zelle, 25 °C"
+i_lad_max_a = 3.6
+i_entl_max_a = 180.0
+u_ladeschluss_v = 7.2
+u_erhaltung_v = 6.75
+u_entladeschluss_v = 5.25
+lagerhinweis = "Lagerung bis 6 Monate bei 25 °C möglich, vor Gebrauch voll aufladen; bei höherer Temperatur früher nachladen"
+temp_laden_c = [-15, 40]
+temp_entladen_c = [-15, 50]
+temp_lager_c = [-15, 40]
+ri_mohm = 8.9
+masse_g = 1850
+selbstentladung = "unter 10 % nach 90 Tagen bei 25 °C"
+quelle = "https://csb-battery.com/wp-content/uploads/2026/03/CSB-Datasheet-GP6120-01312026.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/CSB/CSB GP6120 Datenblatt [EN] 2026-01.pdf"
+hinweis = "CSB-Datenblatt RA260131 (31.01.2026), Herstellerseite csb-battery.com. Kapazität laut Datenblatt 12 Ah (20 h bis 1,75 V/Zelle, 25 °C) bzw. 11,2 Ah (8 h). Ladung bei 25 °C: Erhaltung (Float) 6,75–6,90 V, Ausgleich/zyklisch 7,20–7,50 V (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient angegeben. Max. Ladestrom 3,6 A. Max. Entladestrom 180 A (F2-Faston-250-Anschluß; mit F1-Anschluß 150 A), Kurzschlußstrom 427 A. Brauchbarkeitsdauer bis 5 Jahre Standby bei 25 °C (EUROBAT 3–5 J., Standard Commercial)."
+
+[[vorlage]]
+id = "csb-gp12120-pb-12000"
+version = 1
+hersteller = "CSB"
+marke = "GP"
+modell = "GP12120"
+bezeichnung = "CSB GP12120 12 V 12 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 12000
+c_bedingung = "C20 bis 1,75 V/Zelle, 25 °C"
+i_lad_max_a = 3.6
+i_entl_max_a = 180.0
+u_ladeschluss_v = 14.4
+u_erhaltung_v = 13.5
+u_entladeschluss_v = 10.5
+lagerhinweis = "Lagerung bis 6 Monate bei 25 °C möglich, vor Gebrauch voll aufladen; bei höherer Temperatur früher nachladen"
+temp_laden_c = [-15, 40]
+temp_entladen_c = [-15, 50]
+temp_lager_c = [-15, 40]
+ri_mohm = 16.7
+masse_g = 3670
+selbstentladung = "unter 10 % nach 90 Tagen bei 25 °C"
+quelle = "https://csb-battery.com/wp-content/uploads/2026/03/CSB-Datasheet-GP12120-01312026.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/CSB/CSB GP12120 Datenblatt [EN] 2026-01.pdf"
+hinweis = "CSB-Datenblatt RA260131 (31.01.2026), Herstellerseite csb-battery.com. Kapazität laut Datenblatt 12 Ah (20 h bis 1,75 V/Zelle, 25 °C) bzw. 11,2 Ah (8 h). Ladung bei 25 °C: Erhaltung (Float) 13,5–13,8 V, Ausgleich/zyklisch 14,4–15,0 V (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient angegeben. Max. Ladestrom 3,6 A. Max. Entladestrom 180 A (F2-Faston-250-Anschluß; mit F1-Anschluß 150 A), Kurzschlußstrom 378 A. Brauchbarkeitsdauer bis 5 Jahre Standby bei 25 °C (EUROBAT 3–5 J., Standard Commercial)."
+
+[[vorlage]]
+id = "csb-gp12200-pb-22600"
+version = 1
+hersteller = "CSB"
+marke = "GP"
+modell = "GP12200"
+bezeichnung = "CSB GP12200 12 V 22,6 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 22600
+c_bedingung = "C20 bis 1,75 V/Zelle, 25 °C"
+i_lad_max_a = 6.0
+i_entl_max_a = 230.0
+u_ladeschluss_v = 14.4
+u_erhaltung_v = 13.5
+u_entladeschluss_v = 10.5
+lagerhinweis = "Lagerung bis 6 Monate bei 25 °C möglich, vor Gebrauch voll aufladen; bei höherer Temperatur früher nachladen"
+temp_laden_c = [-15, 40]
+temp_entladen_c = [-15, 50]
+temp_lager_c = [-15, 40]
+ri_mohm = 16.1
+masse_g = 5800
+selbstentladung = "unter 10 % nach 90 Tagen bei 25 °C"
+quelle = "https://csb-battery.com/wp-content/uploads/2026/03/CSB-Datasheet-GP12200-01312026.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/CSB/CSB GP12200 Datenblatt [EN] 2026-01.pdf"
+hinweis = "CSB-Datenblatt RA260131 (31.01.2026), Herstellerseite csb-battery.com. Kapazität laut Datenblatt 22,6 Ah (20 h bis 1,75 V/Zelle, 25 °C) bzw. 20,56 Ah (8 h). Typbezeichnung 20 Ah – das Datenblatt nennt 22,6 Ah (20 h). Ladung bei 25 °C: Erhaltung (Float) 13,5–13,8 V, Ausgleich/zyklisch 14,4–15,0 V (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient angegeben. Max. Ladestrom 6 A. Max. Entladestrom 230 A, Kurzschlußstrom 559 A. Brauchbarkeitsdauer bis 5 Jahre Standby bei 25 °C (EUROBAT 3–5 J., Standard Commercial)."
+
+[[vorlage]]
+id = "csb-gp12260-pb-27400"
+version = 1
+hersteller = "CSB"
+marke = "GP"
+modell = "GP12260"
+bezeichnung = "CSB GP12260 12 V 27,4 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 27400
+c_bedingung = "C20 bis 1,75 V/Zelle, 25 °C"
+i_lad_max_a = 7.8
+i_entl_max_a = 350.0
+u_ladeschluss_v = 14.4
+u_erhaltung_v = 13.5
+u_entladeschluss_v = 10.5
+lagerhinweis = "Lagerung bis 6 Monate bei 25 °C möglich, vor Gebrauch voll aufladen; bei höherer Temperatur früher nachladen"
+temp_laden_c = [-15, 40]
+temp_entladen_c = [-15, 50]
+temp_lager_c = [-15, 40]
+ri_mohm = 9.9
+masse_g = 8450
+selbstentladung = "unter 10 % nach 90 Tagen bei 25 °C"
+quelle = "https://csb-battery.com/wp-content/uploads/2026/03/CSB-Datasheet-GP12260-01312026.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/CSB/CSB GP12260 Datenblatt [EN] 2026-01.pdf"
+hinweis = "CSB-Datenblatt RA260131 (31.01.2026), Herstellerseite csb-battery.com. Kapazität laut Datenblatt 27,4 Ah (20 h bis 1,75 V/Zelle, 25 °C) bzw. 27,1 Ah (8 h). Typbezeichnung 26 Ah. Ladung bei 25 °C: Erhaltung (Float) 13,5–13,8 V, Ausgleich/zyklisch 14,4–15,0 V (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient angegeben. Max. Ladestrom 7,8 A. Max. Entladestrom 350 A, Kurzschlußstrom 635 A. Brauchbarkeitsdauer bis 5 Jahre Standby bei 25 °C (EUROBAT 3–5 J., Standard Commercial)."
+
+[[vorlage]]
+id = "csb-hr1221w-pb-21w"
+version = 1
+hersteller = "CSB"
+marke = "HR"
+modell = "HR1221W"
+bezeichnung = "CSB HR1221W 12 V 21 W/Zelle"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+i_lad_max_a = 2.1
+i_entl_max_a = 90.0
+u_ladeschluss_v = 14.4
+u_erhaltung_v = 13.5
+u_entladeschluss_v = 10.5
+lagerhinweis = "Lagerung bis 6 Monate bei 25 °C möglich, vor Gebrauch voll aufladen; bei höherer Temperatur früher nachladen"
+temp_laden_c = [-15, 40]
+temp_entladen_c = [-15, 50]
+temp_lager_c = [-15, 40]
+ri_mohm = 23.0
+masse_g = 1800
+selbstentladung = "unter 10 % nach 90 Tagen bei 25 °C"
+quelle = "https://csb-battery.com/wp-content/uploads/2026/03/CSB-Datasheet-HR1221W-01312026.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/CSB/CSB HR1221W Datenblatt [EN] 2026-01.pdf"
+hinweis = "CSB-Datenblatt RA260131 (31.01.2026), Herstellerseite csb-battery.com. HR-Reihe = Hochstrom-Typ für USV (Leistung in W/Zelle bei 15 min angegeben); das Datenblatt nennt KEINE Ah-Kapazität – vor dem Laden die Kapazität (Aufdruck auf dem Block) beim Akkutyp eintragen. 21 W/Zelle (Typbezeichnung), laut Tabelle 25,0 W/Zelle (15 min bis 1,67 V/Zelle). Häufig in kleinen USV (z. B. APC-Ersatzpacks). Ladung bei 25 °C: Erhaltung (Float) 13,5–13,8 V, Ausgleich/zyklisch 14,4–15,0 V (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient angegeben. Max. Ladestrom 2,1 A. Max. Entladestrom 90 A (F2-Faston-250-Anschluß; mit F1-Anschluß 60 A), Kurzschlußstrom 249 A. Brauchbarkeitsdauer bis 5 Jahre Standby bei 25 °C (EUROBAT 3–5 J., Standard Commercial)."
+
+[[vorlage]]
+id = "csb-hr1227w-pb-27w"
+version = 1
+hersteller = "CSB"
+marke = "HR"
+modell = "HR1227W"
+bezeichnung = "CSB HR1227W 12 V 27 W/Zelle"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+i_lad_max_a = 2.7
+i_entl_max_a = 130.0
+u_ladeschluss_v = 14.4
+u_erhaltung_v = 13.5
+u_entladeschluss_v = 10.5
+lagerhinweis = "Lagerung bis 6 Monate bei 25 °C möglich, vor Gebrauch voll aufladen; bei höherer Temperatur früher nachladen"
+temp_laden_c = [-15, 40]
+temp_entladen_c = [-15, 50]
+temp_lager_c = [-15, 40]
+ri_mohm = 19.9
+masse_g = 1970
+selbstentladung = "unter 10 % nach 90 Tagen bei 25 °C"
+quelle = "https://csb-battery.com/wp-content/uploads/2026/03/CSB-Datasheet-HR1227W-01312026.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/CSB/CSB HR1227W Datenblatt [EN] 2026-01.pdf"
+hinweis = "CSB-Datenblatt RA260131 (31.01.2026), Herstellerseite csb-battery.com. HR-Reihe = Hochstrom-Typ für USV (Leistung in W/Zelle bei 15 min angegeben); das Datenblatt nennt KEINE Ah-Kapazität – vor dem Laden die Kapazität (Aufdruck auf dem Block) beim Akkutyp eintragen. 27 W/Zelle (15 min bis 1,67 V/Zelle). Ladung bei 25 °C: Erhaltung (Float) 13,5–13,8 V, Ausgleich/zyklisch 14,4–15,0 V (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient angegeben. Max. Ladestrom 2,7 A. Max. Entladestrom 130 A (F2-Faston-250-Anschluß; mit F1-Anschluß 100 A), Kurzschlußstrom 424 A. Brauchbarkeitsdauer bis 5 Jahre Standby bei 25 °C (EUROBAT 3–5 J., Standard Commercial)."
+
+[[vorlage]]
+id = "csb-hr1234w-pb-34w"
+version = 1
+hersteller = "CSB"
+marke = "HR"
+modell = "HR1234W"
+bezeichnung = "CSB HR1234W 12 V 34 W/Zelle"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+i_lad_max_a = 3.4
+i_entl_max_a = 130.0
+u_ladeschluss_v = 14.4
+u_erhaltung_v = 13.5
+u_entladeschluss_v = 10.5
+lagerhinweis = "Lagerung bis 6 Monate bei 25 °C möglich, vor Gebrauch voll aufladen; bei höherer Temperatur früher nachladen"
+temp_laden_c = [-15, 40]
+temp_entladen_c = [-15, 50]
+temp_lager_c = [-15, 40]
+ri_mohm = 19.0
+masse_g = 2500
+selbstentladung = "unter 10 % nach 90 Tagen bei 25 °C"
+quelle = "https://csb-battery.com/wp-content/uploads/2026/03/CSB-Datasheet-HR1234W-01312026.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/CSB/CSB HR1234W Datenblatt [EN] 2026-01.pdf"
+hinweis = "CSB-Datenblatt RA260131 (31.01.2026), Herstellerseite csb-battery.com. HR-Reihe = Hochstrom-Typ für USV (Leistung in W/Zelle bei 15 min angegeben); das Datenblatt nennt KEINE Ah-Kapazität – vor dem Laden die Kapazität (Aufdruck auf dem Block) beim Akkutyp eintragen. 34 W/Zelle (Tabelle 34,3 W/Zelle, 15 min bis 1,67 V/Zelle). Bauform wie 12 V 7–9 Ah (151×65×94 mm). Ladung bei 25 °C: Erhaltung (Float) 13,5–13,8 V, Ausgleich/zyklisch 14,4–15,0 V (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient angegeben. Max. Ladestrom 3,4 A. Max. Entladestrom 130 A, Kurzschlußstrom 349 A. Brauchbarkeitsdauer bis 5 Jahre Standby bei 25 °C (EUROBAT 3–5 J., Standard Commercial)."
+
+[[vorlage]]
+id = "csb-hr1251w-pb-51w"
+version = 1
+hersteller = "CSB"
+marke = "HR"
+modell = "HR1251W"
+bezeichnung = "CSB HR1251W 12 V 51 W/Zelle"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+i_lad_max_a = 5.1
+i_entl_max_a = 180.0
+u_ladeschluss_v = 14.4
+u_erhaltung_v = 13.5
+u_entladeschluss_v = 10.5
+lagerhinweis = "Lagerung bis 6 Monate bei 25 °C möglich, vor Gebrauch voll aufladen; bei höherer Temperatur früher nachladen"
+temp_laden_c = [-15, 40]
+temp_entladen_c = [-15, 50]
+temp_lager_c = [-15, 40]
+ri_mohm = 13.6
+masse_g = 3850
+selbstentladung = "unter 10 % nach 90 Tagen bei 25 °C"
+quelle = "https://csb-battery.com/wp-content/uploads/2026/03/CSB-Datasheet-HR1251W-01312026.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/CSB/CSB HR1251W Datenblatt [EN] 2026-01.pdf"
+hinweis = "CSB-Datenblatt RA260131 (31.01.2026), Herstellerseite csb-battery.com. HR-Reihe = Hochstrom-Typ für USV (Leistung in W/Zelle bei 15 min angegeben); das Datenblatt nennt KEINE Ah-Kapazität – vor dem Laden die Kapazität (Aufdruck auf dem Block) beim Akkutyp eintragen. 51 W/Zelle (Tabelle 53,3 W/Zelle, 15 min bis 1,67 V/Zelle). Ladung bei 25 °C: Erhaltung (Float) 13,5–13,8 V, Ausgleich/zyklisch 14,4–15,0 V (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient angegeben. Max. Ladestrom 5,1 A. Max. Entladestrom 180 A, Kurzschlußstrom 462 A. Brauchbarkeitsdauer bis 5 Jahre Standby bei 25 °C (EUROBAT 3–5 J., Standard Commercial)."
+
+[[vorlage]]
+id = "csb-hrl1234w-pb-9000"
+version = 1
+hersteller = "CSB"
+marke = "HRL"
+modell = "HRL1234W"
+bezeichnung = "CSB HRL1234W 12 V 9 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 9000
+c_bedingung = "C20 bis 1,75 V/Zelle, 25 °C"
+i_lad_max_a = 3.4
+i_entl_max_a = 130.0
+u_ladeschluss_v = 14.4
+u_erhaltung_v = 13.5
+u_entladeschluss_v = 10.5
+lagerhinweis = "Lagerung bis 6 Monate bei 25 °C möglich, vor Gebrauch voll aufladen; bei höherer Temperatur früher nachladen"
+temp_laden_c = [-15, 40]
+temp_entladen_c = [-15, 50]
+temp_lager_c = [-15, 40]
+ri_mohm = 17.0
+masse_g = 2700
+selbstentladung = "unter 10 % nach 90 Tagen bei 25 °C"
+quelle = "https://csb-battery.com/wp-content/uploads/2026/03/CSB-Datasheet-HRL1234W-01312026.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/CSB/CSB HRL1234W Datenblatt [EN] 2026-01.pdf"
+hinweis = "CSB-Datenblatt RA260131 (31.01.2026), Herstellerseite csb-battery.com. Kapazität laut Datenblatt 9 Ah (20 h bis 1,75 V/Zelle, 25 °C). Langlebige Hochstrom-Ausführung (35,5 W/Zelle, 15 min bis 1,67 V/Zelle). Die Ah-Angabe 9 Ah (20 h bis 1,75 V/Zelle, 25 °C) steht nur im älteren CSB-Blatt (Farnell-Kopie), dort auch Ladesollwerte: zyklisch 2,45 V/Zelle (2,40–2,50), Standby 2,275 V/Zelle (2,25–2,30). Ladung bei 25 °C: Erhaltung (Float) 13,5–13,8 V, Ausgleich/zyklisch 14,4–15,0 V (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient angegeben. Max. Ladestrom 3,4 A. Max. Entladestrom 130 A, Kurzschlußstrom 367 A. Brauchbarkeitsdauer bis 8 Jahre Standby bei 25 °C (EUROBAT 10–12 J., Long Life). Älteres Blatt: über 260 Zyklen bei 100 % Entladetiefe."
+
+[[vorlage]]
+id = "yuasa-np0.8-12-pb-800"
+version = 1
+hersteller = "Yuasa"
+marke = "NP"
+modell = "NP0.8-12"
+bezeichnung = "Yuasa NP0.8-12 12 V 0,8 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 800
+c_bedingung = "C20 bis 1,75 V/Zelle"
+u_erhaltung_v = 13.65
+u_entladeschluss_v = 10.5
+temp_laden_c = [-15, 50]
+temp_entladen_c = [-20, 60]
+ri_mohm = 180
+masse_g = 350
+selbstentladung = "3 % pro Monat bei 20 °C"
+quelle = "https://cdn.manomano.com/files/pdf/1776908.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Yuasa/Yuasa NP0.8-12 Datenblatt [FR EN] 2007-11.pdf"
+hinweis = "Yuasa-France-Einzeldatenblatt FT/NP0.8-12/V8-11-07 (2007, französisch/englisch), Händlerkopie bei ManoMano. Nur Floating-Spannung 13,65 V angegeben (keine Zyklus-Ladespannung, keine Ladestromgrenze, kein Temperaturkoeffizient). C20 0,8 Ah, C10 0,74 Ah (je bis 1,75 V/Zelle). Ri 180 mΩ geladen. Max. Entladestrom 12 A (1 s), 3 A (1 min). Kabel mit Stecker (96×25×61,5 mm). Lagertemperatur im Blatt nicht genannt. Zyklen: 100 bei 100 %, 400 bei 50 %, 700 bei 30 % Entladetiefe; Standby 3–5 Jahre. Abgekündigt (Händler: nicht mehr lieferbar)."
+
+[[vorlage]]
+id = "yuasa-np2.3-12-pb-2300"
+version = 1
+hersteller = "Yuasa"
+marke = "NP"
+modell = "NP2.3-12"
+bezeichnung = "Yuasa NP2.3-12 12 V 2,3 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 2300
+c_bedingung = "C20 bis 10,5 V (1,75 V/Zelle), 20 °C"
+i_lad_max_a = 0.575
+u_ladeschluss_v = 14.5
+u_erhaltung_v = 13.65
+tk_ladung_mv_k_zelle = -4.0
+tk_erhaltung_mv_k_zelle = -3.0
+u_entladeschluss_v = 10.5
+lagerhinweis = "Voll geladen lagern; Kapazitätsverlust ca. 3 %/Monat bei 20 °C, regelmäßig nachladen"
+temp_laden_c = [-15, 50]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-20, 60]
+ri_mohm = 65
+masse_g = 950
+selbstentladung = "ca. 3 % pro Monat bei 20 °C"
+quelle = "https://securitydiscounter.nl/wp-content/uploads/2022/11/Technische-gegevens-Yuasa-NP2-3-12.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Yuasa/Yuasa NP2.3-12 Datenblatt [EN] 2020-03.pdf"
+hinweis = "Yuasa-Europe-Datenblatt (erzeugt 12.03.2020), Händlerkopie bei securitydiscounter.nl. Starkladung (zyklisch) 14,5 V ±3 % (2,42 V/Zelle), -4 mV/Zelle/°C; Schwebeladung 13,65 V ±1 % (2,275 V/Zelle), -3 mV/Zelle/°C (Bezug 20 °C). Ladestromgrenze zyklisch 0,575 A, Float ohne Grenze. C10 2,1 Ah bis 10,8 V. Ri = 1-kHz-Impedanz. Max. Entladestrom 69 A (1 s), 23 A (1 min). Flache Bauform 178×34×64 mm (Faston 4,75), typisch in Alarmzentralen. Brauchbarkeitsdauer bis 5 Jahre bei 20 °C (EUROBAT 3–5 J.), VdS G 101139."
+
+[[vorlage]]
+id = "yuasa-np3.2-12-pb-3200"
+version = 1
+hersteller = "Yuasa"
+marke = "NP"
+modell = "NP3.2-12"
+bezeichnung = "Yuasa NP3.2-12 12 V 3,2 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 3200
+c_bedingung = "C20 bis 10,5 V (1,75 V/Zelle), 20 °C"
+i_lad_max_a = 0.8
+u_ladeschluss_v = 14.5
+u_erhaltung_v = 13.65
+tk_ladung_mv_k_zelle = -4.0
+tk_erhaltung_mv_k_zelle = -3.0
+u_entladeschluss_v = 10.5
+lagerhinweis = "Voll geladen lagern; Kapazitätsverlust ca. 3 %/Monat bei 20 °C, regelmäßig nachladen"
+temp_laden_c = [-15, 50]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-20, 60]
+ri_mohm = 50
+masse_g = 1200
+selbstentladung = "ca. 3 % pro Monat bei 20 °C"
+quelle = "https://akkusys.shop/media/pdf/95/93/4e/2728_138478.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Yuasa/Yuasa NP3.2-12 Datenblatt [DE EN] 2017-05.pdf"
+hinweis = "Yuasa-Europe-Datenblatt (erzeugt 29.05.2017, deutsch/englisch), Händlerkopie bei akkusys. Starkladung (zyklisch) 14,5 V ±3 % (2,42 V/Zelle), -4 mV/Zelle/°C; Schwebeladung 13,65 V ±1 % (2,275 V/Zelle), -3 mV/Zelle/°C (Bezug 20 °C). Ladestromgrenze zyklisch 0,8 A, Float ohne Grenze. C10 2,9 Ah bis 10,8 V. Ri = 1-kHz-Impedanz. Max. Entladestrom 96 A (1 s), 32 A (1 min). Brauchbarkeitsdauer bis 5 Jahre bei 20 °C."
+
+[[vorlage]]
+id = "yuasa-np4-12-pb-4000"
+version = 1
+hersteller = "Yuasa"
+marke = "NP"
+modell = "NP4-12"
+bezeichnung = "Yuasa NP4-12 12 V 4 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 4000
+c_bedingung = "C20 bis 1,75 V/Zelle (Blatt: 30 °C)"
+u_erhaltung_v = 13.65
+u_entladeschluss_v = 10.5
+lagerhinweis = "Lagerung -20 bis +50 °C voll geladen; bis zu 1 Jahr ohne bleibenden Kapazitätsverlust (laut Blatt)"
+temp_laden_c = [-15, 50]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-20, 50]
+ri_mohm = 40
+masse_g = 1750
+quelle = "https://static.rapidonline.com/pdf/13-5790_v1.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Yuasa/Yuasa NP4-12 Datenblatt [EN] 00-00.pdf"
+hinweis = "Yuasa-UK-Datenblatt „NP Series – NP4-12“ (ohne Datum, um 2007), Kopie bei Rapid Electronics. Erhaltungsladung 2,275 V/Zelle (13,65 V) dauernd; zyklische Ladung nur als Kurve („cyclic recharge regime“), daher keine Zyklus-Ladespannung eingetragen; Temperaturkoeffizient nicht als Zahl angegeben. Hinweis im Blatt: aus tiefentladenem Zustand kann der Block anfangs ca. 2 CA ziehen – Ladestrom begrenzen. C20 4 Ah, C10 3,7 Ah, C5 3,4 Ah, C1 2,4 Ah. Ri 40 mΩ, max. Entladestrom 40/75 A, Kurzschlußstrom 120 A. 90×70×106 mm, Faston 187/250. Float-Lebensdauer ca. 5 Jahre."
+
+[[vorlage]]
+id = "yuasa-np7-12l-pb-7000"
+version = 1
+hersteller = "Yuasa"
+marke = "NP"
+modell = "NP7-12L"
+bezeichnung = "Yuasa NP7-12L 12 V 7 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 7000
+c_bedingung = "C20 bis 10,5 V (1,75 V/Zelle), 20 °C"
+i_lad_max_a = 1.75
+u_ladeschluss_v = 14.5
+u_erhaltung_v = 13.65
+tk_ladung_mv_k_zelle = -4.0
+tk_erhaltung_mv_k_zelle = -3.0
+u_entladeschluss_v = 10.5
+lagerhinweis = "Voll geladen lagern; Kapazitätsverlust ca. 3 %/Monat bei 20 °C, regelmäßig nachladen"
+temp_laden_c = [-15, 50]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-20, 60]
+ri_mohm = 23
+masse_g = 2200
+selbstentladung = "ca. 3 % pro Monat bei 20 °C"
+quelle = "https://docs.rs-online.com/408f/A700000015456382.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Yuasa/Yuasa NP7-12L Datenblatt [FR EN] 2025-05.pdf"
+hinweis = "Yuasa-Europe-Datenblatt NP7-12L (26.05.2025, französisch/englisch), Kopie bei RS. Variante mit 6,3-mm-Faston (L) der vorhandenen Vorlage NP7-12. Starkladung (zyklisch) 14,5 V ±3 % (2,42 V/Zelle), -4 mV/Zelle/°C; Schwebeladung 13,65 V ±1 % (2,275 V/Zelle), -3 mV/Zelle/°C (Bezug 20 °C). Ladestromgrenze zyklisch 1,75 A, Float ohne Grenze. C10 6,4 Ah bis 1,8 V/Zelle. Ri = 1-kHz-Impedanz 23 mΩ (Fassung 18.03.2026: Innenwiderstand 25 mΩ nach EN IEC 60896-21, Kurzschlußstrom 500 A, dort Ladestromgrenze 1,75 A auch für Float). Max. Entladestrom 210 A (1 s), 70 A (1 min). Brauchbarkeitsdauer bis 5 Jahre bei 20 °C."
+
+[[vorlage]]
+id = "yuasa-np38-12i-pb-38000"
+version = 1
+hersteller = "Yuasa"
+marke = "NP"
+modell = "NP38-12I"
+bezeichnung = "Yuasa NP38-12I 12 V 38 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 38000
+c_bedingung = "C20 bis 10,5 V (1,75 V/Zelle), 20 °C"
+i_lad_max_a = 9.5
+u_ladeschluss_v = 14.5
+u_erhaltung_v = 13.65
+tk_ladung_mv_k_zelle = -4.0
+tk_erhaltung_mv_k_zelle = -3.0
+u_entladeschluss_v = 10.5
+lagerhinweis = "Voll geladen lagern; Kapazitätsverlust ca. 3 %/Monat bei 20 °C, regelmäßig nachladen"
+temp_laden_c = [-15, 50]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-20, 60]
+ri_mohm = 7.5
+masse_g = 14200
+selbstentladung = "ca. 3 % pro Monat bei 20 °C"
+quelle = "https://cdn.connectec.uk/connectec/uploads/datasheets/6a2c29c17f0a8_np38-12idatasheet.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Yuasa/Yuasa NP38-12I Datenblatt [EN] 2026-06.pdf"
+hinweis = "Yuasa-Europe-Datenblatt (erzeugt 12.06.2026), Händlerkopie bei Connectec. Starkladung (zyklisch) 14,5 V ±3 % (2,42 V/Zelle), -4 mV/Zelle/°C; Schwebeladung 13,65 V ±1 % (2,275 V/Zelle), -3 mV/Zelle/°C (Bezug 20 °C). Ladestromgrenze 9,5 A (zyklisch und Float). C10 35,3 Ah bis 1,8 V/Zelle. Ri = 1-kHz-Impedanz 7,5 mΩ; Kurzschlußstrom 500 A. Leistung 136,5 W/Zelle (10 min bis 1,6 V/Zelle). M5-Innengewinde, 197×165×170 mm. Typischer Notstromblock größerer Telefonanlagen/Brandmeldezentralen. Brauchbarkeitsdauer bis 5 Jahre bei 20 °C, VdS G 182024."
+
+[[vorlage]]
+id = "yuasa-nph5-12-pb-5070"
+version = 1
+hersteller = "Yuasa"
+marke = "NPH"
+modell = "NPH5-12"
+bezeichnung = "Yuasa NPH5-12 12 V 5 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 5070
+c_bedingung = "C20 bis 10,5 V (1,75 V/Zelle), 20 °C"
+i_lad_max_a = 1.2675
+u_ladeschluss_v = 14.5
+u_erhaltung_v = 13.65
+tk_ladung_mv_k_zelle = -4.0
+tk_erhaltung_mv_k_zelle = -3.0
+u_entladeschluss_v = 10.5
+lagerhinweis = "Voll geladen lagern; Kapazitätsverlust ca. 3 %/Monat bei 20 °C, regelmäßig nachladen"
+temp_laden_c = [-15, 50]
+temp_entladen_c = [-20, 60]
+temp_lager_c = [-20, 60]
+ri_mohm = 25
+masse_g = 1850
+selbstentladung = "ca. 3 % pro Monat bei 20 °C"
+quelle = "https://res.cloudinary.com/sonepar-fr/raw/upload/s--TnS9OG-Z--/v1/documents/399/AMP9223_FR.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Yuasa/Yuasa NPH5-12 Datenblatt [FR EN] 2015-12.pdf"
+hinweis = "Yuasa-Europe-Datenblatt (erzeugt 14.12.2015, französisch/englisch), Kopie bei Sonepar. Hochstrom-Typ (NPH) für USV. Starkladung (zyklisch) 14,5 V ±3 % (2,42 V/Zelle), -4 mV/Zelle/°C; Schwebeladung 13,65 V ±1 % (2,275 V/Zelle), -3 mV/Zelle/°C (Bezug 20 °C). Ladestromgrenze zyklisch 1,2675 A, Float ohne Grenze. Typbezeichnung 5 Ah; C20 5,07 Ah bis 10,5 V, C10 4,63 Ah bis 10,8 V. Ri = 1-kHz-Impedanz. Max. Entladestrom 150 A (1 s), 50 A (1 min). Masse 1,85 kg (FR-Ausführung 2,0 kg). Brauchbarkeitsdauer bis 5 Jahre bei 20 °C."
+
+[[vorlage]]
+id = "yuasa-npw45-12-pb-7500"
+version = 1
+hersteller = "Yuasa"
+marke = "NPW"
+modell = "NPW45-12"
+bezeichnung = "Yuasa NPW45-12 12 V 7,5 Ah (45 W/Zelle)"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 7500
+c_bedingung = "C20 bis 1,75 V/Zelle, 20 °C"
+i_lad_max_a = 1.9
+u_ladeschluss_v = 14.5
+u_erhaltung_v = 13.65
+tk_ladung_mv_k_zelle = -4.0
+tk_erhaltung_mv_k_zelle = -3.0
+u_entladeschluss_v = 10.5
+lagerhinweis = "Voll geladen lagern; Kapazitätsverlust ca. 3 %/Monat bei 20 °C, regelmäßig nachladen"
+temp_laden_c = [0, 40]
+temp_entladen_c = [-15, 50]
+temp_lager_c = [-15, 40]
+ri_mohm = 24
+masse_g = 2700
+selbstentladung = "ca. 3 % pro Monat bei 20 °C"
+quelle = "https://www.electrokit.com/upload/quick/bb/c5/8d2d_41035326-tds-sv.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Yuasa/Yuasa NPW45-12 Datenblatt [SV EN] 2024-11.pdf"
+hinweis = "Yuasa-Europe-Datenblatt NPW45-12 (erzeugt 19.11.2024, schwedisch/englisch), Händlerkopie bei Electrokit. Hochstrom-USV-Block, 45 W/Zelle Typbezeichnung (Blatt: 42,8 W/Zelle bei 10 min bis 1,6 V/Zelle). Starkladung (zyklisch) 14,5 V ±3 % (2,42 V/Zelle), -4 mV/Zelle/°C; Schwebeladung 13,65 V ±1 % (2,275 V/Zelle), -3 mV/Zelle/°C (Bezug 20 °C). Ladestromgrenze 1,9 A (zyklisch und Float). C20 7,5 Ah, C10 6,6 Ah bis 1,8 V/Zelle. Ri = 1-kHz-Impedanz. Max. Entladestrom 105 A (1 s), 42 A (1 min). Achtung: engerer Temperaturbereich (Laden 0…40 °C). Ältere Blätter nennen 8,5 Ah (C20). Brauchbarkeitsdauer bis 5 Jahre bei 20 °C."
+
+[[vorlage]]
+id = "panasonic-lc-r063r4p-pb-3400"
+version = 1
+hersteller = "Panasonic"
+marke = "LC-R"
+modell = "LC-R063R4P"
+bezeichnung = "Panasonic LC-R063R4P 6 V 3,4 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "allzweck"
+zellen = 3
+u_nenn_v = 6.0
+c_typ_mah = 3400
+c_bedingung = "C20, 25 °C"
+i_entl_std_a = 0.17
+i_lad_max_a = 1.36
+u_ladeschluss_v = 7.25
+u_erhaltung_v = 6.8
+u_entladeschluss_v = 5.25
+ri_mohm = 30
+masse_g = 620
+quelle = "https://web.archive.org/web/20130220130837id_/http://panasonic.com/industrial/includes/pdf/Panasonic_VRLA_LCR063R4P.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic LC-R063R4P Datenblatt [EN] 2005-08.pdf"
+hinweis = "Panasonic Individual Data Sheet „VRLA Batteries AUGUST 2005“ (Wayback-Kopie von panasonic.com). Ladung bei 25 °C (Konstantspannung): zyklisch 7,25–7,45 V, Anfangsstrom <= 1,36 A; Erhaltung (Trickle) 6,8–6,9 V, Anfangsstrom <= 0,51 A (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient im Blatt. Kapazität bei 25 °C: C20 3,4 Ah, C10 3 Ah, C5 2,7 Ah, C1 2,1 Ah. Kapazität temperaturabhängig (40 °C 102 %, 0 °C 85 %, -15 °C 65 %). Erhaltungsladungs-Lebensdauer 3–5 Jahre bei 25 °C, ca. 5 Jahre bei 20 °C (für Haupt- und Notstromversorgung). Abgekündigt (Datenblatt nur noch archiviert)."
+
+[[vorlage]]
+id = "panasonic-lc-r064r2p-pb-4200"
+version = 1
+hersteller = "Panasonic"
+marke = "LC-R"
+modell = "LC-R064R2P"
+bezeichnung = "Panasonic LC-R064R2P 6 V 4,2 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "allzweck"
+zellen = 3
+u_nenn_v = 6.0
+c_typ_mah = 4200
+c_bedingung = "C20, 25 °C"
+i_entl_std_a = 0.21
+i_lad_max_a = 1.68
+u_ladeschluss_v = 7.25
+u_erhaltung_v = 6.8
+u_entladeschluss_v = 5.25
+ri_mohm = 20
+masse_g = 780
+quelle = "https://web.archive.org/web/20130220130714id_/http://panasonic.com/industrial/includes/pdf/Panasonic_VRLA_LC-R064R2P.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic LC-R064R2P Datenblatt [EN] 2003-08.pdf"
+hinweis = "Panasonic Individual Data Sheet „VRLA Batteries AUGUST 2003“ (Wayback-Kopie von panasonic.com). Zyklus-Anfangsstrom 1,68 A; beim Trickle-Anfangsstrom ist der Text des Blatts verschoben (4,20 A lesbar, Zuordnung unsicher – nicht übernommen). Ladung bei 25 °C (Konstantspannung): zyklisch 7,25–7,45 V, Anfangsstrom <= 1,68 A; Erhaltung (Trickle) 6,8–6,9 V (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient im Blatt. Kapazität bei 25 °C: C20 4,2 Ah, C10 3,9 Ah, C5 3,5 Ah, C1 2,8 Ah. Kapazität temperaturabhängig (40 °C 102 %, 0 °C 85 %, -15 °C 65 %). Erhaltungsladungs-Lebensdauer 3–5 Jahre bei 25 °C, ca. 5 Jahre bei 20 °C (für Haupt- und Notstromversorgung). Abgekündigt (Datenblatt nur noch archiviert)."
+
+[[vorlage]]
+id = "panasonic-lc-r067r2p-pb-7200"
+version = 1
+hersteller = "Panasonic"
+marke = "LC-R"
+modell = "LC-R067R2P"
+bezeichnung = "Panasonic LC-R067R2P 6 V 7,2 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "allzweck"
+zellen = 3
+u_nenn_v = 6.0
+c_typ_mah = 7200
+c_bedingung = "C20, 25 °C"
+i_entl_std_a = 0.36
+i_lad_max_a = 2.88
+u_ladeschluss_v = 7.25
+u_erhaltung_v = 6.8
+u_entladeschluss_v = 5.25
+ri_mohm = 20
+masse_g = 1260
+quelle = "https://web.archive.org/web/20130220130703id_/http://panasonic.com/industrial/includes/pdf/Panasonic_VRLA_LC-R067R2P.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic LC-R067R2P Datenblatt [EN] 2005-08.pdf"
+hinweis = "Panasonic Individual Data Sheet „VRLA Batteries AUGUST 2005“ (Wayback-Kopie von panasonic.com). Ladung bei 25 °C (Konstantspannung): zyklisch 7,25–7,45 V, Anfangsstrom <= 2,88 A; Erhaltung (Trickle) 6,8–6,9 V, Anfangsstrom <= 1,08 A (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient im Blatt. Kapazität bei 25 °C: C20 7,2 Ah, C10 6,8 Ah, C5 6,3 Ah, C1 4,9 Ah. Kapazität temperaturabhängig (40 °C 102 %, 0 °C 85 %, -15 °C 65 %). Erhaltungsladungs-Lebensdauer 3–5 Jahre bei 25 °C, ca. 5 Jahre bei 20 °C (für Haupt- und Notstromversorgung). Abgekündigt (Datenblatt nur noch archiviert)."
+
+[[vorlage]]
+id = "panasonic-lc-r0612p-pb-12000"
+version = 1
+hersteller = "Panasonic"
+marke = "LC-R"
+modell = "LC-R0612P"
+bezeichnung = "Panasonic LC-R0612P 6 V 12 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "allzweck"
+zellen = 3
+u_nenn_v = 6.0
+c_typ_mah = 12000
+c_bedingung = "C20, 25 °C"
+i_entl_std_a = 0.6
+i_lad_max_a = 4.8
+u_ladeschluss_v = 7.25
+u_erhaltung_v = 6.8
+u_entladeschluss_v = 5.25
+ri_mohm = 15
+masse_g = 1950
+quelle = "https://web.archive.org/web/20130220130847id_/http://panasonic.com/industrial/includes/pdf/Panasonic_VRLA_LC-R0612P.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic LC-R0612P Datenblatt [EN] 2005-08.pdf"
+hinweis = "Panasonic Individual Data Sheet „VRLA Batteries AUGUST 2005“ (Wayback-Kopie von panasonic.com). Das Blatt nennt beim 20-h-Strom 360 mA (vermutlich Druckfehler, 12 Ah/20 h = 600 mA). Ladung bei 25 °C (Konstantspannung): zyklisch 7,25–7,45 V, Anfangsstrom <= 4,8 A; Erhaltung (Trickle) 6,8–6,9 V, Anfangsstrom <= 1,8 A (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient im Blatt. Kapazität bei 25 °C: C20 12 Ah, C10 11,3 Ah, C5 10,4 Ah, C1 8,1 Ah. Kapazität temperaturabhängig (40 °C 102 %, 0 °C 85 %, -15 °C 65 %). Erhaltungsladungs-Lebensdauer 3–5 Jahre bei 25 °C, ca. 5 Jahre bei 20 °C (für Haupt- und Notstromversorgung). Abgekündigt (Datenblatt nur noch archiviert)."
+
+[[vorlage]]
+id = "panasonic-lc-r121r3p-pb-1300"
+version = 1
+hersteller = "Panasonic"
+marke = "LC-R"
+modell = "LC-R121R3P"
+bezeichnung = "Panasonic LC-R121R3P 12 V 1,3 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "allzweck"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 1300
+c_bedingung = "C20, 25 °C"
+i_entl_std_a = 0.065
+i_lad_max_a = 0.52
+u_ladeschluss_v = 14.5
+u_erhaltung_v = 13.6
+u_entladeschluss_v = 10.5
+ri_mohm = 90
+masse_g = 590
+quelle = "https://web.archive.org/web/20130220130617id_/http://panasonic.com/industrial/includes/pdf/Panasonic_VRLA_LC-R121R3P.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic LC-R121R3P Datenblatt [EN] 2005-08.pdf"
+hinweis = "Panasonic Individual Data Sheet „VRLA Batteries AUGUST 2005“ (Wayback-Kopie von panasonic.com). Kleiner 12-V-Block 97×47,5×50 mm (Faston 187), z. B. Puffer in Alarm-/Meldegeräten. Ladung bei 25 °C (Konstantspannung): zyklisch 14,5–14,9 V, Anfangsstrom <= 0,52 A; Erhaltung (Trickle) 13,6–13,8 V, Anfangsstrom <= 0,195 A (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient im Blatt. Kapazität bei 25 °C: C20 1,3 Ah, C10 1,2 Ah, C5 1,05 Ah, C1 0,85 Ah. Kapazität temperaturabhängig (40 °C 102 %, 0 °C 85 %, -15 °C 65 %). Erhaltungsladungs-Lebensdauer 3–5 Jahre bei 25 °C, ca. 5 Jahre bei 20 °C (für Haupt- und Notstromversorgung). Abgekündigt (Datenblatt nur noch archiviert)."
+
+[[vorlage]]
+id = "panasonic-lc-r123r4p-pb-3400"
+version = 1
+hersteller = "Panasonic"
+marke = "LC-R"
+modell = "LC-R123R4P"
+bezeichnung = "Panasonic LC-R123R4P 12 V 3,4 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "allzweck"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 3400
+c_bedingung = "C20, 25 °C"
+i_entl_std_a = 0.17
+i_lad_max_a = 1.36
+u_ladeschluss_v = 14.5
+u_erhaltung_v = 13.6
+u_entladeschluss_v = 10.5
+ri_mohm = 60
+masse_g = 1200
+quelle = "https://web.archive.org/web/20130220130800id_/http://panasonic.com/industrial/includes/pdf/Panasonic_VRLA_LC-R123R4P.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic LC-R123R4P Datenblatt [EN] 2005-08.pdf"
+hinweis = "Panasonic Individual Data Sheet „VRLA Batteries AUGUST 2005“ (Wayback-Kopie von panasonic.com). Ladung bei 25 °C (Konstantspannung): zyklisch 14,5–14,9 V, Anfangsstrom <= 1,36 A; Erhaltung (Trickle) 13,6–13,8 V, Anfangsstrom <= 0,51 A (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient im Blatt. Kapazität bei 25 °C: C20 3,4 Ah, C10 3 Ah, C5 2,7 Ah. Kapazität temperaturabhängig (40 °C 102 %, 0 °C 85 %, -15 °C 65 %). Erhaltungsladungs-Lebensdauer 3–5 Jahre bei 25 °C, ca. 5 Jahre bei 20 °C (für Haupt- und Notstromversorgung). Abgekündigt (Datenblatt nur noch archiviert)."
+
+[[vorlage]]
+id = "panasonic-lc-ra1212p-pb-12000"
+version = 1
+hersteller = "Panasonic"
+marke = "LC-R"
+modell = "LC-RA1212P"
+bezeichnung = "Panasonic LC-RA1212P 12 V 12 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "allzweck"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 12000
+c_bedingung = "C20, 25 °C"
+i_entl_std_a = 0.6
+i_lad_max_a = 4.8
+u_ladeschluss_v = 14.5
+u_erhaltung_v = 13.6
+u_entladeschluss_v = 10.5
+ri_mohm = 30
+masse_g = 3800
+quelle = "https://web.archive.org/web/20130220130746id_/http://panasonic.com/industrial/includes/pdf/Panasonic_VRLA_LC-RA1212P.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic LC-RA1212P Datenblatt [EN] 2005-08.pdf"
+hinweis = "Panasonic Individual Data Sheet „VRLA Batteries AUGUST 2005“ (Wayback-Kopie von panasonic.com). Ladung bei 25 °C (Konstantspannung): zyklisch 14,5–14,9 V, Anfangsstrom <= 4,8 A; Erhaltung (Trickle) 13,6–13,8 V, Anfangsstrom <= 1,8 A (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient im Blatt. Kapazität bei 25 °C: C20 12 Ah, C10 11,3 Ah, C5 10,4 Ah, C1 8,1 Ah. Kapazität temperaturabhängig (40 °C 102 %, 0 °C 85 %, -15 °C 65 %). Erhaltungsladungs-Lebensdauer 3–5 Jahre bei 25 °C, ca. 5 Jahre bei 20 °C (für Haupt- und Notstromversorgung). Abgekündigt (Datenblatt nur noch archiviert)."
+
+[[vorlage]]
+id = "panasonic-lc-pd1217p-pb-17000"
+version = 1
+hersteller = "Panasonic"
+marke = "LC-P"
+modell = "LC-PD1217P"
+bezeichnung = "Panasonic LC-PD1217P 12 V 17 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 17000
+c_bedingung = "C20, 25 °C"
+i_entl_std_a = 0.85
+i_lad_max_a = 6.8
+u_ladeschluss_v = 14.5
+u_erhaltung_v = 13.6
+u_entladeschluss_v = 10.5
+ri_mohm = 12
+masse_g = 6500
+quelle = "https://web.archive.org/web/20130220130717id_/http://panasonic.com/industrial/includes/pdf/Panasonic_VRLA_LC-PD1217P.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic LC-PD1217P Datenblatt [EN] 2005-08.pdf"
+hinweis = "Panasonic Individual Data Sheet „VRLA Batteries AUGUST 2005“ (Wayback-Kopie von panasonic.com). Ladung bei 25 °C (Konstantspannung): zyklisch 14,5–14,9 V, Anfangsstrom <= 6,8 A; Erhaltung (Trickle) 13,6–13,8 V, Anfangsstrom <= 2,55 A (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient im Blatt. Kapazität bei 25 °C: C20 17 Ah, C10 15 Ah, C5 13 Ah, C1 10 Ah. Kapazität temperaturabhängig (40 °C 102 %, 0 °C 85 %, -15 °C 65 %). Langlebige Reihe mit schwer entflammbarem Gehäuse (UL94V-0, grau). Abgekündigt (Datenblatt nur noch archiviert)."
+
+[[vorlage]]
+id = "panasonic-lc-x1220p-pb-20000"
+version = 1
+hersteller = "Panasonic"
+marke = "LC-X"
+modell = "LC-X1220P"
+bezeichnung = "Panasonic LC-X1220P 12 V 20 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 20000
+c_bedingung = "C20, 25 °C"
+i_entl_std_a = 1.0
+i_lad_max_a = 8.0
+u_ladeschluss_v = 14.5
+u_erhaltung_v = 13.6
+u_entladeschluss_v = 10.5
+ri_mohm = 11
+masse_g = 6600
+quelle = "https://web.archive.org/web/20130220130728id_/http://panasonic.com/industrial/includes/pdf/Panasonic_VRLA_LC-X1220P_LC_X1220AP.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic LC-X1220P Datenblatt [EN] 2005-08.pdf"
+hinweis = "Panasonic Individual Data Sheet „VRLA Batteries AUGUST 2005“ (Wayback-Kopie von panasonic.com). Ladung bei 25 °C (Konstantspannung): zyklisch 14,5–14,9 V, Anfangsstrom <= 8 A; Erhaltung (Trickle) 13,6–13,8 V, Anfangsstrom <= 3 A (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient im Blatt. Kapazität bei 25 °C: C20 20 Ah, C10 18 Ah, C5 16 Ah. Kapazität temperaturabhängig (40 °C 102 %, 0 °C 85 %, -15 °C 65 %). Langlebige Reihe: Erhaltungsladungs-Lebensdauer ca. 6 Jahre bei 25 °C, ca. 10 Jahre bei 20 °C. Gilt auch für LC-X1220AP (anderer Anschluß). Abgekündigt (Datenblatt nur noch archiviert)."
+
+[[vorlage]]
+id = "panasonic-lc-p067r2p-pb-7200"
+version = 1
+hersteller = "Panasonic"
+marke = "LC-P"
+modell = "LC-P067R2P"
+bezeichnung = "Panasonic LC-P067R2P 6 V 7,2 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 3
+u_nenn_v = 6.0
+c_typ_mah = 7200
+c_bedingung = "C20, 25 °C"
+i_entl_std_a = 0.36
+i_lad_max_a = 1.08
+u_erhaltung_v = 6.8
+u_entladeschluss_v = 5.25
+ri_mohm = 20
+masse_g = 1300
+quelle = "https://web.archive.org/web/20130220130609id_/http://panasonic.com/industrial/includes/pdf/Panasonic_VRLA_LC-P067R2P.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic LC-P067R2P Datenblatt [EN] 2005-08.pdf"
+hinweis = "Panasonic Individual Data Sheet „VRLA Batteries AUGUST 2005“ (Wayback-Kopie von panasonic.com). Ladung bei 25 °C (Konstantspannung): Erhaltung (Trickle) 6,8–6,9 V, Anfangsstrom <= 1,08 A (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient im Blatt. Kapazität bei 25 °C: C20 7,2 Ah, C10 6,8 Ah, C5 6,3 Ah, C1 4,9 Ah. Kapazität temperaturabhängig (40 °C 102 %, 0 °C 85 %, -15 °C 65 %). Nur für Notstrom (Standby) ausgelegt, daher keine Zyklus-Ladespannung im Blatt; Erhaltungsladungs-Lebensdauer ca. 6 Jahre; Gehäuse UL94V-0 (grau). Abgekündigt (Datenblatt nur noch archiviert)."
+
+[[vorlage]]
+id = "panasonic-lc-p0612p-pb-12000"
+version = 1
+hersteller = "Panasonic"
+marke = "LC-P"
+modell = "LC-P0612P"
+bezeichnung = "Panasonic LC-P0612P 6 V 12 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 3
+u_nenn_v = 6.0
+c_typ_mah = 12000
+c_bedingung = "C20, 25 °C"
+i_entl_std_a = 0.6
+i_lad_max_a = 1.8
+u_erhaltung_v = 6.8
+u_entladeschluss_v = 5.25
+ri_mohm = 15
+masse_g = 2000
+quelle = "https://web.archive.org/web/20130220130720id_/http://panasonic.com/industrial/includes/pdf/Panasonic_VRLA_LC-P0612P.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Panasonic/Panasonic LC-P0612P Datenblatt [EN] 2005-08.pdf"
+hinweis = "Panasonic Individual Data Sheet „VRLA Batteries AUGUST 2005“ (Wayback-Kopie von panasonic.com). Ladung bei 25 °C (Konstantspannung): Erhaltung (Trickle) 6,8–6,9 V, Anfangsstrom <= 1,8 A (jeweils untere Grenze eingetragen); kein Temperaturkoeffizient im Blatt. Kapazität bei 25 °C: C20 12 Ah, C10 11,3 Ah, C5 10,4 Ah, C1 8,1 Ah. Kapazität temperaturabhängig (40 °C 102 %, 0 °C 85 %, -15 °C 65 %). Nur für Notstrom (Standby) ausgelegt, daher keine Zyklus-Ladespannung im Blatt; Erhaltungsladungs-Lebensdauer ca. 6 Jahre; Gehäuse UL94V-0 (grau). Abgekündigt (Datenblatt nur noch archiviert)."
+
+[[vorlage]]
+id = "fiamm-fg21202-pb-12000"
+version = 1
+hersteller = "FIAMM"
+marke = "FG"
+modell = "FG21202"
+bezeichnung = "FIAMM FG21202 12 V 12 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "allzweck"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 12000
+c_bedingung = "C20 bis 1,75 V/Zelle, 25 °C"
+i_lad_max_a = 3.0
+u_ladeschluss_v = 14.4
+u_erhaltung_v = 13.5
+tk_erhaltung_mv_k_zelle = -3.0
+u_entladeschluss_v = 10.5
+lagerhinweis = "Lagerung bis 6 Monate bei 20–25 °C; danach Auffrischladung mit 2,4 V/Zelle höchstens 24 h bei 20 °C"
+temp_laden_c = [-20, 50]
+temp_entladen_c = [-20, 50]
+ri_mohm = 14.8
+masse_g = 3750
+quelle = "https://static.datasheets.com/doc/10169739-fiamm-fg21202-ds.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/FIAMM/FIAMM FG21202 Datenblatt [EN] 2010-04.pdf"
+hinweis = "FIAMM-Datenblatt FG21202 (Vers. 2, 09.04.2010), Kopie bei datasheets.com. Allzweck-VRLA (FG-Reihe). Ladung bei 20–25 °C: Standby 13,50–13,80 V, zyklisch/Boost 14,4–15,0 V (jeweils untere Grenze eingetragen), Anfangsstrom höchstens 3 A. Float-Kompensation -18 mV/°C je Block (= -3 mV/°C je Zelle). Ri im vollgeladenen Zustand. Betriebstemperatur -20…50 °C (nicht nach Laden/Entladen getrennt). Faston 6,3 mm, 151×98×94 (99) mm, VdS G193064. (FG21201 = gleiche Zelle mit Faston 4,8.)"
+
+[[vorlage]]
+id = "fiamm-fg22703-pb-27000"
+version = 1
+hersteller = "FIAMM"
+marke = "FG"
+modell = "FG22703"
+bezeichnung = "FIAMM FG22703 12 V 27 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "allzweck"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 27000
+c_bedingung = "C20 bis 1,75 V/Zelle, 25 °C"
+i_lad_max_a = 6.75
+u_ladeschluss_v = 14.4
+u_erhaltung_v = 13.5
+tk_erhaltung_mv_k_zelle = -3.0
+u_entladeschluss_v = 10.5
+lagerhinweis = "Lagerung bis 6 Monate bei 20–25 °C; danach Auffrischladung mit 2,4 V/Zelle höchstens 24 h bei 20 °C"
+temp_laden_c = [-20, 50]
+temp_entladen_c = [-20, 50]
+ri_mohm = 8.0
+masse_g = 8500
+quelle = "https://static.datasheets.com/doc/22898437-fiamm-fg22703-ds.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/FIAMM/FIAMM FG22703 Datenblatt [EN] 2010-03.pdf"
+hinweis = "FIAMM-Datenblatt FG22703 (Vers. 3, 11.03.2010), Kopie bei datasheets.com. Allzweck-VRLA (FG-Reihe). Ladung bei 20–25 °C: Standby 13,50–13,80 V, zyklisch/Boost 14,4–15,0 V (jeweils untere Grenze eingetragen), Anfangsstrom höchstens 6,75 A. Float-Kompensation -18 mV/°C je Block (= -3 mV/°C je Zelle). Ri im vollgeladenen Zustand. Betriebstemperatur -20…50 °C (nicht nach Laden/Entladen getrennt). Flachanschluß Ø 5,5 mm (M5), 166×175×125 mm. Neueres FIAMM-Produktblatt (03.05.2023, Actec): Float 2,27 V/Zelle bei 20 °C, max. Ladestrom 6,75 A, Masse 8,2 kg."
+
+[[vorlage]]
+id = "multipower-mp7.2-12-pb-7200"
+version = 1
+hersteller = "Multipower"
+marke = "MP"
+modell = "MP7.2-12"
+bezeichnung = "Multipower MP7.2-12 12 V 7,2 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "allzweck"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 7200
+c_bedingung = "C20 (0,36 A bis 10,5 V), 25 °C"
+i_entl_std_a = 0.36
+i_lad_max_a = 2.16
+u_ladeschluss_v = 14.7
+u_erhaltung_v = 13.5
+tk_ladung_mv_k_zelle = -5.0
+tk_erhaltung_mv_k_zelle = -3.0
+u_entladeschluss_v = 10.5
+temp_laden_c = [-15, 40]
+temp_entladen_c = [-15, 50]
+ri_mohm = 22
+masse_g = 2400
+quelle = "https://www.zajadacz.de/documents/assets_11fbcd3e-cee4-4a60-bbf1-86da583ddff3_1e8f170f-3900-4494-80c7-4bec313304c0.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Multipower/Multipower MP7.2-12 Datenblatt [EN] 2021-01.pdf"
+hinweis = "Multipower-Datenblatt MP7.2-12 (Jan. 2021, Händlerkopie bei Zajadacz). Ladung bei 25 °C: zyklisch 14,7–14,8 V, -5,0 mV/°C/Zelle, max. Ladestrom 2,16 A; Standby (Float) 13,5–13,8 V, -3,0 mV/°C/Zelle (jeweils untere Grenze eingetragen). Ri bei 1 kHz. Faston 187 (F1). Verbreiteter Ersatzblock für Alarmanlagen/USV/TK-Notstrom (151×65×94 mm)."
+
+[[vorlage]]
+id = "multipower-mp7-12-pb-7000"
+version = 1
+hersteller = "Multipower"
+marke = "MP"
+modell = "MP7-12"
+bezeichnung = "Multipower MP7-12 12 V 7 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "allzweck"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 7000
+c_bedingung = "C20 (0,35 A bis 10,5 V), 25 °C"
+i_entl_std_a = 0.35
+i_lad_max_a = 2.1
+u_ladeschluss_v = 14.7
+u_erhaltung_v = 13.5
+tk_ladung_mv_k_zelle = -5.0
+tk_erhaltung_mv_k_zelle = -3.0
+u_entladeschluss_v = 10.5
+temp_laden_c = [-15, 40]
+temp_entladen_c = [-15, 50]
+ri_mohm = 19
+masse_g = 2200
+quelle = "https://www.akkuman.de/shop/mediafiles/PDF/blei-akku-agm/multipower/mp-blei-akku-mp7-12-12V-7Ah-vds.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Multipower/Multipower MP7-12 Datenblatt [EN] 2019-01.pdf"
+hinweis = "Multipower-Datenblatt MP7-12 (Jan. 2019, Händlerkopie bei akkuman). Ladung bei 25 °C: zyklisch 14,7–14,8 V, -5,0 mV/°C/Zelle, max. Ladestrom 2,1 A; Standby (Float) 13,5–13,8 V, -3,0 mV/°C/Zelle (jeweils untere Grenze eingetragen). Ri bei 1 kHz. Faston 187 (F1). VdS-Ausführung laut Händler."
+
+[[vorlage]]
+id = "bb-bp7-12-pb-7000"
+version = 1
+hersteller = "B.B. Battery"
+marke = "BP"
+modell = "BP7-12"
+bezeichnung = "B.B. Battery BP7-12 12 V 7 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "allzweck"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 7000
+c_bedingung = "C20 (350 mA bis 10,5 V), 25 °C"
+i_entl_std_a = 0.35
+i_lad_max_a = 2.1
+i_entl_max_a = 105.0
+i_entl_max_bedingung = "5 s"
+u_erhaltung_v = 13.65
+u_entladeschluss_v = 10.5
+temp_laden_c = [0, 40]
+temp_entladen_c = [-20, 50]
+temp_lager_c = [-20, 40]
+ri_mohm = 25
+masse_g = 2600
+quelle = "https://www.powerstream.com/bb/bp7-12.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/B.B. Battery/B.B. Battery BP7-12 Datenblatt [EN] 00-00.pdf"
+hinweis = "B.B.-Battery-Datenblatt BP7-12 (ohne Datum, um 2002), Kopie bei PowerStream. C20 7,0 Ah, C10 6,65 Ah, C5 5,95 Ah, C1 4,2 Ah (bis 1,55 V/Zelle). Max. Ladestrom 2,1 A, max. Entladestrom 105 A (5 s), Ri < 25 mΩ. Ladespannung nur in der Standby-Ladekurve genannt: 2,275 V/Zelle (13,65 V) bei 20 °C, 0,1 CA – eine Zyklus-Ladespannung steht nicht im Text. Anschluß T2 (Faston 250), optional T1. Anwendungen laut Blatt: USV, Laborgeräte u. a."
+
+[[vorlage]]
+id = "ritar-rt1270-pb-7000"
+version = 1
+hersteller = "Ritar"
+marke = "RT"
+modell = "RT1270"
+bezeichnung = "Ritar RT1270 12 V 7 Ah"
+bauform = "Pb-Block"
+akkutyp = "agm"
+chemie = "Pb-AGM"
+technik = "agm"
+einsatz = "standby"
+zellen = 6
+u_nenn_v = 12.0
+c_typ_mah = 7000
+c_bedingung = "C20 bis 1,75 V/Zelle, 25 °C"
+i_lad_max_a = 2.1
+i_entl_max_a = 70.0
+i_entl_max_bedingung = "5 s"
+u_ladeschluss_v = 14.6
+u_erhaltung_v = 13.7
+tk_ladung_mv_k_zelle = -4.0
+tk_erhaltung_mv_k_zelle = -3.0
+u_entladeschluss_v = 10.5
+lagerhinweis = "Bis 6 Monate bei 25 °C lagern, dann nachladen; vor Gebrauch laden"
+temp_laden_c = [0, 50]
+temp_entladen_c = [-20, 60]
+ri_mohm = 32
+masse_g = 1950
+selbstentladung = "unter 3 % pro Monat bei 25 °C"
+quelle = "https://fixer.com.ua/files/ritar-rt1270_17998.pdf"
+stand = "2026-12-25"
+sicherheit = "datenblatt"
+datenblatt_archiv = "Ladegeräte und Akkus/_Akkus/Ritar/Ritar RT1270 Datenblatt [EN] 00-00.pdf"
+hinweis = "Ritar-Datenblatt RT1270 (ohne Datum, PDF von 2022), Händlerkopie bei fixer.com.ua. Ladung bei 25 °C: Standby 13,7–13,9 V, -3 mV/°C/Zelle; zyklisch 14,6–14,8 V, -4 mV/°C/Zelle (jeweils untere Grenze eingetragen); max. Ladestrom 2,1 A. C10 6,54 Ah, C5 5,95 Ah. Ri <= 32 mΩ, Kurzschlußstrom 350 A. Brauchbarkeitsdauer 6–8 Jahre Standby. Häufiger Billig-Ersatz in Alarm-/Notlicht-/TK-Notstromgeräten. Ältere Ritar-Blätter nennen Float 13,7–13,9 V und zyklisch 14,6–14,8 V ebenso."

@@ -1,0 +1,108 @@
+# Treiberdatei für „Mathias Akku-Werkzeug“ – ELV ALM 7010, Protokollfamilie elv-alm.
+# Erbt von alm-basis.toml. Zwei Ausgänge, nacheinander betrieben. Quellen: Doku/Protokolle_PMess4Win_ALMWIN.md.
+# Mac-App 0.4.1: ALMWIN 1.07 nennt das Gerät „ALM 7005“ – vermutlich ein Vorab- oder Fehlname: laut ELV-Katalog 6/97
+# ist das ALM 7005 ein ALM 7006 ohne Schnittstelle. / ALMWIN 1.07 calls it "ALM 7005" – probably a preliminary name.
+format = "akku-werkzeug-treiber"
+formatversion = 1
+schluessel = "alm7010"
+basiert_auf = "alm-basis"
+reihenfolge = 203
+name = "ALM 7010"
+status = "ungeprüft"
+hinweis = "Am echten Gerät ungetestet – bitte Rückmeldung. Zwei Ausgänge, die nacheinander arbeiten (erst Kanal 1, dann Kanal 2). „Super schnell“ (bis 4 C) nur am Gerät mit Temperaturfühler."
+# Akkutypen der Basis behalten und ergänzen (NiCd/NiMH mit anderer Zellenzahl ersetzt, Li-Ion und Blei neu)
+akkutypen_ergaenzen = true
+
+[erkennung]
+variante = "1"                   # ✔2 (W12, P)
+
+[kanaele]
+anzahl = 2
+# 3500 mA ✔3 (W12, P, PH); über ca. 18 V Ladespannung nur 2,5 A (M10 ?). Vorsichtig nach Nennspannung:
+# Mac-App 0.8.7 (P12): 3,5 A nur bis 12,0 V Nennspannung (M701 „3,5 A bei Akkus bis 12 V Nennspannung“, LV-Forum
+# „ab 11 Zellen heruntergeregelt“), darüber 2,5 A – vorher 14,4 V. 10 Zellen NiMH / 6 Zellen Blei noch 3,5 A.
+# 0.8.7 (P12): 3.5 A only up to 12.0 V nominal (M701, LV forum "reduced from 11 cells"), above 2.5 A – was 14.4 V.
+grenzen = [
+  { kanal = 1, i_laden = 3.5, i_entladen = 3.5, i_stufen = [[12.0, 3.5], [1000.0, 2.5]] },
+  { kanal = 2, i_laden = 3.5, i_entladen = 3.5, i_stufen = [[12.0, 3.5], [1000.0, 2.5]] },
+]
+strom_min = [0.010, 0.010]       # Mac-App 0.4.0: 10 mA (ELVjournal 1/97, 6/97, 4/98, Anleitung ALM 7010)
+kapazitaet = [[0.01, 599.99], [0.01, 599.99]]   # über 99,99 Ah Auflösung 0,1 Ah ✔2 (WH, PH)
+spannung_max = [30.0, 30.0]
+# Kanal 2 läuft erst nach Kanal 1 (M10, WH) – wie eine gemeinsame Endstufe / channel 2 runs after channel 1
+endstufen_paare = [ [1, 2] ]
+
+[strom]
+manuell_max = 3.5
+
+[[akkutypen]]
+code = 78
+zeichen = "N"
+name = "NiCd/NiMH"
+app = "nicd_nimh"
+u_nenn = 1200
+stufe_v = 1.2
+zellen_max = 20                  # 30 V Ladespannung; genaue Grenze ?
+programme = ["laden", "entladen", "entladen_laden", "test", "wartung", "auffrischen", "zyklisch"]
+
+[[akkutypen]]
+code = 76
+zeichen = "L"                    # ✔3 (W12, P, PH)
+name = "Li-Ion"
+app = "lipo"                     # Ladeschluß 4,20 V je Zelle (M10: 7 Zellen = 29,4 V) → App-Typ Li-4.2
+u_nenn = 3600
+stufe_v = 1.2                    # auch Li-Ion in 1,2-V-Stufen (W ?): 1 Zelle = 3 Stufen
+zellen_max = 7                   # 29,4 V Ladeschluß (M10 ?)
+programme = ["laden", "entladen", "entladen_laden", "test"]   # welche Programme bei Li-Ion erlaubt sind: ? (vorsichtig)
+# Mac-App 0.4.0: offen, ob „P“ beim Li-Ion Zellen (Anleitung: 4,2-V-Stufen) oder 1,2-V-Stufen (ALMWIN) erwartet –
+# eine falsche Deutung ergäbe die 3,5-fache Ladespannung. Bis zum Gerätetest keine Li-Ion-Schreibbefehle, auch nach
+# der allgemeinen Freigabe (Prüfpunkt „li-stufen“). / Li-Ion writes locked until the device test.
+schreiben_gesperrt = "Einstellen und Starten von Li-Ion ist bis zum Gerätetest gesperrt (unklar, ob das Gerät die Nennspannung in Zellen oder in 1,2-V-Stufen erwartet). Li-Ion bitte am Gerät einstellen; Lesen und Aufzeichnen gehen."
+
+[[akkutypen]]
+code = 66
+zeichen = "B"                    # ✔2 (W12, P); ALMWIN 1.07 kennt Blei nicht
+name = "Blei"
+app = "blei"
+u_nenn = 2000
+stufe_v = 2.0                    # W: Nennspannung mV / 2000 ?
+zellen_max = 12                  # höchstens 12 Zellen – aus 30 V Ladespannung (12 × 2,45 V = 29,4 V); Mac-App 0.8.8 (P14): Anleitung nennt keine Zahl
+programme = ["laden", "entladen", "entladen_laden", "test", "wartung"]
+
+[emulator]
+variante = "1"
+
+# Mac-App 3.9: Prüfpunkte für den Treibertestmodus – offene Widersprüche, am Gerät zu klären (die App nimmt bis dahin
+# den in „app“ genannten, vorsichtigeren Wert). / check points for the driver test mode.
+[[pruefpunkte]]
+id = "i-18v"
+frage = "Ab welcher Nennspannung regelt das Gerät von 3,5 A herunter (11 Zellen NiMH = 13,2 V mit 3,5 A einstellen und „i“ lesen), und welcher Höchststrom gilt über 18 V Ladespannung?"
+quellen = "3,5 A · Anleitung über ca. 18 V 2,5 A · M701 „3,5 A bei Akkus bis 12 V Nennspannung“ · LV-Forum „ab 11 Zellen heruntergeregelt“"
+app = "Mac-App 0.8.7: 3,5 A nur bis 12,0 V Nennspannung (10 Zellen NiMH, 6 Zellen Blei), darüber 2,5 A"
+lesen = "alm.i"
+
+[[pruefpunkte]]
+id = "praefix"
+frage = "Akku über 10 V messen: beginnt die Spannung im Mitschnitt mit „:“ oder „@“?"
+quellen = "ALMWIN, PMess4Win"
+app = "Sätze mit Präfix werden verworfen (kein Meßwert statt eines falschen; LogView kennt kein Präfix)"
+lesen = "K1.mess"
+
+[[pruefpunkte]]
+id = "praefix-20v"
+frage = "Pack über 20 V messen (z. B. 18 Zellen NiMH): welches Präfix steht vor der Spannung, und stimmt der Wert?"
+quellen = "ALMWIN, PMess4Win (Präfixregel „:“/„@“)"
+app = "Sätze mit Präfix werden verworfen, bis geklärt"
+lesen = "K1.mess"
+
+[[pruefpunkte]]
+id = "li-stufen"
+frage = "Li-Ion am Gerät mit 2 Zellen einstellen und „P“ im Mitschnitt lesen (ALMWIN/PMess4Win stellt es ein): steht dort 2 (Zellen bzw. 4,2-V-Stufen) oder 6 (1,2-V-Stufen)?"
+quellen = "Anleitung 4,2-V-Stufen · ALMWIN 1,2-V-Stufen"
+app = "Li-Ion-Schreibbefehle gesperrt"
+
+[[pruefpunkte]]
+id = "blei-zellen"
+frage = "Blei: Wie viele Zellen läßt das Gerät höchstens einstellen (Nennspannung in 2-V-Stufen)?"
+quellen = "abgeleitet aus 30 V · LogView unterscheidet nicht (1–20 für alle Typen)"
+app = "12 Zellen"

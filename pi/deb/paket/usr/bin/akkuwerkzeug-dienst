@@ -1,0 +1,15 @@
+#!/bin/sh
+# Startet den Dienst des Akku-Werkzeugs (wird von systemd aufgerufen, geht auch von Hand zum Prüfen).
+# Starts the Akku-Werkzeug service (called by systemd; can be run by hand for checks).
+#   akkuwerkzeug-dienst                 Dienst mit Browser-Einrichtung / service with browser setup
+#   akkuwerkzeug-dienst --pruefen       Konfiguration prüfen / check configuration
+: "${XDG_DATA_HOME:=/var/lib/akkuwerkzeug/daten}"
+export XDG_DATA_HOME
+export AKKUWERKZEUG_OHNE_QT=1
+# RAM-Puffer an: Daten liegen in /run/akkuwerkzeug (siehe akkuwerkzeug-sd-schonen)
+# RAM buffer on: data lives in /run/akkuwerkzeug
+if [ -f /run/akkuwerkzeug/ram-puffer-aktiv ]; then
+    XDG_DATA_HOME=/run/akkuwerkzeug/daten
+fi
+exec /usr/bin/python3 -X utf8 /usr/lib/akkuwerkzeug/start.py --dienst --einrichtung \
+     --config "$XDG_DATA_HOME/pyalc7t/Dienst.toml" "$@"

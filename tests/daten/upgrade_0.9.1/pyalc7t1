@@ -1,0 +1,14 @@
+{
+   "pyalc7t_etikett_bauform": "{\"drucker\": \"dymo\", \"medium\": \"11353\"}",
+   "pyalc7t_etikett_lp_drucker": "Test_Etikettendrucker_11353",
+   "pyalc7t_geraete": [
+      {
+         "modell": "alc7000",
+         "name": "Werkbank links",
+         "port": "/dev/upgrade-test"
+      }
+   ],
+   "pyalc7t_sprache": "en",
+   "pyalc7t_version": "1.1.1",
+   "pyalc7t_workdir": "/tmp/upgrade-arbeitsordner"
+}

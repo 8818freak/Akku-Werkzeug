@@ -1,0 +1,14 @@
+#!/bin/sh
+# postrm – beim Entfernen bleiben die Daten; erst „purge“ löscht Benutzer und Daten
+# on remove the data stays; only "purge" deletes user and data
+set -e
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload >/dev/null 2>&1 || true
+fi
+if [ "$1" = "purge" ]; then
+    rm -rf /var/lib/akkuwerkzeug
+    if getent passwd akkuwerkzeug >/dev/null; then
+        deluser --system akkuwerkzeug >/dev/null 2>&1 || true
+    fi
+fi
+exit 0

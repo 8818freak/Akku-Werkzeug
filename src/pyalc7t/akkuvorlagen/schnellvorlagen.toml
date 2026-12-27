@@ -1,0 +1,1483 @@
+# =============================================================================================
+#  Akkuvorlagen „schnell anlegen“ für „Mathias Akku-Werkzeug“ (Mac-App 0.9.2, Stand 27.12.2026)
+#  Quick battery templates for "Mathias Akku-Werkzeug" (Mac app 0.9.2, as of 2026-12-27)
+#
+#  EINE gemeinsame Datei für Programm, Webseite und Android-App (die App bekommt sie über
+#  werkzeuge/gemeinsam_erzeugen.py in android/assets/texte.json). Ausgewertet in schnellvorlagen.py.
+#  ONE shared file for program, web page and Android app (the app gets it via gemeinsam_erzeugen.py).
+#
+#  Keine Hersteller-Datenblätter, sondern übliche, VORSICHTIGE Richtwerte zum schnellen Anlegen eines Akkutyps;
+#  alles bleibt im Formular änderbar. Unklar → kleinerer Wert. Laden höchstens 0,5 C (Werkzeug/Modellbau zusätzlich
+#  höchstens 1 A, Hochtemperatur-NiCd 0,2 C, Blei 0,1 C, Knopfzellen 0,1 C), Entladen 0,2 C bzw. kleiner.
+#  Not datasheet values but common, CAUTIOUS guide values; everything stays editable. Unclear → smaller value.
+#
+#  Felder / fields:
+#    id        eindeutig, ändert sich nie / unique, never changes
+#    gruppe    9v rund klein dect modell werkzeug notlicht flach knopf blei hinweis (Texte: [schnellvorlage] g_<gruppe>)
+#    form      Bauform-Schlüssel (Texte: [schnellvorlage] bf_<form>; Datenbankwert in schnellvorlagen.BAUFORM_DB)
+#    familie   ni | blei | li | ram | einweg – gesperrt, wenn kein bekanntes Ladegerät diese Familie kann
+#              (einweg: nie anwendbar, nur Hinweis) / locked if no known charger supports the family
+#    akkutyp   nimh nicd blei lipo ram (wie treiber/*.toml; liml/einweg = nicht ladbar) / like the driver files
+#    zellen, u_nenn_v (= Zellen × Zellnennspannung), kap_mah, ilad_a, ientl_a
+#    lsd       geringe Selbstentladung / low self-discharge
+#    laden     false = Hinweisvorlage ohne Ladefreigabe / hint template without charging
+#    zusatz    Zusatz im Namen (Texte: [schnellvorlage] z_<zusatz>) / name suffix
+#    hinweise  Hinweise (Texte: [schnellvorlage] h_<schluessel>) / notes
+#
+#  Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+# =============================================================================================
+format = "akku-werkzeug-schnellvorlagen"
+formatversion = 1
+stand = "2026-12-27"
+
+
+# ---------------------------------------------------------------- gruppe = 9v
+[[vorlage]]
+id = "9v-9v-nimh-6z-170"
+gruppe = "9v"
+form = "9v"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 6
+u_nenn_v = 7.2
+kap_mah = 170
+ilad_a = 0.085
+ientl_a = 0.034
+hinweise = ["9v_zellen", "minus_du"]
+[[vorlage]]
+id = "9v-9v-nimh-6z-200"
+gruppe = "9v"
+form = "9v"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 6
+u_nenn_v = 7.2
+kap_mah = 200
+ilad_a = 0.1
+ientl_a = 0.04
+hinweise = ["9v_zellen", "minus_du"]
+[[vorlage]]
+id = "9v-9v-nimh-7z-170"
+gruppe = "9v"
+form = "9v"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 7
+u_nenn_v = 8.4
+kap_mah = 170
+ilad_a = 0.085
+ientl_a = 0.034
+hinweise = ["9v_zellen", "minus_du"]
+[[vorlage]]
+id = "9v-9v-nimh-7z-200"
+gruppe = "9v"
+form = "9v"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 7
+u_nenn_v = 8.4
+kap_mah = 200
+ilad_a = 0.1
+ientl_a = 0.04
+hinweise = ["9v_zellen", "minus_du"]
+[[vorlage]]
+id = "9v-9v-nimh-7z-250"
+gruppe = "9v"
+form = "9v"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 7
+u_nenn_v = 8.4
+kap_mah = 250
+ilad_a = 0.125
+ientl_a = 0.05
+hinweise = ["9v_zellen", "minus_du"]
+[[vorlage]]
+id = "9v-9v-nimh-7z-300"
+gruppe = "9v"
+form = "9v"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 7
+u_nenn_v = 8.4
+kap_mah = 300
+ilad_a = 0.15
+ientl_a = 0.06
+hinweise = ["9v_zellen", "minus_du"]
+[[vorlage]]
+id = "9v-9v-nimh-8z-200"
+gruppe = "9v"
+form = "9v"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 8
+u_nenn_v = 9.6
+kap_mah = 200
+ilad_a = 0.1
+ientl_a = 0.04
+hinweise = ["9v_zellen", "minus_du"]
+[[vorlage]]
+id = "9v-9v-nimh-8z-250"
+gruppe = "9v"
+form = "9v"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 8
+u_nenn_v = 9.6
+kap_mah = 250
+ilad_a = 0.125
+ientl_a = 0.05
+hinweise = ["9v_zellen", "minus_du"]
+[[vorlage]]
+id = "9v-9v-nicd-6z-100"
+gruppe = "9v"
+form = "9v"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 6
+u_nenn_v = 7.2
+kap_mah = 100
+ilad_a = 0.05
+ientl_a = 0.02
+hinweise = ["9v_zellen", "minus_du"]
+[[vorlage]]
+id = "9v-9v-nicd-6z-120"
+gruppe = "9v"
+form = "9v"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 6
+u_nenn_v = 7.2
+kap_mah = 120
+ilad_a = 0.06
+ientl_a = 0.024
+hinweise = ["9v_zellen", "minus_du"]
+[[vorlage]]
+id = "9v-9v-nicd-7z-100"
+gruppe = "9v"
+form = "9v"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 7
+u_nenn_v = 8.4
+kap_mah = 100
+ilad_a = 0.05
+ientl_a = 0.02
+hinweise = ["9v_zellen", "minus_du"]
+[[vorlage]]
+id = "9v-9v-nicd-7z-120"
+gruppe = "9v"
+form = "9v"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 7
+u_nenn_v = 8.4
+kap_mah = 120
+ilad_a = 0.06
+ientl_a = 0.024
+hinweise = ["9v_zellen", "minus_du"]
+[[vorlage]]
+id = "9v-9v-nicd-7z-150"
+gruppe = "9v"
+form = "9v"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 7
+u_nenn_v = 8.4
+kap_mah = 150
+ilad_a = 0.075
+ientl_a = 0.03
+hinweise = ["9v_zellen", "minus_du"]
+[[vorlage]]
+id = "9v-9v-lipo-2z-500"
+gruppe = "9v"
+form = "9v"
+familie = "li"
+akkutyp = "lipo"
+zellen = 2
+u_nenn_v = 7.4
+kap_mah = 500
+ilad_a = 0.1
+ientl_a = 0.1
+hinweise = ["li_alc7000", "li_9v_schaltung"]
+
+# ---------------------------------------------------------------- gruppe = rund
+[[vorlage]]
+id = "rund-aa-nimh-1z-1300"
+gruppe = "rund"
+form = "aa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 1300
+ilad_a = 0.65
+ientl_a = 0.26
+[[vorlage]]
+id = "rund-aa-nimh-1z-1900"
+gruppe = "rund"
+form = "aa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 1900
+ilad_a = 0.95
+ientl_a = 0.38
+lsd = true
+[[vorlage]]
+id = "rund-aa-nimh-1z-2000"
+gruppe = "rund"
+form = "aa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 2000
+ilad_a = 1.0
+ientl_a = 0.4
+lsd = true
+[[vorlage]]
+id = "rund-aa-nimh-1z-2500"
+gruppe = "rund"
+form = "aa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 2500
+ilad_a = 1.0
+ientl_a = 0.5
+[[vorlage]]
+id = "rund-aa-nimh-1z-2700"
+gruppe = "rund"
+form = "aa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 2700
+ilad_a = 1.0
+ientl_a = 0.54
+[[vorlage]]
+id = "rund-aaa-nimh-1z-550"
+gruppe = "rund"
+form = "aaa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 550
+ilad_a = 0.275
+ientl_a = 0.11
+lsd = true
+[[vorlage]]
+id = "rund-aaa-nimh-1z-750"
+gruppe = "rund"
+form = "aaa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 750
+ilad_a = 0.375
+ientl_a = 0.15
+lsd = true
+[[vorlage]]
+id = "rund-aaa-nimh-1z-800"
+gruppe = "rund"
+form = "aaa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 800
+ilad_a = 0.4
+ientl_a = 0.16
+[[vorlage]]
+id = "rund-aaa-nimh-1z-950"
+gruppe = "rund"
+form = "aaa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 950
+ilad_a = 0.475
+ientl_a = 0.19
+[[vorlage]]
+id = "rund-c-nimh-1z-3000"
+gruppe = "rund"
+form = "c"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 3000
+ilad_a = 1.0
+ientl_a = 0.6
+lsd = true
+[[vorlage]]
+id = "rund-c-nimh-1z-4500"
+gruppe = "rund"
+form = "c"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 4500
+ilad_a = 1.0
+ientl_a = 0.9
+[[vorlage]]
+id = "rund-c-nimh-1z-5000"
+gruppe = "rund"
+form = "c"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 5000
+ilad_a = 1.0
+ientl_a = 1.0
+[[vorlage]]
+id = "rund-d-nimh-1z-5700"
+gruppe = "rund"
+form = "d"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 5700
+ilad_a = 1.0
+ientl_a = 1.0
+lsd = true
+[[vorlage]]
+id = "rund-d-nimh-1z-8500"
+gruppe = "rund"
+form = "d"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 8500
+ilad_a = 1.0
+ientl_a = 1.0
+[[vorlage]]
+id = "rund-d-nimh-1z-10000"
+gruppe = "rund"
+form = "d"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 10000
+ilad_a = 1.0
+ientl_a = 1.0
+[[vorlage]]
+id = "rund-aa-nicd-1z-600"
+gruppe = "rund"
+form = "aa"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 600
+ilad_a = 0.3
+ientl_a = 0.12
+[[vorlage]]
+id = "rund-aa-nicd-1z-700"
+gruppe = "rund"
+form = "aa"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 700
+ilad_a = 0.35
+ientl_a = 0.14
+[[vorlage]]
+id = "rund-aa-nicd-1z-1000"
+gruppe = "rund"
+form = "aa"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 1000
+ilad_a = 0.5
+ientl_a = 0.2
+[[vorlage]]
+id = "rund-aaa-nicd-1z-250"
+gruppe = "rund"
+form = "aaa"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 250
+ilad_a = 0.125
+ientl_a = 0.05
+[[vorlage]]
+id = "rund-aaa-nicd-1z-300"
+gruppe = "rund"
+form = "aaa"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 300
+ilad_a = 0.15
+ientl_a = 0.06
+[[vorlage]]
+id = "rund-c-nicd-1z-1800"
+gruppe = "rund"
+form = "c"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 1800
+ilad_a = 0.9
+ientl_a = 0.36
+[[vorlage]]
+id = "rund-c-nicd-1z-2500"
+gruppe = "rund"
+form = "c"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 2500
+ilad_a = 1.0
+ientl_a = 0.5
+[[vorlage]]
+id = "rund-d-nicd-1z-4000"
+gruppe = "rund"
+form = "d"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 4000
+ilad_a = 1.0
+ientl_a = 0.8
+[[vorlage]]
+id = "rund-d-nicd-1z-5000"
+gruppe = "rund"
+form = "d"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 5000
+ilad_a = 1.0
+ientl_a = 1.0
+
+# ---------------------------------------------------------------- gruppe = klein
+[[vorlage]]
+id = "klein-n-nimh-1z-300"
+gruppe = "klein"
+form = "n"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 300
+ilad_a = 0.15
+ientl_a = 0.06
+[[vorlage]]
+id = "klein-n-nicd-1z-150"
+gruppe = "klein"
+form = "n"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 150
+ilad_a = 0.075
+ientl_a = 0.03
+[[vorlage]]
+id = "klein-aaaa-nimh-1z-300"
+gruppe = "klein"
+form = "aaaa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 300
+ilad_a = 0.15
+ientl_a = 0.06
+[[vorlage]]
+id = "klein-23aa-nimh-1z-400"
+gruppe = "klein"
+form = "23aa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 400
+ilad_a = 0.2
+ientl_a = 0.08
+[[vorlage]]
+id = "klein-23aa-nimh-1z-600"
+gruppe = "klein"
+form = "23aa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 600
+ilad_a = 0.3
+ientl_a = 0.12
+[[vorlage]]
+id = "klein-23aa-nicd-1z-250"
+gruppe = "klein"
+form = "23aa"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 250
+ilad_a = 0.125
+ientl_a = 0.05
+[[vorlage]]
+id = "klein-subc-nicd-1z-1200"
+gruppe = "klein"
+form = "subc"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 1200
+ilad_a = 0.6
+ientl_a = 0.24
+[[vorlage]]
+id = "klein-subc-nicd-1z-1700"
+gruppe = "klein"
+form = "subc"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 1700
+ilad_a = 0.85
+ientl_a = 0.34
+[[vorlage]]
+id = "klein-subc-nicd-1z-2000"
+gruppe = "klein"
+form = "subc"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 2000
+ilad_a = 1.0
+ientl_a = 0.4
+[[vorlage]]
+id = "klein-subc-nimh-1z-2000"
+gruppe = "klein"
+form = "subc"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 2000
+ilad_a = 1.0
+ientl_a = 0.4
+[[vorlage]]
+id = "klein-subc-nimh-1z-2500"
+gruppe = "klein"
+form = "subc"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 2500
+ilad_a = 1.0
+ientl_a = 0.5
+[[vorlage]]
+id = "klein-subc-nimh-1z-3000"
+gruppe = "klein"
+form = "subc"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 3000
+ilad_a = 1.0
+ientl_a = 0.6
+
+# ---------------------------------------------------------------- gruppe = dect
+[[vorlage]]
+id = "dect-pack_aaa-nimh-2z-550"
+gruppe = "dect"
+form = "pack_aaa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 2
+u_nenn_v = 2.4
+kap_mah = 550
+ilad_a = 0.275
+ientl_a = 0.11
+hinweise = ["dect"]
+[[vorlage]]
+id = "dect-pack_aaa-nimh-2z-800"
+gruppe = "dect"
+form = "pack_aaa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 2
+u_nenn_v = 2.4
+kap_mah = 800
+ilad_a = 0.4
+ientl_a = 0.16
+hinweise = ["dect"]
+[[vorlage]]
+id = "dect-pack_aa-nimh-2z-1300"
+gruppe = "dect"
+form = "pack_aa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 2
+u_nenn_v = 2.4
+kap_mah = 1300
+ilad_a = 0.65
+ientl_a = 0.26
+hinweise = ["dect"]
+[[vorlage]]
+id = "dect-pack_aa-nimh-2z-2000"
+gruppe = "dect"
+form = "pack_aa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 2
+u_nenn_v = 2.4
+kap_mah = 2000
+ilad_a = 1.0
+ientl_a = 0.4
+hinweise = ["dect"]
+[[vorlage]]
+id = "dect-pack_aa-nicd-2z-300"
+gruppe = "dect"
+form = "pack_aa"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 2
+u_nenn_v = 2.4
+kap_mah = 300
+ilad_a = 0.15
+ientl_a = 0.06
+hinweise = ["dect", "nicd_alt"]
+[[vorlage]]
+id = "dect-pack_aa-nicd-2z-600"
+gruppe = "dect"
+form = "pack_aa"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 2
+u_nenn_v = 2.4
+kap_mah = 600
+ilad_a = 0.3
+ientl_a = 0.12
+hinweise = ["dect", "nicd_alt"]
+[[vorlage]]
+id = "dect-pack_aaa-nimh-3z-550"
+gruppe = "dect"
+form = "pack_aaa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 3
+u_nenn_v = 3.6
+kap_mah = 550
+ilad_a = 0.275
+ientl_a = 0.11
+hinweise = ["dect"]
+[[vorlage]]
+id = "dect-pack_aaa-nimh-3z-800"
+gruppe = "dect"
+form = "pack_aaa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 3
+u_nenn_v = 3.6
+kap_mah = 800
+ilad_a = 0.4
+ientl_a = 0.16
+hinweise = ["dect"]
+[[vorlage]]
+id = "dect-pack_aa-nimh-3z-1300"
+gruppe = "dect"
+form = "pack_aa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 3
+u_nenn_v = 3.6
+kap_mah = 1300
+ilad_a = 0.65
+ientl_a = 0.26
+hinweise = ["dect"]
+[[vorlage]]
+id = "dect-pack_aa-nimh-3z-2000"
+gruppe = "dect"
+form = "pack_aa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 3
+u_nenn_v = 3.6
+kap_mah = 2000
+ilad_a = 1.0
+ientl_a = 0.4
+hinweise = ["dect"]
+[[vorlage]]
+id = "dect-pack_aa-nicd-3z-300"
+gruppe = "dect"
+form = "pack_aa"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 3
+u_nenn_v = 3.6
+kap_mah = 300
+ilad_a = 0.15
+ientl_a = 0.06
+hinweise = ["dect", "nicd_alt"]
+[[vorlage]]
+id = "dect-pack_aa-nicd-3z-600"
+gruppe = "dect"
+form = "pack_aa"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 3
+u_nenn_v = 3.6
+kap_mah = 600
+ilad_a = 0.3
+ientl_a = 0.12
+hinweise = ["dect", "nicd_alt"]
+[[vorlage]]
+id = "dect-pack_23aa-nimh-3z-600"
+gruppe = "dect"
+form = "pack_23aa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 3
+u_nenn_v = 3.6
+kap_mah = 600
+ilad_a = 0.3
+ientl_a = 0.12
+hinweise = ["dect"]
+[[vorlage]]
+id = "dect-pack_23aa-nicd-3z-300"
+gruppe = "dect"
+form = "pack_23aa"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 3
+u_nenn_v = 3.6
+kap_mah = 300
+ilad_a = 0.15
+ientl_a = 0.06
+hinweise = ["dect", "nicd_alt"]
+
+# ---------------------------------------------------------------- gruppe = modell
+[[vorlage]]
+id = "modell-pack_subc-nimh-6z-2000"
+gruppe = "modell"
+form = "pack_subc"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 6
+u_nenn_v = 7.2
+kap_mah = 2000
+ilad_a = 1.0
+ientl_a = 0.4
+hinweise = ["hochstrom"]
+[[vorlage]]
+id = "modell-pack_subc-nimh-6z-3000"
+gruppe = "modell"
+form = "pack_subc"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 6
+u_nenn_v = 7.2
+kap_mah = 3000
+ilad_a = 1.0
+ientl_a = 0.6
+hinweise = ["hochstrom"]
+[[vorlage]]
+id = "modell-pack_subc-nicd-6z-1700"
+gruppe = "modell"
+form = "pack_subc"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 6
+u_nenn_v = 7.2
+kap_mah = 1700
+ilad_a = 0.85
+ientl_a = 0.34
+hinweise = ["hochstrom"]
+[[vorlage]]
+id = "modell-pack_subc-nimh-8z-2000"
+gruppe = "modell"
+form = "pack_subc"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 8
+u_nenn_v = 9.6
+kap_mah = 2000
+ilad_a = 1.0
+ientl_a = 0.4
+hinweise = ["hochstrom"]
+[[vorlage]]
+id = "modell-pack_subc-nimh-8z-3000"
+gruppe = "modell"
+form = "pack_subc"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 8
+u_nenn_v = 9.6
+kap_mah = 3000
+ilad_a = 1.0
+ientl_a = 0.6
+hinweise = ["hochstrom"]
+[[vorlage]]
+id = "modell-pack_subc-nicd-8z-1700"
+gruppe = "modell"
+form = "pack_subc"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 8
+u_nenn_v = 9.6
+kap_mah = 1700
+ilad_a = 0.85
+ientl_a = 0.34
+hinweise = ["hochstrom"]
+[[vorlage]]
+id = "modell-pack_aa-nimh-4z-2000"
+gruppe = "modell"
+form = "pack_aa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 4
+u_nenn_v = 4.8
+kap_mah = 2000
+ilad_a = 1.0
+ientl_a = 0.4
+zusatz = "empfaenger"
+[[vorlage]]
+id = "modell-pack_23aa-nimh-4z-600"
+gruppe = "modell"
+form = "pack_23aa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 4
+u_nenn_v = 4.8
+kap_mah = 600
+ilad_a = 0.3
+ientl_a = 0.12
+zusatz = "empfaenger"
+[[vorlage]]
+id = "modell-pack_aa-nicd-4z-600"
+gruppe = "modell"
+form = "pack_aa"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 4
+u_nenn_v = 4.8
+kap_mah = 600
+ilad_a = 0.3
+ientl_a = 0.12
+zusatz = "empfaenger"
+[[vorlage]]
+id = "modell-pack_aa-nimh-5z-2000"
+gruppe = "modell"
+form = "pack_aa"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 5
+u_nenn_v = 6.0
+kap_mah = 2000
+ilad_a = 1.0
+ientl_a = 0.4
+zusatz = "empfaenger"
+[[vorlage]]
+id = "modell-pack_aa-nicd-5z-600"
+gruppe = "modell"
+form = "pack_aa"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 5
+u_nenn_v = 6.0
+kap_mah = 600
+ilad_a = 0.3
+ientl_a = 0.12
+zusatz = "empfaenger"
+
+# ---------------------------------------------------------------- gruppe = werkzeug
+[[vorlage]]
+id = "werkzeug-werkzeug-nicd-8z-1300"
+gruppe = "werkzeug"
+form = "werkzeug"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 8
+u_nenn_v = 9.6
+kap_mah = 1300
+ilad_a = 0.65
+ientl_a = 0.26
+hinweise = ["hochstrom", "werkzeug"]
+[[vorlage]]
+id = "werkzeug-werkzeug-nimh-8z-2000"
+gruppe = "werkzeug"
+form = "werkzeug"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 8
+u_nenn_v = 9.6
+kap_mah = 2000
+ilad_a = 1.0
+ientl_a = 0.4
+hinweise = ["hochstrom", "werkzeug"]
+[[vorlage]]
+id = "werkzeug-werkzeug-nicd-10z-1300"
+gruppe = "werkzeug"
+form = "werkzeug"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 10
+u_nenn_v = 12.0
+kap_mah = 1300
+ilad_a = 0.65
+ientl_a = 0.26
+hinweise = ["hochstrom", "werkzeug"]
+[[vorlage]]
+id = "werkzeug-werkzeug-nimh-10z-2000"
+gruppe = "werkzeug"
+form = "werkzeug"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 10
+u_nenn_v = 12.0
+kap_mah = 2000
+ilad_a = 1.0
+ientl_a = 0.4
+hinweise = ["hochstrom", "werkzeug"]
+[[vorlage]]
+id = "werkzeug-werkzeug-nicd-12z-1300"
+gruppe = "werkzeug"
+form = "werkzeug"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 12
+u_nenn_v = 14.4
+kap_mah = 1300
+ilad_a = 0.65
+ientl_a = 0.26
+hinweise = ["hochstrom", "werkzeug"]
+[[vorlage]]
+id = "werkzeug-werkzeug-nimh-12z-2000"
+gruppe = "werkzeug"
+form = "werkzeug"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 12
+u_nenn_v = 14.4
+kap_mah = 2000
+ilad_a = 1.0
+ientl_a = 0.4
+hinweise = ["hochstrom", "werkzeug"]
+[[vorlage]]
+id = "werkzeug-werkzeug-nicd-15z-1300"
+gruppe = "werkzeug"
+form = "werkzeug"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 15
+u_nenn_v = 18.0
+kap_mah = 1300
+ilad_a = 0.65
+ientl_a = 0.26
+hinweise = ["hochstrom", "werkzeug"]
+[[vorlage]]
+id = "werkzeug-werkzeug-nimh-15z-2000"
+gruppe = "werkzeug"
+form = "werkzeug"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 15
+u_nenn_v = 18.0
+kap_mah = 2000
+ilad_a = 1.0
+ientl_a = 0.4
+hinweise = ["hochstrom", "werkzeug"]
+
+# ---------------------------------------------------------------- gruppe = notlicht
+[[vorlage]]
+id = "notlicht-pack_subc-nicd-3z-1600"
+gruppe = "notlicht"
+form = "pack_subc"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 3
+u_nenn_v = 3.6
+kap_mah = 1600
+ilad_a = 0.32
+ientl_a = 0.16
+zusatz = "ht"
+hinweise = ["ht", "minus_du"]
+[[vorlage]]
+id = "notlicht-pack_subc-nicd-4z-1600"
+gruppe = "notlicht"
+form = "pack_subc"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 4
+u_nenn_v = 4.8
+kap_mah = 1600
+ilad_a = 0.32
+ientl_a = 0.16
+zusatz = "ht"
+hinweise = ["ht", "minus_du"]
+[[vorlage]]
+id = "notlicht-pack_subc-nicd-5z-1600"
+gruppe = "notlicht"
+form = "pack_subc"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 5
+u_nenn_v = 6.0
+kap_mah = 1600
+ilad_a = 0.32
+ientl_a = 0.16
+zusatz = "ht"
+hinweise = ["ht", "minus_du"]
+[[vorlage]]
+id = "notlicht-pack_subc-nicd-6z-1600"
+gruppe = "notlicht"
+form = "pack_subc"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 6
+u_nenn_v = 7.2
+kap_mah = 1600
+ilad_a = 0.32
+ientl_a = 0.16
+zusatz = "ht"
+hinweise = ["ht", "minus_du"]
+
+# ---------------------------------------------------------------- gruppe = flach
+[[vorlage]]
+id = "flach-flach-nimh-3z-2000"
+gruppe = "flach"
+form = "flach"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 3
+u_nenn_v = 3.6
+kap_mah = 2000
+ilad_a = 1.0
+ientl_a = 0.4
+hinweise = ["flach"]
+
+# ---------------------------------------------------------------- gruppe = knopf
+[[vorlage]]
+id = "knopf-knopf-nimh-1z-15"
+gruppe = "knopf"
+form = "knopf"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 15
+ilad_a = 0.001
+ientl_a = 0.001
+hinweise = ["knopf"]
+[[vorlage]]
+id = "knopf-knopf-nimh-1z-40"
+gruppe = "knopf"
+form = "knopf"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 40
+ilad_a = 0.004
+ientl_a = 0.004
+hinweise = ["knopf"]
+[[vorlage]]
+id = "knopf-knopf-nimh-1z-80"
+gruppe = "knopf"
+form = "knopf"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 80
+ilad_a = 0.008
+ientl_a = 0.008
+hinweise = ["knopf"]
+[[vorlage]]
+id = "knopf-knopf-nimh-1z-150"
+gruppe = "knopf"
+form = "knopf"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 150
+ilad_a = 0.015
+ientl_a = 0.015
+hinweise = ["knopf"]
+[[vorlage]]
+id = "knopf-knopf-nimh-1z-250"
+gruppe = "knopf"
+form = "knopf"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 250
+ilad_a = 0.025
+ientl_a = 0.025
+hinweise = ["knopf"]
+[[vorlage]]
+id = "knopf-knopf-nicd-1z-15"
+gruppe = "knopf"
+form = "knopf"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 15
+ilad_a = 0.001
+ientl_a = 0.001
+hinweise = ["knopf"]
+[[vorlage]]
+id = "knopf-knopf-nicd-1z-50"
+gruppe = "knopf"
+form = "knopf"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 50
+ilad_a = 0.005
+ientl_a = 0.005
+hinweise = ["knopf"]
+[[vorlage]]
+id = "knopf-knopf-nicd-1z-100"
+gruppe = "knopf"
+form = "knopf"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 100
+ilad_a = 0.01
+ientl_a = 0.01
+hinweise = ["knopf"]
+[[vorlage]]
+id = "knopf-knopf-nicd-1z-150"
+gruppe = "knopf"
+form = "knopf"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 1
+u_nenn_v = 1.2
+kap_mah = 150
+ilad_a = 0.015
+ientl_a = 0.015
+hinweise = ["knopf"]
+[[vorlage]]
+id = "knopf-knopf_pack-nimh-2z-60"
+gruppe = "knopf"
+form = "knopf_pack"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 2
+u_nenn_v = 2.4
+kap_mah = 60
+ilad_a = 0.006
+ientl_a = 0.006
+hinweise = ["knopf", "puffer"]
+[[vorlage]]
+id = "knopf-knopf_pack-nimh-2z-80"
+gruppe = "knopf"
+form = "knopf_pack"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 2
+u_nenn_v = 2.4
+kap_mah = 80
+ilad_a = 0.008
+ientl_a = 0.008
+hinweise = ["knopf", "puffer"]
+[[vorlage]]
+id = "knopf-knopf_pack-nimh-2z-150"
+gruppe = "knopf"
+form = "knopf_pack"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 2
+u_nenn_v = 2.4
+kap_mah = 150
+ilad_a = 0.015
+ientl_a = 0.015
+hinweise = ["knopf", "puffer"]
+[[vorlage]]
+id = "knopf-knopf_pack-nimh-3z-60"
+gruppe = "knopf"
+form = "knopf_pack"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 3
+u_nenn_v = 3.6
+kap_mah = 60
+ilad_a = 0.006
+ientl_a = 0.006
+hinweise = ["knopf", "puffer"]
+[[vorlage]]
+id = "knopf-knopf_pack-nimh-3z-80"
+gruppe = "knopf"
+form = "knopf_pack"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 3
+u_nenn_v = 3.6
+kap_mah = 80
+ilad_a = 0.008
+ientl_a = 0.008
+hinweise = ["knopf", "puffer"]
+[[vorlage]]
+id = "knopf-knopf_pack-nimh-3z-150"
+gruppe = "knopf"
+form = "knopf_pack"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 3
+u_nenn_v = 3.6
+kap_mah = 150
+ilad_a = 0.015
+ientl_a = 0.015
+hinweise = ["knopf", "puffer"]
+[[vorlage]]
+id = "knopf-knopf_pack-nimh-4z-60"
+gruppe = "knopf"
+form = "knopf_pack"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 4
+u_nenn_v = 4.8
+kap_mah = 60
+ilad_a = 0.006
+ientl_a = 0.006
+hinweise = ["knopf", "puffer"]
+[[vorlage]]
+id = "knopf-knopf_pack-nimh-4z-80"
+gruppe = "knopf"
+form = "knopf_pack"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 4
+u_nenn_v = 4.8
+kap_mah = 80
+ilad_a = 0.008
+ientl_a = 0.008
+hinweise = ["knopf", "puffer"]
+[[vorlage]]
+id = "knopf-knopf_pack-nimh-4z-150"
+gruppe = "knopf"
+form = "knopf_pack"
+familie = "ni"
+akkutyp = "nimh"
+zellen = 4
+u_nenn_v = 4.8
+kap_mah = 150
+ilad_a = 0.015
+ientl_a = 0.015
+hinweise = ["knopf", "puffer"]
+[[vorlage]]
+id = "knopf-knopf_pack-nicd-3z-60"
+gruppe = "knopf"
+form = "knopf_pack"
+familie = "ni"
+akkutyp = "nicd"
+zellen = 3
+u_nenn_v = 3.6
+kap_mah = 60
+ilad_a = 0.006
+ientl_a = 0.006
+hinweise = ["knopf", "puffer"]
+[[vorlage]]
+id = "knopf-lir2032-lipo-1z-40"
+gruppe = "knopf"
+form = "lir2032"
+familie = "li"
+akkutyp = "lipo"
+zellen = 1
+u_nenn_v = 3.7
+kap_mah = 40
+ilad_a = 0.004
+ientl_a = 0.004
+hinweise = ["li_alc7000", "lir"]
+[[vorlage]]
+id = "knopf-ml-liml-1z-30"
+gruppe = "knopf"
+form = "ml"
+familie = "einweg"
+akkutyp = "liml"
+zellen = 1
+u_nenn_v = 3.0
+kap_mah = 30
+ilad_a = 0.0
+ientl_a = 0.0
+laden = false
+hinweise = ["ml_vl"]
+
+# ---------------------------------------------------------------- gruppe = blei
+[[vorlage]]
+id = "blei-blei-blei-1z-2500"
+gruppe = "blei"
+form = "blei"
+familie = "blei"
+akkutyp = "blei"
+zellen = 1
+u_nenn_v = 2.0
+kap_mah = 2500
+ilad_a = 0.25
+ientl_a = 0.25
+hinweise = ["blei"]
+[[vorlage]]
+id = "blei-blei-blei-3z-1200"
+gruppe = "blei"
+form = "blei"
+familie = "blei"
+akkutyp = "blei"
+zellen = 3
+u_nenn_v = 6.0
+kap_mah = 1200
+ilad_a = 0.12
+ientl_a = 0.12
+hinweise = ["blei"]
+[[vorlage]]
+id = "blei-blei-blei-3z-3200"
+gruppe = "blei"
+form = "blei"
+familie = "blei"
+akkutyp = "blei"
+zellen = 3
+u_nenn_v = 6.0
+kap_mah = 3200
+ilad_a = 0.32
+ientl_a = 0.32
+hinweise = ["blei"]
+[[vorlage]]
+id = "blei-blei-blei-3z-4500"
+gruppe = "blei"
+form = "blei"
+familie = "blei"
+akkutyp = "blei"
+zellen = 3
+u_nenn_v = 6.0
+kap_mah = 4500
+ilad_a = 0.45
+ientl_a = 0.45
+hinweise = ["blei"]
+[[vorlage]]
+id = "blei-blei-blei-3z-7000"
+gruppe = "blei"
+form = "blei"
+familie = "blei"
+akkutyp = "blei"
+zellen = 3
+u_nenn_v = 6.0
+kap_mah = 7000
+ilad_a = 0.7
+ientl_a = 0.7
+hinweise = ["blei"]
+[[vorlage]]
+id = "blei-blei-blei-6z-1200"
+gruppe = "blei"
+form = "blei"
+familie = "blei"
+akkutyp = "blei"
+zellen = 6
+u_nenn_v = 12.0
+kap_mah = 1200
+ilad_a = 0.12
+ientl_a = 0.12
+hinweise = ["blei"]
+[[vorlage]]
+id = "blei-blei-blei-6z-2300"
+gruppe = "blei"
+form = "blei"
+familie = "blei"
+akkutyp = "blei"
+zellen = 6
+u_nenn_v = 12.0
+kap_mah = 2300
+ilad_a = 0.23
+ientl_a = 0.23
+hinweise = ["blei"]
+[[vorlage]]
+id = "blei-blei-blei-6z-7000"
+gruppe = "blei"
+form = "blei"
+familie = "blei"
+akkutyp = "blei"
+zellen = 6
+u_nenn_v = 12.0
+kap_mah = 7000
+ilad_a = 0.7
+ientl_a = 0.7
+hinweise = ["blei"]
+[[vorlage]]
+id = "blei-blei-blei-6z-12000"
+gruppe = "blei"
+form = "blei"
+familie = "blei"
+akkutyp = "blei"
+zellen = 6
+u_nenn_v = 12.0
+kap_mah = 12000
+ilad_a = 1.0
+ientl_a = 1.0
+hinweise = ["blei"]
+
+# ---------------------------------------------------------------- gruppe = hinweis
+[[vorlage]]
+id = "hinweis-aa-ram-1z-1000"
+gruppe = "hinweis"
+form = "aa"
+familie = "ram"
+akkutyp = "ram"
+zellen = 1
+u_nenn_v = 1.5
+kap_mah = 1000
+ilad_a = 0.2
+ientl_a = 0.2
+hinweise = ["ram"]
+[[vorlage]]
+id = "hinweis-einweg-alkali-lithium"
+gruppe = "hinweis"
+form = "einweg"
+familie = "einweg"
+akkutyp = "einweg"
+zellen = 1
+u_nenn_v = 1.5
+kap_mah = 0
+ilad_a = 0.0
+ientl_a = 0.0
+laden = false
+hinweise = ["einweg"]
+[[vorlage]]
+id = "hinweis-einweg-3lr12"
+gruppe = "hinweis"
+form = "flach_3lr12"
+familie = "einweg"
+akkutyp = "einweg"
+zellen = 3
+u_nenn_v = 4.5
+kap_mah = 0
+ilad_a = 0.0
+ientl_a = 0.0
+laden = false
+hinweise = ["einweg", "flach_3lr12"]

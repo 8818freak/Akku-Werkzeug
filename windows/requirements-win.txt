@@ -1,0 +1,39 @@
+# (Bewusst nur ASCII, damit pip unter Windows die Datei sicher liest. / ASCII only so pip on Windows reads it safely.)
+# Abhaengigkeiten fuer den Windows-Bau, alle Fassungen fest (geprueft am 26.12.2026: fuer Python 3.12 und 3.13,
+# win_amd64, nur fertige Pakete/Wheels, vollstaendige Liste ohne Nachladen).
+# Dependencies for the Windows build, all versions pinned (checked 26.12.2026: for Python 3.12 and 3.13,
+# win_amd64, binary wheels only, complete list without further downloads).
+# Installiert wird mit / installed with:  pip install --only-binary=:all: --no-deps -r requirements-win.txt
+
+# Laufzeit, wie in der Mac-venv / runtime, as in the Mac venv
+PySide6_Essentials==6.12.1
+PySide6_Addons==6.12.1
+shiboken6==6.12.1
+pyserial==3.5
+# SkyRC MC3000: USB-HID (hidapi, BSD waehlbar) und Bluetooth LE (bleak, MIT)
+# SkyRC MC3000: USB HID (hidapi, BSD selectable) and Bluetooth LE (bleak, MIT)
+hidapi==0.16.0
+bleak==3.1.0
+# bleak unter Windows: WinRT-Anbindung. Bewusst die Reihe 3.x (bleak verlangt >=3.1; 4.x ist neuer, mit bleak 3.1.0
+# aber ungeprueft - im Zweifel die vorsichtigere Wahl).
+# bleak on Windows: WinRT binding. Deliberately the 3.x series (bleak requires >=3.1; 4.x is newer but untested with
+# bleak 3.1.0 - when in doubt, the more cautious choice).
+winrt-runtime==3.2.1
+winrt-Windows.Devices.Bluetooth==3.2.1
+winrt-Windows.Devices.Bluetooth.Advertisement==3.2.1
+winrt-Windows.Devices.Bluetooth.GenericAttributeProfile==3.2.1
+winrt-Windows.Devices.Enumeration==3.2.1
+winrt-Windows.Devices.Radios==3.2.1
+winrt-Windows.Foundation==3.2.1
+winrt-Windows.Foundation.Collections==3.2.1
+winrt-Windows.Storage.Streams==3.2.1
+typing_extensions==4.16.0
+
+# Nur zum Bauen / build only
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+altgraph==0.17.5
+packaging==26.4
+pefile==2024.8.26
+pywin32-ctypes==0.2.3
+setuptools==84.2.1

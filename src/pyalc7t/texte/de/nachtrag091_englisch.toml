@@ -1,0 +1,40 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.1: Rest-Englisch (kurze Bausteine für Bericht, Lebenslauf, Kachel) – Deutsch
+# Mathias Akku-Werkzeug – supplement 0.9.1: remaining English (short blocks for report, life cycle, tile) – German
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({nr} …), gleich in allen Sprachen.
+# Kurze Vorlagen stehen hier als Schlüssel statt in der Übersetzungstabelle, weil ein %-Muster wie „Akku %s“ dort
+# beliebige deutsche Sätze halb übersetzen würde.
+# Short templates are keys here instead of entries in the translation table, because a %-pattern such as "Akku %s"
+# there would half-translate arbitrary German sentences.
+# Ein Schlüssel darf nur in EINER Datei stehen; das Begriffsverzeichnis gilt auch hier.
+# A key may appear in ONE file only; the glossary applies here too.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+# ---------------------------------------------------------------------------------------------------------------------
+[nachtrag091]
+akku_nr = "Akku {nr}"
+seit = " seit {datum}"
+bei_haendler = "bei {haendler}"
+fuer_preis = "für {preis} €"
+jahre = "{jahre} Jahre"
+
+# Mac-App 0.9.1: Gerätekopf / device header
+[geraet]
+kopf_an = "{name} an {port}"
+
+# Mac-App 0.9.1: Restzeitzeilen der Kachel / remaining-time lines of the tile
+[restzeit]
+konstant = "{schritt}: Konstantspannung"
+noch = "{schritt}: noch {dauer}"
+wartet = "wartet auf Kanal {kanal}"
+start = "Start"
+gesamt = "gesamt {dauer}"
+fertig = "fertig {zeit}"
+morgen = "morgen"
+wochentage = "Mo,Di,Mi,Do,Fr,Sa,So"
+nicht_vor = "nicht vor"
+spaetestens = "spätestens"
+schritt = "Schritt {nr}/{von}"

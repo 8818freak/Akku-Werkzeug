@@ -1,0 +1,50 @@
+#!/bin/bash
+# Etikettendrucker am Pi (Dymo über CUPS) – ab Werk AUS. / label printer (Dymo via CUPS) – OFF by default.
+#   akkuwerkzeug-drucker an            CUPS + Dymo-Treiber installieren (braucht Internet), Dienst darf einrichten
+#   akkuwerkzeug-drucker aus           Dienst darf keine Drucker mehr einrichten (CUPS bleibt installiert)
+#   akkuwerkzeug-drucker freigabe-an   Drucker im Heimnetz freigeben (IPP/AirPrint, nur lokales Netz)
+#   akkuwerkzeug-drucker freigabe-aus
+#   akkuwerkzeug-drucker status
+# Den Drucker selbst richtet man danach im Browser ein (Einrichtung → Drucker).
+set -eu
+. /usr/lib/akkuwerkzeug/pi-gemeinsam.sh
+
+case "${1:-status}" in
+    an)
+        nur_root
+        apt-get update
+        apt-get install -y cups cups-client printer-driver-dymo
+        cupsctl --no-share-printers --no-remote-admin --no-remote-any
+        adduser akkuwerkzeug lpadmin
+        setzen DRUCKER an
+        systemctl restart akkuwerkzeug.service
+        melden "Drucker an. Einrichten im Browser: Einrichtung → Drucker. Freigabe bleibt aus."
+        ;;
+    aus)
+        nur_root
+        deluser akkuwerkzeug lpadmin 2>/dev/null || true
+        setzen DRUCKER aus
+        systemctl restart akkuwerkzeug.service
+        melden "Drucker aus (CUPS bleibt installiert; entfernen: sudo apt remove cups printer-driver-dymo)."
+        ;;
+    freigabe-an)
+        nur_root
+        command -v cupsctl >/dev/null || { echo "Erst: sudo akkuwerkzeug-drucker an"; exit 1; }
+        cupsctl --share-printers --no-remote-any       # nur @LOCAL (Heimnetz) / local subnet only
+        for p in $(lpstat -e 2>/dev/null); do lpadmin -p "$p" -o printer-is-shared=true; done
+        setzen DRUCKER_FREIGABE an
+        melden "Druckerfreigabe an (nur lokales Netz). Mac/iOS finden ihn per AirPrint, Windows als IPP-Drucker."
+        ;;
+    freigabe-aus)
+        nur_root
+        command -v cupsctl >/dev/null && cupsctl --no-share-printers
+        for p in $(lpstat -e 2>/dev/null); do lpadmin -p "$p" -o printer-is-shared=false; done
+        setzen DRUCKER_FREIGABE aus
+        melden "Druckerfreigabe aus."
+        ;;
+    status)
+        echo "DRUCKER=$(wert DRUCKER)  DRUCKER_FREIGABE=$(wert DRUCKER_FREIGABE)"
+        command -v lpstat >/dev/null && lpstat -v 2>/dev/null || echo "CUPS nicht installiert"
+        ;;
+    *) sed -n '2,8p' "$0"; exit 1 ;;
+esac

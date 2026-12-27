@@ -1,0 +1,12 @@
+# Akku-Werkzeug: USV-Wächter (ab Werk AUS) / UPS watcher (off by default)
+[Unit]
+Description=Akku-Werkzeug: USV-HAT „Akku schwach“ überwachen
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/akkuwerkzeug-usv waechter
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

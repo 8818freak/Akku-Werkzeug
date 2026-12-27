@@ -1,0 +1,294 @@
+# Mathias Akku-Werkzeug – Texte nur der Android-App – Englisch / English, Teil des gemeinsamen Textkatalogs
+# Mathias Akku-Werkzeug – texts of the Android app only (DE/EN), part of the shared text catalogue
+#
+# Aufbau wie katalog.toml: [bereich] schluessel = "Text" → T.k("bereich.schluessel") in der App.
+# Layout as katalog.toml. Gemeinsame Begriffe, Knöpfe und Gliederung stehen in katalog.toml (nicht hier doppelt).
+# Shared terms, buttons and structure are in katalog.toml (not duplicated here). Platzhalter / placeholders: {name}.
+# Daraus erzeugt werkzeuge/gemeinsam_erzeugen.py android/assets/texte.json. / generates android/assets/texte.json.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Allgemein / general
+[app_allgemein]
+nicht_angemeldet_anmeldung_abgelaufe = "Not signed in or session expired – please sign in again under “Settings/Account”."
+akku_werkzeug_nicht_erreichbar = "Akku-Werkzeug not reachable ({adresse}) – is the program or service running and is the phone on the same network?"
+standard = " (default)"
+akku_werkzeug_ist_kein = "No printer is set up at the Akku-Werkzeug."
+etikett_nicht_moeglich = "Label not possible"
+etikett_akku = "Label for battery {nummer}."
+etikett_akku_drucken = "Print the label for battery {nummer}?"
+sammel_warteschlange_liegen_schon = "The collect queue already holds {anzahl}."
+drucker = "Printer:"
+bei_ungerader_anzahl_zwei = "With an odd count (two labels per sheet):"
+zweites_etikett_derselben_nummer = "second label with the same number"
+sammeln_bis_seite_voll = "collect until the sheet is full"
+freie_haelfte_leer_lassen = "leave the free half empty"
+etikett_drucken = "Print label?"
+nicht_drucken = "Don't print"
+etikett_gedruckt = "Label printed"
+nicht_gedruckt = "Not printed"
+etikett_gesammelt = "Label collected"
+weiter_sammeln = "Keep collecting"
+fremde_adresse_wird_nicht = "Foreign address is not opened"
+zuerst_adresse_eintragen = "Enter the address first"
+noch_nicht_verbunden = "Not connected yet"
+zuerst_unter_einstellungen_konto = "Please enter the Akku-Werkzeug's address under “Settings/Account” and sign in first."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Übersicht / overview
+[app_uebersicht]
+geraete_kanaele = "Devices and channels"
+ladegeraete_gemerkt = "Chargers (remembered)"
+dieser_dienst_kennt_noch = "This service does not know remembered devices yet (from desktop 0.8.6)."
+eigenes_geraet = "own device"
+leih_testgeraet = "loan or test device"
+neu_mac_entscheiden_eigenes = "new – decide on the Mac: own or loan device?"
+noch_nicht_gemerkt = "not remembered yet"
+verbunden = "connected"
+nicht_verbunden = "not connected"
+nicht_eingerichtet = "not set up"
+zuletzt_verbunden = "last connected {zeit}"
+ladelotse_bietet_auch_ausgeschaltete = "The charging pilot also offers own devices that are switched off."
+ladelotse_bietet_nur_verbundene = "The charging pilot offers connected devices only."
+keine_geraete_eingerichtet = "No devices configured."
+nicht_verbunden_2 = " – not connected"
+abgefragt_frischt_alle_3 = "fetched {zeit} · refreshes every 3 s"
+zellen = "{zellen} cells"
+zelle = "{zellen} cell"
+rest = "{dauer} left"
+steuern_ueber_schnittstelle_ist = "Control via the interface is off or the device is disconnected."
+diesen_kanal_wirklich_stoppen = "Really stop this channel?"
+startet_kanal_einstellung_geraet = "Starts the channel with the settings chosen on the device. For a suitable proposal better use the charging pilot."
+meldung = "Send notification to:"
+wie_meinem_profil = "as in my profile"
+meine_handys = "my phones"
+mein_systemtelefon = "my system phone"
+niemand = "nobody"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Ladelotse / charging pilot
+[app_lotse]
+akkunummer = "battery number"
+voll_machen = "Fill up"
+leer_voll = "Discharge, then charge"
+anderer_zweck = "Other purpose:"
+vorschlag_diesen_zweck = "Proposal for this purpose"
+laufende_wartende_plaene = "Running and waiting plans"
+ladelotse_ist_akku_werkzeug = "The charging pilot is switched off in the Akku-Werkzeug."
+laeuft = "running on {kanal}"
+wartet_bis_frei_ist = "waiting until {kanal} is free"
+wartet_einschalten_verbinden_geraets = "waiting for the device to be switched on and connected"
+naechster_schritt_vorschlag_holen = "next step – fetch the proposal"
+ist_frei_gemeldet_akku = "{kanal} was reported free – insert the battery and press “Go”"
+keine = "None."
+vorgang_abbrechen_akku = "Abort process – battery {nummer}"
+kanal_stoppen_plan_beenden = "Stop the channel and end the plan? Or only end the plan (the channel keeps running)?"
+kanal_stoppen = "Stop channel"
+nur_plan_beenden = "End plan only"
+steuern_ueber_schnittstelle_ist = "Control via the interface is switched off in the Akku-Werkzeug – the app cannot stop the channel. Please stop it on the device or in the program. The app can still end the plan (the channel keeps running)."
+diesen_plan_beenden = "End this plan?"
+plan_beenden = "End plan"
+abgebrochen = "Aborted"
+nicht_moeglich = "Not possible"
+frischt_alle_3_s = "refreshes every 3 s"
+akkunummer_eingeben_scannen = "Please enter or scan the battery number."
+vorschlag_wird_geholt = "Fetching proposal …"
+besten_waere_etwa_aber = "Best would be {kanal} ({programm}, about {dauer}), but the device is not connected."
+warten_meldung_wenn_verbunden = "Wait, notification when connected"
+plan_angelegt_meldung_sobald = "Plan created – notification as soon as the device is connected."
+darunter_naechstbeste_verbundene_kan = "Below: the next best connected channel."
+kein_passender_freier_kanal = "No suitable free channel."
+besser_waere_belegt_frei = "Better would be {kanal} (busy, free in {dauer})."
+diesen_kanal_warten = "Wait for that channel"
+plan_angelegt_meldung_wenn = "Plan created – notification when the channel is free."
+anderen_kanal_waehlen_ueberstimmen = "Choose another channel (override):"
+vorschlag = "proposal"
+belegt = " (busy)"
+leg_los = "Go …"
+spannung_pruefen = "Check voltage"
+geraet_bzw_programm_einstellen = "Please set on the device or in the program: "
+etwa = "about {dauer}"
+# Mac-App 0.9.2: Ströme im Vorschlag / currents in the proposal
+strom_laden = "charge"
+strom_entladen = "discharge"
+temperaturfuehler = "with temperature sensor"
+misst_je_zelle = "measures per cell"
+belegt_2 = "busy"
+nicht_angelegt = "Not created"
+pruefe = "checking …"
+ordnung = "OK. "
+achtung = "Attention: "
+akku = "{zweck} for battery {nummer} on {kanal}"
+akku_richtig_gepolt_eingelegt = "Battery inserted with correct polarity? On the headless service the device must already be set accordingly."
+hinweis_gelesen = "Note read: {text}"
+leg_los_2 = "Go?"
+leg_los_3 = "Go"
+erst_hinweis_bestaetigen = "Please confirm the note first."
+starte = "starting …"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Akkus (Liste, Suche, Wo steckt …?) / batteries
+[app_akkus]
+akkunummer_12_a0123 = "battery number, e.g. 12 or A0123"
+zuletzt = "Recent:"
+wo_steckt = "Where is …?"
+gastakkus = "Guest batteries …"
+faellige_erinnerungen = "Due reminders"
+nicht_gefunden = "Not found: {eingabe}"
+akkunummer_eingeben_scannen_ort = "Enter or scan a battery number – or a place or an appliance."
+ohne_kamerarecht_kein_scan = "No scan without camera permission – please type the number."
+kein_akku_erkannt = "No battery recognised: {text}"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Akku anlegen / create battery
+[app_anlegen]
+dieser_dienst_kann_noch = "This service cannot create batteries yet (from Mac app 0.8.8)."
+zellen = " cells · "
+anlegen_ist_diesem_zugang = "Creating is not allowed with this access. For the access token switch on “allow creating batteries” on the Mac under Interfaces → HTTP; for users grant the permission “Create and edit batteries”."
+t_1_akkutyp_waehlen = "1. Choose battery type"
+neuen_akkutyp_anlegen = "Create new battery type …"
+akkutyp_suchen_name_hersteller = "search battery type (name, manufacturer, form factor …)"
+t_2_akku_anlegen = "2. Create battery"
+leer = "empty = {nummer}"
+nummer_leer_niedrigste_freie = "Number (empty = lowest free one)"
+nummer_leer_niedrigste_freie_2 = "Number (empty = lowest free one: {nummer})"
+taschenlampe_keller = "e.g. torch in the cellar"
+bezeichnung_optional = "Description (optional)"
+kauf_geschenk_aus_geraet = "e.g. bought, gift, from device …"
+herkunft_optional = "Origin (optional)"
+jjjj_mm_tt = "YYYY-MM-DD"
+datum = "Date …"
+kaufdatum_optional = "Purchase date (optional)"
+etikett_nach_anlegen_nein = "Label after creating: no (setting on the Mac)."
+etikett_drucken_geht_hier = "Printing labels is not possible from here: "
+gesammelte_etiketten = "Collected labels"
+warteschlange = "In the queue: {anzahl}"
+jetzt_drucken = "Print now …"
+leeren = "Clear …"
+warteschlange_leeren = "Clear the queue?"
+gesammelten_etiketten_werden_verworf = "The collected labels are discarded (the batteries stay)."
+leeren_2 = "Clear"
+nicht_geleert = "Not cleared"
+noch_kein_akkutyp_gewaehlt = "No battery type chosen yet – please tap one above."
+noch_keine_akkutypen_zuerst = "No battery types yet – please create one first."
+kein_akkutyp_passt_zur = "No battery type matches."
+weitere_suche_eingrenzen = "{anzahl} more – please narrow the search."
+zuerst_akkutyp_waehlen_neu = "Please choose (or create) a battery type first."
+kaufdatum_als_jjjj_mm = "Purchase date as YYYY-MM-DD please (or tap \"Date …\")."
+lege = "creating …"
+nicht_angemeldet_anmeldung_abgelaufe = "Not signed in or session expired – please sign in again under \"Connection\"."
+akku_angelegt = "Battery {nummer} created"
+zur_akkuliste = "To battery list"
+akku_ist_angelegt_etikett = "Battery {nummer} is created. Printing the label is not possible from here: {grund}"
+kein_drucker_eingerichtet = "No printer set up."
+gesammelte_etiketten_drucken = "Print collected labels?"
+drucken = "Print"
+drucken_nicht_moeglich = "Printing not possible"
+eneloop_pro_aa = "e.g. Eneloop Pro AA"
+name_akkutyps = "Name of the battery type"
+t_2_5 = "e.g. 2.5"
+kapazitaet_ah = "Capacity in Ah"
+panasonic = "e.g. Panasonic"
+hersteller_optional = "Manufacturer (optional)"
+bk_3hcde = "e.g. BK-3HCDE"
+typbezeichnung_optional = "Type designation (optional)"
+antippen_vorschlaege = "tap for suggestions"
+bauform_optional = "Form factor (optional)"
+vorgabe_li_blei_schonend = "default (Li/lead gentle, else normal)"
+ladeprofil = "Charge profile"
+neuer_akkutyp = "New battery type"
+anlegen = "Create"
+name_zellen_kapazitaet_angeben = "Please give name, cells and capacity."
+zellen_bzw_kapazitaet_ist = "Cells or capacity is not a number."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Gastakkus / guest batteries
+[app_gast]
+gastakkus = "Guest batteries"
+gastakku_anlegen = "Add guest battery"
+nennkapazitaet_ah = "nominal capacity in Ah"
+bezeichnung_kamera_akku = "description (e.g. camera battery)"
+vorlage_ohne_vorlage_typ = "Template (or without template give type, cells, capacity):"
+angelegt_etikett_desktop_drucken = "Created: {nummer} – print the label on the desktop."
+ohne_vorlage = "– no template –"
+keine_gastakkus = "No guest batteries."
+zuletzt = "last {datum}"
+lange_nicht_benutzt_bleibt = "Unused for a long time – is it staying?"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Akku-Detail / battery detail
+[app_detail]
+aktionen = "Actions"
+bzw_drucken_ueber_schnittstelle = "{fehlt} or printing via the interface is off."
+antippen_kurve_oben_zeigen = "Tap: show the curve above"
+nicht_gespeichert = "Not saved"
+preis = "Price (€)"
+kaufdatum_als_jjjj_mm = "Purchase date as YYYY-MM-DD please."
+preis_ist_keine_zahl = "Price is not a number."
+pruefprotokoll_wird_erstellt = "Creating the test report …"
+diesem_handy_ist_kein = "There is no app to show PDF files on this phone."
+pruefprotokoll_nicht_moeglich = "Test report not possible"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Akkutyp-Suche / battery type search
+[app_typsuche]
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Auswertung / analysis
+[app_auswertung]
+zuletzt_benutzte_akkus = "Recently used batteries"
+antippen_zeigt_vorgaenge_kurve = "Tap to see the processes, curve and condition of the batteries. Statistics, comparison and CSV export are available in the program on the computer."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Meldungen / notifications
+[app_meldungen]
+akku_werkzeug_meldungen_werden = "Akku-Werkzeug: fetching notifications"
+abholung_beenden = "Stop fetching"
+jetzt_abholen = "Fetch now"
+abholen_fehlgeschlagen = "Fetching failed"
+neue_meldung_en = "{anzahl} new notification(s)"
+noch_keine_meldungen_abgeholt = "No notifications fetched yet. The first fetch only remembers the position, new ones follow."
+diesem_handy_abgewaehlt = " · deselected on this phone"
+diesem_handy_zeigen = "Show on this phone"
+welche_meldungen_dein_benutzer = "Which notifications your user receives at all is set in the profile at the Akku-Werkzeug (web page “Account”). Here you only deselect for this phone."
+ruhezeit_ohne_ton_22 = "quiet time, e.g. 22:00-07:00"
+als_22_00_07 = "Please as 22:00-07:00"
+abholung_hintergrund = "Background fetching"
+aus_nur_wenn_app = "Off (only while the app is open)"
+sparsam_etwa_alle_15 = "Economical: about every 15 minutes, Wi-Fi only"
+schnell_jede_minute_daueranzeige = "Fast: every minute, with persistent notification (uses more battery)"
+es_gibt_keinen_push = "There is no push service and no internet: the phone asks the Akku-Werkzeug itself in the home network. Away from home no notifications arrive."
+android_einstellungen_benachrichtigu = "Android notification settings …"
+meldungen_art_vom_akku = "Notifications of kind “{art}” from the Akku-Werkzeug"
+meldungen_ruhezeit_ohne_ton = "Notifications during quiet time (silent)"
+abholung_hintergrund_daueranzeige = "Background fetching (persistent)"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Einstellungen/Konto, Verbindung / settings/account, connection
+[app_konto]
+ist_kein_verbindungscode_akku = "This is no connection code of the Akku-Werkzeug: {text}"
+verbinde_per_code = "connecting by code …"
+verbunden_per_code = "Connected by code: {text}"
+gilt_app_meldungen_dieses = "Applies to the app and to the notifications to this phone. With a user login the choice is saved in the account at the Akku-Werkzeug. The program name stays German."
+verbindung_zum_akku_werkzeug = "Connection to the Akku-Werkzeug"
+adresse_rechners_bzw_raspberry = "Address of the computer or Raspberry Pi in the home network, e.g. akkuwerkzeug.local or 192.168.1.20 (port 8657 unless given). The app only connects to this address."
+code_verbinden_scannen = "Connect with code (scan)"
+code_anzeigen_programm_unter = "Show the code: in the program under Interfaces → HTTP / web page → “Connect phone by code …” or User … → “Pair phone by code …”, or on the web page under Account. The code is valid for 10 minutes and only once. Or by hand:"
+benutzer_passwort = "User and password"
+zugangsschluessel_token_aus_schnitts = "Access key (token from the interface settings)"
+verbinden_anmelden = "Connect and sign in"
+verbinde = "connecting …"
+dieser_dienst_kennt_keine = "This service has no user login (desktop program without setup). Please use the access key."
+verbunden = "Connected: {text}"
+gespeichert = "Saved: {adresse}"
+anleitung_vom_akku_werkzeug = "Open the Akku-Werkzeug manual"
+app_benutzt_keine_google = "The app uses no Google services, no internet and does not check for updates. It only talks to the configured address."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Scan
+[app_scan]
+etikett_datamatrix_code_rahmen = "Hold the label's DataMatrix code inside the frame (about 10–20 cm away)."
+licht = "Light"
+kamera_nicht_verfuegbar = "Camera not available: {text}"

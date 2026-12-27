@@ -1,0 +1,88 @@
+#!/bin/bash
+# SD-Karte schonen (Raspberry Pi) – ab Werk AUS. / Protect the SD card – OFF by default.
+#   akkuwerkzeug-sd-schonen an [--trotzdem]   Overlay-Dateisystem (Wurzel nur lesen), journald im RAM, RAM-Puffer
+#   akkuwerkzeug-sd-schonen aus               alles zurück (Neustart nötig)
+#   akkuwerkzeug-sd-schonen ram-an|ram-aus    nur den RAM-Puffer der Daten (ohne Overlay)
+#   akkuwerkzeug-sd-schonen status
+# Mit Overlay gehen alle Schreibzugriffe auf die Karte in den RAM und sind nach dem Neustart weg. Deshalb verlangt
+# „an“ eine Datenablage auf Netzlaufwerk oder USB (akkuwerkzeug-netzablage), sonst nur mit --trotzdem.
+# With overlay all writes go to RAM and are lost on reboot; "an" therefore requires network/USB storage.
+set -eu
+. /usr/lib/akkuwerkzeug/pi-gemeinsam.sh
+
+JOURNAL_DROPIN=/etc/systemd/journald.conf.d/akkuwerkzeug-sd.conf
+
+ram_an() {
+    mkdir -p "$DROPIN"
+    cat > "$DROPIN/ram-puffer.conf" <<'EOT'
+# Akku-Werkzeug: Daten im RAM (/run/akkuwerkzeug), Abgleich per Zeitgeber und beim Beenden.
+# data in RAM, synchronised by timer and on stop.
+[Service]
+ExecStartPre=+/usr/bin/python3 /usr/lib/akkuwerkzeug/ram_abgleich.py holen
+ExecStopPost=+/usr/bin/python3 /usr/lib/akkuwerkzeug/ram_abgleich.py sichern
+EOT
+    min=$(wert RAM_INTERVALL_MIN); min=${min:-5}
+    mkdir -p /etc/systemd/system/akkuwerkzeug-ram-abgleich.timer.d
+    printf '[Timer]\nOnUnitActiveSec=\nOnUnitActiveSec=%smin\n' "$min" \
+        > /etc/systemd/system/akkuwerkzeug-ram-abgleich.timer.d/intervall.conf
+    setzen RAM_PUFFER an
+    systemctl daemon-reload
+    systemctl enable --now akkuwerkzeug-ram-abgleich.timer
+    systemctl restart akkuwerkzeug.service
+    melden "RAM-Puffer an (Abgleich alle $min min und beim Beenden)."
+}
+
+ram_aus() {
+    if [ -f "$DROPIN/ram-puffer.conf" ]; then
+        systemctl stop akkuwerkzeug.service || true          # ExecStopPost sichert / saves on stop
+        rm -f "$DROPIN/ram-puffer.conf"
+    fi
+    systemctl disable --now akkuwerkzeug-ram-abgleich.timer 2>/dev/null || true
+    rm -f "$RAM_ORDNER/ram-puffer-aktiv"
+    setzen RAM_PUFFER aus
+    systemctl daemon-reload
+    systemctl start akkuwerkzeug.service
+    melden "RAM-Puffer aus."
+}
+
+case "${1:-status}" in
+    an)
+        nur_root
+        ablage=$(wert ABLAGE)
+        if [ "${ablage:-sd}" = "sd" ] && [ "${2:-}" != "--trotzdem" ]; then
+            echo "Abgebrochen: Die Daten liegen auf der SD-Karte. Mit Overlay wären sie nach jedem Neustart weg."
+            echo "Erst eine Ablage einrichten (sudo akkuwerkzeug-netzablage smb|nfs|usb …)"
+            echo "oder bewußt: sudo akkuwerkzeug-sd-schonen an --trotzdem"
+            exit 2
+        fi
+        mkdir -p "$(dirname "$JOURNAL_DROPIN")"
+        printf '# Akku-Werkzeug: Protokolle nur im RAM / logs in RAM only\n[Journal]\nStorage=volatile\nRuntimeMaxUse=32M\n' > "$JOURNAL_DROPIN"
+        ram_an
+        if command -v raspi-config >/dev/null; then
+            raspi-config nonint do_overlayfs 0     # 0 = einschalten / 0 = enable
+        else
+            echo "raspi-config fehlt – Overlay bitte von Hand einrichten." >&2
+        fi
+        setzen SD_SCHONEN an
+        melden "SD-Schonung an. Wirksam nach Neustart (sudo reboot). Einstellungen danach nur mit „aus“ ändern."
+        ;;
+    aus)
+        nur_root
+        command -v raspi-config >/dev/null && raspi-config nonint do_overlayfs 1   # 1 = ausschalten / disable
+        rm -f "$JOURNAL_DROPIN"
+        ram_aus
+        setzen SD_SCHONEN aus
+        melden "SD-Schonung aus. Wirksam nach Neustart (sudo reboot)."
+        ;;
+    ram-an)  nur_root; ram_an ;;
+    ram-aus) nur_root; ram_aus ;;
+    status)
+        echo "SD_SCHONEN=$(wert SD_SCHONEN)  RAM_PUFFER=$(wert RAM_PUFFER)  ABLAGE=$(wert ABLAGE)"
+        if grep -q " / overlay " /proc/mounts 2>/dev/null; then echo "Overlay: aktiv"; else echo "Overlay: nicht aktiv"; fi
+        [ -f "$JOURNAL_DROPIN" ] && echo "journald: nur RAM" || echo "journald: Standard"
+        [ -f "$RAM_ORDNER/ram-puffer-aktiv" ] && echo "RAM-Puffer: aktiv ($RAM_ORDNER)" || echo "RAM-Puffer: nicht aktiv"
+        [ -f "$RAM_ORDNER/letzter-abgleich" ] && echo "Letzter Abgleich: $(cat "$RAM_ORDNER/letzter-abgleich")"
+        free -m | sed -n '1,2p'
+        ;;
+    *) echo "Aufruf: $0 an [--trotzdem]|aus|ram-an|ram-aus|status"; exit 1 ;;
+esac

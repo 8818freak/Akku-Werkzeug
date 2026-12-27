@@ -1,0 +1,37 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.2: Firmware-Hinweis – Englisch
+# Mathias Akku-Werkzeug – supplement 0.9.2: firmware notice – English
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter: {fw} = vom Gerät gemeldete Firmware, {neueste} = neueste bekannte Fassung.
+#   placeholders: {fw} = firmware reported by the device, {neueste} = newest known version.
+# Das Programm spielt nie selbst eine Firmware ein; es zeigt nur Hinweise und Herstellerlinks.
+# The program never flashes firmware itself; it only shows notices and manufacturer links.
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[firmware_hinweis]
+titel = "Firmware notice"
+zusatz_aelter = "– newer {neueste} known"
+zusatz_unklar = "– newer {neueste} possibly known"
+zusatz_neuer = "– newer than known to the driver"
+text_aelter = "The device reports firmware {fw}; a newer version {neueste} is known."
+text_unklar = "The device reports firmware {fw}; whether the known version {neueste} is newer cannot be told reliably from the version string."
+neuer_als_bekannt = "FW {fw} is newer than known to the driver – functions may differ; please run the driver test and report the result"
+aenderungen_unbekannt = "Changes unknown"
+treiber_geprueft = "Our driver has been checked with firmware {fw} on a real device."
+treiber_unterlagen = "Our driver was written from documents on firmware {fw} but has not been checked on a real device yet."
+treiber_nicht_geprueft = "Our driver has not been checked with firmware {fw}."
+kein_update = "no firmware update possible"
+nur_hinweis = "Only a notice: this program does not flash any firmware. The update is only possible with the manufacturer's tool."
+nicht_oeffentlich = "no longer publicly available"
+original = "original address"
+nicht_erhaeltlich = "no longer available from the manufacturer"
+bezug = "Source"
+werkzeug = "Update tool"
+anleitung = "Instructions"
+archiv = "Archive copy"
+warnungen = "Manufacturer's notes"
+erststart_neuer = "Caution: firmware {fw} is newer than known to the driver. Functions and limits may differ – please watch after the start, run the driver test and report the result."
+api_neuer = "Firmware {fw} is newer than known to the driver – the first start is only possible in the program, with a confirmation."

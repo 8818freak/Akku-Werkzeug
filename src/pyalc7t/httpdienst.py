@@ -1,0 +1,1789 @@
+# -*- coding: utf-8 -*-
+# Mac-App 0.4.0: kleine HTTP/JSON-Schnittstelle mit eingebauter Webseite – ohne Qt, ohne Fremdbibliotheken.
+# Mac app 0.4.0: small HTTP/JSON interface with a built-in web page – no Qt, no third-party libraries.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+#
+# Lauscht auf 127.0.0.1 (heimnetz = true: alle Adressen). Jede /api-Anfrage braucht das Token:
+# „Authorization: Bearer <token>“, „X-Token: <token>“ oder „?token=<token>“ (für Geräte, die nur eine URL aufrufen
+# können, z. B. AGFEO-HTTP-Ausgänge). Die Webseite selbst („/“) enthält keine Daten; sie fragt das Token ab.
+#
+# Stabile, versionierte Schnittstelle /api/v1 (die Kurzform /api/… bleibt gleichbedeutend). Antworten sind JSON;
+# neue Felder können hinzukommen, bestehende ändern ihre Bedeutung innerhalb von v1 nicht.
+# stable versioned interface /api/v1 (short form /api/… is equivalent); fields may be added, never changed in v1.
+#   GET  /api/v1/info                   Version, API-Stand, Fähigkeiten (steuern, webseite) / version and features
+#   GET  /api/v1/status                 Abbild aller Geräte und Kanäle / snapshot
+#   GET  /api/v1/geraet/<g>             ein Gerät / one device
+#   GET  /api/v1/kurve/<g>/<k>          Meßpunkte (ausgedünnt): [[s, V, A], …] / thinned points
+#                                       ?achse=1 (ab 0.9.2): {"punkte": […], "achse": {u_min, u_max, umax, umin, …}}
+#   GET  /api/v1/scan?text=<inhalt>     gescannten Inhalt auflösen (QR akkuwerkzeug://akku/<Nr>, alte Schemata,
+#                                       Akkunummer, EAN/GTIN der Vorlagen) / resolve scanned content
+#   POST /api/v1/<g>/k<n>/start|stopp   Steuern (nur wenn erlaubt und freigegeben); GET ebenso für reine URL-Aufrufe
+#   GET  /api/v1/statuscodes            Tabelle der Zahlcodes / table of numeric codes
+#   GET  /api/v1/erinnerungen           fällige (und bald fällige) Erinnerungen: Lagerladung, Pflege, Formierung,
+#                                       Kapazitätstest, Selbstentladung, Alterung (ab 0.4.1; ?bald=0 nur fällige)
+#   GET  /api/v1/drucker                eingerichtete Drucker (lpstat), nur mit Recht „drucken“ (ab 0.6.0)
+#   Ab 0.6.0 im Dienst mit Einrichtung (Paßwort statt Token, nur Heimnetz): /einrichtung, /kiosk,
+#   GET /api/v1/einrichtung/stand, POST /api/v1/anmelden, /api/v1/einrichtung/… (siehe einrichtung.py)
+#   Ab 0.7.0 / from 0.7.0 (Ladelotse, Erstaufnahme, Gastakkus – siehe Schnittstellenanleitung):
+#   GET  /api/v1/lotse/einstellungen | lotse/vorschlag?akku=<Nr>&zweck=<z> | lotse/plaene | lotse/meldungen
+#   POST /api/v1/lotse/pruefen | lotse/start (bestaetigt: true) | lotse/warten | lotse/plan_entfernen
+#   GET/POST /api/v1/lotse/erstaufnahme ; GET gast/liste, gast/papierkorb ; POST gast/anlegen|uebernehmen|entfernen|
+#   wiederherstellen (Recht „akkus“)
+#   POST /api/v1/etikett                {"akkus": ["12", …], "drucker": "<Name>", "vorlage": "<Medium>"|{…},
+#                                        "kopien": 1} – Etiketten ohne Bildschirm drucken, nur mit Recht „drucken“
+#                                        0.9.2: "ungerade": "sammeln", "sofort": true (Gesammelte gleich mitdrucken);
+#                                        Antwort "stand": [{medium, wartend, plaetze}] („1 von 2 gesammelt“)
+#   Ab 0.8.5 / from 0.8.5:
+#   GET  /api/v1/akkus?suche=&gast=0|1|nur&ausgemustert=0|1&typ=&grenze=&ab=   Akkuliste / battery list
+#   GET  /api/v1/meldungen?seit=&geraet=&warten=<s>   Long-Poll (höchstens 55 s) / long poll (at most 55 s)
+#   Englische Texte mit „Accept-Language: en“ oder ?lang=en / English texts with Accept-Language: en or ?lang=en
+#   Lotse-Vorschlag mit „programmiert“ und „einstellen“ (was am Gerät einzustellen ist, wenn der Dienst nicht
+#   selbst programmiert) / pilot suggestion with "programmiert" and "einstellen" (what to set on the device)
+#   Benutzeranmeldung auch im Desktop-Programm (Schnittstellen → HTTP, ab Werk aus) / user sign-in in the desktop app
+#   Ab 0.8.6 / from 0.8.6 (Geräte merken / remember devices):
+#   GET  /api/v1/geraete                eingerichtete und gemerkte Ladegeräte mit Merk-Status / chargers with status
+#   POST /api/v1/geraete/merken {"geraet": "g2"|"m…", "merken": "eigen"|"leih", "name"?}   Recht „einstellungen“
+#   POST /api/v1/geraete/vergessen {"geraet": …} ; POST /api/v1/geraete/einstellungen {"ausgeschaltete_anbieten"}
+#   Lotse-Vorschlag mit nicht_verbunden_besser, aufforderung(_en); lotse/warten mit "verbindung": true
+#   POST /api/v1/lotse/abbrechen {"akku", "stoppen": true|false}   begonnenen Vorgang abbrechen / abort a process
+#   Ab 0.8.9 / from 0.8.9:
+#   GET  /api/v1/auswertung/lauf?…&y=p|e|ri   berechnete Kurven (Leistung W, Energie Wh, Ri mΩ) / computed curves
+#   GET  /api/v1/auswertung/csv?vorgang=…&berechnet=1   CSV mit berechneten Spalten / CSV with computed columns
+#   POST /api/v1/auswertung/beschneiden {"vorgang", "von_s", "bis_s"?, "start"?}   Recht „akkus“, Original bleibt
+#   POST /api/v1/auswertung/zuruecksetzen {"vorgang"}   zurück auf das Original / back to the original
+#   Ab 0.9.2 / from 0.9.2:
+#   GET  /api/v1/ueber                  Dank und Ursprung, Beta-Hinweis, Prüfstand je Ladegerät / about content
+#   GET  /api/v1/aktualisierung?app=<fassung>   letzter Stand der Updateprüfung (nie eine eigene Netzanfrage)
+#                                       / last state of the update check (never a network request of its own)
+#   GET  /api/v1/aktualisierung/app.apk am Mac geladene App-Fassung (404, wenn keine) / APK downloaded on the Mac
+#   POST /api/v1/geraete/<g>/name {"anzeigename", "ort", "kanalnamen": {"1": "…"}}   eigener Name, Aufstellort,
+#        Kanalnamen (Recht „steuern“; Token nur mit Schalter „steuern“) / own name, location, channel names
+#   Geräte-, Zustands- und Geräteantworten zusätzlich mit anzeigename, ort, kanalnamen, anzeige, anzeige_zeile1,
+#   anzeige_zeile2, hersteller, firmware (Kanäle: kanalname, kanal_anzeige) / additional display fields
+
+API_VERSION = 1
+
+import hmac
+import json
+import threading
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from . import zustand as Z
+
+
+class _Handler(BaseHTTPRequestHandler):
+   server_version = "AkkuWerkzeug"
+   sys_version = ""
+
+   def log_message(self, fmt, *args):         # keine Ausgabe auf stderr / no stderr output
+      pass
+
+   # ------------------------------------------------------------------ Hilfen / helpers
+   _en = False                 # Mac-App 0.8.5: englische Antworttexte / English answer texts
+   _sp = "de"                  # Mac-App 0.9.1: Sprachcode (de, en, …); _en = nicht Deutsch / language code
+
+   def _senden(self, code, daten, art="application/json; charset=utf-8"):
+      """Antwort senden: dict als JSON (bei anderer Sprache übersetzt), nie zwischenspeichern (no-store).
+         Send the answer: dict as JSON (translated for other languages), never cached (no-store)."""
+      if self._en and isinstance(daten, dict):
+         from . import api_texte as AT
+         daten = AT.antwort_en(daten)
+      roh = daten if isinstance(daten, bytes) else json.dumps(daten, ensure_ascii=False).encode("utf-8")
+      self.send_response(code)
+      self.send_header("Content-Type", art)
+      self.send_header("Content-Length", str(len(roh)))
+      self.send_header("Cache-Control", "no-store")
+      if art.startswith("application/json"):
+         self.send_header("Content-Language", self._sp)
+         self.send_header("Vary", "Accept-Language")
+      if getattr(self, "_dateiname", ""):            # Mac-App 0.8.10: PDF-Download / PDF download
+         self.send_header("Content-Disposition", "inline; filename*=UTF-8''%s" % urllib.parse.quote(self._dateiname))
+      self.send_header("X-Content-Type-Options", "nosniff")
+      self.send_header("Referrer-Policy", "no-referrer")
+      if art.startswith("text/html"):
+         self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:")
+      self.end_headers()
+      if self.command != "HEAD":
+         self.wfile.write(roh)
+      self._fertig = True
+
+   _body = b""
+
+   def _token_ok(self, q):
+      """Zugang prüfen: Benutzersitzung, dann Token (zeitkonstanter Vergleich gegen Timing-Angriffe), dann per Code
+         gekoppeltes Handy. Ein Token unter 12 Zeichen gilt nie.
+         Check access: user session, then token (constant-time compare against timing attacks), then a phone paired
+         by code. A token shorter than 12 characters never counts."""
+      soll = self.server.cfg.get("token") or ""
+      if len(soll) < 12:
+         return False
+      ist = ""
+      a = self.headers.get("Authorization", "")
+      if a.lower().startswith("bearer "):
+         ist = a[7:].strip()
+      ist = ist or self.headers.get("X-Token", "") or (q.get("token") or [""])[0]
+      e = self.server.einrichtung
+      self._sitzung = None
+      if e is not None and ist:
+         s = e.konto.sitzung(ist)
+         if s:
+            self._sitzung = s
+            return True
+      if hmac.compare_digest(ist.encode("utf-8"), soll.encode("utf-8")):
+         return True
+      # Mac-App 0.8.6: per Code gekoppeltes Handy ohne Benutzer – Rechte wie das Token
+      # 0.8.6: phone paired by code without user – same rights as the token
+      from . import kopplung
+      return kopplung.geraet_pruefen(ist)
+
+   _sitzung = None
+
+   def _benutzer(self):
+      """Angemeldeter Benutzer oder "" (Maschinenzugang per Token). / signed-in user or "" (token)."""
+      return (self._sitzung or {}).get("benutzer", "")
+
+   def _darf(self, recht):
+      """Mac-App 0.6.0: Recht des Aufrufers. Maschinenzugang (Token) darf lesen, steuern, drucken (jeweils wie in den
+      Schnittstellen-Einstellungen erlaubt), aber weder einrichten noch Benutzer verwalten. Angemeldete Benutzer nach
+      Rolle/Einzelrechten – die Schalter „steuern“/„drucken“ der Schnittstelle gelten zusätzlich.
+      caller's right: token = read/control/print (as configured), never setup/users; users by role + switches."""
+      e = self.server.einrichtung
+      if self._sitzung is None or e is None:
+         # Mac-App 0.8.8: Akkus anlegen mit dem Token nur mit eingeschaltetem Schalter „akkus“
+         # 0.8.8: creating batteries with the token only with the "akkus" switch on
+         return recht in ("lesen", "steuern", "drucken") or (recht == "akkus" and bool(self.server.cfg.get("akkus")))
+      return recht in e.konto.rechte(self._benutzer())
+
+   def _json(self):
+      """Anfrage-Körper als JSON (leer = {}); ungültig → ValueError. / request body as JSON (empty = {});
+         invalid → ValueError."""
+      try:
+         d = json.loads(self._body or b"{}")
+      except ValueError:
+         raise ValueError("Ungültiges JSON")
+      return d
+
+   def _schluessel(self, q):
+      a = self.headers.get("Authorization", "")
+      return a[7:].strip() if a.lower().startswith("bearer ") else (self.headers.get("X-Token", "") or "")
+
+   def _einrichtung(self, methode, rest, q):
+      """Mac-App 0.6.0: Anmeldung und Einrichtung im Dienst; None = nicht zuständig. / login and setup; None = not mine."""
+      e = self.server.einrichtung
+      adr = self.client_address[0]
+      try:
+         if rest == ["einrichtung", "stand"]:
+            return self._senden(200, e.stand())
+         if rest == ["anmelden"] and methode == "POST":
+            d = self._json()
+            s = e.konto.anmelden(str(d.get("benutzer") or ""), str(d.get("passwort") or ""), adr,
+                                 d.get("name") or self.headers.get("User-Agent", "")[:60], bool(d.get("dauerhaft")))
+            return self._senden(200, {"ok": True, "schluessel": s})
+         # Mac-App 0.8.5: im Desktop-Programm nur Anmeldung, Konto und Benutzer – keine Einrichtung über den Browser
+         # 0.8.5: in the desktop program only sign-in, account and users – no browser setup
+         if getattr(e, "nur_anmeldung", False) and rest[:1] == ["einrichtung"]:
+            if rest == ["einrichtung", "passwort"]:
+               return self._senden(403, {"ok": False, "meldung": "Benutzer werden im Desktop-Programm angelegt"})
+            return self._senden(404, {"ok": False, "meldung": "Im Desktop-Programm nicht verfügbar (nur im Dienst)"})
+         if rest == ["einrichtung", "passwort"] and methode == "POST" and not e.konto.hat_passwort():
+            d = self._json()
+            name = str(d.get("benutzer") or "admin").strip()
+            e.passwort_erst(str(d.get("passwort") or ""), name)
+            s = e.konto.anmelden(name, str(d.get("passwort")), adr, "Einrichtung", False)
+            return self._senden(200, {"ok": True, "schluessel": s, "meldung": "Verwalter „%s“ angelegt" % name})
+         if rest[:1] not in (["einrichtung"], ["abmelden"], ["ich"], ["benutzer"]):
+            return None
+         if not e.konto.hat_passwort():
+            return self._senden(401, {"ok": False, "meldung": "Zuerst den ersten Benutzer anlegen"})
+         if not self._token_ok(q):
+            return self._senden(401, {"ok": False, "meldung": "Bitte anmelden"})
+         eigen = self._sitzung
+         self._sprache_benutzer(q)                 # Mac-App 0.8.10
+         if rest == ["abmelden"] and methode == "POST":
+            if eigen:
+               e.konto.widerrufen(eigen["id"])
+            return self._senden(200, {"ok": True, "meldung": "Abgemeldet"})
+         if rest[:1] == ["ich"]:
+            return self._ich(e, eigen, methode, rest[1:])
+         if rest[:1] == ["benutzer"]:
+            return self._benutzerverwaltung(e, eigen, methode, rest[1:])
+         r = rest[1:]
+         if r == ["aktualisierung"]:
+            if not self._darf("aktualisieren"):
+               return self._senden(403, {"ok": False, "meldung": "Recht „Aktualisierung einspielen“ fehlt"})
+         elif not self._darf("einstellungen"):
+            return self._senden(403, {"ok": False, "meldung": "Recht „Einrichten“ fehlt"})
+         if methode == "GET":
+            if r == ["konfig"]:
+               return self._senden(200, e.konfig_anzeigen())
+            if r == ["suche"]:
+               return self._senden(200, e.suche())
+            if r == ["netz"]:
+               return self._senden(200, e.netz())
+            if r == ["sitzungen"]:
+               return self._senden(200, {"sitzungen": e.konto.sitzungen(), "eigene": eigen["id"] if eigen else ""})
+            return self._senden(404, {"ok": False, "meldung": "unbekannt"})
+         if methode != "POST":
+            return self._senden(405, {"ok": False, "meldung": "Bitte POST"})
+         if r == ["aktualisierung"]:
+            n = int(self.headers.get("Content-Length") or 0)
+            self._body_gelesen = True
+            return self._senden(200, e.aktualisierung_annehmen(self.rfile, n))
+         d = self._json()
+         if r == ["passwort"]:
+            e.konto.passwort_setzen(str(d.get("neu") or ""), str(d.get("alt") or ""), self._benutzer() or None)
+            return self._senden(200, {"ok": True, "meldung": "Paßwort geändert – alle Geräte bitte neu anmelden"})
+         if r == ["geraete"]:
+            return self._senden(200, e.geraete_setzen(d.get("geraete")))
+         if r == ["schnittstellen"]:
+            return self._senden(200, e.schnittstellen_setzen(d))
+         if r == ["drucker"]:
+            return self._senden(200, e.drucker_einrichten(str(d.get("uri") or ""), str(d.get("name") or "")))
+         if r == ["netz"]:
+            return self._senden(200, e.netz_setzen(d))
+         if r == ["netz", "bestaetigen"]:
+            return self._senden(200, e.netz_bestaetigen())
+         if r == ["widerrufen"]:
+            ok = e.konto.widerrufen(str(d.get("id") or ""))
+            return self._senden(200 if ok else 404, {"ok": ok, "meldung": "Gerät abgemeldet" if ok else "Sitzung unbekannt"})
+         if r == ["fertig"]:
+            return self._senden(200, e.fertig())
+         return self._senden(404, {"ok": False, "meldung": "unbekannt"})
+      except ValueError as x:
+         return self._senden(400, {"ok": False, "meldung": str(x)})
+
+   _HILFE_ARTEN = {".html": "text/html; charset=utf-8", ".css": "text/css", ".png": "image/png",
+                   ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".pdf": "application/pdf"}
+
+   def _hilfe(self, rest):
+      """Mac-App 0.6.0: Hilfe aus derselben Quelle wie im Programm (Manual/…), ohne Anmeldung, nur lesend.
+      help from the same source as in the program, no login, read-only."""
+      if not self.server.cfg.get("webseite", True):
+         return self._senden(404, {"fehler": "Webseite ausgeschaltet"})
+      import os
+      basis = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "Manual"))
+      teil = [urllib.parse.unquote(t) for t in rest]
+      # Mac-App 0.9.0: drei Handbücher je DE/EN; Sprache aus ?sprache=/?lang= oder Accept-Language (self._en)
+      # 0.9.0: three manuals DE/EN each; language from ?sprache=/?lang= or Accept-Language (self._en)
+      sp = "en" if getattr(self, "_en", False) else "de"
+      ziel = {(): "/hilfe/bedienung/bedienung.%s.html" % sp,
+              ("de",): "/hilfe/bedienung/bedienung.de.html", ("en",): "/hilfe/bedienung/bedienung.en.html",
+              ("de", "anleitung.html"): "/hilfe/bedienung/bedienung.de.html",       # alte Verweise / old links
+              ("bedienung",): "/hilfe/bedienung/bedienung.%s.html" % sp,
+              ("einrichtung",): "/hilfe/einrichtung/einrichtung.%s.html" % sp,
+              ("schnittstellen",): "/hilfe/schnittstellen/schnittstellen.%s.html" % sp,
+              ("treiber",): "/hilfe/schnittstellen/schnittstellen.%s.html#treiber" % sp}.get(tuple(teil))
+      if ziel:                                  # Umleitung, damit relative Bilder/Anker passen / redirect
+         self.send_response(302)
+         self.send_header("Location", ziel)
+         self.send_header("Content-Length", "0")
+         self.end_headers()
+         self._fertig = True
+         return
+      if any(t in ("", ".", "..") or "/" in t or "\\" in t for t in teil):
+         return self._senden(404, {"fehler": "unbekannt"})
+      pfad = os.path.realpath(os.path.join(basis, *teil))
+      art = self._HILFE_ARTEN.get(os.path.splitext(pfad)[1].lower())
+      if not pfad.startswith(basis + os.sep) or not art or not os.path.isfile(pfad):
+         return self._senden(404, {"fehler": "unbekannt"})
+      with open(pfad, "rb") as f:
+         roh = f.read()
+      return self._senden(200, roh, art)
+
+   def _ich(self, e, eigen, methode, r):
+      """Eigenes Profil, eigene Sitzungen, eigenes Paßwort – nur mit Benutzeranmeldung, nicht per Token.
+         Own profile, sessions and password – only with user sign-in, not with the token."""
+      wer = self._benutzer()
+      if not wer:
+         return self._senden(403, {"ok": False, "meldung": "Nur mit Benutzeranmeldung (nicht per Token)"})
+      if methode == "GET":
+         if r == ["sprache"]:                      # Mac-App 0.8.10
+            return self._senden(200, {"sprache": e.konto.sprache(wer)})
+         if r == []:
+            d = e.konto.oeffentlich(wer)
+            from . import konto
+            d.update(rechte_texte=dict(konto.RECHTE), meldungsarten=dict(konto.MELDUNGEN), filter_arten=dict(konto.FILTER_NUR))
+            if self._en:                          # Mac-App 0.8.5
+               from . import api_texte as AT
+               d.update(rechte_texte={k: AT.RECHTE_EN.get(k, v) for k, v in d["rechte_texte"].items()},
+                        meldungsarten={k: AT.ARTEN_EN.get(k, v) for k, v in d["meldungsarten"].items()},
+                        filter_arten={k: AT.FILTER_EN.get(k, v) for k, v in d["filter_arten"].items()})
+            return self._senden(200, d)
+         if r == ["sitzungen"]:
+            return self._senden(200, {"sitzungen": e.konto.sitzungen(wer), "eigene": eigen["id"]})
+         if r == ["geraete"]:
+            # Mac-App 0.8.0: eigene Handys mit Meldungseinstellungen / own phones with notification settings
+            from . import meldungen as MZ
+            return self._senden(200, {"geraete": MZ.geraete(wer), "arten": self._arten()})
+         return self._senden(404, {"ok": False, "meldung": "unbekannt"})
+      d = self._json()
+      if r == ["sprache"]:                         # Mac-App 0.8.10: Sprache je Benutzerkonto / language per account
+         try:
+            s_neu = e.konto.sprache_setzen(wer, d.get("sprache"))
+         except ValueError as x:
+            return self._senden(400, {"ok": False, "meldung": str(x)})
+         if s_neu:
+            self._sp, self._en = s_neu, s_neu != "de"
+         from . import texte as T
+         return self._senden(200, {"ok": True, "sprache": s_neu,
+                                   "meldung": T.t("konto.sprache_gespeichert", self._sp)})
+      if r == ["profil"]:
+         return self._senden(200, dict(ok=True, profil=e.konto.profil_setzen(
+            wer, d.get("telefone"), d.get("handys"), d.get("meldungen"), d.get("filter"), d.get("ruhe"))))
+      if r == ["geraet"]:
+         from . import meldungen as MZ
+         return self._senden(200, dict(ok=True, geraet=MZ.geraet_setzen(wer, d.get("id"), d.get("name"), d.get("arten"),
+                                                                          d.get("ruhe") or "")))
+      if r == ["geraet_entfernen"]:
+         from . import meldungen as MZ
+         ok = MZ.geraet_entfernen(wer, str(d.get("id") or ""))
+         return self._senden(200 if ok else 404, {"ok": ok, "meldung": "entfernt" if ok else "Gerät unbekannt"})
+      if r == ["passwort"]:
+         e.konto.passwort_setzen(str(d.get("neu") or ""), str(d.get("alt") or ""), wer)
+         return self._senden(200, {"ok": True, "meldung": "Paßwort geändert – alle Geräte bitte neu anmelden"})
+      if r == ["widerrufen"]:
+         ok = e.konto.widerrufen(str(d.get("id") or ""), wer)
+         return self._senden(200 if ok else 404, {"ok": ok, "meldung": "Gerät abgemeldet" if ok else "Sitzung unbekannt"})
+      if r == ["kopplung"]:                        # Mac-App 0.8.6: Handy per Code verbinden / pair by code
+         return self._kopplung_zeigen(wer)
+      if r == ["abmelden_alle"]:
+         n = e.konto.alle_abmelden(wer)
+         return self._senden(200, {"ok": True, "meldung": "Auf %d Geräten abgemeldet" % n})
+      return self._senden(404, {"ok": False, "meldung": "unbekannt"})
+
+   def _benutzerverwaltung(self, e, eigen, methode, r):
+      """Benutzer verwalten, nur mit Sitzung und Recht „benutzer“. / manage users, only with a session and the
+         right "benutzer"."""
+      if not self._sitzung or not self._darf("benutzer"):
+         return self._senden(403, {"ok": False, "meldung": "Recht „Benutzer verwalten“ fehlt"})
+      from . import konto
+      if methode == "GET":
+         if r == []:
+            return self._senden(200, dict(benutzer=e.konto.benutzer_liste(), rollen={k: v[0] for k, v in konto.ROLLEN.items()},
+                                          rechte=dict(konto.RECHTE), rollenrechte={k: sorted(v[1]) for k, v in konto.ROLLEN.items()}))
+         if r == ["sitzungen"]:
+            return self._senden(200, {"sitzungen": e.konto.sitzungen()})
+         return self._senden(404, {"ok": False, "meldung": "unbekannt"})
+      d = self._json()
+      name = str(d.get("name") or "")
+      if r == ["anlegen"]:
+         return self._senden(200, dict(ok=True, benutzer=e.konto.benutzer_anlegen(
+            name, str(d.get("passwort") or ""), str(d.get("rolle") or "bediener"), d.get("rechte"))))
+      if r == ["aendern"]:
+         pw = d.get("passwort")
+         return self._senden(200, dict(ok=True, benutzer=e.konto.benutzer_aendern(
+            name, d.get("rolle"), d.get("rechte"), d.get("aktiv"), str(pw) if pw else None)))
+      if r == ["loeschen"]:
+         if name.lower() == self._benutzer().lower():
+            raise ValueError("Sich selbst kann man nicht löschen")
+         e.konto.benutzer_loeschen(name)
+         return self._senden(200, {"ok": True, "meldung": "Benutzer gelöscht"})
+      if r == ["abmelden"]:                       # name leer = alle Benutzer überall / empty = everybody
+         n = e.konto.alle_abmelden(name or None)
+         return self._senden(200, {"ok": True, "meldung": "%d Sitzungen beendet" % n})
+      if r == ["widerrufen"]:
+         ok = e.konto.widerrufen(str(d.get("id") or ""))
+         return self._senden(200 if ok else 404, {"ok": ok})
+      if r == ["kopplung"]:                        # Mac-App 0.8.6: Code für einen Benutzer / code for a user
+         if not e.konto.oeffentlich(name):
+            return self._senden(404, {"ok": False, "meldung": "Benutzer „%s“ gibt es nicht" % name})
+         return self._kopplung_zeigen(e.konto.oeffentlich(name)["name"])
+      return self._senden(404, {"ok": False, "meldung": "unbekannt"})
+
+   def _kopplung_zeigen(self, benutzer):
+      """Mac-App 0.8.6: Einmal-Kopplungscode erzeugen und als DataMatrix (SVG) zurückgeben.
+      0.8.6: create a one-time pairing code and return it as DataMatrix (SVG)."""
+      from . import kopplung
+      ok, grund = kopplung.verfuegbar(self.server.cfg)
+      if not ok:
+         return self._senden(409, {"ok": False, "meldung": grund})
+      k = kopplung.code_neu(self.server.server_address[1], benutzer, "Webseite")
+      k.update(ok=True, svg=kopplung.svg(k["inhalt"]),
+               hinweis="In der Android-App unter „Verbindung“ → „Mit Code verbinden“ scannen. Gilt 10 Minuten und nur einmal.")
+      return self._senden(200, k)
+
+   def _koppeln(self, methode):
+      """Mac-App 0.8.6: POST /api/v1/koppeln {code, name} – ohne Anmeldung, nur aus dem Heimnetz, Fehlversuche
+      gebremst. Antwort: eigener Schlüssel des Handys. / redeem a pairing code; home network only, throttled."""
+      from . import kopplung, konto
+      adr = self.client_address[0]
+      if methode != "POST":
+         return self._senden(405, {"ok": False, "meldung": "Bitte POST"})
+      if not konto.heimnetz(adr):
+         return self._senden(403, {"ok": False, "meldung": "Nur aus dem Heimnetz erreichbar"})
+      ok, grund = kopplung.verfuegbar(self.server.cfg)
+      if not ok and adr not in ("127.0.0.1", "::1"):
+         return self._senden(409, {"ok": False, "meldung": grund})
+      try:
+         d = self._json()
+      except ValueError as x:
+         return self._senden(400, {"ok": False, "meldung": str(x)})
+      name = (str(d.get("name") or "") or self.headers.get("User-Agent", "")[:40] or "Handy")[:50]
+      try:
+         k = kopplung.einloesen(d.get("code"), adr)
+      except PermissionError as x:
+         return self._senden(429, {"ok": False, "meldung": str(x)})
+      except ValueError as x:
+         return self._senden(403, {"ok": False, "meldung": str(x)})
+      e = self.server.einrichtung
+      if k["benutzer"]:
+         if e is None or not e.konto.hat_passwort():
+            return self._senden(409, {"ok": False, "meldung": "Die Benutzeranmeldung ist ausgeschaltet – bitte einen "
+                                                              "Code aus Schnittstellen → HTTP / Webseite verwenden"})
+         try:
+            s = e.konto.sitzung_gekoppelt(k["benutzer"], name + " (per Code gekoppelt)")
+         except ValueError as x:
+            return self._senden(403, {"ok": False, "meldung": str(x)})
+         meldung = "Gekoppelt als Benutzer „%s“" % k["benutzer"]
+         return self._senden(200, {"ok": True, "modus": "benutzer", "benutzer": k["benutzer"], "schluessel": s,
+                                   "meldung": meldung})
+      s = kopplung.geraet_neu(name)
+      return self._senden(200, {"ok": True, "modus": "token", "benutzer": "", "schluessel": s,
+                                "meldung": "Gekoppelt (Zugang wie mit dem Token)"})
+
+   def _arten(self):
+      """Meldungsarten als dict, deutsch bzw. englisch. / notification kinds as a dict, German or English."""
+      from . import meldungen as MZ
+      if self._en:
+         from . import api_texte as AT
+         return {k: AT.ARTEN_EN.get(k, v) for k, v in MZ.ARTEN}
+      return dict(MZ.ARTEN)
+
+   def _bearbeiten(self, methode):
+      """Zentrale Verteilung aller Anfragen: Sprache bestimmen, Einrichtung/Anmeldung, Token prüfen, dann je Pfad
+         an die zuständige Methode weitergeben.
+         Central dispatch of all requests: determine the language, setup/sign-in, check the token, then pass on to
+         the method for the path."""
+      self._fertig = False
+      self._dateiname = ""
+      u = urllib.parse.urlsplit(self.path)
+      q = urllib.parse.parse_qs(u.query)
+      teile = [t for t in u.path.split("/") if t]
+      # Mac-App 0.8.5: Sprache der Antworttexte / language of answer texts
+      from . import api_texte as AT
+      # Mac-App 0.9.1: jede vorhandene Sprache; Freitexte ohne Katalogschlüssel kommen bei weiteren Sprachen englisch
+      # any available language; free texts without catalogue key come in English for further languages
+      self._sp = AT.sprache(self.headers.get("Accept-Language", ""), (q.get("lang") or q.get("sprache") or [""])[0])
+      self._en = self._sp != "de"
+      e = self.server.einrichtung
+      if e is not None:
+         from . import konto
+         if not konto.heimnetz(self.client_address[0]):           # nur Heimnetz / home network only
+            return self._senden(403, {"fehler": "Nur aus dem Heimnetz erreichbar"})
+         if getattr(e, "nur_anmeldung", False) and teile == ["einrichtung"]:
+            return self._senden(404, {"fehler": "unbekannt"})
+         if not getattr(e, "nur_anmeldung", False) and (
+               teile == ["einrichtung"] or (not teile and not e.konto.einrichtung_fertig())):
+            from . import webseiten
+            return self._senden(200, webseiten.ausliefern(webseiten.EINRICHTUNG), "text/html; charset=utf-8")
+      if teile[:1] == ["hilfe"]:
+         return self._hilfe(teile[1:])
+      # Mac-App 0.8.10: gemeinsamer Textkatalog, Gestaltung (CSS) und Programmsymbol – ohne Anmeldung (keine Daten)
+      # 0.8.10: shared text catalogue, design (CSS) and program icon – without sign-in (no data)
+      if teile in (["texte.json"], ["stil.css"], ["favicon.ico"], ["favicon.png"], ["symbol.png"], ["lizenz"]):
+         return self._gemeinsam(teile[0], q)
+      if teile in (["api", "v1", "koppeln"], ["api", "koppeln"]):     # Mac-App 0.8.6
+         return self._koppeln(methode)
+      # Mac-App 0.8.10: alle Seiten über webseiten.ausliefern() (gemeinsames CSS und Zustandssymbole aus
+      # gestaltung.toml eingesetzt); Konto-Seite auch beim reinen Token-Zugang (dort nur die Sprache, im Browser
+      # gemerkt); neue Seiten /akkus, /akku?nr=…, /meldungen.
+      # 0.8.10: all pages through webseiten.ausliefern() (shared CSS and state symbols from gestaltung.toml);
+      # account page also with plain token access (language only, kept in the browser); new pages.
+      seiten = {"konto": "KONTO", "kiosk": "KIOSK", "lotse": "LOTSE", "akku-neu": "AKKU_NEU",
+                "auswertung": "AUSWERTUNG", "akkus": "AKKUS", "akku": "AKKU", "meldungen": "MELDUNGEN",
+                "geraete": "GERAETE"}      # Mac-App 0.9.2: Ladegeräte umbenennen / rename chargers
+      if len(teile) == 1 and teile[0] in seiten:
+         if not self.server.cfg.get("webseite", True) and not (teile == ["konto"] and e is not None):
+            return self._senden(404, {"fehler": "Webseite ausgeschaltet"})
+         from . import webseiten
+         return self._senden(200, webseiten.ausliefern(getattr(webseiten, seiten[teile[0]])),
+                             "text/html; charset=utf-8")
+      if teile[:1] == ["api"] and e is not None:
+         rest0 = teile[1:]
+         if rest0[:1] == ["v1"]:
+            rest0 = rest0[1:]
+         if self._einrichtung(methode, rest0, q) is not None or getattr(self, "_fertig", False):
+            return
+      if not teile or teile == ["index.html"]:
+         if not self.server.cfg.get("webseite", True):
+            return self._senden(404, {"fehler": "Webseite ausgeschaltet"})
+         return self._senden(200, _W.ausliefern(WEBSEITE), "text/html; charset=utf-8")
+      if teile[0] != "api":
+         return self._senden(404, {"fehler": "unbekannt"})
+      if not self._token_ok(q):
+         return self._senden(401, {"fehler": "Token fehlt oder falsch"})
+      if not self._darf("lesen"):
+         return self._senden(403, {"fehler": "Recht „ansehen“ fehlt"})
+      # Mac-App 0.8.10: Sprache des angemeldeten Benutzers gilt, außer ?lang=/?sprache= ist ausdrücklich gesetzt
+      # 0.8.10: the signed-in user's language applies unless ?lang=/?sprache= is given explicitly
+      self._sprache_benutzer(q)
+      z = self.server.zustand
+      rest = teile[1:]
+      if rest[:1] == ["v1"]:
+         rest = rest[1:]
+      elif rest[:1] and rest[0].startswith("v") and rest[0][1:].isdigit():
+         return self._senden(404, {"fehler": "API-Version %s gibt es nicht (vorhanden: v1)" % rest[0]})
+      if rest == ["info"]:
+         from .alccore import MAC_VERSION, APP_NAME
+         return self._senden(200, {"app": APP_NAME, "version": MAC_VERSION, "api": API_VERSION,
+                                   "steuern": bool(self.server.cfg.get("steuern")),
+                                   "webseite": bool(self.server.cfg.get("webseite", True)),
+                                   "drucken": bool(self.server.cfg.get("drucken")),
+                                   "endpunkte": ["info", "status", "geraet/<g>", "kurve/<g>/<k>", "scan?text=",
+                                                 "<g>/k<n>/start", "<g>/k<n>/stopp", "statuscodes", "erinnerungen",
+                                                 "drucker", "etikett", "etikett/warteschlange", "lotse/…", "gast/…",
+                                                 "meldungen?seit=", "auswertung/…", "fuehler",
+                                                 "akkus", "meldungen?warten=", "geraete",
+                                                 "akkus/auswahl", "akkus/typ", "akkus/neu",
+                                                 "ueber", "aktualisierung", "aktualisierung/app.apk",
+                                                 "geraete/<g>/name", "unterlagen?treiber="],
+                                   # Mac-App 0.8.8: Akkutyp und Akku anlegen / create battery type and battery
+                                   "akku_anlegen": True,
+                                   "lotse": _lotse_an(),
+                                   # Mac-App 0.8.5: Fähigkeiten für Handy-Apps / features for phone apps
+                                   "meldungen_warten_max_s": _warten_max(),
+                                   "sprachen": ["de", "en"],
+                                   "benutzer": self.server.einrichtung is not None
+                                               and self.server.einrichtung.konto.hat_passwort(),
+                                   "lotse_programmiert": bool(getattr(getattr(self.server.zustand, "lotse", None),
+                                                                      "programmiert", False))})
+      # Mac-App 0.9.2: Über-Inhalt (Dank und Ursprung, Beta, Prüfstand) und Stand der Updateprüfung. Die Schnittstelle
+      # fragt NIE selbst im Internet nach; sie liefert nur, was das Programm (mit Einwilligung) zuletzt gefunden hat.
+      # 0.9.2: about content and state of the update check. The interface NEVER queries the internet itself; it only
+      # returns what the program (with consent) found last.
+      if rest == ["ueber"] and methode == "GET":
+         from . import ueber
+         return self._senden(200, ueber.daten(self._sp))
+      # Mac-App 0.9.2: Unterlagen und Artikel je Treiber (aus der mitgelieferten Datei, ohne Netzabfrage)
+      # 0.9.2: documents and articles per driver (from the shipped file, no network access)
+      if rest == ["unterlagen"] and methode == "GET":
+         import re as _re092
+         from . import unterlagen as _U092
+         key = (q.get("treiber") or [""])[0][:40]
+         if not _re092.fullmatch(r"[a-z0-9\-]+", key):
+            return self._senden(400, {"fehler": "treiber fehlt oder ungültig"})
+         return self._senden(200, _U092.api(key, self._sp))
+      if rest == ["aktualisierung"] and methode == "GET":
+         from . import updatepruefung
+         return self._senden(200, updatepruefung.api_stand((q.get("app") or [""])[0][:20]))
+      if rest == ["aktualisierung", "app.apk"] and methode in ("GET", "HEAD"):
+         from . import updatepruefung
+         import os as _os
+         p = updatepruefung.apk_pfad()
+         if not p:
+            return self._senden(404, {"fehler": "Keine App-Fassung am Mac heruntergeladen"})
+         with open(p, "rb") as f:
+            roh = f.read()
+         self._dateiname = _os.path.basename(p)
+         return self._senden(200, roh, "application/vnd.android.package-archive")
+      # Mac-App 0.6.0: Etiketten drucken (Recht „drucken“, ab Werk aus) / print labels (right "drucken", off by default)
+      if rest in (["drucker"], ["etikett"]) or rest[:2] == ["etikett", "warteschlange"]:
+         if not self.server.cfg.get("drucken"):
+            return self._senden(403, {"ok": False, "meldung": "Drucken über die Schnittstelle ist ausgeschaltet"})
+         if not self._darf("drucken"):
+            return self._senden(403, {"ok": False, "meldung": "Recht „Etiketten drucken“ fehlt"})
+         from . import drucken
+         if rest == ["drucker"]:
+            # Mac-App 0.9.2: Vorwahl Etikettendrucker wie im Desktop / label printer preselection as on the desktop
+            liste, vorwahl = drucken.drucker_liste_api()
+            # je Druckart eigene Vorwahl: Etiketten → Etikettendrucker, Berichte/Listen → Standarddrucker
+            # own preselection per kind: labels → label printer, reports/lists → default printer
+            return self._senden(200, {"drucker": liste, "etikettendrucker": vorwahl,
+                                      "berichtsdrucker": next((d["name"] for d in liste if d.get("standard")), "")})
+         # Mac-App 0.7.0: Sammel-Warteschlange (Rollen mit zwei Etiketten je Seite) / collect queue
+         if rest[:2] == ["etikett", "warteschlange"]:
+            from . import etiketten_wahl as EW
+            if rest == ["etikett", "warteschlange"] and methode == "GET":
+               return self._senden(200, {"anzahl": EW.anzahl(), "regel": EW.ungerade_regel(),
+                                         "eintraege": [dict(nummer=e["nummer"], medium=e["medium"], zeit=e["zeit"])
+                                                       for e in EW.warteschlange()]})
+            if methode != "POST":
+               return self._senden(405, {"ok": False, "meldung": "Bitte POST mit JSON"})
+            d = self._daten(methode, q)
+            if rest == ["etikett", "warteschlange", "drucken"]:
+               erg = drucken.warteschlange_drucken(str(d.get("drucker") or ""))
+               return self._senden(200 if erg.get("ok") else 400, erg)
+            if rest == ["etikett", "warteschlange", "leeren"]:
+               EW.leeren()
+               return self._senden(200, {"ok": True, "meldung": "Warteschlange geleert"})
+            return self._senden(404, {"fehler": "unbekannt"})
+         if methode != "POST":
+            return self._senden(405, {"ok": False, "meldung": "Bitte POST mit JSON"})
+         try:
+            d = json.loads(self._body or b"{}")
+            akkus = d.get("akkus") or ([d["akku"]] if d.get("akku") else [])
+            if not isinstance(akkus, list) or len(akkus) > 200:
+               raise ValueError("akkus muß eine Liste (höchstens 200) sein")
+            erg = drucken.etikett_drucken([str(a)[:40] for a in akkus], str(d.get("drucker") or ""), d.get("vorlage"),
+                                          int(d.get("kopien") or 1), int(d.get("start") or 0),
+                                          ungerade=(str(d.get("ungerade")) if d.get("ungerade") in
+                                                    ("doppelt", "sammeln", "leer") else None),
+                                          sofort=bool(d.get("sofort")))     # 0.9.2: Sammeln übergehen / force now
+         except (ValueError, TypeError, KeyError) as e:
+            return self._senden(400, {"ok": False, "meldung": str(e)})
+         return self._senden(200 if erg.get("ok") else 400, erg)
+      # Mac-App 0.7.0: Ladelotse, Erstaufnahme, Gastakkus / charging pilot, first check-in, guest batteries
+      if rest[:1] == ["lotse"]:
+         return self._lotse(methode, rest[1:], q)
+      if rest[:1] == ["gast"]:
+         return self._gast(methode, rest[1:], q)
+      # Mac-App 0.8.0: Meldungseingang (Handys), Auswertung, Temperaturfühler / inbox, analysis, sensors
+      if rest == ["meldungen"] and methode == "GET":
+         from . import meldungen as MZ
+         wer = self._benutzer() or None
+         try:
+            seit = int((q.get("seit") or ["0"])[0] or 0)
+         except ValueError:
+            seit = 0
+         # Mac-App 0.8.5: Long-Poll mit ?warten=<s> (höchstens 55 s, endet sofort beim Beenden)
+         # 0.8.5: long poll with ?warten=<s> (at most 55 s, ends at once on shutdown)
+         erg = MZ.eingang_warten(wer, seit, (q.get("geraet") or [""])[0], (q.get("warten") or ["0"])[0],
+                                 getattr(self.server, "beenden", None))
+         if self._en:
+            from . import api_texte as AT
+            erg = dict(erg, arten=self._arten(), meldungen=[
+               dict(m, text=m.get("text_en") or AT.en(m.get("text", "")),
+                    art_text=AT.ARTEN_EN.get(m.get("art"), m.get("art_text", ""))) for m in erg["meldungen"]])
+         return self._senden(200, erg)
+      if rest == ["akkus"] and methode == "GET":
+         return self._akkus(q)
+      # Mac-App 0.8.10: Akku-Detail, Ansicht je Benutzer, Einsatzort, Akkutyp-Suche, Texte
+      # 0.8.10: battery detail, view per user, place of use, battery type search, texts
+      if (rest[:1] == ["akkus"] and len(rest) >= 2 and rest[1] not in ("auswahl", "typ", "neu")) or \
+            rest[:1] in (["einsatzorte"], ["wo"], ["texte"]) or rest[:2] == ["akkutypen", "suche"]:
+         return self._akku_api(methode, rest, q)
+      # Mac-App 0.8.8: Akkutyp und Akku anlegen (Handy/Webseite), danach „Etikett drucken?“
+      # 0.8.8: create battery type and battery (phone/web page), then "print label?"
+      if rest[:1] == ["akkus"] and len(rest) == 2:
+         return self._akku_anlegen(methode, rest[1], q)
+      # Mac-App 0.8.6: Geräte merken / remember devices
+      if rest[:1] == ["geraete"]:
+         return self._geraete(methode, rest[1:], q)
+      if rest[:1] == ["auswertung"]:
+         return self._auswertung(methode, rest[1:], q)
+      if rest == ["fuehler"] and methode == "GET":
+         from . import fuehler
+         return self._senden(200, fuehler.api_liste())
+      if rest == ["erinnerungen"]:
+         from . import erinnerungen_api
+         # Mac-App 0.9.0: Texte in der Sprache des Aufrufers / texts in the caller's language
+         return self._senden(200, erinnerungen_api.erinnerungen(mit_bald=(q.get("bald") or ["1"])[0] != "0",
+                                                                sprache="en" if self._en else "de"))
+      if rest == ["scan"]:
+         from . import scan
+         return self._senden(200, scan.aufloesen((q.get("text") or [""])[0]))
+      if rest == ["status"] and methode == "GET":
+         d = dict(z.bild()); d["steuern"] = bool(self.server.cfg.get("steuern"))
+         d["drucken"] = bool(self.server.cfg.get("drucken"))
+         # Mac-App 0.8.5: Statustext auch englisch (status_en; bei lang=en ersetzt er status)
+         # 0.8.5: status text in English too (status_en; with lang=en it replaces status)
+         geraete = []
+         for g in d.get("geraete", []):
+            ks = []
+            for k in g.get("kanaele", []):
+               k = dict(k)
+               k["status_en"] = Z.STATUSCODES_EN.get(k.get("statuscode"), k.get("status", ""))
+               # Mac-App 0.9.2: „Kanal 1 – Hochstrom“ in der Sprache des Aufrufers / in the caller's language
+               try:
+                  from . import geraetemerker as _GM092
+                  k["kanal_anzeige"] = _GM092.kanal_name(g, k.get("nr"), self._sp)
+               except Exception:
+                  pass
+               if self._en:
+                  from . import api_texte as AT
+                  k["status"] = k["status_en"]
+                  k["programm"] = AT.PROGRAMME_EN.get(k.get("programm"), k.get("programm"))
+               ks.append(k)
+            g = dict(g, kanaele=ks)
+            if not g.get("schreiben_freigegeben"):
+               # Mac-App 0.9.1: „Schreiben gesperrt bis Gerätetest – Lesen geht“ in der Sprache des Aufrufers
+               from . import texte as T
+               g["schreibsperre"] = T.t("treiber.schreibsperre", self._sp)
+            # Mac-App 0.9.2: Firmware-Hinweis in der Sprache des Aufrufers (nur zusätzlich, nie ein Update)
+            # 0.9.2: firmware notice in the caller's language (additional only, never an update)
+            try:
+               from . import firmware as _FW092
+               if g.get("treiber") and (g.get("version") or g.get("firmware")):
+                  g["firmware_hinweis"] = _FW092.hinweis_fuer(g.get("treiber"), g.get("version") or g.get("firmware"),
+                                                              self._sp)
+            except Exception:
+               pass
+            # Mac-App 0.9.2: Anzeigezeilen (Firmware-Zusatz) ebenfalls in der Sprache des Aufrufers
+            # 0.9.2: display lines (firmware suffix) also in the caller's language
+            try:
+               from . import geraetemerker as _GM092
+               f = _GM092.anzeige_felder(g, self._sp)
+               if f.get("anzeige_zeile1") or f.get("anzeige_zeile2"):
+                  for s in ("anzeige", "anzeige_zeile1", "anzeige_zeile2"):
+                     g[s] = f.get(s, g.get(s))
+            except Exception:
+               pass
+            geraete.append(g)
+         d["geraete"] = geraete
+         return self._senden(200, d)
+      if rest == ["statuscodes"]:
+         return self._senden(200, {str(k): dict(de=v, en=Z.STATUSCODES_EN[k]) for k, v in Z.STATUSCODES.items()})
+      if len(rest) == 2 and rest[0] == "geraet":
+         g = z.geraet(rest[1])
+         return self._senden(200, g) if g else self._senden(404, {"fehler": "Gerät unbekannt"})
+      if len(rest) == 3 and rest[0] == "kurve":
+         try:
+            punkte = z.kurve(rest[1], int(rest[2]))
+         except ValueError:
+            return self._senden(400, {"fehler": "Kanal ungültig"})
+         # Mac-App 0.9.2: mit ?achse=1 kommt {"punkte": […], "achse": {…}} (Achsbereich ohne Leerlaufspitzen, Regel
+         # aus kurvenachse.py); ohne den Zusatz bleibt die Antwort die bisherige Liste – alte Apps merken nichts.
+         # Mac app 0.9.2: with ?achse=1 the answer is {"punkte": […], "achse": {…}} (axis range without no-load
+         # spikes, rule from kurvenachse.py); without it the answer stays the old list – old apps notice nothing.
+         if (q.get("achse") or ["0"])[0] == "1":
+            from . import kurvenachse
+            return self._senden(200, {"punkte": punkte, "achse": kurvenachse.achse(punkte)})
+         return self._senden(200, punkte)
+      if len(rest) == 3 and rest[1].startswith("k") and rest[2] in ("start", "stopp", "stop"):
+         try:
+            nr = int(rest[1][1:])
+         except ValueError:
+            return self._senden(400, {"fehler": "Kanal ungültig"})
+         if not self._darf("steuern"):
+            return self._senden(403, {"ok": False, "meldung": "Recht „Kanäle steuern“ fehlt"})
+         aktion = "stopp" if rest[2] == "stop" else rest[2]
+         try:
+            d = json.loads(self._body or b"{}") if methode == "POST" else {}
+         except ValueError:
+            d = {}
+         ok, text = z.ausfuehren(rest[0], nr, aktion, erlaubt=bool(self.server.cfg.get("steuern")))
+         if ok and aktion == "start" and hasattr(z, "starter_setzen"):
+            # Mac-App 0.6.0: Starter merken; „meldung_an“ je Vorgang (Vorgabe aus dem Profil) / remember the starter
+            try:
+               z.starter_setzen(rest[0], nr, self._benutzer(), str(d.get("meldung_an") or "profil"), d.get("ziel"))
+            except ValueError as x:
+               text += " (Meldungsziel ignoriert: %s)" % x
+         return self._senden(200 if ok else 403, {"ok": ok, "meldung": text})
+      return self._senden(404, {"fehler": "unbekannt"})
+
+   # ------------------------------------------------------------------ Mac-App 0.7.0: Ladelotse / charging pilot
+   def _daten(self, methode, q):
+      """POST-JSON oder GET-Parameter als dict. / POST JSON or GET parameters as dict."""
+      if methode == "POST":
+         try:
+            d = json.loads(self._body or b"{}")
+            return d if isinstance(d, dict) else {}
+         except ValueError:
+            return {}
+      return {k: v[0] for k, v in q.items() if v}
+
+   def _geraete(self, methode, rest, q):
+      """Mac-App 0.8.6: Geräteliste mit Merk-Status (Recht „ansehen“); Ändern und Vergessen mit Recht
+      „einstellungen“ (Geräte einrichten – der Maschinenzugang per Token darf das nicht).
+      0.8.6: device list with remembered status (right "lesen"); change/forget with right "einstellungen"."""
+      from . import geraetemerker as GM
+      bild = (self.server.zustand.bild() or {}).get("geraete", [])
+      if rest == [] and methode == "GET":
+         return self._senden(200, {"geraete": GM.api_liste(bild, self._en),
+                                   "ausgeschaltete_anbieten": GM.ausgeschaltete_anbieten(),
+                                   # Mac-App 0.9.2: Vorschläge Aufstellort, Recht zum Umbenennen, Höchstlänge
+                                   # Mac app 0.9.2: location suggestions, right to rename, maximum length
+                                   "orte": GM.orte()[:50], "umbenennen": self._darf_umbenennen(),
+                                   "max_laenge": GM.MAX_NAME})
+      if len(rest) == 2 and rest[1] == "name":
+         return self._geraet_benennen(methode, rest[0], bild, q)
+      if rest not in (["merken"], ["vergessen"], ["einstellungen"]):
+         return self._senden(404, {"fehler": "unbekannt"})
+      if methode != "POST":
+         return self._senden(405, {"ok": False, "meldung": "Bitte POST mit JSON"})
+      if self._sitzung is None or not self._darf("einstellungen"):
+         return self._senden(403, {"ok": False, "meldung": "Recht „Geräte einrichten“ fehlt"})
+      d = self._daten(methode, q)
+      if rest == ["einstellungen"]:
+         if "ausgeschaltete_anbieten" in d:
+            GM.ausgeschaltete_anbieten_setzen(bool(d.get("ausgeschaltete_anbieten")))
+         return self._senden(200, {"ok": True, "ausgeschaltete_anbieten": GM.ausgeschaltete_anbieten()})
+      wert = str(d.get("geraet") or "")[:40]
+      mid = GM.merk_id_aufloesen(wert, bild)
+      if rest == ["vergessen"]:
+         g = GM.vergessen(mid) if mid else None
+         if g is None:
+            return self._senden(404, {"ok": False, "meldung": "Gerät unbekannt"})
+         return self._senden(200, {"ok": True, "vergessen": g})
+      merken = d.get("merken")
+      if merken not in GM.WERTE:
+         return self._senden(400, {"ok": False, "meldung": "merken muß „eigen“ oder „leih“ sein"})
+      name = d.get("name") if isinstance(d.get("name"), str) else None
+      if mid:
+         g = GM.setzen(mid, merken, name)
+      else:
+         # eingerichtet, aber noch nie verbunden: Eintrag anlegen / configured but never connected: create entry
+         b = next((x for x in bild if x.get("id") == wert), None)
+         if b is None:
+            return self._senden(404, {"ok": False, "meldung": "Gerät unbekannt"})
+         g = GM.merken_fuer(b.get("treiber", ""), b.get("port", ""), "", merken, name=b.get("name", ""),
+                            modellname=b.get("modell", ""))
+         if name is not None:
+            g = GM.setzen(g["id"], merken, name)
+      return self._senden(200, {"ok": True, "geraet": g})
+
+   def _darf_umbenennen(self):
+      """Mac-App 0.9.2: Ladegeräte umbenennen – angemeldete Benutzer mit Recht „steuern“ (Verwalter haben es immer),
+      der Maschinenzugang per Token nur bei eingeschaltetem Schalter „steuern“ der Schnittstelle.
+      Mac app 0.9.2: rename chargers – signed-in users with the right "steuern" (administrators always have it), the
+      token only with the interface switch "steuern" on."""
+      if self._sitzung is not None and self.server.einrichtung is not None:
+         return self._darf("steuern")
+      return bool(self.server.cfg.get("steuern")) and self._darf("steuern")
+
+   def _geraet_benennen(self, methode, wert, bild, q):
+      """Mac-App 0.9.2: POST /api/v1/geraete/<g>/name {anzeigename?, ort?, kanalnamen?} – <g> = Merk-ID (m…) oder
+      Geräte-ID (g1). Fehlende Felder bleiben, "" löscht; Steuerzeichen fallen weg, höchstens 40 Zeichen. Ein
+      eingerichtetes, noch nie verbundenes Gerät wird dabei gemerkt (ohne Merk-Entscheidung).
+      Mac app 0.9.2: rename a charger; missing fields stay, "" deletes; control characters removed, at most 40
+      characters. A configured but never connected device gets an entry (without a remember decision)."""
+      from . import geraetemerker as GM
+      from . import texte as T
+      if methode != "POST":
+         return self._senden(405, {"ok": False, "meldung": "Bitte POST mit JSON"})
+      if not self._darf_umbenennen():
+         return self._senden(403, {"ok": False, "meldung": T.t("geraetename.recht_fehlt", self._sp)})
+      d = self._daten(methode, q)
+      wert = GM.bereinigen(wert, 40)
+      mid = GM.merk_id_aufloesen(wert, bild)
+      if not mid:
+         b = next((x for x in bild if x.get("id") == wert), None)
+         if b is None:
+            return self._senden(404, {"ok": False, "meldung": T.t("geraetename.unbekannt", self._sp)})
+         mid = GM.anlegen(b.get("treiber", ""), b.get("port", ""), b.get("name", ""), b.get("modell", ""))["id"]
+      def feld(n):
+         v = d.get(n)
+         return None if v is None else (v if isinstance(v, str) else str(v))
+      kn = d.get("kanalnamen")
+      g = GM.benennen(mid, feld("anzeigename"), feld("ort"), kn if isinstance(kn, dict) else None)
+      if g is None:
+         return self._senden(404, {"ok": False, "meldung": T.t("geraetename.unbekannt", self._sp)})
+      try:
+         self.server.zustand.anzeige_auffrischen()
+      except Exception:
+         pass
+      return self._senden(200, {"ok": True, "meldung": T.t("geraetename.gespeichert", self._sp),
+                                "geraet": dict(g, **GM.anzeige_felder(g, self._sp))})
+
+   def _lotse(self, methode, rest, q):
+      """API des Ladelotsen (Einstellungen, Vorschlag, Pläne, Start …); ausgeschaltet → 403 außer Einstellungen.
+         API of the charging pilot (settings, suggestion, plans, start …); when off → 403 except settings."""
+      from . import lotse as L
+      from .akkudb import akku
+      z = self.server.zustand
+      quelle = getattr(z, "lotse", None)
+      if rest == ["einstellungen"]:
+         e = L.einstellungen()
+         return self._senden(200, dict(e, name=L.NAME_EN if self._en else L.NAME, name_en=L.NAME_EN,
+                                       zwecke={k: v[1 if self._en else 0] for k, v in L.ZWECKE.items()},
+                                       zwecke_en={k: v[1] for k, v in L.ZWECKE.items()},
+                                       programmiert=bool(getattr(quelle, "programmiert", False))))
+      if not L.einstellungen()["an"]:
+         return self._senden(403, {"ok": False, "meldung": "%s ist ausgeschaltet" % L.NAME})
+      d = self._daten(methode, q)
+      nummer = _nummer_aufloesen(str(d.get("akku") or "")[:40])
+      if rest == ["plaene"]:
+         # Mac-App 0.8.7: mit Anzeigefeldern (Gerätename · Kanal, Zustand als Satz, DE und EN)
+         # 0.8.7: with display fields (device name · channel, state as a sentence, DE and EN)
+         L.namen_merken((z.bild() or {}).get("geraete", []))
+         pl = [L.plan_api(x) for x in L.plaene()]
+         if self._en:
+            for x in pl:
+               x["status_text"], x["kanal_text"] = x["status_text_en"], x["kanal_text_en"]
+               x["zweck_name"] = x["zweck_name_en"]
+               # Mac-App 0.9.2: Hinweis „am Ladegerät“ in der Sprache der Anfrage / "at the charger" in the language
+               if x.get("am_geraet"):
+                  x["am_geraet_text"], x["am_geraet_werte"] = x["am_geraet_text_en"], x["am_geraet_werte_en"]
+         return self._senden(200, {"plaene": pl})
+      if rest == ["meldungen"]:
+         return self._senden(200, {"meldungen": L.meldungen(int(d.get("n") or 50))})
+      if rest == ["erstaufnahme"]:
+         a = akku(nummer)
+         if a is None:
+            return self._senden(404, {"ok": False, "meldung": "Akku unbekannt"})
+         if methode != "POST":
+            return self._senden(200, {"erstaufnahme": L.erstaufnahme_von(nummer)})
+         if not self._darf("akkus"):
+            return self._senden(403, {"ok": False, "meldung": "Recht „Akkus bearbeiten“ fehlt"})
+         try:
+            werte = L.erstaufnahme_bewerten(a, _zahl(d.get("gemessen_ah")), _zahl(d.get("ri_mohm")),
+                                            _zahl(d.get("u_leer")))
+         except (TypeError, ValueError) as e:
+            return self._senden(400, {"ok": False, "meldung": str(e)})
+         return self._senden(200, {"ok": True, "erstaufnahme": L.erstaufnahme_speichern(nummer, werte)})
+      if rest == ["abbrechen"]:
+         # Mac-App 0.8.6: braucht keine Lotse-Quelle, nur Plan und Zustand / needs no pilot source
+         if methode != "POST":
+            return self._senden(405, {"ok": False, "meldung": "Bitte POST mit JSON"})
+         if not self._darf("steuern"):
+            return self._senden(403, {"ok": False, "meldung": "Recht „Kanäle steuern“ fehlt"})
+         return self._lotse_abbrechen(L, z, nummer, d)
+      if quelle is None:
+         return self._senden(503, {"ok": False, "meldung": "%s hier nicht verfügbar" % L.NAME})
+      if rest == ["vorschlag"]:
+         a = akku(nummer)
+         if a is None:
+            return self._senden(404, {"ok": False, "meldung": "Akku unbekannt"})
+         if a["vorlage_id"] is None or a["vname"] is None:
+            return self._senden(400, {"ok": False, "meldung": "Dem Akku ist kein Akkutyp zugeordnet"})
+         zweck = str(d.get("zweck") or "voll")
+         if zweck not in L.ZWECKE:
+            return self._senden(400, {"ok": False, "meldung": "Zweck unbekannt"})
+         try:
+            e = quelle.bewerten(a, zweck)
+         except Exception as x:
+            return self._senden(500, {"ok": False, "meldung": str(x)})
+         hinweis, bestaetigen = L.leer_voll_hinweis(a) if zweck == "leer_voll" else ("", False)
+         erg = dict(_ohne_objekte(e), ok=True, akku=nummer, vorschlaege=L.vorschlaege(a),
+                    hinweis=hinweis, bestaetigen=bestaetigen)
+         # Mac-App 0.9.2: der Vorschlag steht nicht noch einmal unter den Alternativen (App zeigte ihn doppelt)
+         # 0.9.2: the suggestion is not repeated among the alternatives (the app showed it twice)
+         v0 = erg.get("vorschlag")
+         if isinstance(v0, dict):
+            erg["alternativen"] = [x for x in (erg.get("alternativen") or [])
+                                   if not (isinstance(x, dict) and x.get("gid") == v0.get("gid")
+                                           and x.get("kanal") == v0.get("kanal"))]
+         if self._en:
+            erg["zweck_name"] = L.ZWECKE.get(zweck, (zweck, zweck))[1]
+            from . import api_texte as _AT
+            _AT.lotse_en(erg)                    # Mac-App 0.9.2: Kanäle, Programme, Gründe englisch / in English
+         # Mac-App 0.8.5: Kann der Dienst nicht selbst programmieren, steht je Kanal dabei, was am Gerät einzustellen
+         # ist („einstellen“), dazu ein fertiger Satz für den Vorschlag („einstellen_hinweis“).
+         # 0.8.5: if the service cannot program, each channel lists what to set on the device ("einstellen").
+         programmiert = bool(getattr(quelle, "programmiert", True))
+         erg["programmiert"] = programmiert
+         erg["einstellen"], erg["einstellen_hinweis"] = [], ""
+         if not programmiert and hasattr(quelle, "einstellen"):
+            def einst(x):
+               """Was an dem Gerät einzustellen wäre (Fehler → None). / what would have to be set on the device
+                  (error → None)."""
+               if not isinstance(x, dict) or "gid" not in x:
+                  return None
+               try:
+                  return quelle.einstellen(nummer, x["gid"], x["kanal"], x.get("programm"), x.get("ilad"),
+                                           x.get("ientl"))
+               except Exception:
+                  return None
+            for x in [erg.get("vorschlag"), erg.get("belegt_besser"), erg.get("nicht_verbunden_besser")] + \
+                  list(erg.get("alternativen") or []):
+               if isinstance(x, dict):
+                  x["einstellen"] = einst(x) or []
+            v = erg.get("vorschlag")
+            if isinstance(v, dict):
+               erg["einstellen"] = v["einstellen"]
+               erg["einstellen_hinweis"] = L.einstellen_text(v["einstellen"], self._en)
+         return self._senden(200, erg)
+      if rest in (["pruefen"], ["start"], ["warten"], ["plan_entfernen"], ["abbrechen"]):
+         if methode != "POST":
+            return self._senden(405, {"ok": False, "meldung": "Bitte POST mit JSON"})
+         if not self._darf("steuern"):
+            return self._senden(403, {"ok": False, "meldung": "Recht „Kanäle steuern“ fehlt"})
+         if rest == ["plan_entfernen"]:
+            L.plan_entfernen(nummer)
+            return self._senden(200, {"ok": True})
+         if rest == ["abbrechen"]:
+            return self._lotse_abbrechen(L, z, nummer, d)
+         try:
+            gid, kanal = str(d.get("geraet") or ""), int(d.get("kanal"))
+         except (TypeError, ValueError):
+            return self._senden(400, {"ok": False, "meldung": "geraet und kanal angeben"})
+         zweck = str(d.get("zweck") or "voll")
+         if zweck not in L.ZWECKE:
+            return self._senden(400, {"ok": False, "meldung": "Zweck unbekannt"})
+         if akku(nummer) is None:
+            return self._senden(404, {"ok": False, "meldung": "Akku unbekannt"})
+         if rest == ["warten"]:
+            # Mac-App 0.8.6: "verbindung": true → warten, bis das ausgeschaltete Gerät verbunden ist
+            # 0.8.6: "verbindung": true → wait until the switched-off device is connected
+            verb = d.get("verbindung") in (True, 1, "1", "true")
+            name = ""
+            if verb:
+               g = next((x for x in (z.bild() or {}).get("geraete", []) if x.get("id") == gid), None)
+               if g is None:
+                  return self._senden(404, {"ok": False, "meldung": "Gerät unbekannt"})
+               name = g.get("name") or gid
+            try:
+               plan = L.warten_anlegen(nummer, zweck, gid, kanal, verb, name)
+            except L.PlanVorhanden as x:
+               # Mac-App 0.8.7: zweiter offener Plan für denselben Akku → 409 mit verständlichem Text
+               # 0.8.7: second open plan for the same battery → 409 with a clear text
+               return self._senden(409, {"ok": False, "meldung": x.text_en if self._en else x.text,
+                                         "plan": L.plan_api(x.plan)})
+            return self._senden(200, {"ok": True, "plan": L.plan_api(plan)})
+         if rest == ["pruefen"]:
+            from . import lotse_quelle as LQ
+            try:
+               x, fehler, abw = quelle._im_gui(lambda: LQ.plan_pruefen(
+                  nummer, zweck, gid, kanal, quelle.geraete(), _zahl(d.get("ilad")), _zahl(d.get("ientl")),
+                  d.get("programm"))) if hasattr(quelle, "_im_gui") else LQ.plan_pruefen(
+                  nummer, zweck, gid, kanal, quelle.geraete(), _zahl(d.get("ilad")), _zahl(d.get("ientl")),
+                  d.get("programm"))
+               u = quelle.spannung(gid, kanal)
+            except Exception as ex:
+               return self._senden(500, {"ok": False, "meldung": str(ex)})
+            ok_u, stufe, text_u = L.spannung_pruefen(akku(nummer), u, _zahl(d.get("u_vorher")))
+            return self._senden(200, {"ok": x is not None and ok_u, "kanal": _ohne_objekte(x) if x else None,
+                                      "fehler": fehler, "abweichung": abw, "spannung": u,
+                                      "spannung_stufe": stufe, "spannung_text": text_u})
+         # start: nur auf ausdrücklichen Auftrag (bestaetigt) und wenn Steuern erlaubt / only on explicit request
+         if not self.server.cfg.get("steuern"):
+            return self._senden(403, {"ok": False, "meldung": "Steuern über die Schnittstelle ist ausgeschaltet"})
+         if d.get("bestaetigt") is not True:
+            return self._senden(400, {"ok": False, "meldung": "„Leg los“ muß ausdrücklich bestätigt werden "
+                                                               "(bestaetigt: true)"})
+         # Mac-App 0.8.7: Doppeltipp-Schutz – läuft für den Akku schon ein Plan oder gerade ein Start, 409
+         # 0.8.7: double-tap guard – if a plan is already running or a start is in progress for the battery, 409
+         lauf = next((x for x in L.plaene() if x.get("nummer") == nummer and x.get("zustand") == "laeuft"), None)
+         if lauf is not None:
+            return self._senden(409, {"ok": False, "meldung": L.PlanVorhanden(lauf).text_en if self._en
+                                      else L.PlanVorhanden(lauf).text, "plan": L.plan_api(lauf)})
+         with _STARTS_LOCK:
+            if nummer in _STARTS:
+               return self._senden(409, {"ok": False, "meldung": ("A start for battery %s is already in progress."
+                                                                  if self._en else
+                                                                  "Für Akku %s läuft gerade schon ein Start.")
+                                         % nummer})
+            _STARTS.add(nummer)
+         try:
+            ok, text = quelle.starten(nummer, zweck, gid, kanal, _zahl(d.get("ilad")), _zahl(d.get("ientl")),
+                                      d.get("programm"), self._benutzer())
+         except Exception as ex:
+            return self._senden(500, {"ok": False, "meldung": str(ex)})
+         finally:
+            with _STARTS_LOCK:
+               _STARTS.discard(nummer)
+         if ok and hasattr(z, "starter_setzen"):
+            try:
+               z.starter_setzen(gid, kanal, self._benutzer(), str(d.get("meldung_an") or "profil"), d.get("ziel"))
+            except ValueError:
+               pass
+         return self._senden(200 if ok else 409, {"ok": ok, "meldung": text})
+      return self._senden(404, {"fehler": "unbekannt"})
+
+   def _lotse_abbrechen(self, L, z, nummer, d):
+      """Mac-App 0.8.6: begonnenen Lotse-Vorgang abbrechen. {"akku", "stoppen": true|false}. stoppen = laufenden
+      Kanal stoppen (Schalter „steuern“ muß an sein, sonst 403 mit Hinweis – der Plan bleibt dann bestehen);
+      false = nur den Plan beenden, der Kanal läuft weiter.
+      0.8.6: abort a started pilot process; stoppen = stop the running channel (needs the control switch, else 403
+      and the plan stays); false = end the plan only, the channel keeps running."""
+      p = next((x for x in L.plaene() if x.get("nummer") == nummer), None)
+      if p is None:
+         return self._senden(404, {"ok": False, "meldung": "Kein Plan für Akku %s" % nummer})
+      stoppen = d.get("stoppen") in (True, 1, "1", "true")
+      gestoppt = False
+      if stoppen and p.get("zustand") == "laeuft":
+         if not self.server.cfg.get("steuern"):
+            return self._senden(403, {"ok": False, "meldung": "Steuern über die Schnittstelle ist ausgeschaltet – "
+                                                               "Kanal bitte am Gerät oder im Programm stoppen (der "
+                                                               "Plan bleibt bestehen)"})
+         try:
+            ok, text = z.ausfuehren(p.get("gid"), int(p.get("kanal", 0)), "stopp", erlaubt=True)
+         except Exception as ex:
+            ok, text = False, str(ex)
+         if not ok:
+            return self._senden(409, {"ok": False, "meldung": text or "Stoppen fehlgeschlagen"})
+         gestoppt = True
+      L.plan_entfernen(nummer)
+      L.melden("%s: Akku %s – Vorgang abgebrochen%s" % (
+         L.NAME, nummer, " (Kanal gestoppt)" if gestoppt else (" (Kanal läuft weiter)" if p.get("zustand") == "laeuft"
+                                                               else "")), nummer)
+      return self._senden(200, {"ok": True, "gestoppt": gestoppt,
+                                "meldung": "Vorgang abgebrochen%s" % (" – Kanal gestoppt" if gestoppt else "")})
+
+   def _auswertung(self, methode, rest, q):
+      """Mac-App 0.8.0: Auswertung lesen (Recht „ansehen“): Läufe eines Akkus, Statistik/Reihe/Zweipunkt/CSV je
+      Vorgang, Kapazitätstrend. Nur GET. / analysis (read only): runs, statistics, series, two-point, CSV, trend."""
+      from . import auswertung as AW
+      # Mac-App 0.8.9: Beschneiden und Zurücksetzen (POST, Recht „akkus“) / trimming and reset (POST, right "akkus")
+      if rest in (["beschneiden"], ["zuruecksetzen"]):
+         return self._beschneiden(methode, rest[0], q)
+      if methode != "GET":
+         return self._senden(405, {"ok": False, "meldung": "Nur GET"})
+
+      def p(n, v=""):
+         return (q.get(n) or [v])[0]
+
+      def zahl(n, v=None):
+         """Abfragewert als float, sonst die Vorgabe. / query value as float, otherwise the default."""
+         try:
+            return float(p(n)) if p(n) != "" else v
+         except ValueError:
+            return v
+      from .akkudb import nummer_belegt
+      if rest == ["laeufe"]:
+         nr = nummer_belegt(p("akku")) or p("akku")
+         return self._senden(200, {"akku": nr, "laeufe": [dict(vorgang=v["id"], akku=v["nummer"], ende=v["ende"],
+                                                                programm=v["programm"])
+                                                           for v in AW.laeufe_fuer(nr, p("gleiche") == "1")]})
+      if rest == ["trend"]:
+         from . import verlauf
+         nr = nummer_belegt(p("akku")) or p("akku")
+         d = verlauf.daten(nr)
+         if not d:
+            return self._senden(404, {"ok": False, "meldung": "Akku unbekannt"})
+         tr = AW.trend(d["kap"], d["cnenn"], zahl("schwelle", 80.0), p("ausreisser", "1") != "0")
+         if tr:
+            tr = {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in tr.items() if k not in ("a", "b")}
+         return self._senden(200, {"akku": nr, "cnenn": d["cnenn"], "kapazitaeten": [
+            dict(zeit=t.isoformat(), ah=ah, prozent=pr) for t, ah, pr in d["kap"]], "trend": tr})
+      if rest in (["lauf"], ["csv"], ["zweipunkt"]):
+         try:
+            vid = int(p("vorgang"))
+         except ValueError:
+            return self._senden(400, {"ok": False, "meldung": "vorgang fehlt"})
+         from .akkudb import db
+         with db() as c:
+            r = c.execute("SELECT messdatei, nummer FROM vorgaenge WHERE id=?", (vid,)).fetchone()
+         l = AW.lauf_lesen(r["messdatei"]) if r else None
+         if l is None:
+            return self._senden(404, {"ok": False, "meldung": "Vorgang oder Meßdatei nicht gefunden"})
+         if rest == ["csv"]:
+            # Mac-App 0.8.9: berechnet=1 hängt Leistung, Energie und Ri-Schätzwert an / adds computed columns
+            return self._senden(200, AW.csv_text(l, mit_berechnet=p("berechnet") == "1").encode("utf-8"),
+                                "text/csv; charset=utf-8")
+         x = p("x", "zeit") if p("x", "zeit") in ("zeit", "ladung") else "zeit"
+         if rest == ["zweipunkt"]:
+            m = AW.zweipunkt(l, zahl("x1", 0.0), zahl("x2", 0.0), x)
+            return self._senden(200, {"vorgang": vid, "messung": m})
+         y = p("y", "u") if p("y", "u") in dict(AW.ALLE_REIHEN) else "u"      # 0.8.9: auch p, e, ri
+         werte = AW.reihe(l, x, y, p("je_zelle") == "1")
+         schritt = max(1, len(werte) // 600)          # höchstens ~600 Punkte / at most ~600 points
+         grenzen = {k: zahl(k) for k in ("u_max", "u_min", "i_max", "t_max", "dauer_max_h")}
+         from . import beschneiden as BS
+         return self._senden(200, {"vorgang": vid, "akku": r["nummer"], "programm": l["programm"],
+                                   "start": l["start"].isoformat() if l.get("start") else None,
+                                   "beschnitten": BS.original_von(r["messdatei"]) is not None,
+                                   "statistik": AW.statistik(l, grenzen), "x": x, "y": y,
+                                   "reihe": [[round(a, 3), round(b, 4)] for a, b in werte[::schritt]]})
+      return self._senden(404, {"fehler": "unbekannt"})
+
+   def _beschneiden(self, methode, was, q):
+      """Mac-App 0.8.9: POST auswertung/beschneiden {"vorgang", "von_s", "bis_s" (fehlt = bis zum Ende), "start"
+      ("JJJJ-MM-TT HH:MM[:SS]", fehlt = alte Startzeit + von_s)} bzw. POST auswertung/zuruecksetzen {"vorgang"}.
+      Recht „akkus“ (Token nur mit Schalter „akkus“). Das Original bleibt immer erhalten.
+      0.8.9: trim a run's measurement file / reset to the original; right "akkus"; the original is always kept."""
+      import os
+      from . import beschneiden as BS
+      if methode != "POST":
+         return self._senden(405, {"ok": False, "meldung": "Bitte POST mit JSON"})
+      if not self._darf("akkus"):
+         return self._senden(403, {"ok": False, "meldung": "Recht „Akkus anlegen und ändern“ fehlt"})
+      d = self._daten(methode, q)
+      try:
+         vid = int(d.get("vorgang"))
+      except (TypeError, ValueError):
+         return self._senden(400, {"ok": False, "meldung": "vorgang fehlt"})
+      try:
+         if was == "beschneiden":
+            erg = BS.vorgang_beschneiden(vid, d.get("von_s") or 0, d.get("bis_s"), d.get("start") or None)
+         else:
+            erg = BS.vorgang_zuruecksetzen(vid)
+      except (BS.Fehler, TypeError, ValueError) as e:
+         return self._senden(400, {"ok": False, "meldung": str(e)})
+      except OSError as e:
+         return self._senden(500, {"ok": False, "meldung": str(e)})
+      antwort = {"ok": True, "vorgang": vid, "datei": os.path.basename(erg["pfad"]),
+                 "start": erg["start"].isoformat() if erg.get("start") else None}
+      if was == "beschneiden":
+         antwort.update(punkte=erg["punkte"], dauer_s=erg["dauer_s"], von_s=erg["von_s"], bis_s=erg["bis_s"],
+                        original=os.path.basename(erg["original"]))
+      return self._senden(200, antwort)
+
+   def _akku_anlegen(self, methode, was, q):
+      """Mac-App 0.8.8: GET akkus/auswahl (Recht „ansehen“) – Formularwerte; POST akkus/typ und akkus/neu (Recht
+      „akkus“, beim Token zusätzlich Schalter „akkus“). akkus/neu mit "etikett": true druckt gleich (Recht „drucken“,
+      Schalter „drucken“; "ungerade": doppelt|sammeln|leer, "drucker"). Antwort enthält "etikett" (frage = fragen |
+      immer | nie, moeglich, grund, ungerade, warteschlange).
+      0.8.8: form values; create type / battery; optionally print the label right away."""
+      from . import akku_anlegen as AN
+      from . import api_texte as AT
+      tr = (lambda x: AT.en(x)) if self._en else (lambda x: x)
+      if was == "auswahl" and methode == "GET":
+         # Mac-App 0.9.2: Vorlagen „schnell anlegen“ in der Sprache des Aufrufers, gesperrt nach den bekannten Geräten
+         # 0.9.2: quick templates in the caller's language, locked depending on the known devices
+         from . import schnellvorlagen as _SV092
+         try:
+            bild = (self.server.zustand.bild() or {}).get("geraete") or []
+         except Exception:
+            bild = []
+         d = AN.auswahl(self._sp, _SV092.bekannte_treiber(bild))
+         d["darf_anlegen"] = self._darf("akkus")
+         d["etikett"].update(AN.etikett_info(self._darf("drucken"), bool(self.server.cfg.get("drucken"))))
+         return self._senden(200, d)
+      if was not in ("typ", "neu"):
+         return self._senden(404, {"fehler": "unbekannt"})
+      if methode != "POST":
+         return self._senden(405, {"ok": False, "meldung": tr("Bitte POST mit JSON")})
+      if not self._darf("akkus"):
+         return self._senden(403, {"ok": False, "meldung": tr(
+            "Recht „Akkus anlegen“ fehlt (Token: Schnittstellen → HTTP → „Akkus … anlegen erlauben“)")})
+      d = self._daten(methode, q)
+      wer = self._benutzer() or "Handy/Webseite"
+      try:
+         if was == "typ":
+            # Mac-App 0.9.2: aus einer gesperrten Vorlage „schnell anlegen“ wird kein Akkutyp (Einweg, kein Gerät)
+            # 0.9.2: no battery type from a locked quick template (primary cell, no suitable device)
+            if d.get("schnellvorlage"):
+               from . import schnellvorlagen as _SV092
+               v = _SV092.vorlage(str(d.get("schnellvorlage")))
+               try:
+                  bild = (self.server.zustand.bild() or {}).get("geraete") or []
+               except Exception:
+                  bild = []
+               if v is not None:
+                  grund = _SV092.sperrgrund(v, _SV092.familien_der_treiber(_SV092.bekannte_treiber(bild)), self._sp)
+                  if grund:
+                     return self._senden(400, {"ok": False, "meldung": grund})
+            t = AN.typ_anlegen(d)
+            return self._senden(200, dict(ok=True, meldung=tr("Akkutyp angelegt"), typ=t))
+         a = AN.akku_anlegen(d, wer)
+      except (ValueError, TypeError) as x:
+         return self._senden(400, {"ok": False, "meldung": tr(str(x))})
+      et = AN.etikett_info(self._darf("drucken"), bool(self.server.cfg.get("drucken")))
+      erg = dict(ok=True, meldung=tr("Akku %s angelegt") % a["nummer"] if not self._en else "Battery %s created" % a["nummer"],
+                 nummer=a["nummer"], vorlage=a["vorlage"], etikett=et)
+      if d.get("etikett") and et["moeglich"]:
+         from . import drucken
+         ung = str(d.get("ungerade") or "") if d.get("ungerade") in ("doppelt", "sammeln", "leer") else None
+         try:
+            erg["druck"] = drucken.etikett_drucken([a["nummer"]], str(d.get("drucker") or ""), None, 1, 0, ungerade=ung)
+         except (ValueError, TypeError, OSError) as x:
+            erg["druck"] = dict(ok=False, meldung=str(x))
+      return self._senden(200, erg)
+
+   # ------------------------------------------------------------------ Mac-App 0.8.10: aus einem Guß / unified
+   def _sprache_benutzer(self, q):
+      """Sprache des angemeldeten Benutzers übernehmen (außer ?lang=/?sprache=). / take the user's language."""
+      if (q.get("lang") or q.get("sprache") or [""])[0]:
+         return
+      e = self.server.einrichtung
+      wer = self._benutzer()
+      if e is not None and wer:
+         try:
+            s = e.konto.sprache(wer)
+         except Exception:
+            s = ""
+         from . import texte as T
+         if s and s in T.sprachen():                  # Mac-App 0.9.1
+            self._sp, self._en = s, s != "de"
+
+   def _gemeinsam(self, was, q):
+      """/texte.json (Katalog einer Sprache bzw. ?alle=1 beide), /stil.css, /favicon.png. Keine Daten, ohne Token.
+      catalogue, CSS, favicon – no data, no token."""
+      import os
+      from . import texte as T
+      if was == "texte.json":
+         if (q.get("alle") or ["0"])[0] == "1":
+            return self._senden(200, T.katalog_json())
+         s = self._sp
+         return self._senden(200, {"sprache": s, "version": T.version(), "texte": T.alle(s),
+                                   "sprachen": T.sprachen_liste(s), "dezimal": T.info(s).get("dezimal", ".")})
+      if was == "stil.css":
+         from . import gestaltung
+         return self._senden(200, gestaltung.css().encode("utf-8"), "text/css; charset=utf-8")
+      if was == "lizenz":                     # GPL-Text als reiner Text / GPL text as plain text
+         return self._senden(200, T.lizenz_text().encode("utf-8"), "text/plain; charset=utf-8")
+      ordner = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icons")
+      pfad = os.path.join(ordner, "favicon.png" if was != "symbol.png" else "programmsymbol.png")
+      if not os.path.exists(pfad):
+         pfad = os.path.join(ordner, "programmsymbol.png")
+      try:
+         with open(pfad, "rb") as f:
+            return self._senden(200, f.read(), "image/png")
+      except OSError:
+         return self._senden(404, {"fehler": "unbekannt"})
+
+   def _akku_filter_aus(self, q):
+      """Sortierung/Filter aus den Parametern (neu: sort, richtung, filter=…; alt: suche, gast, ausgemustert, typ).
+      sorting/filters from the parameters (new and legacy)."""
+      from . import akkuliste as AL
+
+      def p(n, v=""):
+         return (q.get(n) or [v])[0]
+      f = AL.filter_lesen(p("filter"))
+      for k in AL.FILTER:
+         if p(k):
+            f[k] = p(k)[:80]
+      gast = p("gast")
+      if gast and "herkunft" not in f:
+         f["herkunft"] = {"1": "alle", "nur": "gast"}.get(gast, "eigen")
+      if p("typ") and "chemie" not in f:
+         f["chemie"] = p("typ")
+      return p("sort"), p("richtung"), f
+
+   def _akkus(self, q):
+      """Akkuliste (Recht „ansehen“), seit 0.8.10 im Mac-Dienst sortiert und gefiltert (akkuliste.py):
+      sort=nummer|name|akkutyp|chemie|kapazitaet|zustand|ri|zyklen|alter|letzter|faellig|einsatzort, richtung=auf|ab,
+      filter=chemie:NiMH;zustand:g2;… bzw. einzeln chemie=, akkutyp=, zustand=, faellig=, im_geraet=, herkunft=,
+      einsatzort=, suche=, ausgemustert=; alt weiter gültig: gast=0|1|nur, typ=; grenze, ab, gesundheit=0.
+      ansicht=1: ohne eigene Angaben die gemerkte Ansicht des Benutzers; merken=1: diese Ansicht merken.
+      Felder wie bisher (akkutyp = Chemie-Zahl, vorlage = Akkutyp-Name) plus chemie, zustand_prozent, ri_mohm, zyklen,
+      alter_jahre, faellig, einsatzort, einsatzgeraet, im_geraet.
+      battery list, sorted and filtered in the Mac service; legacy parameters still valid."""
+      from . import akkuliste as AL
+      from . import api_texte as AT
+
+      def p(n, v=""):
+         return (q.get(n) or [v])[0]
+      try:
+         grenze = max(1, min(int(p("grenze", "500") or 500), 2000))
+         ab = max(0, int(p("ab", "0") or 0))
+      except ValueError:
+         return self._senden(400, {"ok": False, "meldung": "grenze/ab ungültig"})
+      sort, richtung, f = self._akku_filter_aus(q)
+      konto = getattr(self.server.einrichtung, "konto", None)
+      wer = self._benutzer()
+      if p("ansicht") == "1" and not sort and not f:
+         a = AL.ansicht_lesen(konto, wer)
+         sort, richtung, f = a["sort"], a["richtung"], dict(a["filter"])
+      if p("merken") == "1":
+         AL.ansicht_setzen(konto, wer, dict(sort=sort, richtung=richtung, filter=f))
+      bild = None
+      try:
+         bild = self.server.zustand.bild()
+      except Exception:
+         pass
+      erg = AL.liste(sort or "nummer", richtung or "auf", f, grenze, ab, bild, p("gesundheit", "1") != "0")
+      liste = []
+      for x in erg["akkus"]:
+         y = dict(x)
+         # alte Feldnamen beibehalten (Android 0.85–0.89) / keep the legacy field names
+         y.update(vorlage=x["akkutyp"], vorlage_id=x["akkutyp_id"], akkutyp=x["chemie_code"], akkutyp_name=x["chemie"],
+                  cnenn_ah=x["cnenn_ah"])
+         if self._en:
+            y["letztes_programm"] = AT.PROGRAMME_EN.get(y["letztes_programm"], y["letztes_programm"])
+            if y.get("gesundheit"):
+               from . import texte as T
+               y["gesundheit"] = dict(y["gesundheit"], wort=T.uebersetzen(y["gesundheit"]["wort"], "en"))
+            if y.get("faellig"):
+               from . import texte as T
+               y["faellig"] = dict(y["faellig"], aufgabe=T.uebersetzen(y["faellig"]["aufgabe"], "en"),
+                                   text=T.uebersetzen(y["faellig"]["text"], "en"))
+         liste.append(y)
+      erg["akkus"] = liste
+      return self._senden(200, erg)
+
+   def _akku_api(self, methode, rest, q):
+      """Mac-App 0.8.10: GET akkus/ansicht | POST akkus/ansicht {sort, richtung, filter};
+      GET akkus/<nr> (Detail) | akkus/<nr>/kurve?vorgang= | akkus/<nr>/bericht (PDF);
+      POST akkus/<nr>/einsatzort {einsatzort} | akkus/<nr>/bearbeiten {bezeichnung, notiz, herkunft, kaufdatum,
+      haendler, preis, einsatzort} (Recht „akkus“); GET einsatzorte | wo?text= | akkutypen/suche?… | texte.
+      Akku-API für die Liste, das Detail, die Kurve, den PDF-Bericht und das Bearbeiten.
+      Battery API: list view, details, curve, PDF report, editing (right "akkus"), places of use and type search."""
+      from . import akkuliste as AL
+      from . import texte as T
+      # Pfadteile dekodieren (Akkunummern mit Leerzeichen, Umlauten, „:“) / decode path segments
+      rest = [urllib.parse.unquote(t) for t in rest]
+      sp = self._sp                                   # Mac-App 0.9.1: Sprachcode / language code
+      konto = getattr(self.server.einrichtung, "konto", None)
+      wer = self._benutzer()
+
+      def p(n, v=""):
+         return (q.get(n) or [v])[0]
+      try:
+         bild = self.server.zustand.bild()
+      except Exception:
+         bild = None
+      if rest == ["texte"]:
+         if p("alle") == "1":
+            return self._senden(200, T.katalog_json())
+         return self._senden(200, {"sprache": sp, "version": T.version(), "texte": T.alle(sp),
+                                   "sprachen": T.sprachen_liste(sp)})
+      if rest == ["einsatzorte"]:
+         return self._senden(200, {"einsatzorte": AL.einsatzorte()})
+      if rest == ["wo"]:
+         return self._senden(200, AL.wo(p("text"), bild))
+      if rest[:2] == ["akkutypen", "suche"]:
+         from . import typsuche as TS
+         merkmale = {k: p(k) for k in TS.MERKMALE + ("kapazitaet_von", "kapazitaet_bis") if p(k)}
+         erg = TS.suchen(merkmale, p("quelle", "alle"), p("grenze", "100"), sp)
+         if erg.get("fehlt"):
+            erg["meldung"] = T.t("typsuche.mindestens_ein", sp)
+         return self._senden(200, erg)
+      if rest == ["akkus", "ansicht"]:
+         if methode == "POST":
+            d = self._daten(methode, q)
+            return self._senden(200, dict(ok=True, ansicht=AL.ansicht_setzen(konto, wer, d)))
+         return self._senden(200, AL.ansicht_lesen(konto, wer))
+      nr = _nummer_aufloesen(rest[1])
+      if len(rest) == 2 and methode == "GET":
+         d = AL.detail(nr, bild, sp)
+         if d is None:
+            return self._senden(404, {"ok": False, "meldung": "Akku unbekannt"})
+         d["darf_aendern"] = self._darf("akkus")
+         d["darf_drucken"] = self._darf("drucken") and bool(self.server.cfg.get("drucken"))
+         d["einsatzorte"] = AL.einsatzorte()[:50]
+         return self._senden(200, d)
+      if rest[2:] == ["kurve"] and methode == "GET":
+         vid = p("vorgang")
+         if not vid:
+            d = AL.detail(nr, bild, sp)
+            vid = (d or {}).get("letzter_vorgang")
+         try:
+            k = AL.kurve(int(vid), mit_achse=True) if vid else None
+         except ValueError:
+            return self._senden(400, {"ok": False, "meldung": "vorgang ungültig"})
+         # Mac-App 0.9.1: „achse“ = Achsbereich und Umax/Umin ohne Leerlaufspitzen / axis without no-load spikes
+         return self._senden(200, {"vorgang": vid, "punkte": (k[0] if k else []), "achse": (k[1] if k else None),
+                                   "vorhanden": k is not None})
+      if rest[2:] == ["bericht"] and methode == "GET":
+         return self._bericht_pdf(nr)
+      if methode != "POST":
+         return self._senden(405, {"ok": False, "meldung": "Bitte POST mit JSON"})
+      if not self._darf("akkus"):
+         return self._senden(403, {"ok": False, "meldung": T.t("detail.kein_recht", sp)})
+      d = self._daten(methode, q)
+      try:
+         if rest[2:] == ["einsatzort"]:
+            ort = AL.einsatzort_setzen(nr, d.get("einsatzort"), wer or "Handy/Webseite")
+            return self._senden(200, {"ok": True, "einsatzort": ort, "meldung": T.t("einsatzort.geaendert", sp)})
+         if rest[2:] == ["bearbeiten"]:
+            neu = _akku_bearbeiten(nr, d, wer or "Handy/Webseite")
+            return self._senden(200, {"ok": True, "akku": neu, "meldung": T.t("detail.gespeichert", sp)})
+      except ValueError as x:
+         return self._senden(400, {"ok": False, "meldung": str(x)})
+      return self._senden(404, {"fehler": "unbekannt"})
+
+   def _bericht_pdf(self, nr):
+      """Akkubericht/Prüfprotokoll als PDF (braucht Qt; im Programm im GUI-Faden). / battery report as PDF."""
+      import os
+      import tempfile
+      from .akkudb import akku
+      if akku(nr) is None:
+         return self._senden(404, {"ok": False, "meldung": "Akku unbekannt"})
+      try:
+         from . import bericht, drucken
+      except ImportError:
+         return self._senden(501, {"ok": False, "meldung": "PDF-Bericht braucht die Qt-Grafik (hier nicht vorhanden)"})
+      fd, pfad = tempfile.mkstemp(suffix=".pdf", prefix="akkubericht-")
+      os.close(fd)
+      try:
+         # Mac-App 0.9.1: Bericht in der Sprache des Aufrufers / report in the caller's language
+         sp = self._sp
+         drucken._im_qt_faden(lambda: bericht.erzeugen([nr], pfad, sprache=sp), 120)
+         with open(pfad, "rb") as f:
+            roh = f.read()
+      except Exception as x:
+         return self._senden(500, {"ok": False, "meldung": "PDF nicht erzeugt: %s" % x})
+      finally:
+         try:
+            os.remove(pfad)
+         except OSError:
+            pass
+      from . import texte as _T                     # Mac-App 0.9.1: Dateiname in Aufrufersprache / file name
+      self._dateiname = _T.uebersetzen("Akkubericht %s", self._sp) % nr + ".pdf"
+      return self._senden(200, roh, "application/pdf")
+
+   def _gast(self, methode, rest, q):
+      """API der Gastakkus: Liste und Typen für alle, Ändern nur mit Recht „akkus“.
+         API for guest batteries: list and types for everyone, changes only with the right "akkus"."""
+      from . import gast as G
+      if rest == ["liste"]:
+         return self._senden(200, {"gaeste": [dict(r) for r in G.liste()],
+                                   "nachfrage": [dict(r) for r in G.nachfrage_faellig()]})
+      if rest == ["typen"]:
+         # Auswahl fürs Anlegen: Akkutypen (Chemie) und Vorlagen / choices for creating: chemistries and templates
+         from .akkudb import vorlagen
+         from .alccore import dict_akku_typ
+         return self._senden(200, {"akkutypen": {str(k): v for k, v in dict_akku_typ.items()},
+                                   "vorlagen": [dict(id=v["id"], name=v["name"]) for v in vorlagen()
+                                                if not str(v["name"]).startswith("Gast:")]})
+      if not self._darf("akkus"):
+         return self._senden(403, {"ok": False, "meldung": "Recht „Akkus bearbeiten“ fehlt"})
+      if rest == ["papierkorb"]:
+         return self._senden(200, {"papierkorb": [dict(r) for r in G.papierkorb()]})
+      if methode != "POST":
+         return self._senden(405, {"ok": False, "meldung": "Bitte POST mit JSON"})
+      d = self._daten(methode, q)
+      try:
+         if rest == ["anlegen"]:
+            nr = G.anlegen(d.get("vorlage_id"), d.get("akkutyp"), d.get("zellen"), _zahl(d.get("cnenn")),
+                           str(d.get("besitzer") or "")[:80], str(d.get("notiz") or "")[:400],
+                           str(d.get("bezeichnung") or "")[:80])
+            return self._senden(200, {"ok": True, "nummer": nr})
+         if rest == ["uebernehmen"]:
+            nr = G.uebernehmen(str(d.get("akku") or ""), d.get("neue_nummer") or None)
+            return self._senden(200, {"ok": True, "nummer": nr})
+         if rest == ["entfernen"]:
+            G.entfernen(str(d.get("akku") or ""))
+            return self._senden(200, {"ok": True})
+         if rest == ["wiederherstellen"]:
+            nr = G.wiederherstellen(int(d.get("id")))
+            return self._senden(200, {"ok": True, "nummer": nr})
+      except (ValueError, TypeError, KeyError) as e:
+         return self._senden(400, {"ok": False, "meldung": str(e)})
+      return self._senden(404, {"fehler": "unbekannt"})
+
+   def do_GET(self):
+      """GET bearbeiten; ist die Gegenstelle weg (z. B. abgebrochener Long-Poll), still beenden.
+         Handle GET; if the peer has gone (e.g. an aborted long poll), end quietly."""
+      try:
+         self._bearbeiten("GET")
+      except (BrokenPipeError, ConnectionResetError):   # Gegenstelle weg (z. B. Long-Poll) / peer gone
+         self.close_connection = True
+
+   def do_HEAD(self):
+      self._bearbeiten("GET")
+
+   def do_POST(self):
+      n = int(self.headers.get("Content-Length") or 0)
+      if self.path.split("?")[0].rstrip("/").endswith("/einrichtung/aktualisierung"):
+         self._body = b""                       # wird streamend gelesen / read as a stream
+      elif n > 65536:
+         self.close_connection = True
+         return self._senden(413, {"fehler": "Anfrage zu groß"})
+      else:
+         self._body = self.rfile.read(n) if n else b""
+      self._bearbeiten("POST")
+
+
+def _zahl(x):
+   """Zahl oder None (auch "1,5"). / number or None."""
+   if x is None or x == "":
+      return None
+   return float(str(x).replace(",", "."))
+
+
+def _ohne_objekte(x):
+   """JSON-taugliche Kopie (Tupel werden zu Listen, Fremdobjekte zu Text). / JSON-safe copy (tuples become
+   lists, other objects become text)."""
+   if isinstance(x, dict):
+      return {str(k): _ohne_objekte(v) for k, v in x.items()}
+   if isinstance(x, (list, tuple)):
+      return [_ohne_objekte(v) for v in x]
+   if x is None or isinstance(x, (str, int, float, bool)):
+      return x
+   return str(x)
+
+
+def _warten_max():
+   from . import meldungen as MZ
+   return MZ.WARTEN_MAX_S
+
+
+_BEARBEITBAR = ("bezeichnung", "notiz", "herkunft", "kaufdatum", "haendler", "preis", "einsatzort")
+
+
+def _akku_bearbeiten(nr, d, wer):
+   """Mac-App 0.8.10: Stammdaten eines Akkus von Webseite/App ändern (nur die Felder in _BEARBEITBAR).
+   0.8.10: change basic data of a battery from web page/app (only the fields in _BEARBEITBAR)."""
+   import datetime
+   import re as _re
+   from .akkudb import db, akku, ereignis
+   a = akku(nr)
+   if a is None:
+      raise ValueError("Akku unbekannt")
+   neu = {}
+   for k in _BEARBEITBAR:
+      if k not in d:
+         continue
+      v = d.get(k)
+      if k == "preis":
+         v = _zahl(v)
+         if v is not None and not (0 <= v < 100000):
+            raise ValueError("Preis ungültig")
+      elif k == "kaufdatum":
+         v = str(v or "").strip()[:10]
+         if v and not _re.match(r"^\d{4}-\d{2}-\d{2}$", v):
+            raise ValueError("Kaufdatum bitte als JJJJ-MM-TT")
+         if v:
+            datetime.date.fromisoformat(v)
+      else:
+         v = " ".join(str(v or "").split()) if k != "notiz" else str(v or "").strip()
+         v = v[:400 if k == "notiz" else 120]
+      neu[k] = v
+   if not neu:
+      return dict(nummer=nr)
+   with db() as c:
+      sp = {r[1] for r in c.execute("PRAGMA table_info(akkus)")}
+      felder = [k for k in neu if k in sp]
+      if felder:
+         c.execute("UPDATE akkus SET %s WHERE nummer=?" % ", ".join("%s=?" % k for k in felder),
+                   [neu[k] for k in felder] + [nr])
+   try:
+      ereignis(nr, None, "notiz", "Geändert über Webseite/App (%s): %s" % (wer, ", ".join(sorted(neu))))
+   except Exception:
+      pass
+   return dict(nummer=nr, **neu)
+
+
+def _nummer_aufloesen(nr):
+   """Mac-App 0.8.5: Akkunummer auch in Etiketten-/Gastschreibweise („AW:12“, „AW:G001“, „G1“) auf die Nummer in der
+   Datenbank bringen; unbekannt → unverändert. / map label/guest spellings to the database number."""
+   if not nr:
+      return nr
+   try:
+      from .akkudb import akku
+      if akku(nr) is not None:
+         return nr
+      from . import scan
+      r = scan.aufloesen(nr)
+      return r["nummer"] if r.get("art") == "akku" and r.get("nummer") else nr
+   except Exception:
+      return nr
+
+
+# Mac-App 0.8.7: Akkus, für die gerade ein Start läuft (Doppeltipp-Schutz) / batteries with a start in progress
+_STARTS = set()
+_STARTS_LOCK = threading.Lock()
+
+
+def _lotse_an():
+   """Ist der Ladelotse eingeschaltet? Fehler gelten als aus. / is the charging pilot on? Errors count as off."""
+   try:
+      from . import lotse as L
+      return L.einstellungen()["an"]
+   except Exception:
+      return False
+
+
+class Server(object):
+   """HTTP-Schnittstelle als eigener Faden (ein Faden je Anfrage). / HTTP interface in its own thread (one
+   thread per request)."""
+
+   def __init__(self, zustand, cfg, einrichtung=None):
+      """Merkt Zustandsbild, Einstellungen und Einrichtung; gestartet wird mit starten().
+         Stores the snapshot, settings and setup; it starts with starten()."""
+      self.zustand = zustand
+      self.einrichtung = einrichtung          # Mac-App 0.6.0: einrichtung.Einrichtung im Dienst / in the service
+      self.cfg = dict(cfg)
+      self.httpd = None
+      self.faden = None
+
+   def starten(self):
+      """Lauscht nur auf 127.0.0.1, außer das Heimnetz ist ausdrücklich erlaubt (dann alle Adressen); Port 8657.
+         Listens on 127.0.0.1 only, unless the home network is explicitly allowed (then all addresses); port 8657."""
+      host = "0.0.0.0" if self.cfg.get("heimnetz") else "127.0.0.1"
+      p = self.cfg.get("port"); p = 8657 if p in (None, "") else int(p)
+      self.httpd = ThreadingHTTPServer((host, p), _Handler)
+      self.httpd.daemon_threads = True
+      self.httpd.zustand = self.zustand
+      self.httpd.cfg = self.cfg
+      self.httpd.einrichtung = self.einrichtung
+      self.httpd.beenden = threading.Event()  # Mac-App 0.8.5: beendet wartende Long-Polls / ends waiting long polls
+      self.faden = threading.Thread(target=self.httpd.serve_forever, name="HTTP-Schnittstelle", daemon=True)
+      self.faden.start()
+
+   def adresse(self):
+      """Anzeigbare Adresse der Webseite (leer, wenn aus). / displayable address of the web page (empty if off)."""
+      if not self.httpd:
+         return ""
+      h, p = self.httpd.server_address[:2]
+      return "http://%s:%d/" % ("127.0.0.1" if h in ("0.0.0.0", "") else h, p) + (" (auch im Heimnetz)" if self.cfg.get("heimnetz") else "")
+
+   def port(self):
+      return self.httpd.server_address[1] if self.httpd else 0
+
+   def stoppen(self):
+      """Beenden: erst wartende Long-Polls wecken, sonst blockiert shutdown() bis zu 55 s.
+         Stop: wake waiting long polls first, otherwise shutdown() blocks for up to 55 s."""
+      if self.httpd:
+         self.httpd.beenden.set()
+         try:
+            from . import meldungen as MZ
+            MZ.wecken()
+         except Exception:
+            pass
+         self.httpd.shutdown()
+         self.httpd.server_close()
+         self.httpd = None
+
+
+# Mac-App 0.8.10: Übersicht mit gemeinsamer Kopfleiste/Gliederung, Texten aus dem Katalog und Gestaltung aus
+# gestaltung.toml (Bausteine aus webseiten.py); Akku-Nummer der Kanal-Karten und Scan-Ergebnis öffnen das Akku-Detail.
+# 0.8.10: overview with shared header/navigation, catalogue texts and shared design (building blocks from
+# webseiten.py); battery number on channel cards and the scan result open the battery detail.
+from . import webseiten as _W                      # noqa: E402
+
+WEBSEITE = _W.seitenkopf("Übersicht", r"""
+main{padding:12px;display:flex;flex-wrap:wrap;gap:12px}
+main .karte{margin:0;width:300px;max-width:calc(100vw - 48px)}
+#scan{width:100%;max-width:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center}#scan input[type=text]{flex:1;min-width:160px}
+#video{width:100%;max-width:420px;display:none;border-radius:6px}#scanerg{width:100%}
+main .karte h2{font-size:15px;margin:0 0 4px}main .karte .zeile{gap:16px}
+main .karte button{margin-top:6px;margin-right:6px}
+#anmeldung{max-width:420px;margin:40px auto}
+svg{width:100%;height:70px;background:var(--hg);border:1px solid var(--rand);border-radius:4px}
+""") + r"""<body data-titel="nav.uebersicht">
+""" + _W.kopf("uebersicht", "begriffe.programmname", "Mathias Akku-Werkzeug", "/hilfe",
+              '<a href="/kiosk" data-t="nav.bedienfeld">Bedienfeld</a><button onclick="vollbild()" title="Vollbild" '
+              'data-tt="web.vollbild">⛶</button>') + r"""
+""" + _W.ANMELDEKARTE + r"""
+<main id="oben"><div class="karte" id="scan"><b data-t="w_start.scannen">Akku scannen</b>
+<input id="scantext" type="text" placeholder="QR-Inhalt, Akkunummer oder Strichcode" data-tp="w_start.scan_eingabe" autocomplete="off" onkeydown="if(event.key==='Enter')scanFragen(this.value)">
+<button onclick="scanFragen(document.getElementById('scantext').value)" data-t="knopf.suchen">Suchen</button>
+<button id="kamera" hidden onclick="kameraStart()" data-t="web.kamera">Kamera</button>
+<span id="fotoknopf" hidden><button onclick="document.getElementById('foto').click()" data-t="w_start.foto">Foto</button></span>
+<input id="foto" type="file" accept="image/*" capture="environment" hidden onchange="fotoLesen(this)">
+<video id="video" playsinline muted></video><div id="scanerg" class="klein"></div></div></main>
+<main id="haupt"></main>
+<script>
+"use strict";
+""" + _W.ANMELDEN_JS + _W.GEMEINSAM_JS + r"""
+const SEITENNAME = "Webseite";
+""" + _W.ANMELDEKARTE_JS + r"""
+async function kurve(g, k, el){ try { const r = await api("kurve/" + g + "/" + k + "?achse=1");
+  /* Mac-App 0.9.2: neue Form {punkte, achse} (Achse ohne Leerlaufspitzen), alte Form = Liste / new form or old list */
+  const p = Array.isArray(r) ? r : (r && r.punkte) || [], a = Array.isArray(r) ? null : (r && r.achse);
+  if (!Array.isArray(p) || p.length < 2) { el.innerHTML = ""; return; }
+  const t0 = p[0][0], t1 = p[p.length-1][0] || 1; let lo, hi;
+  if (a && a.u_max > a.u_min) { lo = a.u_min; hi = a.u_max; } else { lo = Math.min(...p.map(x=>x[1])); hi = Math.max(...p.map(x=>x[1])); if (hi - lo < 0.01) { hi += 0.01; lo -= 0.01; } }
+  const pts = p.map(x => ((x[0]-t0)/(t1-t0||1)*300).toFixed(1) + "," + Math.min(70, Math.max(2, 68 - (x[1]-lo)/(hi-lo)*64)).toFixed(1)).join(" ");
+  el.innerHTML = '<polyline fill="none" style="stroke:var(--k-u)" stroke-width="1.5" points="' + pts + '"/>'; } catch(e) {} }
+let drucken = false, druckerListe = null;
+async function druckerLaden(){ if (druckerListe !== null || !drucken) return; try { druckerListe = (await api("drucker")).drucker || []; } catch(e) { druckerListe = []; } }
+function druckerAuswahl(){ if (!druckerListe || !druckerListe.length) return '<span class="klein">' + esc(t("w_start.kein_drucker")) + '</span>';
+  const g = etDrucker(druckerListe);    // Mac-App 0.9.2: Vorwahl Etikettendrucker / label printer preselection
+  return '<select id="druckerwahl" onchange="etDruckerMerken(this)">' + druckerListe.map(d => '<option' + (d.name === g ? ' selected' : '') + ' value="' + esc(d.name) + '">' + esc(d.name) + (d.dymo ? ' (Dymo)' : '') + '</option>').join("") + '</select>'; }
+async function etikettDrucken(nr){ const s = document.getElementById("druckerwahl"); if (!s) return;
+  try { const r = await api("etikett", {akkus: [nr], drucker: s.value}); alert(r.meldung); } catch(e) { alert(t("allgemein.fehler", {text: e.message})); } }
+async function steuern(g, k, a){ try { const r = await api(g + "/k" + k + "/" + a, {}); alert(r.meldung); laden(); } catch(e) { alert(t("allgemein.fehler", {text: e.message})); } }
+function start(){ laden(); }
+async function laden(){
+  if (!schluessel()) { zeige("anmeldung", true); zeige("oben", false); return; }
+  let d; try { d = await api("status"); } catch(e) { if (e.anmelden) { vergessen(); zeige("anmeldung", true); zeige("oben", false); document.getElementById("am").textContent = e.message; }
+    else document.getElementById("stand").textContent = t("allgemein.keine_verbindung"); return; }
+  drucken = !!d.drucken; await druckerLaden();
+  zeige("anmeldung", false); zeige("oben", true);
+  document.getElementById("stand").textContent = t("allgemein.stand", {zeit: zeit(d.zeit)}) + " · " + t("allgemein.version", {version: d.app});
+  const h = document.getElementById("haupt"); let html = "";
+  for (const g of d.geraete) for (const k of g.kanaele) {
+    const knoepfe = (d.steuern && g.schreiben_freigegeben) ? '<button onclick="steuern(\'' + g.id + '\',' + k.nr + ',\'start\')">' + esc(t("knopf.start")) + '</button><button onclick="steuern(\'' + g.id + '\',' + k.nr + ',\'stopp\')">' + esc(t("knopf.stopp")) + '</button>' : (g.schreibsperre ? '<div class="klein fehler">\u26a0 ' + esc(g.schreibsperre) + '</div>' : "");
+    /* Mac-App 0.9.2: Zeile 1 eigener Name · Aufstellort, Zeile 2 Hersteller · Typ · Firmware, Kanalname; ✎ = umbenennen / own name, device data, channel name; ✎ = rename */
+    html += '<div class="karte"><h2>' + esc(g.anzeige_zeile1 || g.name) + ' · ' + esc(k.kanal_anzeige || t("w_start.kanal", {kanal: k.nr})) + ' <a class="klein" href="/geraete#' + encodeURIComponent(g.id) + '" title="' + esc(t("geraetename.namen_ort")) + '">\u270e</a> ' + zustandBadge(k.statuscode, k.status) + '</h2>' +
+      '<div class="klein">' + esc((g.anzeige_zeile1 ? g.anzeige_zeile2 : g.modell) || g.modell) + (k.akku ? ' · <a href="/akku?nr=' + encodeURIComponent(k.akku) + '">' + esc(t("detail.titel", {nummer: k.akku})) + '</a>' : '') + ' · ' + esc(k.programm) + ' · ' + esc(k.akkutyp) + ' ' + esc(t("w_start.zellen_kurz", {zellen: k.zellen})) + ' · ' + z(k.kapazitaet_nenn_ah, 2) + ' Ah</div>' +
+      '<div class="zeile"><span class="wert">' + z(k.spannung_v, 3) + ' V</span><span class="wert">' + z(k.strom_a, 3) + ' A</span></div>' +
+      '<div class="klein">' + z(k.kapazitaet_mah, 0) + ' mAh · ' + esc(t("w_start.dauer_rest", {dauer: dauer(k.dauer_s), rest: dauer(k.restzeit_s)})) + (k.temperatur_c !== null ? ' · ' + z(k.temperatur_c, 1) + ' °C' : '') + '</div>' +
+      '<svg viewBox="0 0 300 70" preserveAspectRatio="none" id="kv_' + g.id + '_' + k.nr + '"></svg>' + knoepfe + '</div>';
+  }
+  h.innerHTML = html || '<p>' + esc(t("w_start.keine_geraete")) + '</p>';
+  for (const g of d.geraete) for (const k of g.kanaele) kurve(g.id, k.nr, document.getElementById("kv_" + g.id + "_" + k.nr));
+}
+// Scannen: BarcodeDetector (Android-Chrome u. a.; nur über https oder 127.0.0.1), sonst Eingabefeld/Handscanner
+// scanning: BarcodeDetector (Android Chrome etc.; https or 127.0.0.1 only), else input field/hand scanner
+const kannErkennen = ("BarcodeDetector" in window);
+function scanVorbereiten(){ if (kannErkennen && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) zeige("kamera", true);
+  if (kannErkennen) zeige("fotoknopf", true);
+  if (!kannErkennen) document.getElementById("scanerg").textContent = t("w_start.kein_kamerascan"); }
+async function scanFragen(tx){ tx = (tx || "").trim(); if (!tx) return; const e = document.getElementById("scanerg");
+  try { const r = await api("scan?text=" + encodeURIComponent(tx)); let h = "<b>" + esc(r.meldung) + "</b>";
+    if (r.akku) h += "<br>" + esc(r.akku.bezeichnung) + (r.akku.vorlage ? " · " + esc(t("w_start.vorlage", {name: r.akku.vorlage})) : "") + (r.akku.cnenn_ah ? " · " + z(r.akku.cnenn_ah, 2) + " Ah" : "");
+    for (const v of r.vorlagen || []) h += "<br>" + esc(v.hersteller) + " " + esc(v.modell) + " " + esc(v.bezeichnung) + (v.c_typ_mah ? " · " + v.c_typ_mah + " mAh" : "");
+    if (r.art === "akku") h += '<br><a href="/akku?nr=' + encodeURIComponent(r.nummer) + '" style="font-weight:bold">' + esc(t("w_start.akku_oeffnen")) + '</a> · <a href="/lotse?akku=' + encodeURIComponent(r.nummer) + '" style="font-weight:bold">' + esc(t("nav.ladelotse")) + '</a>';
+    if (drucken && r.nummer) { await druckerLaden(); h += '<br>' + druckerAuswahl() + ' <button onclick="etikettDrucken(\'' + esc(r.nummer).replace(/'/g, "") + '\')">' + esc(t("knopf.etikett_drucken")) + '</button>'; }
+    e.innerHTML = h; } catch(x) { e.textContent = t("allgemein.fehler", {text: x.message}); } }
+let strom = null;
+async function kameraStart(){ const v = document.getElementById("video");
+  if (strom) { strom.getTracks().forEach(x => x.stop()); strom = null; v.style.display = "none"; return; }
+  try { strom = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment"}}); } catch(x) { document.getElementById("scanerg").textContent = t("web.kamera_fehlt", {text: x.message}); return; }
+  v.srcObject = strom; v.style.display = "block"; await v.play();
+  const d = new BarcodeDetector();
+  const runde = async () => { if (!strom) return; try { const c = await d.detect(v); if (c.length) { const tx = c[0].rawValue; document.getElementById("scantext").value = tx; kameraStart(); scanFragen(tx); return; } } catch(x) {} setTimeout(runde, 250); };
+  runde(); }
+async function fotoLesen(el){ if (!el.files.length) return; try { const b = await createImageBitmap(el.files[0]); const c = await new BarcodeDetector().detect(b);
+  if (c.length) { document.getElementById("scantext").value = c[0].rawValue; scanFragen(c[0].rawValue); } else document.getElementById("scanerg").textContent = t("w_start.kein_code"); } catch(x) { document.getElementById("scanerg").textContent = t("allgemein.fehler", {text: x.message}); } el.value = ""; }
+spracheLaden().then(() => { scanVorbereiten(); laden(); setInterval(() => { if (schluessel()) laden(); }, 5000); });
+</script></body></html>
+"""

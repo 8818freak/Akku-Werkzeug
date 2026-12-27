@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Erzeugt aus src/pyalc7t/gestaltung.toml durch werkzeuge/gemeinsam_erzeugen.py – nicht von Hand ändern. -->
+<!-- Generated from src/pyalc7t/gestaltung.toml by werkzeuge/gemeinsam_erzeugen.py – do not edit by hand. -->
+<resources>
+   <color name="akzent">#c0452c</color>
+   <color name="fehler">#dd2222</color>
+   <color name="gut">#22aa44</color>
+   <color name="hintergrund">#f4f5f7</color>
+   <color name="hintergrund_dunkel">#1d1f22</color>
+   <color name="karte">#ffffff</color>
+   <color name="karte_dunkel">#2a2d31</color>
+   <color name="kurve_spannung">#3a7bd5</color>
+   <color name="kurve_strom">#2e8b3d</color>
+   <color name="kurve_temperatur">#c0452c</color>
+   <color name="kurve_zusatz">#8e44ad</color>
+   <color name="primaer">#2b5d8a</color>
+   <color name="primaer_text">#ffffff</color>
+   <color name="rand">#e3e6ea</color>
+   <color name="rand_dunkel">#3a3d42</color>
+   <color name="text">#222222</color>
+   <color name="text_dunkel">#dddddd</color>
+   <color name="text_leise">#666666</color>
+   <color name="text_leise_dunkel">#999999</color>
+   <color name="warnung">#cc9900</color>
+   <color name="zustand_s0">#888888</color>
+   <color name="zustand_s0_text">#ffffff</color>
+   <color name="zustand_s1">#888888</color>
+   <color name="zustand_s1_text">#ffffff</color>
+   <color name="zustand_s2">#ddbb00</color>
+   <color name="zustand_s2_text">#000000</color>
+   <color name="zustand_s3">#ee8800</color>
+   <color name="zustand_s3_text">#000000</color>
+   <color name="zustand_s4">#4488dd</color>
+   <color name="zustand_s4_text">#ffffff</color>
+   <color name="zustand_s5">#22aa44</color>
+   <color name="zustand_s5_text">#000000</color>
+   <color name="zustand_s6">#dd2222</color>
+   <color name="zustand_s6_text">#ffffff</color>
+   <color name="gesundheit_g0">#22aa44</color>
+   <color name="gesundheit_g1">#22aa44</color>
+   <color name="gesundheit_g2">#cc9900</color>
+   <color name="gesundheit_g3">#dd2222</color>
+   <color name="gesundheit_grau">#888888</color>
+   <color name="faellig_bald">#dd8800</color>
+   <color name="faellig_faellig">#dd2222</color>
+   <color name="faellig_ok">#888888</color>
+   <color name="faellig_ueberfaellig">#dd2222</color>
+</resources>

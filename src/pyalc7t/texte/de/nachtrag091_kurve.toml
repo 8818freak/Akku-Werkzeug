@@ -1,0 +1,22 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.1: Kurve ohne Leerlaufspitzen, Ri-Trend, „vorzeitig voll“ – Deutsch
+# Mathias Akku-Werkzeug – supplement 0.9.1: curve without no-load spikes, Ri trend, "full early" – German
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({ohm} …), gleich in allen Sprachen.
+# Ein Schlüssel darf nur in EINER Datei stehen; das Begriffsverzeichnis gilt auch hier.
+# A key may appear in ONE file only; the glossary applies here too.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Befunde der Gesundheitsbewertung (Ergänzung zu [befund] in katalog.toml) / health findings (supplement)
+[befund]
+ri_steigt = "Innenwiderstand steigt über die Vorgänge: von ≈ {alt} auf ≈ {neu} Ω je Zelle (+{prozent} %, {anzahl} Vorgänge) – zuerst Kontakte prüfen; hält der Anstieg an, altert der Akku. Die Schwelle ist ein Schätzwert und wird mit echten Daten nachgeschärft."
+vorzeitig_voll_ri = "Vorzeitig voll – Innenwiderstand hoch: nur {ah} Ah ({prozent} % der Nennkapazität) geladen bei ≈ {ohm} Ω je Zelle. Die Ladung endete vermutlich am Spannungsanstieg über dem Innenwiderstand, nicht weil der Akku voll ist – Kontakte reinigen, Akku auffrischen. Die Schwellen sind Schätzwerte und werden mit echten Daten nachgeschärft."
+vorzeitig_voll_kurz = "vorzeitig voll – Innenwiderstand hoch"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Kurvenfenster am Desktop / desktop curve window
+[kurve091]
+umax_unter_last = "Unter Last (ohne Leerlauf-/Abklemmwerte): Umax {umax} V, Umin {umin} V"

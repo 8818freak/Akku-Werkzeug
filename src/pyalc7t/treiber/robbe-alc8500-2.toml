@@ -1,0 +1,38 @@
+# =============================================================================================
+#  Treiberdatei für „Mathias Akku-Werkzeug“ / driver file
+#  robbe ALC 8500-2 Expert (robbe Modellsport, Handbuch © robbe 2006)
+#
+#  UNGETESTET. robbe Modellsport hat das ELV ALC 8500-2 Expert unter eigenem Namen vertrieben (Handbuch bei
+#  manualslib, © robbe 2006). Branding wahrscheinlich; ein eigenes Schnittstellenprotokoll ist nicht belegt.
+#  Die Datei ERBT alles von treiber/alc8500-2.toml („basiert_auf“) und setzt nur Name, Hersteller, Quellen,
+#  Hinweis und Reihenfolge neu – Änderungen am ELV-Treiber gelten so automatisch mit.
+#  robbe-branded ALC 8500-2 Expert; branding likely, protocol unconfirmed; inherits everything from alc8500-2.
+#  Mac-App 0.8.8: -2-Hardware; ab Werk 2006–2008 mit Firmware 1.x (Kennung d), nach Update 2.x (Kennung h).
+#  0.8.8: -2 hardware; shipped 2006–2008 with firmware 1.x (letter d), after update 2.x (letter h).
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+basiert_auf = "alc8500-2"
+# Mac-App 0.4.0: Branding wahrscheinlich, Protokoll unbestätigt / branding likely, protocol unconfirmed
+gegenprueft = "nein"
+
+schluessel = "robbe-alc8500-2"
+reihenfolge = 8
+name = "robbe ALC 8500-2 Expert"
+hersteller = "robbe Modellsport (Entwicklung ELV)"
+status = "ungeprüft"
+getestet = false
+quelle = """robbe Modellsport: Bedienungsanleitung ALC 8500-2 Expert (© robbe 2006, bei manualslib); \
+Protokoll wie ELV ALC 8500-2 Expert (Bedienungsanleitung Kap. 18) – für das robbe-Gerät unbestätigt; Anleitung im Archiv unter Ladegeräte und Akkus/robbe/ALC 8500-2 Expert/"""
+# Mac-App 0.4.1: robbe-Bestellnummern / robbe order numbers: Gerät 8481, Temperatursensor 84811000,
+# Ri-Meßkabel 84812000 (Zubehör wie beim ELV-Gerät).
+hinweis = "robbe-Ausführung des ALC 8500-2 Expert: Branding wahrscheinlich, Protokoll unbestätigt. Am echten Gerät ungetestet – bitte mit dem Treibertest prüfen und Rückmeldung geben. robbe-Nr. 8481, Temperatursensor 84811000, Ri-Meßkabel 84812000."
+
+[emulator]
+seriennummer = "RB00000001"
+
+# Mac-App 0.9.2: Firmware-Hinweis wie beim ELV-Gerät (geerbt); robbe bietet keine eigene Firmware an.
+# 0.9.2: firmware notice as for the ELV device (inherited); robbe offers no firmware of its own.
+[firmware]
+rat = "Eigener Rat (keine Herstellerangabe): Das robbe-Gerät ist ALC-8xxx-2-Hardware; Geräte von 2006 bis 03/2008 melden Firmware 1.x. Ein Update mit der ELV-Firmware für ALC 8xxx-2 ist nach unseren Unterlagen möglich, aber nicht von robbe bestätigt. Vorher Ladevorgänge beenden und Akkus abklemmen."
+rat_en = "Own advice (not from the manufacturer): the robbe device is ALC 8xxx-2 hardware; units from 2006 to 03/2008 report firmware 1.x. According to our documents an update with ELV's firmware for the ALC 8xxx-2 is possible, but not confirmed by robbe. Finish charging and disconnect the batteries first."

@@ -1,0 +1,81 @@
+# Treiberdatei für „Mathias Akku-Werkzeug“ – ELV ALM 9010 M, Protokollfamilie elv-alm.
+# Mac-App 0.8.8 (P29): Protokoll aus zwei Programmen (PMess4Win Option ALM 1.50, LogView 2.7.6); ALMWIN kennt das
+# Gerät nicht. Gerätedaten ELVjournal 4–6/98. Kennung „9“ nur in PMess4Win → gegenprueft bleibt „quellen-1“.
+# Quellen: Doku/Protokolle_PMess4Win_ALMWIN.md. Am Gerät ungetestet.
+format = "akku-werkzeug-treiber"
+formatversion = 1
+schluessel = "alm9010"
+basiert_auf = "alm-basis"
+reihenfolge = 204
+name = "ALM 9010 M"
+status = "ungeprüft"
+gegenprueft = "quellen-1"
+hinweis = "Am echten Gerät ungetestet, Protokoll aus zwei Programmen, am Gerät ungetestet – bitte Rückmeldung. Zwei Ausgänge, die nacheinander arbeiten (danach stündlich wechselnde Erhaltungsladung); läuft Kanal 1 mit mehr als C/1, ist Kanal 2 gesperrt. Mehr als C/1 und „Super schnell“ nur mit Temperaturfühler, „Super schnell“ nur bei 15–45 °C. Kein Li-Ion; Entladeleistung höchstens 150 W."
+akkutypen_ergaenzen = true
+
+[erkennung]
+variante = "9"                   # ? (nur P)
+
+[kanaele]
+anzahl = 2                       # ✔2 (Katalog, P-Kanalwahl); Mac-App 0.4.0: NACHEINANDER (ELVjournal), danach stündlich wechselnde Erhaltung
+grenzen = [
+  { kanal = 1, i_laden = 5.0, i_entladen = 20.0 },   # ✔3 (P-Tabelle, PH/Katalog, ELVjournal: Laden 10 mA–5 A, Entladen 10 mA–20 A)
+  { kanal = 2, i_laden = 5.0, i_entladen = 20.0 },   # Kanal 2 gleich (nacheinander, gleiche Endstufe)
+]
+strom_min = [0.010, 0.010]       # Mac-App 0.4.0: 10 mA (ELVjournal 1/97, 6/97, 4/98, Anleitung ALM 7010)
+kapazitaet = [[0.1, 599.9], [0.1, 599.9]]            # Mac-App 0.4.0: 0,1–599,9 Ah (ELVjournal; vorher 0,01–600)
+spannung_max = [30.0, 30.0]                          # 30 V (PH, Abgleich U30 ELVjournal 6/98); 32 V nur Vorschau 3/98
+entladeleistung_max_w = 150.0    # Mac-App 0.4.1: Entladeleistung höchstens 150 W (LogView-Forum, Update 18.09.2008; ?) – Startprüfung
+# Akkutypen nur NiCd/NiMH und Blei – kein Li-Ion (LogView-Forum, Besitzer; ELVjournal) ✔
+# Die Kanäle arbeiten nacheinander (ELVjournal); läuft Kanal 1 mit mehr als C/1, bleibt Kanal 2 gesperrt.
+endstufen_paare = [ [1, 2] ]
+
+[strom]
+getrennt = true                  # getrennte Lade-/Entladeströme (IL/IE) nur bei manueller Vorgabe (ELVjournal) – die App sendet IL/IE immer als mA-Wert
+manuell_max_laden = 5.0
+manuell_max_entladen = 20.0
+
+[[akkutypen]]
+code = 78
+zeichen = "N"
+name = "NiCd/NiMH"
+app = "nicd_nimh"
+u_nenn = 1200
+stufe_v = 1.2
+zellen_max = 20                  # bis 20 Zellen ✔ (ELVjournal); nur NiCd/NiMH und Blei
+programme = ["laden", "entladen", "entladen_laden", "test", "wartung", "auffrischen", "zyklisch"]
+
+[[akkutypen]]
+code = 66
+zeichen = "B"                    # ✔2 (PH; P sendet „T B“)
+name = "Blei"
+app = "blei"
+u_nenn = 2000
+stufe_v = 2.0                    # Mac-App 0.8.8: ELVjournal 5/98
+zellen_max = 12                  # Mac-App 0.8.8: ELVjournal 5/98 (Blei bis 12 Zellen)
+programme = ["laden", "entladen", "entladen_laden", "test", "wartung"]
+
+[emulator]
+variante = "9"
+
+# Mac-App 3.9: Prüfpunkte für den Treibertestmodus – offene Widersprüche, am Gerät zu klären (die App nimmt bis dahin
+# den in „app“ genannten, vorsichtigeren Wert). / check points for the driver test mode.
+[[pruefpunkte]]
+id = "k2-gesperrt"
+frage = "Kanal 1 mit mehr als C/1 (mit Fühler) starten: meldet das Gerät Kanal 2 als gesperrt, und was liefert „s“ für Kanal 2?"
+quellen = "ELVjournal"
+app = "Kanal 2 nacheinander"
+
+[[pruefpunkte]]
+id = "praefix-20v"
+frage = "Pack über 20 V messen: welches Präfix steht vor der Spannung, und stimmt der Wert?"
+quellen = "PMess4Win (Präfixregel „:“/„@“)"
+app = "Sätze mit Präfix werden verworfen, bis geklärt"
+lesen = "K1.mess"
+
+[[pruefpunkte]]
+id = "getrennt"
+frage = "Lade- und Entladestrom getrennt (IL/IE) bei manueller Vorgabe: übernimmt das Gerät beide Werte?"
+quellen = "PMess4Win · ELVjournal (getrennt nur manuell)"
+app = "getrennt"
+lesen = "alm.i"

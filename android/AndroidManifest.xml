@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mathias Akku-Werkzeug – Android-App (0.90). Keine Google-Dienste, kein Internet außer der eingetragenen
+     Adresse im Heimnetz. / No Google services, no internet except the configured address in the home network. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="de.herbers.akkuwerkzeug"
+    android:versionCode="920"
+    android:versionName="0.9.2">
+
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34" />
+
+    <!-- Nur für die Verbindung zur eingetragenen Adresse / only for the connection to the configured address -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- JobScheduler: „nur im WLAN“ prüfen / check "Wi-Fi only" -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Etiketten scannen (erst beim ersten Scan gefragt) / scan labels (asked on first scan) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- „Schnelle“ Abholung als Vordergrunddienst, ab Werk aus / "fast" fetching, off by default -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Abholung nach Neustart wieder einrichten, nur wenn eingeschaltet / re-arm after reboot if switched on -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 0.9.2: neue App-Fassung vom Mac installieren – Android fragt immer nach / install a new app version
+         fetched from the Mac – Android always asks for confirmation -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
+    <application
+        android:label="Akku-Werkzeug"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@android:style/Theme.DeviceDefault.DayNight"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="true">
+
+        <activity android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".ScanActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+
+        <activity android:name=".HilfeActivity" android:exported="false" />
+
+        <!-- 0.90: Akku-Detail und Akkutyp-Suche / battery detail and battery type search -->
+        <activity android:name=".AkkuActivity" android:exported="false" />
+        <activity android:name=".TypsucheActivity" android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 0.90: Prüfprotokoll-PDF nur lesend und nur mit Freigabe an einen Betrachter
+             test report PDF read-only and only with a granted permission to a viewer -->
+        <provider android:name=".PdfAnbieter"
+            android:authorities="de.herbers.akkuwerkzeug.berichte"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <service android:name=".Abholung"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service android:name=".AbholDienst"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Abholen von Lade-Meldungen aus dem Heimnetz ohne Push-Dienst / fetching charger notifications from the home network without a push service" />
+        </service>
+
+        <receiver android:name=".StartEmpfaenger" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

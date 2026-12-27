@@ -1,0 +1,111 @@
+#!/bin/bash
+# Datenablage des Akku-Werkzeugs wählen (Raspberry Pi) – ab Werk „sd“. / choose data storage – default "sd".
+#   akkuwerkzeug-netzablage smb //server/freigabe[/ordner] BENUTZER   (Paßwort wird abgefragt)
+#   akkuwerkzeug-netzablage nfs server:/pfad
+#   akkuwerkzeug-netzablage usb LABEL=AKKUDATEN|UUID=…               (ext4 oder vfat)
+#   akkuwerkzeug-netzablage sd                                        zurück auf die SD-Karte
+#   akkuwerkzeug-netzablage pruefen                                   erreichbar? schreibbar?
+# Die SQLite-Datenbank liegt nie direkt auf SMB/NFS: bei smb/nfs wird der RAM-Puffer eingeschaltet, der die
+# Datenbank per Backup-API auf das Netzlaufwerk sichert. Zugangsdaten: /etc/akkuwerkzeug/ablage-zugang (600).
+# The SQLite database never lives directly on SMB/NFS: the RAM buffer is switched on and backs it up there.
+set -eu
+. /usr/lib/akkuwerkzeug/pi-gemeinsam.sh
+
+MARKE="# akkuwerkzeug-ablage"
+ZUGANG=/etc/akkuwerkzeug/ablage-zugang
+
+fstab_setzen() {
+    sed -i "/$MARKE\$/d" /etc/fstab
+    [ -n "${1:-}" ] && printf '%s %s\n' "$1" "$MARKE" >> /etc/fstab
+    systemctl daemon-reload
+}
+
+daten_hinueber() {
+    mkdir -p "$ABLAGE_PUNKT"
+    systemctl stop akkuwerkzeug.service || true
+    if ! mount "$ABLAGE_PUNKT" 2>/dev/null && ! mountpoint -q "$ABLAGE_PUNKT"; then
+        echo "Einhängen fehlgeschlagen – nichts umgestellt." >&2
+        fstab_setzen ""
+        systemctl start akkuwerkzeug.service
+        exit 3
+    fi
+    mkdir -p "$ABLAGE_PUNKT/daten"
+    if [ -d "$DATEN/daten" ] && [ -z "$(ls -A "$ABLAGE_PUNKT/daten" 2>/dev/null)" ]; then
+        # Erstbefüllung: SQLite über Backup-API / initial fill
+        AKKUWERKZEUG_RAM=/nicht-da python3 - "$DATEN/daten" "$ABLAGE_PUNKT/daten" <<'EOP'
+import sys
+sys.path.insert(0, "/usr/lib/akkuwerkzeug")
+import ram_abgleich
+ram_abgleich.kopieren(sys.argv[1], sys.argv[2])
+EOP
+    fi
+    chown -R akkuwerkzeug:akkuwerkzeug "$ABLAGE_PUNKT/daten" 2>/dev/null || true
+}
+
+case "${1:-}" in
+    smb)
+        nur_root
+        quelle=${2:?Freigabe fehlt, z. B. //nas/akkus}; benutzer=${3:?Benutzer fehlt}
+        command -v mount.cifs >/dev/null || { echo "cifs-utils fehlt: sudo apt install cifs-utils"; exit 1; }
+        read -r -s -p "Paßwort für $benutzer: " pw; echo
+        umask 077
+        printf 'username=%s\npassword=%s\n' "$benutzer" "$pw" > "$ZUGANG"
+        chmod 600 "$ZUGANG"
+        uid=$(id -u akkuwerkzeug); gid=$(id -g akkuwerkzeug)
+        fstab_setzen "$quelle $ABLAGE_PUNKT cifs credentials=$ZUGANG,uid=$uid,gid=$gid,file_mode=0640,dir_mode=0750,_netdev,nofail,x-systemd.automount,x-systemd.mount-timeout=20 0 0"
+        daten_hinueber
+        setzen ABLAGE smb; setzen ABLAGE_QUELLE "$quelle"
+        /usr/sbin/akkuwerkzeug-sd-schonen ram-an
+        ;;
+    nfs)
+        nur_root
+        quelle=${2:?Export fehlt, z. B. nas:/export/akkus}
+        command -v mount.nfs >/dev/null || { echo "nfs-common fehlt: sudo apt install nfs-common"; exit 1; }
+        fstab_setzen "$quelle $ABLAGE_PUNKT nfs _netdev,nofail,soft,timeo=50,x-systemd.automount,x-systemd.mount-timeout=20 0 0"
+        daten_hinueber
+        setzen ABLAGE nfs; setzen ABLAGE_QUELLE "$quelle"
+        /usr/sbin/akkuwerkzeug-sd-schonen ram-an
+        ;;
+    usb)
+        nur_root
+        quelle=${2:?z. B. LABEL=AKKUDATEN}
+        fstab_setzen "$quelle $ABLAGE_PUNKT auto nofail,noatime,x-systemd.automount,x-systemd.device-timeout=10 0 2"
+        daten_hinueber
+        setzen ABLAGE usb; setzen ABLAGE_QUELLE "$quelle"
+        systemctl start akkuwerkzeug.service
+        ;;
+    sd)
+        nur_root
+        systemctl stop akkuwerkzeug.service || true
+        if mountpoint -q "$ABLAGE_PUNKT" && [ -d "$ABLAGE_PUNKT/daten" ]; then
+            AKKUWERKZEUG_RAM=/nicht-da python3 - "$ABLAGE_PUNKT/daten" "$DATEN/daten" <<'EOP'
+import sys
+sys.path.insert(0, "/usr/lib/akkuwerkzeug")
+import ram_abgleich
+ram_abgleich.kopieren(sys.argv[1], sys.argv[2])
+EOP
+            chown -R akkuwerkzeug:akkuwerkzeug "$DATEN/daten"
+            umount "$ABLAGE_PUNKT" || true
+        fi
+        fstab_setzen ""
+        setzen ABLAGE sd; setzen ABLAGE_QUELLE ""
+        systemctl start akkuwerkzeug.service
+        melden "Datenablage wieder auf der SD-Karte."
+        ;;
+    pruefen)
+        echo "ABLAGE=$(wert ABLAGE) QUELLE=$(wert ABLAGE_QUELLE)"
+        [ "$(wert ABLAGE)" = "sd" ] && { echo "Daten liegen auf der SD-Karte."; exit 0; }
+        ls "$ABLAGE_PUNKT" >/dev/null 2>&1 || true          # löst automount aus / triggers automount
+        if mountpoint -q "$ABLAGE_PUNKT"; then
+            t="$ABLAGE_PUNKT/daten/.schreibprobe"
+            if sudo -u akkuwerkzeug sh -c "echo ok > '$t' && rm -f '$t'" 2>/dev/null; then
+                echo "Erreichbar und schreibbar: $ABLAGE_PUNKT"
+            else
+                echo "Eingehängt, aber NICHT schreibbar für akkuwerkzeug"; exit 4
+            fi
+        else
+            echo "NICHT erreichbar: $ABLAGE_PUNKT"; exit 4
+        fi
+        ;;
+    *) sed -n '2,8p' "$0"; exit 1 ;;
+esac

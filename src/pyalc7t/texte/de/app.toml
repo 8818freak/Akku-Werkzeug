@@ -1,0 +1,294 @@
+# Mathias Akku-Werkzeug – Texte nur der Android-App – Deutsch / German, Teil des gemeinsamen Textkatalogs
+# Mathias Akku-Werkzeug – texts of the Android app only (DE/EN), part of the shared text catalogue
+#
+# Aufbau wie katalog.toml: [bereich] schluessel = "Text" → T.k("bereich.schluessel") in der App.
+# Layout as katalog.toml. Gemeinsame Begriffe, Knöpfe und Gliederung stehen in katalog.toml (nicht hier doppelt).
+# Shared terms, buttons and structure are in katalog.toml (not duplicated here). Platzhalter / placeholders: {name}.
+# Daraus erzeugt werkzeuge/gemeinsam_erzeugen.py android/assets/texte.json. / generates android/assets/texte.json.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Allgemein / general
+[app_allgemein]
+nicht_angemeldet_anmeldung_abgelaufe = "Nicht angemeldet oder Anmeldung abgelaufen – bitte unter „Einstellungen/Konto“ neu anmelden."
+akku_werkzeug_nicht_erreichbar = "Akku-Werkzeug nicht erreichbar ({adresse}) – läuft das Programm bzw. der Dienst, und ist das Handy im selben Netz?"
+standard = " (Standard)"
+akku_werkzeug_ist_kein = "Am Akku-Werkzeug ist kein Drucker eingerichtet."
+etikett_nicht_moeglich = "Etikett nicht möglich"
+etikett_akku = "Etikett für Akku {nummer}."
+etikett_akku_drucken = "Etikett für Akku {nummer} drucken?"
+sammel_warteschlange_liegen_schon = "In der Sammel-Warteschlange liegen schon {anzahl}."
+drucker = "Drucker:"
+bei_ungerader_anzahl_zwei = "Bei ungerader Anzahl (zwei Etiketten je Seite):"
+zweites_etikett_derselben_nummer = "zweites Etikett mit derselben Nummer"
+sammeln_bis_seite_voll = "sammeln, bis die Seite voll ist"
+freie_haelfte_leer_lassen = "freie Hälfte leer lassen"
+etikett_drucken = "Etikett drucken?"
+nicht_drucken = "Nicht drucken"
+etikett_gedruckt = "Etikett gedruckt"
+nicht_gedruckt = "Nicht gedruckt"
+etikett_gesammelt = "Etikett gesammelt"
+weiter_sammeln = "Weiter sammeln"
+fremde_adresse_wird_nicht = "Fremde Adresse wird nicht geöffnet"
+zuerst_adresse_eintragen = "Zuerst die Adresse eintragen"
+noch_nicht_verbunden = "Noch nicht verbunden"
+zuerst_unter_einstellungen_konto = "Bitte zuerst unter „Einstellungen/Konto“ die Adresse des Akku-Werkzeugs eintragen und anmelden."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Übersicht / overview
+[app_uebersicht]
+geraete_kanaele = "Geräte und Kanäle"
+ladegeraete_gemerkt = "Ladegeräte (gemerkt)"
+dieser_dienst_kennt_noch = "Dieser Dienst kennt noch keine gemerkten Geräte (ab Desktop 0.8.6)."
+eigenes_geraet = "eigenes Gerät"
+leih_testgeraet = "Leih- oder Testgerät"
+neu_mac_entscheiden_eigenes = "neu – am Mac entscheiden: eigenes Gerät oder Leihgerät?"
+noch_nicht_gemerkt = "noch nicht gemerkt"
+verbunden = "verbunden"
+nicht_verbunden = "nicht verbunden"
+nicht_eingerichtet = "nicht eingerichtet"
+zuletzt_verbunden = "zuletzt verbunden {zeit}"
+ladelotse_bietet_auch_ausgeschaltete = "Der Ladelotse bietet auch ausgeschaltete eigene Geräte an."
+ladelotse_bietet_nur_verbundene = "Der Ladelotse bietet nur verbundene Geräte an."
+keine_geraete_eingerichtet = "Keine Geräte eingerichtet."
+nicht_verbunden_2 = " – nicht verbunden"
+abgefragt_frischt_alle_3 = "abgefragt {zeit} · frischt alle 3 s auf"
+zellen = "{zellen} Zellen"
+zelle = "{zellen} Zelle"
+rest = "Rest {dauer}"
+steuern_ueber_schnittstelle_ist = "Steuern über die Schnittstelle ist aus oder das Gerät ist getrennt."
+diesen_kanal_wirklich_stoppen = "Diesen Kanal wirklich stoppen?"
+startet_kanal_einstellung_geraet = "Startet den Kanal mit der Einstellung, die am Gerät gewählt ist. Für einen passenden Vorschlag lieber den Ladelotsen nehmen."
+meldung = "Meldung an:"
+wie_meinem_profil = "wie in meinem Profil"
+meine_handys = "meine Handys"
+mein_systemtelefon = "mein Systemtelefon"
+niemand = "niemand"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Ladelotse / charging pilot
+[app_lotse]
+akkunummer = "Akkunummer"
+voll_machen = "Voll machen"
+leer_voll = "Leer und voll"
+anderer_zweck = "Anderer Zweck:"
+vorschlag_diesen_zweck = "Vorschlag für diesen Zweck"
+laufende_wartende_plaene = "Laufende und wartende Pläne"
+ladelotse_ist_akku_werkzeug = "Der Ladelotse ist im Akku-Werkzeug ausgeschaltet."
+laeuft = "läuft auf {kanal}"
+wartet_bis_frei_ist = "wartet, bis {kanal} frei ist"
+wartet_einschalten_verbinden_geraets = "wartet auf Einschalten und Verbinden des Geräts"
+naechster_schritt_vorschlag_holen = "nächster Schritt – Vorschlag holen"
+ist_frei_gemeldet_akku = "{kanal} ist frei gemeldet – Akku einlegen und „Leg los“"
+keine = "Keine."
+vorgang_abbrechen_akku = "Vorgang abbrechen – Akku {nummer}"
+kanal_stoppen_plan_beenden = "Den Kanal stoppen und den Plan beenden? Oder nur den Plan beenden (der Kanal läuft weiter)?"
+kanal_stoppen = "Kanal stoppen"
+nur_plan_beenden = "Nur Plan beenden"
+steuern_ueber_schnittstelle_ist = "Steuern über die Schnittstelle ist am Akku-Werkzeug ausgeschaltet – den Kanal kann die App nicht stoppen. Bitte am Gerät oder im Programm stoppen. Den Plan kann die App trotzdem beenden (der Kanal läuft dann weiter)."
+diesen_plan_beenden = "Diesen Plan beenden?"
+plan_beenden = "Plan beenden"
+abgebrochen = "Abgebrochen"
+nicht_moeglich = "Nicht möglich"
+frischt_alle_3_s = "frischt alle 3 s auf"
+akkunummer_eingeben_scannen = "Bitte die Akkunummer eingeben oder scannen."
+vorschlag_wird_geholt = "Vorschlag wird geholt …"
+besten_waere_etwa_aber = "Am besten wäre {kanal} ({programm}, etwa {dauer}), aber das Gerät ist nicht verbunden."
+warten_meldung_wenn_verbunden = "Warten, Meldung wenn verbunden"
+plan_angelegt_meldung_sobald = "Plan angelegt – Meldung, sobald das Gerät verbunden ist."
+darunter_naechstbeste_verbundene_kan = "Darunter der nächstbeste verbundene Kanal."
+kein_passender_freier_kanal = "Kein passender freier Kanal."
+besser_waere_belegt_frei = "Besser wäre {kanal} (belegt, frei in {dauer})."
+diesen_kanal_warten = "Auf diesen Kanal warten"
+plan_angelegt_meldung_wenn = "Plan angelegt – Meldung, wenn der Kanal frei ist."
+anderen_kanal_waehlen_ueberstimmen = "Anderen Kanal wählen (überstimmen):"
+vorschlag = "Vorschlag"
+belegt = " (belegt)"
+leg_los = "Leg los …"
+spannung_pruefen = "Spannung prüfen"
+geraet_bzw_programm_einstellen = "Bitte am Gerät bzw. im Programm einstellen: "
+etwa = "etwa {dauer}"
+# Mac-App 0.9.2: Ströme im Vorschlag (vorher stand „Geladen“/„Entladen“ davor) / currents in the proposal
+strom_laden = "Laden"
+strom_entladen = "Entladen"
+temperaturfuehler = "mit Temperaturfühler"
+misst_je_zelle = "mißt je Zelle"
+belegt_2 = "belegt"
+nicht_angelegt = "Nicht angelegt"
+pruefe = "prüfe …"
+ordnung = "In Ordnung. "
+achtung = "Achtung: "
+akku = "{zweck} für Akku {nummer} an {kanal}"
+akku_richtig_gepolt_eingelegt = "Akku richtig gepolt eingelegt? Am Dienst ohne Bildschirm muß das Gerät schon passend eingestellt sein."
+hinweis_gelesen = "Hinweis gelesen: {text}"
+leg_los_2 = "Leg los?"
+leg_los_3 = "Leg los"
+erst_hinweis_bestaetigen = "Bitte erst den Hinweis bestätigen."
+starte = "starte …"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Akkus (Liste, Suche, Wo steckt …?) / batteries
+[app_akkus]
+akkunummer_12_a0123 = "Akkunummer, z. B. 12 oder A0123"
+zuletzt = "Zuletzt:"
+wo_steckt = "Wo steckt …?"
+gastakkus = "Gastakkus …"
+faellige_erinnerungen = "Fällige Erinnerungen"
+nicht_gefunden = "Nicht gefunden: {eingabe}"
+akkunummer_eingeben_scannen_ort = "Akkunummer eingeben oder scannen – oder einen Ort bzw. ein Einsatzgerät."
+ohne_kamerarecht_kein_scan = "Ohne Kamerarecht kein Scan – Nummer bitte eintippen."
+kein_akku_erkannt = "Kein Akku erkannt: {text}"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Akku anlegen / create battery
+[app_anlegen]
+dieser_dienst_kann_noch = "Dieser Dienst kann noch keine Akkus anlegen (ab Mac-App 0.8.8)."
+zellen = " Zellen · "
+anlegen_ist_diesem_zugang = "Anlegen ist mit diesem Zugang nicht erlaubt. Beim Zugangsschlüssel (Token) am Mac unter Schnittstellen → HTTP „Akkus … anlegen erlauben“ einschalten, bei Benutzern das Recht „Akkus anlegen“ geben."
+t_1_akkutyp_waehlen = "1. Akkutyp wählen"
+neuen_akkutyp_anlegen = "Neuen Akkutyp anlegen …"
+akkutyp_suchen_name_hersteller = "Akkutyp suchen (Name, Hersteller, Bauform …)"
+t_2_akku_anlegen = "2. Akku anlegen"
+leer = "leer = {nummer}"
+nummer_leer_niedrigste_freie = "Nummer (leer = niedrigste freie)"
+nummer_leer_niedrigste_freie_2 = "Nummer (leer = niedrigste freie: {nummer})"
+taschenlampe_keller = "z. B. Taschenlampe Keller"
+bezeichnung_optional = "Bezeichnung (optional)"
+kauf_geschenk_aus_geraet = "z. B. Kauf, Geschenk, aus Gerät …"
+herkunft_optional = "Herkunft (optional)"
+jjjj_mm_tt = "JJJJ-MM-TT"
+datum = "Datum …"
+kaufdatum_optional = "Kaufdatum (optional)"
+etikett_nach_anlegen_nein = "Etikett nach dem Anlegen: nein (Einstellung am Mac)."
+etikett_drucken_geht_hier = "Etikett drucken geht von hier aus nicht: "
+gesammelte_etiketten = "Gesammelte Etiketten"
+warteschlange = "In der Warteschlange: {anzahl}"
+jetzt_drucken = "Jetzt drucken …"
+leeren = "Leeren …"
+warteschlange_leeren = "Warteschlange leeren?"
+gesammelten_etiketten_werden_verworf = "Die gesammelten Etiketten werden verworfen (die Akkus bleiben)."
+leeren_2 = "Leeren"
+nicht_geleert = "Nicht geleert"
+noch_kein_akkutyp_gewaehlt = "Noch kein Akkutyp gewählt – bitte oben antippen."
+noch_keine_akkutypen_zuerst = "Noch keine Akkutypen – bitte zuerst einen anlegen."
+kein_akkutyp_passt_zur = "Kein Akkutyp paßt zur Suche."
+weitere_suche_eingrenzen = "{anzahl} weitere – bitte die Suche eingrenzen."
+zuerst_akkutyp_waehlen_neu = "Bitte zuerst einen Akkutyp wählen (oder neu anlegen)."
+kaufdatum_als_jjjj_mm = "Kaufdatum bitte als JJJJ-MM-TT (oder „Datum …“ antippen)."
+lege = "lege an …"
+nicht_angemeldet_anmeldung_abgelaufe = "Nicht angemeldet oder Anmeldung abgelaufen – bitte unter „Verbindung“ neu anmelden."
+akku_angelegt = "Akku {nummer} angelegt"
+zur_akkuliste = "Zur Akkuliste"
+akku_ist_angelegt_etikett = "Akku {nummer} ist angelegt. Etikett drucken geht von hier aus nicht: {grund}"
+kein_drucker_eingerichtet = "Kein Drucker eingerichtet."
+gesammelte_etiketten_drucken = "Gesammelte Etiketten drucken?"
+drucken = "Drucken"
+drucken_nicht_moeglich = "Drucken nicht möglich"
+eneloop_pro_aa = "z. B. Eneloop Pro AA"
+name_akkutyps = "Name des Akkutyps"
+t_2_5 = "z. B. 2,5"
+kapazitaet_ah = "Kapazität in Ah"
+panasonic = "z. B. Panasonic"
+hersteller_optional = "Hersteller (optional)"
+bk_3hcde = "z. B. BK-3HCDE"
+typbezeichnung_optional = "Typbezeichnung (optional)"
+antippen_vorschlaege = "antippen für Vorschläge"
+bauform_optional = "Bauform (optional)"
+vorgabe_li_blei_schonend = "Vorgabe (Li/Blei schonend, sonst normal)"
+ladeprofil = "Ladeprofil"
+neuer_akkutyp = "Neuer Akkutyp"
+anlegen = "Anlegen"
+name_zellen_kapazitaet_angeben = "Bitte Name, Zellen und Kapazität angeben."
+zellen_bzw_kapazitaet_ist = "Zellen bzw. Kapazität ist keine Zahl."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Gastakkus / guest batteries
+[app_gast]
+gastakkus = "Gastakkus"
+gastakku_anlegen = "Gastakku anlegen"
+nennkapazitaet_ah = "Nennkapazität in Ah"
+bezeichnung_kamera_akku = "Bezeichnung (z. B. Kamera-Akku)"
+vorlage_ohne_vorlage_typ = "Vorlage (oder ohne Vorlage Typ, Zellen, Kapazität angeben):"
+angelegt_etikett_desktop_drucken = "Angelegt: {nummer} – Etikett am Desktop drucken."
+ohne_vorlage = "– ohne Vorlage –"
+keine_gastakkus = "Keine Gastakkus."
+zuletzt = "zuletzt {datum}"
+lange_nicht_benutzt_bleibt = "Lange nicht benutzt – bleibt er noch?"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Akku-Detail / battery detail
+[app_detail]
+aktionen = "Aktionen"
+bzw_drucken_ueber_schnittstelle = "{fehlt} bzw. Drucken über die Schnittstelle ist aus."
+antippen_kurve_oben_zeigen = "Antippen: Kurve oben zeigen"
+nicht_gespeichert = "Nicht gespeichert"
+preis = "Preis (€)"
+kaufdatum_als_jjjj_mm = "Kaufdatum bitte als JJJJ-MM-TT."
+preis_ist_keine_zahl = "Preis ist keine Zahl."
+pruefprotokoll_wird_erstellt = "Prüfprotokoll wird erstellt …"
+diesem_handy_ist_kein = "Auf diesem Handy ist kein Programm zum Anzeigen von PDF-Dateien."
+pruefprotokoll_nicht_moeglich = "Prüfprotokoll nicht möglich"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Akkutyp-Suche / battery type search
+[app_typsuche]
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Auswertung / analysis
+[app_auswertung]
+zuletzt_benutzte_akkus = "Zuletzt benutzte Akkus"
+antippen_zeigt_vorgaenge_kurve = "Antippen zeigt Vorgänge, Kurve und Zustand des Akkus. Statistik, Vergleich und CSV-Ausfuhr gibt es im Programm am Rechner."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Meldungen / notifications
+[app_meldungen]
+akku_werkzeug_meldungen_werden = "Akku-Werkzeug: Meldungen werden abgeholt"
+abholung_beenden = "Abholung beenden"
+jetzt_abholen = "Jetzt abholen"
+abholen_fehlgeschlagen = "Abholen fehlgeschlagen"
+neue_meldung_en = "{anzahl} neue Meldung(en)"
+noch_keine_meldungen_abgeholt = "Noch keine Meldungen abgeholt. Beim ersten Abholen wird nur der Stand gemerkt, danach kommen neue Meldungen."
+diesem_handy_abgewaehlt = " · auf diesem Handy abgewählt"
+diesem_handy_zeigen = "Auf diesem Handy zeigen"
+welche_meldungen_dein_benutzer = "Welche Meldungen Dein Benutzer überhaupt bekommt, stellst Du im Profil am Akku-Werkzeug ein (Webseite „Konto“). Hier wählst Du nur für dieses Handy ab."
+ruhezeit_ohne_ton_22 = "Ruhezeit ohne Ton, z. B. 22:00-07:00"
+als_22_00_07 = "Bitte als 22:00-07:00"
+abholung_hintergrund = "Abholung im Hintergrund"
+aus_nur_wenn_app = "Aus (nur wenn die App offen ist)"
+sparsam_etwa_alle_15 = "Sparsam: etwa alle 15 Minuten, nur im WLAN"
+schnell_jede_minute_daueranzeige = "Schnell: jede Minute, mit Daueranzeige (braucht mehr Akku)"
+es_gibt_keinen_push = "Es gibt keinen Push-Dienst und kein Internet: das Handy fragt selbst im Heimnetz beim Akku-Werkzeug nach. Außer Haus kommen keine Meldungen."
+android_einstellungen_benachrichtigu = "Android-Einstellungen der Benachrichtigungen …"
+meldungen_art_vom_akku = "Meldungen der Art „{art}“ vom Akku-Werkzeug"
+meldungen_ruhezeit_ohne_ton = "Meldungen in der Ruhezeit (ohne Ton)"
+abholung_hintergrund_daueranzeige = "Abholung im Hintergrund (Daueranzeige)"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Einstellungen/Konto, Verbindung / settings/account, connection
+[app_konto]
+ist_kein_verbindungscode_akku = "Das ist kein Verbindungscode des Akku-Werkzeugs: {text}"
+verbinde_per_code = "verbinde per Code …"
+verbunden_per_code = "Verbunden per Code: {text}"
+gilt_app_meldungen_dieses = "Gilt für die App und für die Meldungen an dieses Handy. Mit Benutzeranmeldung wird die Wahl im Konto beim Akku-Werkzeug gespeichert. Der Programmname bleibt deutsch."
+verbindung_zum_akku_werkzeug = "Verbindung zum Akku-Werkzeug"
+adresse_rechners_bzw_raspberry = "Adresse des Rechners bzw. Raspberry Pi im Heimnetz, z. B. akkuwerkzeug.local oder 192.168.1.20 (Port 8657, wenn nicht angegeben). Die App verbindet sich nur mit dieser Adresse."
+code_verbinden_scannen = "Mit Code verbinden (scannen)"
+code_anzeigen_programm_unter = "Code anzeigen: im Programm unter Schnittstellen → HTTP / Webseite → „Handy per Code verbinden …“ bzw. Benutzer … → „Handy per Code koppeln …“, oder auf der Webseite unter Konto. Der Code gilt 10 Minuten und nur einmal. Oder von Hand:"
+benutzer_passwort = "Benutzer und Paßwort"
+zugangsschluessel_token_aus_schnitts = "Zugangsschlüssel (Token aus den Schnittstellen-Einstellungen)"
+verbinden_anmelden = "Verbinden und anmelden"
+verbinde = "verbinde …"
+dieser_dienst_kennt_keine = "Dieser Dienst kennt keine Benutzeranmeldung (Desktop-Programm ohne Einrichtung). Bitte den Zugangsschlüssel verwenden."
+verbunden = "Verbunden: {text}"
+gespeichert = "Gespeichert: {adresse}"
+anleitung_vom_akku_werkzeug = "Anleitung vom Akku-Werkzeug öffnen"
+app_benutzt_keine_google = "Die App benutzt keine Google-Dienste, kein Internet und prüft nicht auf Aktualisierungen. Sie spricht nur mit der eingetragenen Adresse."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Scan
+[app_scan]
+etikett_datamatrix_code_rahmen = "Etikett mit dem DataMatrix-Code in den Rahmen halten (etwa 10–20 cm Abstand)."
+licht = "Licht"
+kamera_nicht_verfuegbar = "Kamera nicht verfügbar: {text}"

@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Mathias Akku-Werkzeug – Bedienungsanleitung</title>
+<style>
+body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.4; color: #222; }
+h1 { font-size: 20pt; color: #1f4f8f; margin-bottom: 2pt; }
+h2 { font-size: 15pt; color: #1f4f8f; border-bottom: 1px solid #9ab; margin-top: 18pt; }
+h3 { font-size: 12pt; color: #234; margin-top: 12pt; }
+h4 { font-size: 11pt; color: #234; margin: 8pt 0 2pt 0; }
+table.t { border-collapse: collapse; margin: 6pt 0; }
+table.t td, table.t th { border: 1px solid #bbb; padding: 3pt 6pt; vertical-align: top; }
+table.t th { background: #e8eef6; text-align: left; }
+.bild { margin: 8pt 0 2pt 0; }
+.bild img { border: 1px solid #ccc; }
+.bild img.handy { width: 62mm; }
+.bild img.halb { width: 60%; }
+.bu { color: #555; font-size: 9.5pt; margin-bottom: 10pt; }
+.hinweis { background: #fff6d8; border-left: 4px solid #e0b000; padding: 4pt 8pt; }
+.tip { background: #e8f3ff; border-left: 4px solid #3a7bd5; padding: 4pt 8pt; }
+.wo { color: #1f4f8f; font-weight: bold; }
+img { max-width: 100%; height: auto; }
+.inhalt a { text-decoration: none; }
+.inhalt ol ol { list-style-type: lower-alpha; }
+@media print {
+  h2 { page-break-before: always; }
+  h2.erste { page-break-before: avoid; }
+  .bild, table.t { page-break-inside: avoid; }
+  h2, h3, h4 { page-break-after: avoid; break-after: avoid; }
+  .bu { page-break-before: avoid; break-before: avoid; }
+  a { color: #1f4f8f; }
+}
+</style>
+</head>
+<body>
+
+<p class="kopf"><img src="../gemeinsam/kopf.png" alt="" style="height:22mm;width:auto"></p>
+<h1>Mathias Akku-Werkzeug</h1>
+<p style="margin-top:-8px;color:#555">Bedienungsanleitung · Programm, Webseite und Handy-App</p>
+<p><b>Akkus laden, pflegen, messen und verwalten – mit dem ELV ALC 7000 Expert und weiteren Ladegeräten</b><br>
+Fassung <span class="fassung">0.9.2</span> · Stand: 27.12.2026 · für macOS, Windows und Linux, dazu Webseite und Android-App<br>
+Freie Software unter der GNU General Public License (GPL v2 oder später). Hervorgegangen aus pyALC7T von Joachim Siebold,
+das auf ALC7t von Frank Steinberg beruht (<a href="#dank">Dank und Ursprung</a>).</p>
+
+<p class="hinweis"><b>Niemals verpolt anschließen!</b> Ein falsch herum angeschlossener Akku (Plus an Minus) beschädigt sofort
+mindestens den Gerätekanal. Das kann weder das Ladegerät noch das Programm verhindern. Vor jedem Start die Polung prüfen.</p>
+
+<p>Diese Anleitung beschreibt die <b>Bedienung</b>. Zwei weitere Anleitungen gehören dazu:</p>
+<ul>
+<li><b>Einrichtung und Verwaltung</b> – Installation, Anschluß der Ladegeräte, Drucker, Dienst ohne Bildschirm, Benutzer und Rechte,
+Handy koppeln, Meldungen an Telefon und Hausautomation, Raspberry Pi:
+<a href="../einrichtung/einrichtung.de.html">Einrichtung und Verwaltung</a>.</li>
+<li><b>Schnittstellen und Treiber</b> – HTTP-Schnittstelle (API), Treiberdateien, Liste der Geräte mit Prüfstand:
+<a href="../schnittstellen/schnittstellen.de.html">Schnittstellen und Treiber</a>.</li>
+</ul>
+
+<div class="inhalt">
+<h3>Inhalt</h3>
+<p style="margin:2pt 0 2pt 0"><a href="#dank">Dank und Ursprung</a> (<a href="#beta">Beta-Fassung</a>)</p>
+<ol>
+<li><a href="#ueberblick">Überblick</a> (<a href="#pruefstand">Prüfstand</a>, <a href="#treiberabsicherung">Wie wir die Treiber abgesichert haben</a>)</li>
+<li><a href="#erste-schritte">Erste Schritte</a> (<a href="#schnellstart">Schnellstart</a>)</li>
+<li><a href="#uebersicht">Übersicht: Geräte, Kanäle, Kacheln</a> (<a href="#restzeit">Restzeit</a>)</li>
+<li><a href="#kanal">Einen Kanal von Hand bedienen</a> (<a href="#kurven">Kurven und Zoom</a>)</li>
+<li><a href="#lotse">Ladelotse</a></li>
+<li><a href="#akkus">Akkus: Liste, Suche, Filter, Detail</a></li>
+<li><a href="#akkuneu">Akku anlegen und bearbeiten</a> (<a href="#erstaufnahme">Erstaufnahme</a>, <a href="#gastakkus">Gastakkus</a>)</li>
+<li><a href="#vorlagen">Akkutypen (Vorlagen), Profile und Katalog</a></li>
+<li><a href="#typsuche">Akkutyp nach Eigenschaften suchen</a></li>
+<li><a href="#einsatzort">Einsatzort, Einsatzgeräte und „Wo steckt …?“</a> (<a href="#paarung">Zellen-Paarung</a>)</li>
+<li><a href="#empfehlung">Strom- und Kanalempfehlung</a></li>
+<li><a href="#gesundheit">Gesundheit und Befunde</a></li>
+<li><a href="#pflege">Pflege</a></li>
+<li><a href="#faellig">Fällig und Erinnerungen</a></li>
+<li><a href="#lsd">LSD und Selbstentladung bestimmen</a></li>
+<li><a href="#verlauf">Verlauf, Lebenslauf und Ausmusterung</a></li>
+<li><a href="#etiketten">Etiketten</a></li>
+<li><a href="#auswertung">Auswertung</a></li>
+<li><a href="#import">Messungen zuordnen und importieren</a> (<a href="#cp-import">Akkudatenbank der ELV-Ladesoftware</a>, <a href="#datenlogger">Datenlogger</a>)</li>
+<li><a href="#bericht">Bericht, Prüfprotokoll und Energie</a></li>
+<li><a href="#meldungen">Meldungen, Überwachung und Abbruch</a></li>
+<li><a href="#sicherung">Sicherung, Export und Import der Akku-Datenbank</a></li>
+<li><a href="#konto">Einstellungen und Konto</a> (<a href="#sprache">Sprache</a>, <a href="#programmsperre">Programmsperre</a>)</li>
+<li><a href="#aktualisierung">Aktualisierungen (Updateprüfung)</a> (<a href="#ueber">Über-Fenster</a>)</li>
+<li><a href="#chemie">Wissenswertes zur Zellchemie</a></li>
+<li><a href="#fragen">Häufige Fragen und Störungen</a></li>
+<li><a href="#glossar">Begriffe</a></li>
+</ol>
+</div>
+
+<!-- ============================================================================================== Vorwort -->
+<h2 id="dank" class="erste">Dank und Ursprung</h2>
+<p>Dieses Programm ist aus pyALC7T von Joachim Siebold (2017) hervorgegangen, das auf ALC7t von Frank Steinberg (2006,
+Datenlogger für das ALC 7000 unter DOS) beruht. Die beiden waren der Grund für alles Weitere – herzlichen Dank!</p>
+<ul>
+<li><a href="https://www.franksteinberg.de/fstAlt/alc7t.html">Frank Steinberg – ALC7t</a> (2006): https://www.franksteinberg.de/fstAlt/alc7t.html (<a href="https://web.archive.org/web/20250328031852/https://www.franksteinberg.de/fstAlt/alc7t.html">Archivkopie</a>)</li>
+<li><a href="https://github.com/bug400/pyalc7t">Joachim Siebold – pyALC7T</a> (2017): https://github.com/bug400/pyalc7t (<a href="https://web.archive.org/web/20250419223915/https://github.com/bug400/pyalc7t">Archivkopie</a>)</li>
+</ul>
+<p>Freie Software unter der GNU General Public License, Version 2 oder später – wie das Original.</p>
+<h3 id="beta">Beta-Fassung</h3>
+<p>Fassung 0.9 ist eine Beta. Am echten Gerät geprüft sind bisher nur das ELV ALC 7000 Expert (Firmware 1.6, mit NiMH- und NiCd-Akkus: Lesen; Laden, Entladen, Entladen/Laden, Test und Auffrischen vom Programm gestartet; Abbruch am Gerät wird erkannt) und der
+Dymo LabelWriter 320 mit Etikett 11353. Alle anderen Ladegeräte sind mit dem eingebauten Emulator und vielen Unterlagen
+geprüft – ihr Schreiben bleibt bis zum Gerätetest gesperrt, Lesen geht.</p>
+<p><b>Erster Start mit ungeprüftem Treiber (seit 0.9.2):</b> Auch nach einer Freigabe fragt das Programm vor dem ersten
+„Programmieren und starten“ mit einem nicht am echten Gerät erprobten Treiber – und ebenso, wenn ein Gerät eine neuere Firmware
+meldet, als der Treiber kennt – einmal nach und zeigt die Werte, die ins Ladegerät geschrieben werden (Akkutyp, Zellen,
+Kapazität, Ströme). Über Webseite und App ist dieser erste Start erst nach der Bestätigung im Programm möglich. Den Akku beim
+ersten Mal nicht unbeaufsichtigt laden. <b>Firmware-Hinweis:</b> Meldet ein Gerät eine ältere Firmware als die neueste uns
+bekannte, steht im Gerätekopf ein Hinweis mit Bezugsquelle; eingespielt wird nie etwas (Einzelheiten im Handbuch
+„Schnittstellen und Treiber“, Abschnitt 37.12). <b>Unterlagen und Artikel:</b> Menü Gerät → <i>Unterlagen und Artikel …</i>
+(auch im Fenster Firmware – Hinweise, auf der Webseite unter Ladegeräte und in der App) listet je Gerät die Anleitungen aller
+Fassungen, Firmware und Software sowie die ELVjournal-Artikel mit Heft und Seite – jeweils mit Archivkopie und Original. Die Liste
+liegt dem Programm bei; Links öffnen sich erst beim Anklicken. Was nicht klar frei angeboten wurde, steht nur als Angabe da.</p>
+<p>Rückmeldungen sind sehr willkommen, am besten mit dem Ergebnis des Treibertests (Menü Gerät → Treibertest …). Er enthält
+keine persönlichen Daten.</p>
+<p>So geht es: den Treibertest am eigenen Gerät laufen lassen (ein Lesetest genügt für den Anfang), den Bericht speichern und
+einreichen, wie im Handbuch „Schnittstellen und Treiber“ beschrieben
+(<a href="../schnittstellen/schnittstellen.de.html#treibertest">Treibertest</a>, <a href="../schnittstellen/schnittstellen.de.html#einreichen">Einreichen</a>). Wie weit jedes Gerät
+geprüft ist, steht in der <a href="#pruefstand">Übersicht zum Prüfstand</a>; wie wir die Treiber abgesichert haben, im Kapitel
+<a href="../schnittstellen/schnittstellen.de.html#absicherung">„Wie wir sichergestellt haben, daß die Treiber stimmen“</a>.</p>
+<p>Derselbe Text steht im Programm unter <i>Hilfe → Über Mathias Akku-Werkzeug</i>, auf der Webseite unter
+<i>Einstellungen/Konto</i> (Karte „Über …“) und in der App unter <i>Einstellungen/Konto</i>.</p>
+
+<!-- ============================================================================================== 1 -->
+<h2 id="ueberblick">1. Überblick</h2>
+<p>Mathias Akku-Werkzeug steuert und überwacht Akku-Ladegeräte. Es zeichnet jeden Lade- und Entladevorgang auf
+und führt für jeden Akku eine eigene Geschichte. Daraus bewertet es den Zustand des Akkus, schlägt Pflege vor und erinnert
+an fällige Aufgaben.</p>
+<ul>
+<li><b>Alle Kanäle auf einen Blick</b> – farbige Kacheln mit Spannung, Strom, Füllstand, Restzeit und Kurve
+(<a href="#uebersicht">Kapitel 3</a>).</li>
+<li><b>Ladelotse</b> – Akku eingeben oder scannen, Zweck wählen; der Lotse schlägt Gerät, Kanal, Programm und Ströme vor
+(<a href="#lotse">Kapitel 5</a>).</li>
+<li><b>Akku-Datenbank</b> – Akkus, Akkutypen, Einsatzort, Lebenslauf, Logbuch, sortierbare Listen mit Filtern
+(<a href="#akkus">Kapitel 6</a> bis <a href="#einsatzort">10</a>).</li>
+<li><b>Gesundheit, Pflege, Erinnerungen</b> – Kapazität, Innenwiderstand, Befunde, Pflegeketten, Ladeerinnerung,
+LSD-Prüfung (<a href="#gesundheit">Kapitel 12</a> bis <a href="#lsd">15</a>).</li>
+<li><b>Etiketten</b> mit DataMatrix- oder QR-Code für jede Bauform (<a href="#etiketten">Kapitel 17</a>).</li>
+<li><b>Auswertung</b> – Läufe übereinanderlegen, messen, Trend der Kapazität (<a href="#auswertung">Kapitel 18</a>).</li>
+<li><b>Sicherung</b> – täglich automatisch, Export und Import auch zwischen Mac, Windows und Linux
+(<a href="#sicherung">Kapitel 22</a>).</li>
+</ul>
+
+<h3 id="oberflaechen">Drei Oberflächen</h3>
+<p>Es gibt das Programm auf dem Rechner, eine Webseite und eine Handy-App. Webseite und App sind gleich gegliedert:</p>
+<p class="tip"><b>Übersicht – Ladelotse – Akkus – Auswertung – Meldungen – Einstellungen/Konto</b></p>
+<table class="t">
+<tr><th>Oberfläche</th><th>Wofür</th><th>Wie erreichbar</th></tr>
+<tr><td><b>Programm</b> (macOS, Windows, Linux)</td><td>alles: Geräte bedienen, Akkus verwalten, Auswertung, Etiketten,
+Einstellungen. Menüleiste mit <i>Datei</i>, <i>Kanal 1 … 4</i>, <i>Gerät</i>, <i>Akkus</i>, <i>Hilfe</i>.</td>
+<td>Programm starten.</td></tr>
+<tr><td><b>Webseite</b></td><td>Übersicht, Ladelotse, Akkus anlegen und ansehen, Auswertung (nur ansehen), Meldungen,
+Konto. Auch als Bedienfeld an einem kleinen Bildschirm.</td>
+<td>Im Browser, wenn die Schnittstellen eingeschaltet sind oder der Dienst ohne Bildschirm läuft
+(<a href="../einrichtung/einrichtung.de.html#schnittstellen">Einrichtung und Verwaltung</a>).</td></tr>
+<tr><td><b>Handy-App</b> (Android)</td><td>wie die Webseite, dazu Scannen mit der Kamera und Meldungen als
+Benachrichtigung.</td><td>Einmal mit dem Programm oder Dienst koppeln
+(<a href="../einrichtung/einrichtung.de.html#kopplung">Einrichtung und Verwaltung</a>).</td></tr>
+</table>
+<p>In jedem Kapitel steht, wie es geht: <span class="wo">Im Programm</span>, <span class="wo">Auf der Webseite</span> und
+<span class="wo">In der App</span>. Was es nur im Programm gibt, ist so gekennzeichnet.</p>
+
+<h3 id="geraete">Welche Ladegeräte?</h3>
+<p>Am echten Gerät geprüft ist das <b>ELV ALC 7000 Expert</b> (Firmware 1.6). Das Programm kennt weitere Geräte:
+ALC 8500-2 Expert, ALC 8500 Expert, ALC 8000 (Plus), ALC 3000 PC, ALC 5000 Mobile, Voltcraft und robbe ALC 8500 Expert,
+ELV-ALM-Geräte und SkyRC MC3000. Diese sind nach Unterlagen beschrieben und nur gegen einen Nachbau (Emulator) geprüft –
+<b>am echten Gerät ungeprüft, Rückmeldung erwünscht</b>. Für alle diese Geräte gilt seit Fassung 0.9.1: <b>„Schreiben gesperrt bis
+Gerätetest – Lesen geht“</b>. Meßwerte, Einstellungen und Gerätespeicher lassen sich lesen; Starten, Programmieren und alles,
+was etwas im Gerät ändert, ist gesperrt, bis der Treiber nach einem Treibertest für das eigene Gerät freigegeben wird (Menü
+Gerät → „Ungeprüften Treiber freigeben …“). Der Satz steht im Gerätekopf, auf der Webseite und in der App unter dem
+Gerätenamen. Die Übersicht unten zeigt den Prüfstand; Einzelheiten je Funktion stehen in
+<a href="../schnittstellen/schnittstellen.de.html#geraete">Schnittstellen und Treiber</a>.</p>
+<p>Das Ladegerät arbeitet selbständig. Das Programm ist Bedienpult und Protokollführer: Wird es beendet, laden die Kanäle
+weiter. Beim nächsten Start setzt das Programm die Aufzeichnung fort (<a href="#neustart">Kapitel 23</a>).</p>
+
+<h3 id="pruefstand">Prüfstand je Gerät (Fassung <span class="fassung">0.9.2</span>)</h3>
+<p>Ehrlich und gleich lautend wie im Programm und im Handbuch „Schnittstellen und Treiber“: was am echten Gerät geprüft ist, was
+nur mit dem eingebauten Emulator, mit Unterlagen oder Testdaten, und was gar nicht geprüft bzw. gesperrt ist.</p>
+<table class="t">
+<tr><th style="width:23%">Ladegerät</th><th style="width:22%">am echten Gerät geprüft</th><th style="width:25%">nur mit Emulator, Unterlagen bzw. Testdaten geprüft</th><th>gar nicht geprüft bzw. gesperrt</th></tr>
+<tr><td class="lang"><b>ELV ALC 7000 Expert</b></td><td class="lang"><b>Lesen</b> (Firmware 1.6, Treibertest 26.12.2026: 43 Werte „stimmt“)</td><td class="lang"><b>Steuern, Starten, Programm schreiben</b>: am echten Gerät mit NiMH und NiCd – Laden, Entladen, Entladen/Laden, Test und Auffrischen vom Programm gestartet, Abbruch am Gerät wird erkannt; Start über 1 C wird abgelehnt; Blei nicht geprüft</td><td class="lang">offen: förmlicher Schreibtest im Treibertest, Zyklen/Formieren, Hochstrom an Kanal 1/2, Akku abziehen (Fehlerfall), Stromausfall/Wiederanlauf; <b>nicht gesperrt</b></td></tr>
+<tr><td class="lang"><b>ELV ALC 8500-2 Expert</b>, Voltcraft ALC 8500 Expert, robbe ALC 8500-2 Expert</td><td class="lang">–</td><td class="lang">Lesen, Datenlogger, Akkudatenbank, Temperatur, Einstellungen sichern</td><td class="lang"><b>Schreiben und Starten gesperrt bis Gerätetest</b>; Lagerspannung schreiben gesondert gesperrt</td></tr>
+<tr><td class="lang"><b>ELV ALC 8500 Expert</b> (1. Generation)</td><td class="lang">–</td><td class="lang">Lesen, Datenlogger, Akkudatenbank, Temperatur, Einstellungen sichern</td><td class="lang"><b>Schreiben und Starten gesperrt bis Gerätetest</b></td></tr>
+<tr><td class="lang"><b>ELV ALC 8000 / 8000 Plus</b></td><td class="lang">–</td><td class="lang">Lesen, Akkudatenbank, Temperatur, Einstellungen sichern</td><td class="lang"><b>Schreiben und Starten gesperrt bis Gerätetest</b>; Kanalindex wird am Gerät zuerst lesend geprüft</td></tr>
+<tr><td class="lang"><b>ELV ALC 5000 Mobile</b></td><td class="lang">–</td><td class="lang">Lesen, Datenlogger, Akkudatenbank, Temperatur, Einstellungen sichern</td><td class="lang"><b>Schreiben und Starten gesperrt bis Gerätetest</b>; Uhr stellen gesondert gesperrt</td></tr>
+<tr><td class="lang"><b>ELV ALC 3000 PC</b></td><td class="lang">–</td><td class="lang">Lesen, Datenlogger, Akkudatenbank, Temperatur, Einstellungen sichern</td><td class="lang"><b>Schreiben und Starten gesperrt bis Gerätetest</b>; Transponder gesondert gesperrt</td></tr>
+<tr><td class="lang"><b>ELV ALM 7004 / 7006 / 7010 / 9010 M</b></td><td class="lang">–</td><td class="lang">Lesen</td><td class="lang"><b>Schreiben und Starten gesperrt bis Gerätetest</b>; ALM 7010 Li-Ion auch nach der Freigabe gesperrt</td></tr>
+<tr><td class="lang"><b>SkyRC MC3000</b> (USB und Bluetooth)</td><td class="lang">–</td><td class="lang">Lesen über USB und Bluetooth, Kurve, Temperatur</td><td class="lang"><b>Schreiben und Starten gesperrt bis Gerätetest</b>; Firmware-Modus und Kalibrierung löschen nie; Schreiben über Bluetooth ungeprüft; unter Windows nur Fehlerwege geprüft</td></tr>
+</table>
+<table class="t">
+<tr><th style="width:23%">Drucker, Fühler, Plattformen, Anbindungen</th><th style="width:22%">am echten Gerät geprüft</th><th style="width:25%">nur mit Emulator, Unterlagen bzw. Testdaten geprüft</th><th>gar nicht geprüft</th></tr>
+<tr><td class="lang">Programm unter macOS</td><td class="lang">im Alltag mit dem ALC 7000 Expert benutzt</td><td class="lang">–</td><td class="lang">–</td></tr>
+<tr><td class="lang">Dymo LabelWriter 320 mit Etikett 11353 (macOS)</td><td class="lang"><b>Druck</b> (26.12.2026; gedruckter Code mit dem Handy gelesen)</td><td class="lang">–</td><td class="lang">–</td></tr>
+<tr><td class="lang">andere Etikettendrucker und Formate (Avery, Brother, Dymo 11355, ZPL)</td><td class="lang">–</td><td class="lang">Vorschau und PDF</td><td class="lang">Druck</td></tr>
+<tr><td class="lang">Drucken unter Windows</td><td class="lang">–</td><td class="lang">virtuelle Maschine: Druckdialog, PDF</td><td class="lang">Druck auf echtem Drucker</td></tr>
+<tr><td class="lang">TEMPer-USB-Fühler</td><td class="lang">–</td><td class="lang">Kennungen aus Unterlagen</td><td class="lang">am Gerät (keins vorhanden)</td></tr>
+<tr><td class="lang">DS18B20 am Raspberry Pi</td><td class="lang">–</td><td class="lang">–</td><td class="lang">ungeprüft</td></tr>
+<tr><td class="lang">Raspberry Pi (Abbild, Dienst)</td><td class="lang">–</td><td class="lang">am Mac gebaut und geprüft (Erststart, Paket, Dienst mit Emulator)</td><td class="lang">auf echter Pi-Hardware</td></tr>
+<tr><td class="lang">Windows</td><td class="lang">–</td><td class="lang">virtuelle Maschine: Programm, Dienst, Webseite, Emulator</td><td class="lang">mit echtem Ladegerät</td></tr>
+<tr><td class="lang">Linux</td><td class="lang">–</td><td class="lang">nur nachgestellt geprüft</td><td class="lang">mit echtem Ladegerät</td></tr>
+<tr><td class="lang">Android-App</td><td class="lang">Anzeige und Bedienung auf einem echten Handy (Pixel 9 Pro, 26.12.2026): alle Reiter, Akku-Detail, Typsuche, Sprache, Akkus anlegen, Start vom Handy</td><td class="lang">Android-Emulator, Tests gegen den Dienst</td><td class="lang">Scannen mit echter Kamera</td></tr>
+<tr><td class="lang">MQTT, Home Assistant, IP-Symcon, AGFEO, Webhook</td><td class="lang">–</td><td class="lang">nur eigener Testbroker in den automatischen Tests</td><td class="lang">an echten Anlagen</td></tr>
+</table>
+
+<h3 id="treiberabsicherung">Wie wir sichergestellt haben, daß die Treiber stimmen</h3>
+<p>Ein Treiber, der ein Ladegerät mit falschen Werten steuert, kann Akku und Gerät schaden. Deshalb steht hinter jedem
+mitgelieferten Treiber eine breite, gegeneinander geprüfte Quellenlage:</p>
+<ul>
+<li><b>Andere Programme:</b> Wir haben mindestens 30 andere Programme ausgewertet – die Software der Gerätehersteller in mehreren Fassungen und mindestens 25 freie Programme und Projekte von mindestens zwanzig verschiedenen Autoren. Ausgeführt wurde keines davon; übernommen wurden nur Schnittstellenfakten, kein fremder Code.</li>
+<li><b>Foren:</b> Dazu kommen mindestens fünfzehn Forenthemen aus mehreren Fachforen – darunter Mitschnitte der Schnittstelle an echten Geräten – sowie die FAQ-Sammlungen des Herstellers.</li>
+<li><b>Anleitungen, Artikel, Datenblätter:</b> Ausgewertet wurden außerdem mindestens 40 Bedienungs-, Bau- und Softwareanleitungen – oft in mehreren Ausgaben, die wir miteinander verglichen haben –, mindestens 35 Fachzeitschriftenartikel samt einem unabhängigen Testbericht sowie mindestens zehn Datenblätter und technische Datenseiten in verschiedenen Ständen.</li>
+<li><b>Firmware:</b> Wo die Firmware unverschlüsselt vorliegt, haben wir sie statisch analysiert (ein Gerät, zwei Firmwarestände). Wo sie verschlüsselt ist, haben wir nur Aufbau und Verhalten ausgewertet (ein Gerät in fünf Ständen, ein weiteres mit denselben Dateien). Geflasht oder verändert wurde keine Firmware.</li>
+<li><b>Gegenprüfung:</b> Alle Ergebnisse haben wir je Gerät gegeneinander abgeglichen – insgesamt 161 Einzelbefunde. 121 davon stimmen mit dem Treiber überein oder sind bewußt mit dem vorsichtigeren Wert berücksichtigt; 40 waren abweichend oder offen und wurden nachgearbeitet, nachrecherchiert oder als Prüfpunkt in den Treibertest übernommen. Bei Widersprüchen gilt immer der vorsichtigere Wert, bis ein Gerätetest ihn bestätigt. Daraus folgen eine Schreibsperre für alle nicht am echten Gerät geprüften Treiber (12 von 13 Modellen), mindestens zwölf gesonderte Sperren oder Rückfragen für heikle Befehle und 44 Prüfpunkte im Treibertest.</li>
+</ul>
+<p class="hinweis"><b>Ehrlich gesagt:</b> Die Quellenlage ersetzt keinen Test am echten Gerät. Deshalb kann das Programm bei allen Geräten, die wir noch nicht selbst angeschlossen hatten, nur lesen – Schreiben und Starten bleiben gesperrt, bis ein Treibertest am Gerät bestanden ist. Wer ein solches Gerät besitzt, hilft mit einem Treibertest sehr
+(<a href="#beta">Beta-Fassung</a>).</p>
+<p>Ausführlich und je Gerät: Handbuch „Schnittstellen und Treiber“, Kapitel
+<a href="../schnittstellen/schnittstellen.de.html#absicherung">„Wie wir sichergestellt haben, daß die Treiber stimmen“</a>.</p>
+
+<!-- ============================================================================================== 2 -->
+<h2 id="erste-schritte">2. Erste Schritte</h2>
+<ol>
+<li><b>Installieren und Ladegerät anschließen.</b> Wie das je System geht und welche Schnittstelle man wählt, steht in
+<a href="../einrichtung/einrichtung.de.html#installation">Einrichtung und Verwaltung – Installation</a> und
+<a href="../einrichtung/einrichtung.de.html#anschluss">– Anschluß der Ladegeräte</a>.</li>
+<li><b>Programm starten.</b> Beim ersten Start zeigt es diese Anleitung. Es verbindet sich mit dem Ladegerät und liest
+die Einstellungen aller Kanäle. In der Statuszeile unten steht, was es gerade tut.</li>
+<li><b>Neues Gerät merken.</b> Beim ersten Verbinden fragt das Programm: <i>Eigenes Gerät merken</i>, <i>Leih- oder
+Testgerät</i> oder <i>Später</i>. Eigene Geräte merkt es sich dauerhaft. Leih- und Testgeräte vergißt es beim Beenden und
+bietet sie im Ladelotsen nie an.</li>
+<li><b>Ersten Akkutyp und Akku anlegen</b> (<a href="#akkuneu">Kapitel 7</a>). Ein Akkutyp beschreibt eine Sorte Akku
+einmal, zum Beispiel „eneloop AA 1900“. Der Akku bekommt eine Nummer.</li>
+<li><b>Etikett drucken</b> (<a href="#etiketten">Kapitel 17</a>) – dann genügt später ein Scan.</li>
+<li><b>Laden:</b> mit dem <a href="#lotse">Ladelotsen</a> (empfohlen) oder dem <a href="#schnellstart">Schnellstart</a>.</li>
+</ol>
+
+<h3 id="schnellstart">Schnellstart: Akkunummer eingeben und los</h3>
+<p><span class="wo">Im Programm</span> steht der Schnellstart oben im Hauptfenster. Menü <i>Akkus → Schnellstart:
+Akku-Nummer eingeben</i> (⌘N; Windows/Linux: Strg+N) setzt den Cursor hinein.</p>
+<div class="bild"><img src="bilder/de_schnellstart.png" alt="Schnellstart"></div>
+<p class="bu">Schnellstart mit Akku 1: Akku, empfohlene Ströme und bester freier Kanal (★).</p>
+<ol>
+<li>Akkunummer eintippen. Schon beim Tippen schlägt das Programm passende Akkus vor.</li>
+<li>Das Programm zeigt den Akku (Typ, Zellen, Kapazität, letzter Vorgang, Gesundheit) und wählt den besten freien
+Kanal. Wählst Du selbst einen Kanal, bleibt Deine Wahl stehen.</li>
+<li>Programm wählen: <i>Laden</i>, <i>Entladen/Laden</i>, <i>Entladen</i>, <i>Test</i>, <i>Auffrischen</i> oder
+<i>Zyklisch</i> (je nach Gerät auch <i>Wartung</i>, <i>Formieren</i>, <i>Lagern</i>).</li>
+<li>Profil wählen oder <i>Profil des Akkutyps</i> lassen (<a href="#profile">Profile</a>).</li>
+<li><b>Programmieren und starten</b>.</li>
+</ol>
+<p>Unter der Empfehlung steht in Rot: „Akku immer richtig gepolt anschließen (+ an +)“. Weitere Hinweise:</p>
+<ul>
+<li>Läuft für den Akku eine LSD-Prüfung, warnt der Schnellstart, bevor ein ladendes Programm sie verfälscht
+(<a href="#lsd">Kapitel 15</a>).</li>
+<li>Steht ein Kanal auf „aktiv“, meldet aber keinen Akku, fragt das Programm, ob es ihn beenden und neu starten soll.</li>
+<li>Bei ausgemusterten oder geschwächten Akkus erscheint ein Hinweis. Geschwächte Akkus werden nie „schnell“ geladen.</li>
+</ul>
+<p><span class="wo">Auf der Webseite</span> und <span class="wo">in der App</span> gibt es statt des Schnellstarts den
+<a href="#lotse">Ladelotsen</a>. Er macht dasselbe, nur geführt.</p>
+
+<!-- ============================================================================================== 3 -->
+<h2 id="uebersicht">3. Übersicht: Geräte, Kanäle, Kacheln</h2>
+
+<h3 id="hauptfenster">Im Programm: das Hauptfenster</h3>
+<div class="bild"><img src="bilder/de_hauptfenster.png" alt="Hauptfenster"></div>
+<p class="bu">Hauptfenster: oben der Schnellstart, darunter die Kanäle. Kanal 1 lädt, Kanal 2 wartet (Kanal 1 und 2 arbeiten
+nacheinander), Kanal 3 entlädt, an Kanal 4 hat das Gerät selbst beendet – kein Akku. Aufgenommen mit dem Nachbau
+(Emulator) des ALC 7000.</p>
+<p>Über den Kacheln steht der Gerätekopf: Modell, Schnittstelle, Firmware und ob es ein gemerktes eigenes Gerät ist. Sind
+mehrere Ladegeräte eingerichtet, hat jedes eine eigene Registerkarte und ein eigenes Menü.</p>
+
+<h3 id="kachel">Die Kanal-Kachel</h3>
+<p>Jeder Kanal hat eine Kachel. Rahmen und Kopfband zeigen den Zustand in Farbe. Dieselben Farben und Zeichen gelten auf
+der Webseite und in der App.</p>
+<table class="t">
+<tr><th>Farbe</th><th>Zustand</th></tr>
+<tr><td>gelb</td><td>lädt</td></tr>
+<tr><td>orange</td><td>entlädt</td></tr>
+<tr><td>grün</td><td>fertig (voll)</td></tr>
+<tr><td>blau</td><td>leer, Erhaltung/Pause</td></tr>
+<tr><td>rot</td><td>Fehler, Warnung, Abbruch</td></tr>
+<tr><td>grau</td><td>bereit, kein Akku oder keine Verbindung</td></tr>
+</table>
+<div class="bild"><img src="bilder/de_kachel.png" alt="Kachel" class="halb" style="width:45%"></div>
+<p class="bu">Eine laufende Kachel im Detail.</p>
+<p>Von oben nach unten:</p>
+<ul>
+<li><b>Kanalname und Zustand</b> im Kopfband.</li>
+<li><b>Akkuzeile</b> – welcher Akku im Kanal ist. Ein Klick auf „ⓘ Infos“ öffnet Gesundheit, Verlauf und Logbuch des Akkus.</li>
+<li><b>Hinweiszeile</b> – Warnungen (rot), laufende Pflege (blau), „wartet – Kanal 1 ist dran“, „Gerät hat selbst
+beendet – kein Akku erkannt“ (orange) oder „am Gerät gestartet“. Der Tooltip (Maus darüber halten) zeigt Einzelheiten.</li>
+<li><b>Spannung und Strom</b> groß; der Pfeil zeigt die Richtung (↑ laden, ↓ entladen).</li>
+<li><b>Laufzeit</b> und darunter die <a href="#restzeit">Restzeit</a> (⏱).</li>
+<li><b>Füllstandsbalken</b> – bezogen auf die zuletzt gemessene Kapazität bzw. die Nennkapazität; die Striche markieren
+„gemessen“ und „Nenn“.</li>
+<li><b>Gesundheit</b> in Prozent der Nennkapazität, mit Bewertung; „⚠ gealtert“ bei gealterten Akkus.</li>
+<li><b>Kurve</b> der laufenden Aufzeichnung: blau die Spannung (Skala links), grün der Strom (Skala rechts).</li>
+<li><b>Eingestellt / Gemessen</b> – die Werte im Gerät und die Meßwerte (U max/min, Delta-Peak, geladen, entladen).</li>
+<li><b>Knöpfe:</b> Programmwahl, <i>Start</i>, <i>Stopp</i>, <i>Konfigurieren …</i>, <i>Akku …</i>, <i>Kurven …</i>
+(<a href="#kanal">Kapitel 4</a>).</li>
+</ul>
+
+<h3 id="restzeit">Restzeit: wie lange dauert es noch?</h3>
+<div class="bild"><img src="bilder/de_restzeit.png" alt="Restzeit" class="halb" style="width:45%"></div>
+<p class="bu">Entladen/Laden: Das Entladen dauert noch höchstens 5:05 h, das ganze Programm 2–7,5 h.</p>
+<p>Unter der Laufzeit zeigt jede laufende Kachel zwei Zeilen:</p>
+<ul>
+<li><b>Schritt und gesamt</b> – zum Beispiel „Entladen: noch ca. 1:20 h · gesamt 4–5 h“. „gesamt“ fehlt beim letzten
+Schritt.</li>
+<li><b>Fertig</b> – die voraussichtliche Uhrzeit, dazu „Schritt 2/3“, bei Zyklisch „Zyklus 2/≈3“, bei einer Pflegekette
+„+2 Pflege“.</li>
+</ul>
+<p>Die Schreibweise sagt, wie sicher die Schätzung ist:</p>
+<table class="t">
+<tr><th>Anzeige</th><th>Bedeutung</th></tr>
+<tr><td>ca. 1:20 h</td><td>ziemlich sicher</td></tr>
+<tr><td>3–5 h</td><td>Spanne</td></tr>
+<tr><td>≤ 2:10 h</td><td>nur eine Obergrenze (Ladezustand beim Start unbekannt)</td></tr>
+<tr><td>≥ 2 h</td><td>nur eine Untergrenze</td></tr>
+</table>
+<p>Nach dem Ladeende steht „Erhaltungsladung – fertig“: Der Akku ist voll und kann heraus.</p>
+<h4>Worauf die Schätzung beruht</h4>
+<ul>
+<li><b>Erwartete Kapazität:</b> die zuletzt gemessene Kapazität des Akkus, sonst die Nennkapazität (dann ist die Spanne
+breiter).</li>
+<li><b>Entladen:</b> noch zu entnehmende Ladung ÷ Entladestrom. Fällt die Spannung schon steil, wird die Schätzung kürzer.</li>
+<li><b>Laden:</b> Ladefaktor × fehlende Ladung ÷ Ladestrom. Der Ladefaktor hängt von Chemie und Strom ab (NiMH/NiCd etwa
+1,15 bis 1,4, Lithium etwa 1,02, Blei etwa 1,1). Mehr als 120 % der Nennkapazität lädt das Programm nie.</li>
+<li><b>Blei und Lithium:</b> erst Konstantstrom, dann Konstantspannung mit abnehmendem Strom. Gelingt keine Hochrechnung,
+steht „Konstantspannung“ und gesamt nur eine Untergrenze.</li>
+<li><b>Zyklisch:</b> etwa drei Zyklen (2–5) oder so viele, wie dieser Akku früher brauchte.</li>
+<li><b>Frühere Läufe</b> desselben Akkus eichen die Schätzung.</li>
+</ul>
+<p>Schon <b>vor dem Start</b> zeigt das Konfigurationsfenster des Kanals die geschätzte Gesamtdauer, und die Kachel eines
+ruhenden Kanals mit Akku zeigt „⏱ Programm dauert ca. …“.</p>
+<p class="hinweis">Das Ende bestimmt das Ladegerät selbst (−ΔU beim Laden, Entladeschlußspannung beim Entladen). Die Restzeit ist
+eine Planungshilfe, keine Zusage.</p>
+
+<h3 id="nacheinander">ALC 7000: Kanal 1 und 2 arbeiten nacheinander</h3>
+<div class="bild"><img src="bilder/de_kachel_wartet.png" alt="Kachel wartet" class="halb" style="width:40%"></div>
+<p class="bu">Kanal 2 ist aktiv, bekommt aber keinen Strom, solange Kanal 1 lädt.</p>
+<p>Beim ALC 7000 teilen sich Kanal 1 und 2 eine Leistungsendstufe. Laufen beide, bedient das Gerät sie nacheinander.
+Der wartende Kanal zeigt „wartet – Kanal 1 ist dran“. Das ist kein Fehler. Kanal 3 und 4 teilen sich zusammen 1 A.</p>
+
+<h3>Auf der Webseite</h3>
+<div class="bild"><img src="bilder/web_de_uebersicht.png" alt="Webseite Übersicht"></div>
+<p class="bu">Webseite, Seite Übersicht (hier ohne verbundenes Gerät).</p>
+<p>Die Seite <i>Übersicht</i> zeigt alle Geräte und Kanäle mit Zustand, Akku, Spannung, Strom und Restzeit. Sie frischt
+sich selbst auf. Oben steht das Feld <i>Akku scannen</i>: QR-Inhalt, Akkunummer oder Strichcode eintippen oder mit einem
+Handscanner einlesen, dann öffnet sich der Akku. Die Kamera im Browser geht nur, wenn der Browser sie hier anbietet (er
+braucht https oder 127.0.0.1); sonst den Inhalt eintippen.</p>
+<p><b>Bedienfeld:</b> Der Knopf <i>Bedienfeld</i> oben (auch unter <i>Einstellungen/Konto</i>) öffnet eine schlanke
+Vollbild-Ansicht für einen kleinen Bildschirm neben dem Ladegerät, zum Beispiel am Raspberry Pi. Einmal anmelden mit „auf
+diesem Gerät angemeldet bleiben“, danach braucht es keine Tastatur mehr. Dort lassen sich Kanäle starten und stoppen (mit
+Rückfrage) – aber nur, wenn Steuern in den Schnittstellen erlaubt ist und Du das Recht „Kanäle starten und stoppen“ hast
+(<a href="../einrichtung/einrichtung.de.html#benutzer">Benutzer und Rechte</a>). Gestartet wird mit der Einstellung, die
+am Gerät gewählt ist; für einen passenden Vorschlag lieber den <a href="#lotse">Ladelotsen</a> nehmen.</p>
+
+<h3>In der App</h3>
+<div class="bild"><img src="bilder/app_de_uebersicht.png" alt="App Übersicht" class="handy"></div>
+<p class="bu">App, Reiter Übersicht: Geräte und Kanäle, frischt alle 3 s auf.</p>
+<p>Der Reiter <i>Übersicht</i> zeigt <i>Geräte und Kanäle</i> wie die Webseite und darunter die gemerkten Ladegeräte. Ein
+Kanal läßt sich dort stoppen (Rückfrage „Diesen Kanal wirklich stoppen?“) und – mit der Einstellung, die am Gerät gewählt
+ist – starten. Beim Start fragt die App, wohin die Meldung gehen soll (<i>Meldung an:</i> wie in meinem Profil, mein
+Systemtelefon, meine Handys, niemand).</p>
+
+<!-- ============================================================================================== 4 -->
+<h2 id="kanal">4. Einen Kanal von Hand bedienen <span style="font-weight:normal;font-size:11pt">(nur im Programm)</span></h2>
+<p>Die Kachel und das Menü <i>Kanal 1 … 4</i> bieten dieselben Befehle: Konfigurieren, Starten, Programm beenden,
+Programmwahl, Messwerte.</p>
+<ul>
+<li><b>Programmauswahl:</b> Wählst Du in der Kachel ein anderes Programm, wird die Liste gelb, und darunter steht
+„geändert, noch nicht gestartet“ mit dem Knopf <i>Verwerfen</i>. Die laufende Abfrage überschreibt diese Wahl nie.
+<i>Start</i> stellt genau das gewählte Programm ein und startet es.</li>
+<li><b>Konfigurieren …</b> – Akkutyp, Zellen, Nennkapazität, Lade- und Entladestrom einstellen; je nach Gerät auch
+Formierstrom, Pause und Maximale Ladung. Unten steht die geschätzte Dauer.</li>
+<li><b>Start</b> und <b>Stopp</b>. Vor dem Start prüft das Programm, ob im Gerät das gewollte Programm steht, ob die
+Spannung zur Zellenzahl paßt und ob die Ströme in den Grenzen liegen. Nach dem Start liest es alle Werte zurück. Weicht
+etwas ab, kommt ein Hinweis mit <i>Kanal stoppen</i> oder <i>Weiterlaufen lassen</i>.</li>
+<li><b>Akku …</b> – einen Akku aus der Datenbank zuordnen, auch während einer laufenden Messung; dann zählt die ganze
+Messung für diesen Akku. <i>Zuordnung aufheben</i> löst ihn.</li>
+<li><b>Kurven …</b> – großes Meßwertfenster mit Tabelle und Kurve (<a href="#kurven">unten</a>).</li>
+</ul>
+<p><b>Am Gerät gestartet?</b> Startest Du ein Programm direkt am Ladegerät, erkennt das Programm das, liest die
+Einstellungen neu und vermerkt „am Gerät gestartet“. Steht im Kanal noch ein Akku, der länger als eine Stunde zugeordnet
+ist, fragt es, ob der neue Vorgang zu ihm gehört.</p>
+<p>Die Zuordnung Akku ↔ Kanal bleibt über Neustarts erhalten (bis zu vierzehn Tage). Nach dem Ende eines Vorgangs zeigt die
+Kachel den Akku weiter an; ein neuer Vorgang wird ihm erst nach erneuter Zuordnung zugerechnet.</p>
+
+<h3 id="kurven">Kurven und Zoom</h3>
+<ul>
+<li><b>Zoom:</b> In den Kurvenfenstern mit gedrückter linker Maustaste ein Rechteck aufziehen – der Bereich wird
+vergrößert, auch mehrfach. Rechtsklick = zurück zur Gesamtansicht.</li>
+<li><b>Zusatzkurve:</b> Im Kurvenfenster eines Kanals lassen sich Leistung, Energie und ein Innenwiderstands-Schätzwert
+einblenden (wie in der <a href="#berechnet">Auswertung</a>).</li>
+<li><b>Gradient dU/dt:</b> In der Kurvenansicht der Akku-Datenbank blendet das Häkchen „Gradient dU/dt zeigen“ die
+Spannungsänderung in mV/min ein. Bei NiCd/NiMH sieht man daran, warum das Gerät abgeschaltet hat (−ΔU).</li>
+</ul>
+<p><b>Achse und Umax (seit 0.9.1):</b> Die Leerlaufspannung am Anfang oder Ende eines Vorgangs (Strom ≈ 0, z. B. nach dem
+Abklemmen) zählt nicht mehr für die Spannungsachse und für Umax/Umin. Die Achse richtet sich nach den Meßpunkten unter Last
+(1. bis 99. Perzentil), so bleibt die eigentliche Kurve groß sichtbar. Die Rohdaten bleiben unverändert. Das gilt im Programm,
+auf der Webseite und in der App gleich.</p>
+<p>Mehr als eine Kurve vergleichen: <a href="#auswertung">Auswertung</a>.</p>
+
+<!-- ============================================================================================== 5 -->
+<h2 id="lotse">5. Ladelotse</h2>
+<p>Der Ladelotse führt Schritt für Schritt durch einen Vorgang: Akku wählen oder scannen, sagen, was passieren soll –
+und er schlägt Gerät, Kanal, Programm und Ströme vor. Er startet <b>nie von selbst</b>: gestartet wird erst mit
+„Leg los“. Jeder Vorschlag läßt sich überstimmen; Abweichungen stehen im Logbuch des Akkus.</p>
+
+<h3>Im Programm</h3>
+<p>Menü <i>Akkus → Ladelotse …</i> (⌘⇧L; Windows/Linux: Strg+Umschalt+L).</p>
+<div class="bild"><img src="bilder/de_lotse.png" alt="Ladelotse"></div>
+<p class="bu">Ladelotse mit Akku 3: Zweck „Voll machen“, Vorschlag Kanal 1 mit Laden.</p>
+<ol>
+<li><b>Akku:</b> Nummer eintippen und <i>Übernehmen</i>, oder das Etikett scannen. Ist „Nach dem Scannen: Vorschläge
+zeigen“ eingestellt, öffnet ein Scan gleich den Lotsen.</li>
+<li><b>Zweck:</b> zwei große Knöpfe – <i>Voll machen</i> (normales Laden) und <i>Leer und voll</i> (entladen, dann laden;
+die gemessene Kapazität geht in die Geschichte). Darunter <i>Vorschläge für diesen Akku</i> mit Grund, etwa
+Kapazität messen, Pflegekette, Einlaufen, Lagern, Auffrischen, Erstaufnahme. Bei Lithium fragt der Lotse bei „Leer und
+voll“ nach, weil das dort nur zum Messen sinnvoll ist.</li>
+<li><b>Kanal:</b> Der Lotse bewertet alle verbundenen Kanäle: Kann der Kanal Akkutyp, Zellenzahl und Strom? Teilt er
+sich die Leistung mit einem Nachbarn? Hat er einen Temperaturfühler? Am Ende zählt die kürzeste geschätzte Dauer. Unter
+dem Vorschlag steht, warum er gewählt wurde. Mit <i>Anderer Kanal</i> und den Feldern <i>Laden (A)</i> und <i>Entladen
+(A)</i> überstimmst Du ihn.</li>
+<li><b>Bester Kanal belegt:</b> Dann steht dort, wann er voraussichtlich frei wird. <i>Warten, mit Meldung wenn frei</i>
+legt einen Plan an und meldet sich, sobald der Kanal frei ist. <i>Nächstbesten nehmen</i> nimmt den besten freien.</li>
+<li><b>Einlegen:</b> Akku richtig gepolt einlegen und <i>Liegt in … – Spannung prüfen</i> drücken. Der Lotse liest die
+Spannung und prüft, ob sie zu Akkutyp und Zellenzahl paßt („ziemlich leer“, „paßt nicht zu 4 Zellen“). Dann prüft er
+die Werte gegen die Grenzen des Geräts; zu große Ströme werden begrenzt.</li>
+<li><b>Leg los</b> programmiert den Kanal und startet. Folgeschritte (zum Beispiel Erstaufnahme bei Lithium: messen,
+danach Lagerspannung) meldet der Lotse, wenn der Schritt fertig ist – nötigenfalls mit „Bitte umstecken nach …“.</li>
+</ol>
+<p>Unten im Fenster: Häkchen <i>Ladelotse eingeschaltet</i> (aus = Lotse aus, auch auf Webseite und App),
+<i>Nach dem Scannen</i> und <i>auch ausgeschaltete eigene Geräte anbieten</i>.</p>
+
+<h3 id="plaene">Laufende und wartende Pläne</h3>
+<p>Ein Plan merkt sich, was mit einem Akku geschehen soll. Für einen Akku gibt es höchstens einen offenen Plan. Der
+Abschnitt <i>Laufende und wartende Pläne</i> sagt in einem Satz, worauf der Plan wartet oder was er tut, zum Beispiel
+„läuft auf ALC 7000 Expert · Kanal 1“, „wartet, bis … frei ist“, „wartet auf Einschalten und Verbinden von …“ oder
+„… ist frei – Akku einlegen und ‚Leg los‘“.</p>
+<ul>
+<li><b>Plan beenden:</b> Im Programm <i>Gewählten Plan beenden …</i> – ein laufender Kanal läuft dabei weiter.</li>
+<li><b>Vorgang abbrechen</b> (Webseite und App): <i>Abbrechen …</i> fragt nach; bei einem laufenden Kanal wahlweise
+<i>Kanal stoppen</i> oder <i>Nur Plan beenden</i>. Stoppen von der Webseite oder vom Handy geht nur, wenn Steuern erlaubt
+ist – sonst sagt die Seite das, und man stoppt am Gerät oder in der Kachel.</li>
+<li>Die Meldung „Kanal ist frei“ kommt nur, wenn das Gerät verbunden ist und der Kanal nicht läuft.</li>
+</ul>
+<p><b>Ausgeschaltete eigene Geräte:</b> Mit dem Häkchen <i>auch ausgeschaltete eigene Geräte anbieten</i> (ab Werk aus)
+sagt der Lotse zum Beispiel „Am besten wäre … – Bitte A8 einschalten und verbinden.“ Knöpfe: <i>Jetzt verbinden</i>,
+<i>Warten, mit Meldung wenn verbunden</i>, <i>Nächstbesten nehmen</i>. Die Liste der eigenen Geräte steht unter
+<i>Datei → Gemerkte Ladegeräte …</i>.</p>
+
+<h3>Auf der Webseite</h3>
+<p>Seite <i>Ladelotse</i>, touchfreundlich: Akkunummer eingeben oder scannen (zum Beispiel AW:12), große Knöpfe
+<i>Voll machen</i> und <i>Leer und voll</i>, Vorschläge, Kanal, <i>Liegt drin – Spannung prüfen</i> und <i>Leg los</i> mit
+ausdrücklicher Rückfrage. Dazu <i>Laufende und wartende Pläne</i>, <i>Letzte Meldungen</i>, die Gastakkus und die
+Etikett-Warteschlange. Starten darf nur, wer das Recht „Kanäle starten und stoppen“ hat und wenn Steuern erlaubt ist.</p>
+
+<h3>In der App</h3>
+<p>Reiter <i>Ladelotse</i> mit demselben Ablauf: Akkunummer eingeben oder scannen, <i>Voll machen</i>
+bzw. <i>Leer und voll</i>, <i>Anderer Zweck</i> mit <i>Vorschlag für diesen Zweck</i>, Kanal (überstimmbar), <i>Spannung
+prüfen</i> und <i>Leg los …</i>. Unten die Pläne mit <i>Vorgang abbrechen</i>.</p>
+<div class="bild"><img src="bilder/app_de_lotse.png" alt="App Ladelotse" class="handy"></div>
+<p class="bu">App, Reiter Ladelotse: Zweckknöpfe und ein wartender Plan.</p>
+<p class="hinweis">Am Dienst ohne Bildschirm muß das Gerät für „Leg los“ schon passend eingestellt sein, wenn der Treiber das
+Schreiben nicht erlaubt. Die App sagt dann, was am Gerät einzustellen ist.</p>
+
+<!-- ============================================================================================== 6 -->
+<p><b>Schritte am Ladegerät (seit 0.9.2):</b> Muß für einen Plan etwas von Hand am Ladegerät geschehen (Akku einlegen, umstecken oder entnehmen), zeigen Programm, Webseite und App das als eigene fette Zeile mit Hand-Symbol, z. B. „Am Ladegerät „ALC 7000 Expert“: Akku 55 in Kanal 1 einlegen“ – der Plan wartet, bis das erledigt ist.</p>
+<p><b>Eigene Namen und Aufstellort (seit 0.9.2):</b> Ladegeräte umbenennen: Datei → Gemerkte Ladegeräte → Umbenennen … (Webseite: ✎ neben dem Gerät, App: Übersicht → Umbenennen). Eigener Name, Aufstellort (mit Vorschlägen) und Namen je Kanal, je höchstens 40 Zeichen. Der eigene Name steht zusätzlich über Hersteller · Typ · Firmware; leer = wieder der Modellname. Meldungen, Ladelotse, MQTT und AGFEO nennen ihn kurz, z. B. „Großer ALC (ALC 7000 Expert)“.</p>
+<h2 id="akkus">6. Akkus: Liste, Suche, Filter, Detail</h2>
+
+<h3 id="akkuliste">Im Programm</h3>
+<p>Menü <i>Akkus → Akkus …</i> (⌘L; Windows/Linux: Strg+L).</p>
+<div class="bild"><img src="bilder/de_akkus.png" alt="Akkuliste"></div>
+<p class="bu">Akkuliste mit Filterzeile; unten die Seite Gesundheit des gewählten Akkus.</p>
+<ul>
+<li><b>Suchfeld</b> oben – mehrere Wörter möglich, zum Beispiel „eneloop wohnzimmer“. Gesucht wird in Nummer,
+Bezeichnung, Typ, Hersteller, Herkunft, Notiz und Einsatzort.</li>
+<li><b>Knöpfe:</b> <i>Neu …</i>, <i>Bearbeiten …</i>, <i>Löschen</i>, <i>Messung zuordnen …</i>, <i>Fällig …</i>,
+<i>Bericht als PDF …</i>, <i>Etikett …</i>, <i>?</i> (Hilfe).</li>
+<li><b>Häkchen</b> <i>ausgemusterte zeigen</i> und <i>Gastakkus zeigen</i>.</li>
+<li><b>Spalten:</b> Nummer, Bezeichnung, Hersteller, Akkutyp, Datum, Status, Zuletzt, Programm, Kapazität, Gesundheit,
+Nächste Ladung, Einsatzort, Zustand (% Nenn), Innenwiderstand, Zyklen. Ein Klick auf den Spaltenkopf sortiert.</li>
+<li>Unten die Reiter <b>Gesundheit</b> (<a href="#gesundheit">Kapitel 12</a>), <b>Verlauf</b> und <b>Logbuch</b>
+(<a href="#verlauf">Kapitel 16</a>) des gewählten Akkus, darunter Knöpfe für Pflege, LSD, Selbstentladung, Vergleich,
+Erstaufnahme und Auswertung.</li>
+</ul>
+
+<h3 id="filter">Filtern und sortieren</h3>
+<p>Unter der Suchzeile steht die Filterzeile. Dieselben Filter gibt es auf der Webseite und in der App:</p>
+<table class="t">
+<tr><th>Filter</th><th>Auswahl</th></tr>
+<tr><td>Chemie</td><td>alle, NiMH, NiCd, Li-Ion, LiPo, LiFePO4, Blei …</td></tr>
+<tr><td>Akkutyp</td><td>(Webseite und App) ein bestimmter Akkutyp</td></tr>
+<tr><td>Zustand</td><td>gut, gut mit Hinweisen, beobachten, auffällig, noch keine Daten</td></tr>
+<tr><td>Fälligkeit</td><td>fällig oder überfällig, nur überfällig, bald fällig</td></tr>
+<tr><td>Im Gerät</td><td>im Ladegerät, in einem Einsatzgerät, nicht in Benutzung</td></tr>
+<tr><td>Eigen/Gast</td><td>nur eigene, nur Gastakkus, eigene und Gastakkus</td></tr>
+<tr><td>Einsatzort</td><td>Teiltext (zum Beispiel „Wohnzimmer“) oder „ohne Einsatzort“</td></tr>
+</table>
+<p><i>Filter zurücksetzen</i> leert alles. Sortierung und Filter werden gemerkt – im Programm am Rechner, auf Webseite und
+App je Benutzer. Rechts in der Filterzeile stehen <i>Wo steckt Akku …</i> (<a href="#einsatzort">Kapitel 10</a>) und
+<i>Akkutyp suchen …</i> (<a href="#typsuche">Kapitel 9</a>).</p>
+
+<h3 id="akkusuche">Akku suchen und wählen</h3>
+<p>Überall, wo im Programm ein Akku gewählt wird (Kachel, Messung zuordnen, Bericht …), erscheint dieselbe Suche: tippen,
+Akku wählen, OK. Ein gescanntes Etikett öffnet den Akku direkt: Menü <i>Akkus → Akku-Kennung öffnen …</i> (⌘⇧K) –
+Nummer eintippen oder mit einem Handscanner einlesen.</p>
+
+<h3>Auf der Webseite</h3>
+<div class="bild"><img src="bilder/web_de_akkus.png" alt="Webseite Akkus"></div>
+<p class="bu">Webseite, Seite Akkus: Suche, Sortierung, Filter und Liste.</p>
+<p>Seite <i>Akkus</i>: Suchfeld <i>Suchen (Nummer, Bezeichnung, Typ, Einsatzort …)</i>, Knöpfe <i>Akku anlegen</i>,
+<i>Akkutyp suchen</i> und <i>Einsatzort</i>, darunter <i>Sortieren nach</i> (aufsteigend/absteigend) und die Filter. Ein
+Klick auf die Nummer öffnet die <b>Detailansicht</b>:</p>
+<ul>
+<li><b>Zustand</b> – zuletzt gemessene Kapazität, Innenwiderstand, Zyklen, Alter, Bewertung, Befunde, Empfehlung und
+Verlauf der gemessenen Kapazität.</li>
+<li><b>Stammdaten</b> – Akkutyp, Hersteller, Chemie, Zellen, Nennspannung, Nennkapazität, Ströme, Bauform, angelegt.</li>
+<li><b>Kurve des letzten Vorgangs</b>, <b>Vorgänge</b> (Knopf <i>Kurve</i> je Vorgang), <b>Erinnerungen und
+Fälligkeiten</b>, <b>Einsatz</b> mit Einsatzort.</li>
+<li>Knöpfe <i>Ladelotse</i>, <i>Auswertung</i>, <i>Prüfprotokoll (PDF)</i>, <i>Bearbeiten</i> und
+<i>Etikett nachdrucken</i>.</li>
+</ul>
+<div class="bild"><img src="bilder/web_de_detail.png" alt="Webseite Akku-Detail" style="width:80%"></div>
+<p class="bu">Webseite, Detailansicht eines Akkus (oberer Teil).</p>
+<p>Auf einem schmalen Bildschirm (Handy-Browser) erscheint die Liste als Karten untereinander.</p>
+
+<h3>In der App</h3>
+<table><tr>
+<td style="vertical-align:top"><div class="bild"><img src="bilder/app_de_akkus_filter.png" alt="App Filter" class="handy"></div>
+<p class="bu">Filter in der App.</p></td>
+<td style="vertical-align:top"><div class="bild"><img src="bilder/app_de_akkus_liste.png" alt="App Liste" class="handy"></div>
+<p class="bu">Reiter Akkus mit der Liste.</p></td>
+</tr></table>
+<p>Reiter <i>Akkus</i>: oben Akkunummer eingeben oder scannen (zum Beispiel 12 oder A0123), <i>Zuletzt</i> benutzte Akkus,
+<i>Wo steckt …?</i>, <i>Gastakkus …</i>, <i>Akku anlegen …</i> und <i>Akkutyp suchen</i>. Darunter Sortierung, Filter
+und die Liste; jeder Akku als Karte mit Zustand in Farbe. Unten <i>Fällige Erinnerungen</i>. Antippen öffnet die
+Detailansicht mit <i>Voll machen</i>/<i>Leer und voll</i>, <i>Ladelotse …</i>, Zustand, Kurve, Vorgängen, Erinnerungen,
+Einsatz und <i>Aktionen</i> (<i>Etikett nachdrucken</i>, <i>Prüfprotokoll (PDF)</i>, <i>Bearbeiten</i>). Einen Vorgang
+antippen zeigt seine Kurve oben.</p>
+<div class="bild"><img src="bilder/app_de_akku_detail.png" alt="App Detail" class="handy"></div>
+<p class="bu">App: Detailansicht von Akku 53 mit Befunden.</p>
+
+<!-- ============================================================================================== 7 -->
+<h2 id="akkuneu">7. Akku anlegen und bearbeiten</h2>
+
+<h3>Im Programm</h3>
+<p>In der Akkuliste <i>Neu …</i> bzw. <i>Bearbeiten …</i> (oder Doppelklick).</p>
+<div class="bild"><img src="bilder/de_akku_bearbeiten.png" alt="Akku bearbeiten" style="width:60%"></div>
+<p class="bu">Akku bearbeiten.</p>
+<ul>
+<li><b>Nummer</b> – jede Nummer gibt es nur einmal (0815 und 815 gelten als gleich). <i>niedrigste freie</i> schlägt die
+kleinste freie Nummer vor; eine doppelte Nummer wird sofort rot gemeldet.</li>
+<li><b>Akkutyp</b> – durchsuchbar; <i>Neuer Typ …</i> und <i>Typ bearbeiten …</i> öffnen die Typverwaltung
+(<a href="#vorlagen">Kapitel 8</a>).</li>
+<li><b>Bezeichnung</b>, <b>Herkunft</b>, <b>Datum</b>, dazu <b>Kaufdatum</b>, <b>Händler</b> und <b>Preis</b> für den
+<a href="#lebenslauf">Lebenslauf</a>.</li>
+<li><b>Einsatzort</b> – wo der Akku steckt, zum Beispiel „Fernbedienung Rolladen 1 Wohnzimmer“; bisherige Orte werden
+vorgeschlagen (<a href="#einsatzort">Kapitel 10</a>).</li>
+<li><b>ausgemustert</b> – mit „seit“ und Grund. Ausgemusterte Akkus sind in der Liste ausgeblendet.</li>
+<li><b>Ladeerinnerung</b> – Automatisch, alle … Monate oder Aus; <b>Intervalle …</b> für Pflege und Tests
+(<a href="#faellig">Kapitel 14</a>).</li>
+<li><b>Ohne App geladen: am …</b> (Knopf <i>heute</i>) – eine Ladung außerhalb des Programms; zählt für die Erinnerung.</li>
+<li><b>Selbstentladung: LSD bestimmen …</b> (<a href="#lsd">Kapitel 15</a>).</li>
+</ul>
+<p>Nach dem Anlegen fragt das Programm „Etikett drucken?“ (einstellbar: fragen / immer / nie,
+<a href="#etiketten">Kapitel 17</a>). Speichern-Dialoge haben zwei Knöpfe: <i>Speichern</i> und <i>Speichern und öffnen</i>.</p>
+
+<h3>Auf der Webseite</h3>
+<p>Seite <i>Akkus → Akku anlegen</i> in drei Schritten:</p>
+<ol>
+<li><b>Akkutyp:</b> vorhandenen Akkutyp wählen oder aufklappen und neu anlegen (Name, Chemie, Zellen, Kapazität,
+Hersteller, Typbezeichnung, Bauform, Ladeprofil).</li>
+<li><b>Akku:</b> Nummer (leer = niedrigste freie), Bezeichnung, Herkunft/Händler, Kaufdatum – alles außer dem Akkutyp ist
+freiwillig. Eine schon vergebene Nummer wird mit Vorschlag abgelehnt.</li>
+<li><b>Etikett drucken?</b> mit Druckerwahl. Bei Rollen mit zwei Etiketten je Seite (Dymo 11353) und nur einem Akku:
+zweites Etikett mit derselben Nummer, sammeln, bis die Seite voll ist, oder freie Hälfte leer lassen.</li>
+</ol>
+<p>In der Detailansicht ändert <i>Bearbeiten</i> Bezeichnung, Einsatzort, Herkunft, Kaufdatum, Händler und Preis.</p>
+
+<h3>In der App</h3>
+<p>Reiter <i>Akkus → Akku anlegen …</i> mit denselben drei Schritten (<i>1. Akkutyp wählen</i>, <i>2. Akku anlegen</i>,
+Etikett). <i>Neuen Akkutyp anlegen …</i> öffnet ein kleines Formular. Kaufdatum als JJJJ-MM-TT oder über <i>Datum …</i>.</p>
+<div class="bild"><img src="bilder/app_de_akku_anlegen.png" alt="App Akku anlegen" class="handy"></div>
+<p class="bu">App: Akku anlegen, Schritt 1 – Akkutyp wählen.</p>
+<p class="hinweis"><b>Rechte:</b> Anlegen braucht das Recht „Akkus anlegen und ändern“, Drucken zusätzlich „Etiketten
+drucken“. Wer sich nur mit dem Zugangsschlüssel (Token) anmeldet, darf erst anlegen, wenn das im Programm unter
+Schnittstellen erlaubt ist (ab Werk aus). Siehe <a href="../einrichtung/einrichtung.de.html#benutzer">Benutzer und
+Rechte</a>.</p>
+
+<h3 id="erstaufnahme">Erstaufnahme neuer Akkus</h3>
+<p>Die Erstaufnahme hält den Zustand eines neuen Akkus als Ausgangswert für die Alterung fest. Am einfachsten im
+Ladelotsen (Vorschlag „Erstaufnahme“) oder in der Akkuliste mit <i>Erstaufnahme …</i>. Dort kann man auch Werte von Hand
+eintragen (gemessene Kapazität, Innenwiderstand, Leerlaufspannung).</p>
+<div class="bild"><img src="bilder/de_erstaufnahme.png" alt="Erstaufnahme" style="width:45%"></div>
+<p class="bu">Erstaufnahme für Akku 3.</p>
+<ul>
+<li>NiMH/NiCd: schonendes Meßprogramm. Lithium: Laden/Entladen mit höchstens 0,5 C, danach Lagerspannung. Blei: Ladung.</li>
+<li>Bewertung: ab 90 % der Nennkapazität „neu und gut“, ab 80 % „in Ordnung“, darunter „auffällig“.</li>
+<li>Ein auffälliger neuer Akku erscheint oben in einem roten Kasten mit dem Hinweis, ihn zu reklamieren (Rechnung und
+Messung aufheben).</li>
+</ul>
+
+<h3 id="gastakkus">Gastakkus</h3>
+<p>Gastakkus sind fremde Akkus, zum Beispiel von Freunden. Sie bekommen eigene Nummern G-001, G-002 … Sie können alles –
+Ladelotse, Erstaufnahme, Etikett –, zählen aber nicht in eigene Statistiken, Fälligkeiten, Erinnerungen, Paarungen und
+Vergleiche.</p>
+<ul>
+<li><b>Anlegen:</b> Programm <i>Akkus → Gastakku anlegen …</i> (⌘⇧G), aus einem Akkutyp oder nur mit Chemie, Zellen und
+Kapazität; Besitzer und Notiz freiwillig. Webseite: auf der Seite Ladelotse. App: <i>Akkus → Gastakkus …</i>.</li>
+<li><b>Verwalten:</b> <i>Akkus → Gastakkus …</i> mit <i>Bericht für den Besitzer …</i> (PDF ohne eigene Daten wie
+Kaufpreis, Händler, Einsatzort), <i>In eigenen Bestand übernehmen</i> (neue Nummer, die Geschichte wandert mit),
+<i>Entfernen</i> (in den Papierkorb) und „Nachfragen nach … Tagen ohne Nutzung“ (ab Werk 30).</li>
+<li>In der Akkuliste erscheinen sie nur mit <i>Gastakkus zeigen</i> bzw. dem Filter <i>Eigen/Gast</i>.</li>
+</ul>
+<div class="bild"><img src="bilder/de_gastakkus.png" alt="Gastakkus" style="width:70%"></div>
+<p class="bu">Gastakkus verwalten.</p>
+
+<!-- ============================================================================================== 8 -->
+<h2 id="vorlagen">8. Akkutypen (Vorlagen), Profile und Katalog</h2>
+<p>Ein Akkutyp beschreibt eine Sorte Akku einmal; alle Akkus dieser Sorte verweisen darauf.</p>
+
+<h3>Im Programm</h3>
+<p>Menü <i>Akkus → Akkutypen (Vorlagen) …</i> (⌘T; Windows/Linux: Strg+T).</p>
+<div class="bild"><img src="bilder/de_vorlagen.png" alt="Akkutypen"></div>
+<p class="bu">Akkutypen: links die durchsuchbare Liste, rechts der gewählte Typ.</p>
+<p>Felder: Name, Hersteller, Typbezeichnung, Bauform, Zellchemie, Häkchen <i>geringe Selbstentladung</i> (LSD),
+Ladeverfahren des Geräts, Zellenzahl, Nennkapazität, Profil und Ströme. Dazu <i>Intervalle …</i> für Pflege und Tests
+(<a href="#faellig">Kapitel 14</a>).</p>
+<ul>
+<li>Für NiCd-Akkus als Zellchemie „NiCd“ eintragen – nur dann gelten die NiCd-Regeln.</li>
+<li>Das LSD-Häkchen steuert die Ladeerinnerung (zwölf statt drei Monate). Auf dem Akku steht es selten – im Datenblatt
+nachsehen oder messen lassen (<a href="#lsd">Kapitel 15</a>).</li>
+</ul>
+
+<h3 id="profile">Strom-Profile</h3>
+<table class="t">
+<tr><th>Profil</th><th>NiMH laden / entladen</th><th>NiCd</th><th>Blei</th></tr>
+<tr><td>schonend</td><td>0,25 C / 0,2 C</td><td>0,3 C / 0,2 C</td><td>0,1 C / 0,05 C</td></tr>
+<tr><td>normal</td><td>0,5 C / 0,2 C</td><td>0,5 C / 0,2 C</td><td>0,15 C / 0,1 C</td></tr>
+<tr><td>schnell</td><td>1 C / 0,5 C</td><td>1 C / 0,5 C</td><td>0,25 C / 0,2 C</td></tr>
+<tr><td>maximal</td><td>1 C / 1 C</td><td>1 C / 1 C</td><td>0,3 C / 0,25 C</td></tr>
+<tr><td>fest</td><td colspan="3">die im Typ eingetragenen Werte</td></tr>
+</table>
+<p>„C“ ist die Nennkapazität: Ein 1,9-Ah-Akku wird bei 0,5 C mit 0,95 A geladen. Schneller als 1 C lädt das Programm am
+ALC 7000 nie. Bei 1 C Entladestrom fällt die gemessene Kapazität etwas niedriger aus als bei 0,2 C – für Vergleiche über
+die Zeit immer dasselbe Profil nehmen. Bei geschwächten Akkus sperrt das Programm „schnell“ und „maximal“.</p>
+
+<h3 id="schnellvorlagen">Akkutyp schnell anlegen</h3>
+<p>Für die üblichen Sorten gibt es fertige Vorlagen: im Fenster Akkutypen der Knopf <i>Schnell anlegen …</i>, auf der Webseite
+und in der App beim <a href="#akkuneu">Akku anlegen</a> unter „… oder neuen Akkutyp anlegen“. Suchen (alle Wörter, z. B.
+„9 V 8,4“), nach Gruppe und Chemie filtern, Vorlage wählen – das Formular wird ausgefüllt: Chemie, Zellenzahl, Nennspannung,
+Kapazität und vorsichtige Ströme (Profil „fest“). Alles bleibt änderbar; gespeichert wird erst mit <i>Speichern</i> bzw.
+<i>Akkutyp anlegen</i>.</p>
+<ul>
+<li><b>9-V-Block:</b> NiMH mit sechs Zellen (7,2 V), sieben Zellen (8,4 V) oder acht Zellen (9,6 V), 170–300 mAh; NiCd mit
+7,2 V oder 8,4 V, 100–150 mAh. Der Aufdruck „9 V“ heißt oft sieben Zellen (8,4 V) – bitte die Zellzahl am Akku oder im
+Datenblatt prüfen. 9-V-Li-Ion-Blöcke kann das ALC 7000 nicht laden; diese Vorlage ist bei Geräten ohne Lithium gesperrt.</li>
+<li><b>Rundzellen</b> Mignon AA, Micro AAA, Baby C und Mono D je als NiMH (auch LSD) und NiCd; dazu Lady N, AAAA, 2/3-AA und
+Sub-C.</li>
+<li><b>Packs:</b> Schnurlostelefone (DECT, 2,4 V und 3,6 V), Modellbau (4,8 V bis 9,6 V), Werkzeugakkus (9,6 V bis 18 V),
+Notleuchten und Alarmanlagen (Hochtemperatur-NiCd), Ersatz für die 4,5-V-Flachbatterie aus drei NiMH-Zellen.</li>
+<li><b>Knopfzellen-Akkus und Pufferakkus</b> (z. B. 3/V80H 3,6 V): sehr kleiner Strom (höchstens 0,1 C, Ladung über 14–16
+Stunden), oft eingelötet – nur ausgebaut laden. Kann ein Ladegerät nicht so wenig Strom, weist die Vorlage darauf hin.</li>
+<li><b>Blei-Gel/AGM</b> 2 V, 6 V und 12 V, mit höchstens 0,1 C; gesperrt, wenn kein bekanntes Gerät Blei kann.</li>
+<li><b>Nur Hinweise:</b> Alkali-Mangan- und Lithium-Einwegbatterien (auch die echte 4,5-V-Flachbatterie 3LR12) sind nicht
+wiederaufladbar und lassen sich nicht übernehmen; RAM-Zellen nur mit einem Gerät, das ein eigenes RAM-Verfahren hat.</li>
+</ul>
+<p>Die Werte sind vorsichtige Richtwerte (im Zweifel der kleinere Wert), keine Herstellerangaben. Ob eine Vorlage gesperrt ist,
+richtet sich nach den verbundenen und den gemerkten Ladegeräten.</p>
+
+<h3 id="katalog">Akkuvorlagen-Katalog</h3>
+<p>Menü <i>Akkus → Akkuvorlagen-Katalog …</i> (oder im Fenster Akkutypen <i>Aus Katalog …</i>) zeigt Herstellerdaten von
+über 500 Akkus: Kapazität, Ströme, Lade- und Entladeschlußspannung, Temperaturbereiche, Zyklen, Innenwiderstand, Masse,
+Selbstentladung, Lagerhinweise – jeweils mit Quelle.</p>
+<ul>
+<li>Suchen und filtern nach Hersteller, Modell, Bauform, IEC-Bezeichnung, Artikelnummer und Akkutyp.</li>
+<li><b>Passend zum Gerät:</b> Unter jeder Vorlage steht für jedes eingerichtete Gerät, unter welchem Gerätetyp es den Akku
+lädt und mit welchen Strömen. Kann kein Gerät die Chemie, steht die Vorlage grau bzw. rot da (zum Beispiel Lithium am
+ALC 7000).</li>
+<li><b>Als Akkutyp übernehmen</b> (Doppelklick) legt einen Akkutyp an.</li>
+<li>Importieren und Exportieren von Vorlagen sowie eigene Sammlungen: siehe
+<a href="../schnittstellen/schnittstellen.de.html#treiber">Schnittstellen und Treiber</a>.</li>
+</ul>
+<p class="hinweis"><b>Lithium:</b> Heutige Li-Ion-Rundzellen (18650, 21700 …) laden auf 4,20 V – am Ladegerät ist das
+„Li-4.2“, nicht „Li-4.1“. LTO-Zellen (Lithiumtitanat) kann kein ALC-Gerät laden; sie dürfen keinesfalls als Li-Ion oder
+LiFePO4 geladen werden.</p>
+<p><span class="wo">Webseite und App:</span> Akkutypen werden beim <a href="#akkuneu">Akku anlegen</a> gewählt oder neu
+angelegt; die Suche nach Eigenschaften steht in <a href="#typsuche">Kapitel 9</a>.</p>
+
+<!-- ============================================================================================== 9 -->
+<h2 id="typsuche">9. Akkutyp nach Eigenschaften suchen</h2>
+<p>Du hast einen Akku in der Hand und suchst einen passenden Typ? Die Suche vergleicht Deine Angaben mit den eigenen
+Akkutypen und dem mitgelieferten Katalog. Man muß nicht alles angeben; leere Felder zählen nicht.</p>
+<p>Merkmale: Chemie, Nennspannung (V), Zellenzahl, Kapazität von–bis (mAh), Bauform/Größe (AA, 18650 …), Länge (mm),
+Durchmesser/Breite (mm), Gewicht (g), Stecker/Anschluß, Hersteller, Freitext. <i>Suchen in</i>: eigene Akkutypen und
+Katalog, nur eigene Akkutypen oder nur Katalog.</p>
+<p><b>Rangfolge:</b> Jeder Treffer bekommt eine <i>Übereinstimmung</i> in Prozent – die gewichtete Nähe aller angegebenen
+Merkmale. <b>Exakte Treffer stehen oben</b> (Kennzeichen „exakt“), darunter absteigend die ähnlichen. Die Spalte
+<i>Befunde</i> sagt, was paßt und wie weit ein Wert abweicht (zum Beispiel „Kapazität: 5 % daneben“).</p>
+
+<h3>Im Programm</h3>
+<p>In der Akkuliste <i>Akkutyp suchen …</i>.</p>
+<div class="bild"><img src="bilder/de_typsuche.png" alt="Akkutyp-Suche"></div>
+<p class="bu">Akkutyp-Suche: Bauform AA, Kapazität 1800–2200 mAh.</p>
+
+<h3>Auf der Webseite</h3>
+<p>Seite <i>Akkus → Akkutyp suchen</i>: Formular, dann <i>Suchen</i>; <i>Zurücksetzen</i> leert die Felder. Die Treffer
+stehen als Liste mit Balken für die Übereinstimmung.</p>
+<div class="bild"><img src="bilder/web_de_typsuche.png" alt="Webseite Akkutyp-Suche" style="width:80%"></div>
+<p class="bu">Webseite: Akkutyp nach Eigenschaften suchen (Ausschnitt).</p>
+
+<h3>In der App</h3>
+<p><i>Akkus → Akkutyp suchen</i>: gleiche Felder; die Treffer stehen als Karten mit Übereinstimmung und Befunden.</p>
+<table><tr>
+<td style="vertical-align:top"><div class="bild"><img src="bilder/app_de_typsuche_felder.png" alt="App Akkutyp-Suche Felder" class="handy"></div>
+<p class="bu">Suchfelder.</p></td>
+<td style="vertical-align:top"><div class="bild"><img src="bilder/app_de_typsuche.png" alt="App Akkutyp-Suche Treffer" class="handy"></div>
+<p class="bu">131 Treffer, exakte zuerst.</p></td>
+</tr></table>
+
+<!-- ============================================================================================== 10 -->
+<h2 id="einsatzort">10. Einsatzort, Einsatzgeräte und „Wo steckt …?“</h2>
+
+<h3>Einsatzort</h3>
+<p>Der Einsatzort sagt, wo ein Akku gerade arbeitet – zum Beispiel „Fernbedienung Rolladen 1 Wohnzimmer“ oder
+„Taschenlampe Keller“. Er ist ein freier Text; bisherige Orte werden vorgeschlagen.</p>
+<ul>
+<li><span class="wo">Im Programm:</span> <i>Akku bearbeiten → Einsatzort</i>.</li>
+<li><span class="wo">Auf der Webseite:</span> Detailansicht → Abschnitt <i>Einsatz</i> → <i>Einsatzort ändern</i>,
+<i>Speichern</i> bzw. <i>Einsatzort entfernen</i>.</li>
+<li><span class="wo">In der App:</span> Detailansicht → <i>Einsatz</i>.</li>
+</ul>
+<p>Der Einsatzort ist Spalte und Filter der Akkuliste und kann aufs Etikett (<a href="#etiketten">Kapitel 17</a>, ab Werk
+aus; fällt bei Platzmangel als erstes weg).</p>
+
+<h3 id="wosteckt">„Wo steckt …?“</h3>
+<p>Die Frage geht in beide Richtungen:</p>
+<ul>
+<li><b>Eine Akkunummer</b> zeigt, wo der Akku steckt: Einsatzort, Einsatzgerät oder Ladegerät und Kanal.</li>
+<li><b>Ein Ort</b> (oder Teil davon) zeigt, welche Akkus dort stecken: „In ‚Wohnzimmer‘ stecken 2 Akku(s).“</li>
+</ul>
+<p>Programm: Akkuliste → <i>Wo steckt Akku …</i>. Webseite: Akkus → <i>Einsatzort</i>. App: Akkus → <i>Wo steckt …?</i>
+(Nummer, Ort oder Einsatzgerät eingeben oder scannen).</p>
+<div class="bild"><img src="bilder/app_de_wosteckt.png" alt="App Wo steckt" class="handy"></div>
+<p class="bu">App: „Wo steckt Akku …? / Was steckt in …?“</p>
+
+<h3 id="einsatzgeraete">Einsatzgeräte <span style="font-weight:normal">(nur im Programm)</span></h3>
+<p>Menü <i>Akkus → Einsatzgeräte …</i>: Geräte, in denen Akkus stecken (Telefon, Funkgerät, Taschenlampe …) mit Name, Typ,
+Standort und Notiz. Akkus zuordnen und entnehmen; der Verlauf bleibt erhalten. In der Akku-Ansicht steht „steckt in …
+seit …“ und wo er früher war. Mehrere Akkus im selben Gerät bilden einen <b>Satz</b>.</p>
+<div class="bild"><img src="bilder/de_einsatzgeraete.png" alt="Einsatzgeräte" style="width:75%"></div>
+<p class="bu">Einsatzgeräte.</p>
+
+<h3 id="paarung">Zellen-Paarung und Vergleich <span style="font-weight:normal">(nur im Programm)</span></h3>
+<ul>
+<li><b>Zellen-Paarung …</b> (Menü Akkus): stellt aus Akkus gleicher Chemie Gruppen mit der gewünschten Zellenzahl
+zusammen, deren Kapazität und Innenwiderstand innerhalb einstellbarer Toleranzen liegen (Vorgabe ±3 % bzw. ±15 %),
+sortiert nach Streuung. Ein Vorschlag läßt sich als Satz übernehmen.</li>
+<li><b>Vergleich gleicher Modelle …</b> (Menü Akkus, oder <i>Mit gleichen Akkus vergleichen …</i> in der Akkuliste):
+Rangliste aller eigenen Akkus eines Akkutyps nach gemessener Kapazität, mit Innenwiderstand je Zelle, Alter und Zyklen.
+Der schwächste ist rot, ein auffälliger Innenwiderstand orange.</li>
+</ul>
+
+<!-- ============================================================================================== 11 -->
+<h2 id="empfehlung">11. Strom- und Kanalempfehlung</h2>
+<p>Das Programm rechnet aus Akkutyp und Profil die Ströme und prüft die Grenzen des Geräts. Am ALC 7000:</p>
+<ul>
+<li>Kanal 1 und 2: bis 3,5 A bzw. höchstens 28,8 W (bei höherer Spannung weniger). Sie arbeiten nacheinander, wenn
+beide laufen.</li>
+<li>Kanal 3 und 4 teilen sich zusammen 1 A. Läuft der Nachbarkanal, bekommt der neue Kanal nur den Rest.</li>
+<li>Als besten Kanal wählt es zuerst einen mit eingelegtem Akku, dann einen ohne Stromkürzung, und bevorzugt Kanal 3/4,
+damit die starken Kanäle frei bleiben.</li>
+<li>Unter 0,3 C wird bei NiMH/NiCd die Voll-Erkennung (Delta-Peak) unsicher – darauf weist das Programm hin.</li>
+</ul>
+<p>Bei mehreren Geräten erscheinen die Kanäle aller Geräte (zum Beispiel „Werkbank · Kanal 1“). Vorgeschlagen werden nur
+Geräte, die die Chemie können. Der <a href="#lotse">Ladelotse</a> nutzt dieselbe Bewertung und rechnet zusätzlich die
+Dauer.</p>
+
+<!-- ============================================================================================== 12 -->
+<h2 id="gesundheit">12. Gesundheit und Befunde</h2>
+<p>Das Programm wertet alle Vorgänge eines Akkus und ihre Meßdateien aus und bewertet ihn als <b>gut</b>, <b>gut, mit
+Hinweisen</b>, <b>beobachten</b> oder <b>auffällig</b>. Die Bewertung steht in der Akkuliste (Spalte Gesundheit bzw.
+Zustand), in der Kachel, auf der Webseite und in der App – überall in denselben Farben.</p>
+<p><span class="wo">Im Programm:</span> Akkuliste → Reiter <i>Gesundheit</i> (<a href="#akkuliste">Bild in Kapitel 6</a>).
+<span class="wo">Webseite und App:</span> Detailansicht → <i>Zustand</i> mit <i>Befunde</i> und <i>Empfehlung</i>.</p>
+<table class="t">
+<tr><th>Merkmal</th><th>Was es bedeutet</th></tr>
+<tr><td>Kapazität</td><td>zuletzt vollständig gemessene Entladekapazität in % der Nennkapazität (ab 80 % gut, 60–80 %
+beobachten, darunter auffällig) und ihr Verlauf.</td></tr>
+<tr><td>Innenwiderstand</td><td>geschätzt aus dem Spannungssprung beim Ein- oder Umschalten des Stroms. Gesund bei NiMH/NiCd
+unter 0,15 Ω je Zelle. Der Wert enthält Kontakte und Leitungen – bei hohen Werten zuerst die Kontakte reinigen.</td></tr>
+<tr><td>Entladestrom nicht gehalten</td><td>Der Akku liefert deutlich weniger Strom als eingestellt.</td></tr>
+<tr><td>Spannung bricht unter Last ein</td><td>Die Spannung fällt beim Entladen sofort stark ab.</td></tr>
+<tr><td>vorzeitig „voll“</td><td>Das Gerät meldet „voll“, obwohl nur ein Bruchteil eingeladen wurde.</td></tr>
+<tr><td>Ladespannung steigt schnell</td><td>typisch für hohen Innenwiderstand.</td></tr>
+<tr><td>Innenwiderstand steigt (seit 0.9.1)</td><td>Ri-Trend über die letzten Vorgänge (mindestens 4, höchstens 20): ist der
+Median der neueren Hälfte deutlich höher als der der älteren (ab 130 % Hinweis, ab 160 % „beobachten“) und steigt die
+Ausgleichsgerade, erscheint ein eigener Befund. Der Akku altert, auch wenn die Kapazität noch paßt.</td></tr>
+<tr><td>Vorzeitig voll – Innenwiderstand hoch (seit 0.9.1)</td><td>Ein Ladevorgang endet mit „Akku voll“, hat aber weniger
+als 60 % der Nennkapazität geladen, und der Innenwiderstand ist hoch: Das Gerät schaltet wegen der hohen Spannung ab, bevor der
+Akku wirklich voll ist. Steht an der Vorgangskarte bzw. Ergebniszeile.</td></tr>
+<tr><td>Ladefaktor</td><td>eingeladene ÷ entnommene Ladung; über 1,6 geht viel als Wärme verloren.</td></tr>
+<tr><td>NiCd: Memory</td><td>seit 10 Ladungen oder 60 Tagen nicht vollständig entladen.</td></tr>
+</table>
+<p><b>Schätzwerte:</b> Die Schwellen für „Innenwiderstand steigt“ und „Vorzeitig voll – Innenwiderstand hoch“ sind Schätzwerte; sie sind noch nicht an echten Meßreihen bestätigt und werden mit echten Daten nachgeschärft.</p>
+<p>Einzelbefunde stammen aus den letzten drei Vorgängen. Ein Akku, der sich nach einer Pflege erholt hat, wird also wieder
+besser bewertet. Kapazität zählt nur aus Programmen mit Entladung (Entladen, Entladen/Laden, Test, Zyklisch).</p>
+<h4>Alterungswarnung</h4>
+<p>Liegt die zuletzt gemessene Kapazität unter der Schwelle (Vorgabe 80 % der Nennkapazität) oder ist der Innenwiderstand
+deutlich gestiegen (Vorgabe mehr als 50 %), steht „⚠ gealtert“ in der Kachel, im Lebenslauf und auf der Akku-Seite.</p>
+<h4>Herstellerangabe gegen Messung</h4>
+<p>Stammt der Akkutyp aus dem Katalog, zeigen Akku-Seite und Bericht die Sollwerte neben den Meßwerten. Eine neue Zelle
+(höchstens drei Zyklen) unter 85 % der Mindestkapazität bekommt den Hinweis „möglicherweise Fälschung, Altware oder falscher
+Typ“. Der Innenwiderstand im Datenblatt ist meist bei 1 kHz gemessen; die Schätzung aus der Ladekurve liegt höher.</p>
+
+<!-- ============================================================================================== 13 -->
+<h2 id="pflege">13. Pflege</h2>
+<p>Auf der Seite Gesundheit steht unter <i>Pflege</i> die Empfehlung mit Begründung. Das Ladegerät kennt dafür eigene
+Programme:</p>
+<table class="t">
+<tr><th>Programm</th><th>Wofür</th></tr>
+<tr><td>Test</td><td>Kapazität messen: voll laden, entladen, wieder laden.</td></tr>
+<tr><td>Entladen/Laden</td><td>einmal vollständig entladen und laden (NiCd: gegen den Memory-Effekt).</td></tr>
+<tr><td>Zyklisch (Regenerieren)</td><td>lädt und entlädt, bis die Kapazität nicht mehr steigt – für lange gelagerte und
+vorgeschädigte Akkus.</td></tr>
+<tr><td>Auffrischen</td><td>für schadhafte, tiefentladene oder überlagerte Akkus (nur ALC-Geräte).</td></tr>
+</table>
+<p>Daraus wählt das Programm nach dem Befund:</p>
+<table class="t">
+<tr><th>Befund</th><th>Empfehlung</th></tr>
+<tr><td>hoher Innenwiderstand, Strom nicht gehalten, Spannungseinbruch, vorzeitig „voll“, Kapazität unter 60 %</td><td>Auffrischen → Zyklisch</td></tr>
+<tr><td>Kapazität 60–80 % oder sinkend, Widerstand leicht erhöht</td><td>Zyklisch</td></tr>
+<tr><td>noch nie gemessen</td><td>Test</td></tr>
+<tr><td>NiCd länger nicht vollständig entladen</td><td>Entladen/Laden</td></tr>
+<tr><td>NiMH, letzte Messung älter als ein halbes Jahr</td><td>Test</td></tr>
+<tr><td>nach einer Pflege immer noch schlecht</td><td>aussortieren</td></tr>
+<tr><td>Blei</td><td>nur Test – kein Auffrischen, keine Zyklen</td></tr>
+</table>
+<h3>Im Programm</h3>
+<p>Akkuliste → <i>Pflegeprogramm starten …</i>. Neben der Empfehlung gibt es feste Abläufe wie „Auffrischen → Zyklisch →
+Test“. Das Programm startet die Schritte nacheinander, trägt jeden ins Logbuch ein, zeigt den Fortschritt in der Kachel
+(„Pflege Akku 3: Schritt 2/2 – Zyklisch“) und vergleicht am Ende vorher/nachher.</p>
+<div class="bild"><img src="bilder/de_pflege.png" alt="Pflege starten" style="width:55%"></div>
+<p class="bu">Pflegeprogramm starten: Ablauf, Ströme und Kanal.</p>
+<ul>
+<li>Das Programm muß dafür laufen. War es zwischendurch zu, fragt es beim nächsten Start: Schritt neu starten, nächsten
+Schritt beginnen oder Pflege abbrechen.</li>
+<li>Wird ein Schritt von Hand gestoppt, endet die Pflege. <i>Pflege abbrechen</i> beendet die Kette nach dem laufenden
+Schritt.</li>
+<li>Eine Pflege dauert Stunden, Auffrischen + Zyklisch oft einen Tag.</li>
+</ul>
+<p><span class="wo">Webseite und App:</span> Pflegeketten startet man über den <a href="#lotse">Ladelotsen</a>
+(Vorschlag „Pflegekette“); der Lotse meldet die Folgeschritte.</p>
+
+<!-- ============================================================================================== 14 -->
+<h2 id="faellig">14. Fällig und Erinnerungen</h2>
+<p>Akkus, die nur herumliegen, entladen sich selbst. Manche nehmen es übel, wenn sie zu lange leer liegen. Das Programm
+merkt sich, wann jeder Akku zuletzt geladen, gepflegt und gemessen wurde, und erinnert rechtzeitig.</p>
+
+<h3>Was fällig werden kann</h3>
+<ul>
+<li><b>Lagerladung</b> (Ladeerinnerung) – nachladen bzw. auf Lagerspannung bringen.</li>
+<li><b>Pflege</b> – Entladen/Laden bzw. Wartung.</li>
+<li><b>Formierung</b> – neue oder sehr lange gelagerte Akkus.</li>
+<li><b>Kapazitätstest</b>.</li>
+<li>dazu Selbstentladungsprüfung und Alterung.</li>
+</ul>
+<table class="t">
+<tr><th>Zellchemie</th><th>Selbstentladung</th><th>nach dem Laden</th><th>liegt leer</th></tr>
+<tr><td>NiMH</td><td>etwa 20–30 % je Monat</td><td>alle 3 Monate nachladen</td><td>nach 1 Monat laden</td></tr>
+<tr><td>NiMH mit geringer Selbstentladung (LSD)</td><td>etwa 15 % im Jahr</td><td>alle 12 Monate</td><td>nach 1 Monat laden</td></tr>
+<tr><td>NiCd</td><td>etwa 10–20 % je Monat</td><td>alle 6 Monate Entladen/Laden</td><td>darf leer lagern</td></tr>
+<tr><td>Blei / Blei-Gel / AGM</td><td>etwa 3–5 % je Monat</td><td>alle 3 Monate nachladen</td><td>sofort laden (Erinnerung nach 1 Tag)</td></tr>
+<tr><td>Lithium</td><td>etwa 1–4 % je Monat</td><td>Lagerladung alle 6 Monate</td><td>bald auf Lagerspannung laden</td></tr>
+</table>
+<ul>
+<li><b>Zuletzt geladen</b> ist das Ende des letzten Vorgangs, nach dem der Akku voll ist – außer bei Abbruch. War der
+letzte Vorgang „Entladen“ oder ein Abbruch, liegt der Akku vermutlich leer; dann gelten kürzere Abstände.</li>
+<li>Ist die Gesundheit „beobachten“ oder „auffällig“, halbiert das Programm den Abstand.</li>
+<li>LSD-Zellen erkennt das Programm am Häkchen im Akkutyp, sonst an Stichwörtern wie eneloop, „ready to use“, maxE.</li>
+<li>Keine Erinnerung gibt es für ausgemusterte Akkus, Gastakkus, Akkus ohne aufgezeichneten Vorgang, Akkus, die gerade
+laufen, und Akkus in einer LSD-Prüfung.</li>
+</ul>
+<p class="hinweis">Bleiakkus nie leer lagern: In einem entladenen Bleiakku bilden sich Sulfat-Kristalle, die sich nicht mehr
+zurückbilden. Deshalb erinnert das Programm schon einen Tag nach dem Entladen.</p>
+
+<h3>Im Programm</h3>
+<p>Menü <i>Akkus → Fällig – wer braucht was …</i> (oder <i>Fällig …</i> in der Akkuliste): alle Aufgaben, Überfälliges
+zuerst. Rot = überfällig, orange = bald fällig.</p>
+<div class="bild"><img src="bilder/de_faellig.png" alt="Fällig"></div>
+<p class="bu">Fällig – wer braucht was, mit „auch nicht fällige zeigen“.</p>
+<ul>
+<li>Doppelklick öffnet den Akku; <i>Im Schnellstart starten</i> trägt ihn in den Schnellstart ein (starten mußt Du selbst).</li>
+<li><i>Später erinnern</i> verschiebt um sieben Tage (leerer Bleiakku: einen Tag); <i>Aufgabe für diesen Akku aus</i> schaltet
+sie für den Akku ab.</li>
+<li>Spalte <i>Nächste Ladung</i> in der Akkuliste: rot = überfällig, orange = innerhalb von vierzehn Tagen.</li>
+<li><b>Abstände ändern:</b> je Akkutyp (<i>Akkutypen → Intervalle …</i>) oder je Akku (<i>Akku bearbeiten → Intervalle
+…</i>; Ladeerinnerung Automatisch, alle 1–24 Monate oder Aus). Je Zellchemie: <i>Einstellungen → Mitteilungen und
+Erinnerungen → Einstellen …</i> (Tage ohne Benutzung; 0 = Vorgabe).</li>
+<li><b>Ein- und ausschalten:</b> Menü <i>Akkus → Ladeerinnerungen</i> (Häkchen) und <i>Akkus → Erinnerungen für Pflege
+und Tests</i> (je Art).</li>
+<li>Die Mitteilung kommt höchstens einmal am Tag. Das Programm prüft einige Sekunden nach dem Start und danach alle
+sechs Stunden.</li>
+</ul>
+<p><b>Außerhalb geladen?</b> Im Dialog <i>Akku bearbeiten</i> das Datum bei <i>Ohne App geladen: am …</i> eintragen
+(Knopf <i>heute</i>). Es zählt wie eine erfaßte Ladung. Lief die Ladung am Ladegerät ohne Zuordnung, die Messung
+nachträglich zuordnen (<a href="#import">Kapitel 19</a>).</p>
+
+<h3>Auf der Webseite und in der App</h3>
+<p>Detailansicht eines Akkus → <i>Erinnerungen und Fälligkeiten</i>. In der App zusätzlich unten im Reiter Akkus
+<i>Fällige Erinnerungen</i> und auf Wunsch als Benachrichtigung (<a href="#meldungen">Kapitel 21</a>).</p>
+
+<!-- ============================================================================================== 15 -->
+<h2 id="lsd">15. LSD und Selbstentladung bestimmen <span style="font-weight:normal;font-size:11pt">(nur im Programm)</span></h2>
+<p>Ob ein NiMH-Akku zu den Sorten mit geringer Selbstentladung (LSD, „low self-discharge“) gehört, steht oft nicht darauf.
+Das Programm findet es heraus: Es mißt die Kapazität, läßt den vollen Akku eine Weile liegen und mißt dann, wieviel noch
+drin ist.</p>
+<h3>Ablauf</h3>
+<ol>
+<li><b>Starten:</b> Akkuliste → <i>LSD bestimmen …</i> (oder im Dialog Akku bearbeiten). Wartezeit wählen: 28 Tage
+(schnell, weniger sicher), 90 Tage (empfohlen) oder 180 Tage (am sichersten). Häkchen Kalendereintrag nach Wunsch.</li>
+<li><b>Referenz:</b> Nach <i>Prüfung starten</i> belegt das Programm den Schnellstart mit <i>Test</i> vor; starten mußt Du
+selbst. Ist der Akku schon voll und die Kapazität bekannt: <i>Akku ist schon voll geladen …</i> – dann beginnt gleich die
+Wartezeit.</li>
+<li><b>Warten:</b> Akku bei Zimmertemperatur liegen lassen und nicht laden. Die Ladeerinnerung schweigt so lange. Wird der
+Akku trotzdem geladen, bricht die Prüfung als „verfälscht“ ab.</li>
+<li><b>Messen:</b> Am Fälligkeitstag kommt eine Mitteilung (und auf Wunsch ein Kalendertermin). <i>Akkus →
+LSD-Prüfungen … → Restkapazität messen</i> belegt den Schnellstart mit <i>Entladen</i> vor.</li>
+<li><b>Ergebnis:</b> Restladung in % der Referenz. Es steht im Logbuch und auf der Seite Gesundheit. Ist es eindeutig,
+fragt das Programm, ob es beim Akkutyp das Häkchen <i>geringe Selbstentladung</i> setzen soll.</li>
+</ol>
+<div class="bild"><img src="bilder/de_lsd_start.png" alt="LSD bestimmen" style="width:60%"></div>
+<p class="bu">LSD bestimmen: Wartezeit, Referenzmessung und Kalendereintrag.</p>
+<table class="t">
+<tr><th>Wartezeit</th><th>LSD ab</th><th>keine LSD bis</th><th>dazwischen</th></tr>
+<tr><td>28 Tage</td><td>88 %</td><td>80 %</td><td rowspan="3">„unsicher“ – länger warten oder wiederholen</td></tr>
+<tr><td>90 Tage</td><td>75 %</td><td>60 %</td></tr>
+<tr><td>180 Tage</td><td>70 %</td><td>50 %</td></tr>
+</table>
+<p>Gewöhnliche NiMH-Zellen haben nach 90 Tagen meist noch 40–60 %, LSD-Zellen 85–90 %. Die Prüfung gibt es nur für NiMH;
+der Akku braucht einen Akkutyp.</p>
+<h3>Verwalten</h3>
+<p>Menü <i>Akkus → LSD-Prüfungen …</i>: alle laufenden Prüfungen (fällige rot). Knöpfe <i>Im Schnellstart vorbelegen</i>
+bzw. <i>Restkapazität messen</i>, <i>Wartezeit ändern …</i>, <i>Kalendereintrag neu</i>, <i>Prüfung abbrechen …</i>.
+Die Prüfung läuft über Neustarts weiter. Ein- und ausschalten: <i>Akkus → Einstellungen: Sicherung und LSD-Prüfung …</i>.</p>
+<div class="bild"><img src="bilder/de_lsd_pruefungen.png" alt="LSD-Prüfungen"></div>
+<p class="bu">LSD-Prüfungen verwalten.</p>
+<p><b>Kalendereintrag:</b> Auf dem Mac legt das Programm einen ganztägigen Termin im Kalender an (beim ersten Mal fragt
+macOS nach der Erlaubnis). Windows und Linux: Das Programm speichert den Termin als .ics-Datei und übergibt ihn dem
+Kalenderprogramm; dort den Import bestätigen.</p>
+<h3 id="selbstentladung">Selbstentladung messen (alle Chemien)</h3>
+<p>Akkuliste → <i>Selbstentladung messen …</i> (oder Menü Akkus): derselbe Ablauf für jede Zellchemie, Wartezeit 14, 28
+oder 90 Tage. Ergebnis: Verlust in % je Monat mit Einordnung (zum Beispiel NiMH 12–30 %, LSD 0,5–4 %, Lithium 1–4 %,
+Blei 2–6 %), gespeichert im Lebenslauf.</p>
+
+<!-- ============================================================================================== 16 -->
+<h2 id="verlauf">16. Verlauf, Lebenslauf und Ausmusterung</h2>
+<h3>Verlauf und Logbuch</h3>
+<p><span class="wo">Im Programm:</span> Akkuliste → Reiter <i>Verlauf</i>: jeder Vorgang mit Ergebnis; Doppelklick zeigt die
+Kurve. Reiter <i>Logbuch</i>: Start, Phasen-Zusammenfassungen, Warnungen, Ende, Pflege und eigene Notizen (unten
+eintragen). Ins Logbuch kommt je Phase die Kapazität, Dauer, Spannungen, Delta-Peak und mittlerer Strom, am Ende die
+gemessene Kapazität in Prozent der Nennkapazität und der Ladefaktor.</p>
+<div class="bild"><img src="bilder/de_akkus_verlauf.png" alt="Verlauf"></div>
+<p class="bu">Reiter Verlauf eines Akkus.</p>
+<p><span class="wo">Webseite und App:</span> Detailansicht → <i>Vorgänge</i> (mit Kurve je Vorgang).</p>
+
+<h3>Verlauf und Alterung</h3>
+<p>Menü <i>Akkus → Verlauf und Alterung …</i>: Diagramm der gemessenen Kapazität (Ah und % der Nennkapazität) und des
+geschätzten Innenwiderstands über die Zeit, dazu die Schwellen der Alterungswarnung (Vorgabe 80 % Kapazität, +50 %
+Innenwiderstand; einstellbar).</p>
+<div class="bild"><img src="bilder/de_verlauf_alterung.png" alt="Verlauf und Alterung" style="width:80%"></div>
+<p class="bu">Verlauf und Alterung von Akku 1.</p>
+
+<h3 id="lebenslauf">Lebenslauf</h3>
+<p><i>Akku bearbeiten</i> → Kaufdatum, Händler, Preis, Einsatzort. Auf der Seite Gesundheit stehen Alter, Nutzung,
+Kaufpreis je Zyklus, Kapazitäts- und Widerstandsverlauf, Strom und Kosten.</p>
+
+<h3 id="ausmusterung">Ausmusterung</h3>
+<p>Menü <i>Akkus → Ausmusterungs-Vorschläge …</i>: Akkus mit zu wenig Kapazität (Vorgabe unter 70 %), stark gestiegenem
+Innenwiderstand oder hohem Alter (je Chemie, zum Beispiel NiMH sechs Jahre, Lithium fünf). Die Alterungswarnung (80 %) meldet
+also früher als der Vorschlag (70 %) – gewollt: erst beobachten, dann aussortieren. Ausmustern: <i>Akku bearbeiten →
+ausgemustert</i> mit Datum und Grund.</p>
+
+<!-- ============================================================================================== 17 -->
+<h2 id="etiketten">17. Etiketten</h2>
+<p>Ein Etikett trägt die Akkunummer, auf Wunsch weitere Angaben und einen Code. Beim Scannen öffnet sich der Akku. Den
+Drucker richtet man einmal ein: <a href="../einrichtung/einrichtung.de.html#drucker">Einrichtung und Verwaltung –
+Drucker</a>.</p>
+<p class="hinweis">Am echten Drucker geprüft ist nur der <b>Dymo LabelWriter 320 mit Etikett 11353</b> (am Mac). Alle anderen
+Drucker und Etiketten sind <b>ungeprüft, Rückmeldung erwünscht</b> – bitte zuerst ein Probeetikett drucken.</p>
+
+<h3>Im Programm</h3>
+<p>Menü <i>Akkus → Akku-Etiketten drucken …</i> oder <i>Etikett …</i> in der Akkuliste.</p>
+<div class="bild"><img src="bilder/de_etiketten.png" alt="Etiketten"></div>
+<p class="bu">Etiketten für die Akkus 1 und 2, Bauform AA, Wickeletikett.</p>
+<ul>
+<li><b>Akkus:</b> Nummern eintragen, <i>Hinzufügen …</i>, <i>Alle in Gebrauch</i>, oder eine <b>Serie</b> mit laufenden
+Nummern (Präfix, ab, Anzahl, Stellen; <i>Serie eintragen</i>) für Etiketten auf Vorrat.</li>
+<li><b>Bauform:</b> AAAA, AAA, AA, Sub-C, C, D, 9 V, 18650, 21700 und Packs. Sie wird aus dem Akkutyp vorgeschlagen.</li>
+<li><b>Art:</b> <i>Wickeletikett</i> (rundherum; Breite = Umfang), <i>Fahne</i> (ein Streifen, die Enden Rücken an Rücken)
+oder flacher <i>Aufkleber</i> (für Packs).</li>
+<li><b>Drucker-Vorgabe</b> und <b>Drucker / Etikett</b>: zum Beispiel „Dymo LabelWriter 320 (300 dpi)“ – sie wählt je
+Bauform Etikett und Art. <i>Vorhandene Etiketten …</i>: anhaken, welche Rollen und Bögen Du wirklich hast; dann werden nur
+diese angeboten.</li>
+<li><b>Inhalt:</b> Eigene Nummer, Name/Bezeichnung, Nennkapazität, Zuletzt gemessene Kapazität, Kaufdatum, Akkutyp,
+Einsatzort. Die Schrift wird automatisch verkleinert. Reicht der Platz nicht, fallen Felder weg (Einsatzort zuerst, dann
+Datum, Name, Typ, Kapazität); die Nummer bleibt immer.</li>
+<li><b>Code:</b> DataMatrix (Standard, kurzer Inhalt „AW:&lt;Nummer&gt;“) oder QR-Code. Beide werden ohne Netz im Programm
+erzeugt. Beim Scannen erkennt das Programm „AW:…“, „akkuwerkzeug://akku/…“, ältere Kennungen und die nackte Nummer.</li>
+<li><b>Ausgabe:</b> <i>Beginnen bei Etikett</i> (nur A4-Bögen), Anzahl je Akku, <i>Umriß drucken</i>, <i>Falzlinien
+(Fahne)</i>.</li>
+<li><b>Freie Hälfte bei ungerader Anzahl</b> (Rollen mit zwei Etiketten je Seite wie Dymo 11353): zweites Etikett desselben
+Akkus (Vorgabe), <b>sammeln</b> (das letzte Etikett wartet, bis ein weiteres dazukommt; <i>Jetzt drucken …</i> und
+<i>Leeren</i>) oder leer lassen.</li>
+<li><i>Als PDF sichern …</i> (exakte Etikettengröße, später drucken mit Skalierung 100 %) oder <i>Drucken …</i>. Unter
+Windows gibt es zusätzlich <i>Windows-Druckdialog …</i>. Gedruckt wird nur auf Knopfdruck.</li>
+</ul>
+<table class="t">
+<tr><th>Bauform</th><th>Empfehlung</th></tr>
+<tr><td>AAAA, AAA</td><td>Wickel als Band (9–12 mm) oder Dymo 11353; Code DataMatrix mit Nummer.</td></tr>
+<tr><td>AA, Sub-C, 18650, 21700</td><td>Wickel; in engen Fächern das Band nahe dem Minuspol.</td></tr>
+<tr><td>C, D, 9 V</td><td>Wickel; Platz für alle Felder.</td></tr>
+<tr><td>Packs, Blei</td><td>flacher Aufkleber; Fahne am Anschlußkabel, wenn das Gehäuse nicht beklebt werden soll.</td></tr>
+</table>
+<p>Thermo-Etiketten (Dymo, Brother QL) vergilben bei Wärme – für Akkus in warmen Geräten sind laminierte Bänder haltbarer.</p>
+
+<h3>Auf der Webseite und in der App</h3>
+<ul>
+<li>Nach <a href="#akkuneu">Akku anlegen</a>: „Etikett drucken?“ mit Druckerwahl.</li>
+<li>Detailansicht → <i>Etikett nachdrucken</i>.</li>
+<li>Ladelotse-Seite: <i>Etikett-Warteschlange</i> mit <i>Jetzt drucken</i> und <i>Leeren</i>; App: <i>Gesammelte
+Etiketten</i>.</li>
+</ul>
+<p>Drucken geht von dort nur, wenn am Programm bzw. Dienst ein Drucker eingerichtet ist, Drucken über die Schnittstelle
+erlaubt ist und Du das Recht „Etiketten drucken“ hast. Sonst sagt die Seite bzw. App den Grund.</p>
+<h3 id="scannen">Scannen</h3>
+<ul>
+<li><span class="wo">Programm:</span> <i>Akkus → Akku-Kennung öffnen …</i> (⌘⇧K) – Handscanner oder tippen. Auf dem Mac
+öffnet auch ein Klick auf einen <code>akkuwerkzeug://</code>-Verweis den Akku.</li>
+<li><span class="wo">Webseite:</span> Feld <i>Akku scannen</i> auf der Übersicht, Kamera nur bei https oder 127.0.0.1.</li>
+<li><span class="wo">App:</span> Scan-Knopf; das Etikett in den Rahmen halten (etwa 10–20 cm Abstand), <i>Licht</i> bei
+Bedarf.</li>
+</ul>
+
+<!-- ============================================================================================== 18 -->
+<h2 id="auswertung">18. Auswertung</h2>
+<p>Die Auswertung legt Läufe übereinander, mißt zwischen zwei Punkten und zeigt den Trend der Kapazität.</p>
+
+<h3>Im Programm</h3>
+<p>Menü <i>Akkus → Auswertung (Läufe, Statistik, Trend) …</i> (⌘⇧A) oder <i>Auswertung …</i> in der Akkuliste.</p>
+<div class="bild"><img src="bilder/de_auswertung.png" alt="Auswertung"></div>
+<p class="bu">Auswertung: vier Läufe von Akku 1 übereinander, darunter die Statistik des gewählten Laufs.</p>
+<ul>
+<li><b>Läufe:</b> Akkunummer eingeben; links stehen alle Vorgänge mit Meßdatei. Jeden Lauf anhaken, der im Diagramm
+erscheinen soll. <i>auch gleiche Akkus (Akkutyp)</i> nimmt die Läufe aller Akkus desselben Typs dazu; <i>Datei hinzufügen
+…</i> nimmt beliebige Meßdateien (.amw) dazu.</li>
+<li><b>x-Achse:</b> Zeit (Minuten) oder Ladung (mAh) – bei der Ladung liegen Entladekurven verschieden starker Ströme
+vergleichbar übereinander. <b>Wert:</b> Spannung (auf Wunsch je Zelle), Strom, Ladung oder Temperatur.</li>
+<li><b>Zweipunktmessung:</b> Ein Klick ins Diagramm setzt Marke A, ⇧-Klick oder Rechtsklick Marke B. Darunter stehen Δt,
+ΔU, ΔI, die bewegte Ladung, die Energie zwischen den Marken und die mittlere Leistung. <i>Marken löschen</i> entfernt sie.</li>
+<li><b>Statistik und Grenzwerte:</b> Dauer, Spannung von/bis/Mittel, Strom, Ladung, Energie, höchste Temperatur. Trägt man
+U max, U min, I max, T max oder Dauer max ein, werden Überschreitungen rot.</li>
+<li><b>Ausgabe:</b> <i>Lauf als CSV …</i> (deutsches Zahlformat für Tabellenprogramme) und <i>Diagramm als Bild …</i>
+(PNG oder PDF).</li>
+<li><b>Vorlage:</b> Darstellungen (x-Achse, Wert, je Zelle, Schwellen) unter einem Namen speichern.</li>
+</ul>
+<h4 id="berechnet">Berechnete Kurven</h4>
+<p>Das Häkchen <i>Berechnete Kurven (Leistung, Energie, Ri)</i> schaltet Leistung U·I in W, Energie in Wh und einen
+fortlaufenden Innenwiderstands-Schätzwert in mΩ frei. Mit <i>Rechte Achse</i> legt man eine zweite Kurve gestrichelt dazu.
+Der Ri-Schätzwert entsteht nur an sprunghaften Stromänderungen und enthält Kontakte und Leitungen – nur ein Anhaltspunkt.</p>
+<h4 id="beschneiden">Lauf beschneiden und Startzeit korrigieren</h4>
+<p>Lauf wählen, <i>Lauf beschneiden …</i>: Anfang abschneiden bis Minute …, Ende abschneiden ab Minute …; mit gesetzten
+Marken A/B übernimmt ein Knopf den Bereich. Mit „Startzeit korrigieren“ trägt man die Startzeit selbst ein (zum Beispiel
+wenn die Uhr des Rechners falsch ging). Das Original bleibt unverändert; daneben entsteht „… (beschnitten).amw“.
+<i>Original wiederherstellen</i> stellt zurück.</p>
+<h4 id="trend">Kapazitätsverlauf und Trend</h4>
+<div class="bild"><img src="bilder/de_auswertung_trend.png" alt="Trend"></div>
+<p class="bu">Reiter Kapazitätsverlauf und Trend.</p>
+<p>Der Reiter zeigt die gemessenen Kapazitäten über die Zeit mit Trendgerade und Schwelle (ab Werk 80 % der
+Nennkapazität). Darunter steht, wieviel Kapazität der Akku je Jahr verliert und wann er die Schwelle voraussichtlich
+erreicht. <i>Ausreißer ausblenden</i> läßt einzelne Messungen weit neben den anderen bei der Geraden weg. Es braucht
+mindestens drei Messungen. Die Prognose ist ein Anhaltspunkt, keine Garantie.</p>
+
+<h3>Auf der Webseite</h3>
+<p>Seite <i>Auswertung</i> (nur ansehen): Akkunummer, <i>auch gleiche Akkus</i>, <i>Läufe zeigen</i>; x-Achse Zeit oder
+Ladung, Wert Spannung, Strom, Ladung, Temperatur oder berechnet (Leistung, Energie, Innenwiderstand); Statistik, CSV je
+Lauf (<i>CSV mit Berechnetem</i>), <i>Kapazitätsverlauf und Trend</i> und die Werte der Temperaturfühler.</p>
+<h3>In der App</h3>
+<p>Reiter <i>Auswertung</i>: zuletzt benutzte Akkus; Antippen zeigt Vorgänge, Kurve und Zustand des Akkus. Statistik,
+Vergleich und CSV gibt es im Programm am Rechner.</p>
+<div class="bild"><img src="bilder/app_de_auswertung.png" alt="App Auswertung" class="handy"></div>
+<p class="bu">App, Reiter Auswertung: zuletzt benutzte Akkus mit Zustand.</p>
+
+<!-- ============================================================================================== 19 -->
+<h2 id="import">19. Messungen zuordnen und importieren <span style="font-weight:normal;font-size:11pt">(nur im Programm)</span></h2>
+<h3 id="messdateien">Meßdateien</h3>
+<p>Jede Aufzeichnung wird als Meßdatei (.amw, lesbarer Text) gespeichert. Je Kanal bleiben im Arbeitsordner die letzten
+zwei; ist ein Akku zugeordnet, kommt eine Kopie dauerhaft in den Unterordner <code>Akkus/&lt;Nummer&gt;</code>.</p>
+<h3 id="zuordnen">Messung nachträglich zuordnen</h3>
+<p>Akkuliste → Akku wählen → <i>Messung zuordnen …</i>: eine bereits gelaufene Messung einem Akku zuweisen. Eine laufende
+Messung ordnest Du in der Kachel mit <i>Akku …</i> zu.</p>
+<h3 id="messimport">Messungen aus anderer Software</h3>
+<p>Menü <i>Akkus → Messungen importieren …</i>: CSV-Export der ELV-Ladesoftware, CSV-Exporte anderer Auswerteprogramme, beliebige CSV-Dateien
+mit Spaltenzuordnung (Zeit, Spannung, Strom, Kapazität, Richtung, Einheiten) und ältere eigene Meßdateien. Das Programm
+zeigt eine Vorschau, wandelt in eine Meßdatei (Ordner „Importe“) und ordnet sie dem gewählten Akku als Vorgang zu.
+Schon vorhandene Messungen werden erkannt und nicht doppelt eingetragen.</p>
+<h3 id="cp-import">Akkudatenbank der ELV-Ladesoftware (accu.alc)</h3>
+<p>Der Import der Akkudatenbank im Menü <i>Akkus</i> übernimmt die 40 Plätze der Akkudatenbank aus der PC-Ladesoftware
+von ELV für das ALC 8500-2. Dazu muß die Datenbank dort vorher mit „Speichern“ als Datei <code>accu.alc</code> abgelegt sein.</p>
+<div class="bild"><img src="bilder/de_cp_import.png" alt="Import der Akkudatenbank"></div>
+<p class="bu">Vorschau des Imports: je Platz Typ, Zellen, Kapazität, Ströme und die Wahl.</p>
+<ul>
+<li>Die Vorschau zeigt jeden belegten Platz und meldet, was schon als Akkutyp vorhanden ist; solche Plätze werden
+übersprungen.</li>
+<li>Je Zeile: „als Akkutyp“, „als Akkutyp + Akku“ oder „überspringen“.</li>
+<li>Kapazität und Ströme werden nie größer übernommen, als sie in der Datei stehen. Fehlt ein Strom, setzt das Programm
+vorsichtig 0,1 C. Vor dem Übernehmen wird die Datenbank automatisch gesichert.</li>
+</ul>
+<p class="hinweis">Geprüft nur mit einer nachgebauten Datei; mit einer echten accu.alc noch nicht – Rückmeldung erwünscht.</p>
+<h3 id="datenlogger">Datenlogger auslesen (ALC 8500-2, 3000 PC, 5000 Mobile)</h3>
+<p>Diese Geräte speichern je Kanal bis zu zehn Vorgänge. Menü <i>Gerät → Datenlogger auslesen …</i>: Kanal wählen, Vorgang
+aus der Liste wählen (neuester oben), auf Wunsch <i>Zusätzlich als CSV speichern</i>, dann <i>Auslesen</i>. Das Programm
+speichert den Vorgang als Meßdatei im Ordner „Importe“ und fragt, ob es ihn einem Akku zuordnen soll.
+<b>Ungeprüft, Rückmeldung erwünscht.</b></p>
+
+<!-- ============================================================================================== 20 -->
+<h2 id="bericht">20. Bericht, Prüfprotokoll und Energie</h2>
+<h3>Bericht als PDF</h3>
+<p><span class="wo">Im Programm:</span> <i>Bericht als PDF …</i> (Menü Akkus oder Akkuliste) je Akku oder Satz – etwa als
+Beilage beim Verkauf eines Geräts: Stammdaten und Lebenslauf, Einsatzgerät, Zustand, Verlaufsdiagramm, die letzten zehn
+Messungen (mit Energie und Höchsttemperatur, falls vorhanden) und gegebenenfalls der Temperaturverlauf. Für Gastakkus gibt
+es den <i>Bericht für den Besitzer</i> ohne eigene Daten.</p>
+<h3 id="pruefprotokoll">Prüfprotokoll (PDF)</h3>
+<p><span class="wo">Webseite und App:</span> Detailansicht → <i>Prüfprotokoll (PDF)</i>. Die App braucht dafür ein Programm
+zum Anzeigen von PDF-Dateien.</p>
+<h3 id="energie">Energiekosten</h3>
+<p>Menü <i>Akkus → Energiekosten …</i>: Energie je Vorgang aus Spannung × Strom × Zeit, Lade- und Entladeenergie getrennt;
+Netzenergie = Ladeenergie ÷ Wirkungsgrad (Vorgabe 75 %), Strompreis einstellbar (Vorgabe 35 ct/kWh). Summen je Akku und
+Zeitraum.</p>
+<div class="bild"><img src="bilder/de_energie.png" alt="Energiekosten" style="width:75%"></div>
+<p class="bu">Energiekosten.</p>
+<h3>Temperatur</h3>
+<p>Geräte der ALC-8xxx-Familie melden Akku- (nur mit Fühler), Trafo- und Kühlkörpertemperatur; externe Fühler lassen sich
+anbinden (<a href="../einrichtung/einrichtung.de.html#schnittstellen">Einrichtung und Verwaltung</a>). Das Programm schreibt
+sie in die Meßdatei; die höchste Temperatur steht beim Vorgang.</p>
+
+<!-- ============================================================================================== 21 -->
+<h2 id="meldungen">21. Meldungen, Überwachung und Abbruch</h2>
+<h3 id="ueberwachung">Überwachung und Abbruch</h3>
+<p>Das Programm prüft laufend, ob der Strom zum eingestellten Wert paßt. Liegt der Lade- oder Entladestrom dreimal
+hintereinander mehr als 20 % darüber, schaltet es den Kanal ab. Nach jedem Wechsel zwischen Laden und Entladen wartet es
+zwei Minuten, weil das Gerät den Strom erst einregelt. Die Abbruchmeldung sagt genau, was los war, zum Beispiel:</p>
+<p class="tip">„Abbruch durch die App: Ladestrom 0,464 A gemessen, erlaubt höchstens 0,372 A (eingestellt 0,310 A) bei
+1,687 V, 3 Meßwerte in Folge, 2:10 min nach Beginn der Ladephase.“</p>
+<p>Außerdem: Abbruch beim Überschreiten der Kapazitätsgrenze, Warnung bei zu hoher Akkuspannung, und „Gerät meldet ‚kein
+Akku‘, der Kanal läuft aber – Kontakt prüfen?“.</p>
+<p><b>Vom Gerät selbst beendet:</b> Schaltet das Gerät ein Programm innerhalb von zehn Minuten wieder ab, ohne einen Akku
+zu erkennen, meldet das Programm das mit Spannung und Strom. Ursache ist fast immer ein fehlender Kontakt oder ein
+tiefentladener bzw. innen kurzgeschlossener Akku.</p>
+<div class="bild"><img src="bilder/de_kachel_selbst_beendet.png" alt="Gerät hat selbst beendet" style="width:40%"></div>
+<p class="bu">Das Gerät hat das Programm selbst beendet, weil es keinen Akku erkannt hat.</p>
+
+<h3>Im Programm: Mitteilungen</h3>
+<p>Mitteilungen erscheinen in der Mitteilungszentrale des Mac (Windows: Benachrichtigung unten rechts; Linux:
+Desktop-Benachrichtigung): Programm fertig, Abbruch, vom Gerät beendet, Pflegeschritte, Gerät antwortet nicht,
+Verbindung verloren, fällige Ladungen, LSD-Prüfung, Sicherungsprobleme. Unter <i>Einstellungen → Mitteilungen und
+Erinnerungen → Einstellen …</i> lassen sie sich ganz oder je Art abschalten, und der Ton läßt sich wählen.</p>
+
+<h3>Auf der Webseite</h3>
+<p>Seite <i>Meldungen</i>: hier stehen die Meldungen, die auch an Handys und an die Telefonanlage gehen. Welche Du
+bekommst, stellst Du unter <i>Einstellungen/Konto → Mein Profil</i> ein (<a href="#konto">Kapitel 23</a>).</p>
+<p>Meldungsarten: Vorgang fertig; Vorgang fehlgeschlagen / Fehler; Warnungen (Temperatur, Abweichung); Ladelotse:
+Umstecken, nächster Schritt; Ladeerinnerungen; Systemmeldungen.</p>
+
+<h3>In der App</h3>
+<p>Reiter <i>Meldungen</i>: Die App holt die Meldungen im Heimnetz selbst ab – es gibt keinen Push-Dienst und kein
+Internet. Außer Haus kommen keine Meldungen.</p>
+<div class="bild"><img src="bilder/app_de_meldungen.png" alt="App Meldungen" class="handy"></div>
+<p class="bu">App, Reiter Meldungen: Auswahl je Meldungsart und Abholung im Hintergrund.</p>
+<ul>
+<li><i>Abholung im Hintergrund</i>: Aus (nur wenn die App offen ist), Sparsam (etwa alle fünfzehn Minuten, nur im WLAN) oder
+Schnell (jede Minute, mit Daueranzeige; braucht mehr Akku). <i>Jetzt abholen</i> holt sofort.</li>
+<li>Je Meldungsart <i>Auf diesem Handy zeigen</i>; <i>Ruhezeit</i> ohne Ton, zum Beispiel 22:00-07:00.</li>
+<li>Jede Meldungsart ist eine eigene Android-Benachrichtigung; <i>Android-Einstellungen der Benachrichtigungen …</i>
+öffnet die Systemeinstellung.</li>
+</ul>
+<p>Meldungen an Systemtelefon, MQTT, Hausautomation und Webhook richtet man in
+<a href="../einrichtung/einrichtung.de.html#schnittstellen">Einrichtung und Verwaltung</a> ein.</p>
+
+<!-- ============================================================================================== 22 -->
+<h2 id="sicherung">22. Sicherung, Export und Import der Akku-Datenbank</h2>
+<p>Alle Akkus, Typen, Vorgänge, das Logbuch und die Prüfungen stehen in einer Datei (<code>akkus.sqlite</code>); die
+Meßkurven liegen im Ordner <code>Akkus</code> des Arbeitsordners. Hier geht es um die Sicherung auf Deinem Rechner. Die
+Sicherung eines Dienstes ohne Bildschirm steht in
+<a href="../einrichtung/einrichtung.de.html#sicherung-server">Einrichtung und Verwaltung</a>.</p>
+<h3>Automatische Sicherung</h3>
+<ul>
+<li>Einmal am Tag, einige Sekunden nach dem Start, im Hintergrund; außerdem vor jedem Umbau der Datenbank durch eine neue
+Fassung („vor-migration“) und vor jedem Import.</li>
+<li>Dateinamen: <code>akkus 2026-12-23 1405.sqlite</code>, mit Meßkurven <code>akkus 2026-12-23 1405.zip</code>.</li>
+<li>Aufbewahren: je Tag die neueste für vierzehn Tage, dazu je Monat eine für zwölf Monate (einstellbar). Andere Dateien im Ordner
+bleiben unberührt.</li>
+<li>Zielordner: Vorgabe „Akku-Werkzeug Sicherungen“ im Dokumente-Ordner; einstellbar, auch ein Netzlaufwerk. Ist es nicht
+verbunden, sichert das Programm in den Standardordner und meldet das einmal am Tag.</li>
+</ul>
+<h3>Einstellungen</h3>
+<p>Menü <i>Akkus → Einstellungen: Sicherung und LSD-Prüfung …</i>: Automatische Sicherung an/aus, Zielordner (<i>Ordner
+wählen …</i>, Standard), Aufbewahrung, Meßkurven mit sichern, <i>Jetzt sichern …</i>, <i>Sicherungen zeigen …</i>,
+<i>Ordner öffnen</i>.</p>
+<div class="bild"><img src="bilder/de_sicherung_einstellungen.png" alt="Sicherung Einstellungen" style="width:60%"></div>
+<p class="bu">Einstellungen für Sicherung und LSD-Prüfung.</p>
+<h3>Menü Akkus</h3>
+<table class="t">
+<tr><th>Menüpunkt</th><th>Wirkung</th></tr>
+<tr><td>Datenbank sichern …</td><td>sofort sichern, mit Ergebnis.</td></tr>
+<tr><td>Exportieren …</td><td>ZIP-Datei mit Datenbank und wahlweise Meßkurven – zum Beispiel für einen anderen Rechner,
+auch zwischen Mac, Windows und Linux.</td></tr>
+<tr><td>Importieren …</td><td>.zip oder .sqlite einlesen: Ergänzen oder Ersetzen.</td></tr>
+<tr><td>Sicherung wiederherstellen …</td><td>Liste aller Sicherungen mit Datum, Art, Größe und Inhalt;
+<i>Wiederherstellen …</i> öffnet den Import mit „Ersetzen“; <i>Andere Datei …</i> öffnet jede Sicherung.</td></tr>
+</table>
+<div class="bild"><img src="bilder/de_sicherung_wiederherstellen.png" alt="Sicherung wiederherstellen"></div>
+<p class="bu">Sicherung wiederherstellen.</p>
+<h3 id="importieren">Importieren: Ergänzen oder Ersetzen</h3>
+<div class="bild"><img src="bilder/de_import.png" alt="Import" style="width:70%"></div>
+<p class="bu">Importdialog: was in der Datei steht und was jetzt im Programm ist.</p>
+<p>Der Import prüft die Datei zuerst und zeigt, was in der Datei und was jetzt im Programm steht. Vor jedem Import wird der
+jetzige Stand gesichert. Beide Arten fragen noch einmal nach; vorgewählt ist dort <i>Abbrechen</i>.</p>
+<ul>
+<li><b>Ergänzen</b> – fügt Fehlendes hinzu, ändert nichts Vorhandenes. Akkutypen nach Name, Akkus nach Nummer. Gibt es
+eine Nummer schon mit anderer Bezeichnung oder anderem Typ, bleibt der hiesige Akku; der Konflikt steht im Bericht.</li>
+<li><b>Ersetzen</b> – die Datenbank wird durch die Datei ersetzt. Meßkurven werden hinzugefügt, nie gelöscht.</li>
+</ul>
+<p class="tip"><b>Einen anderen Rechner einrichten:</b> hier <i>Exportieren …</i> (mit Meßkurven), dort <i>Importieren …</i> →
+<i>Ersetzen</i>.</p>
+
+<!-- ============================================================================================== 23 -->
+<h2 id="konto">23. Einstellungen und Konto</h2>
+<h3 id="einstellungen">Im Programm: Einstellungen</h3>
+<p>Mac: Menü <i>Mathias Akku-Werkzeug → Einstellungen …</i> (⌘,). Windows/Linux: <i>Datei → Einstellungen …</i>
+(Strg+,).</p>
+<div class="bild"><img src="bilder/de_einstellungen.png" alt="Einstellungen" style="width:60%"></div>
+<p class="bu">Einstellungen des Programms.</p>
+<ul>
+<li><b>Ladegeräte</b> – Modell, Schnittstelle, Name; Einrichtung siehe
+<a href="../einrichtung/einrichtung.de.html#anschluss">Einrichtung und Verwaltung</a>.</li>
+<li><b>Arbeitsverzeichnis</b> – wo die Meßdateien liegen.</li>
+<li><b>Wartezeit zwischen Messungen</b>, <b>Diagrammgröße</b>.</li>
+<li><b>Akku-Datenbank</b> → <i>Einstellungen …</i> (<a href="#sicherung">Sicherung</a>, <a href="#lsd">LSD-Prüfung</a>).</li>
+<li><b>Mitteilungen und Erinnerungen</b> → <i>Einstellen …</i> (<a href="#meldungen">Mitteilungen</a>,
+<a href="#faellig">Lager-Erinnerung je Chemie</a>, Alterungswarnung).</li>
+<li><b>Sprache / Language</b> (<a href="#sprache">unten</a>).</li>
+<li><b>Sammlungen</b> – Akkuvorlagen und Ladetreiber; geht nur auf Knopfdruck und nach Einwilligung ins Internet
+(<a href="../schnittstellen/schnittstellen.de.html#treiber">Schnittstellen und Treiber</a>). <i>Datenblatt-Archiv</i>:
+ein eigener Ordner mit Datenblättern, die der Katalog dann verlinkt.</li>
+</ul>
+
+<h3 id="sprache">Sprache: Deutsch oder Englisch</h3>
+<ul>
+<li><span class="wo">Programm:</span> <i>Einstellungen → Sprache / Language</i>: wie das System, Deutsch oder English. Gilt
+nach dem Neustart. Auf Englisch werden Fenster, Knöpfe, Menüs, Spaltenköpfe und Meldungen übersetzt; einige Auswahllisten
+und eingetragene Daten bleiben deutsch.</li>
+<li><span class="wo">Webseite:</span> <i>Einstellungen/Konto → Sprache</i> (wie der Browser, Deutsch, Englisch),
+<i>Speichern</i>; oder der Knopf <i>EN</i>/<i>DE</i> oben. Mit Benutzerkonto gilt die Wahl für das Konto, sonst nur für
+diesen Browser.</li>
+<li><span class="wo">App:</span> <i>Einstellungen/Konto → Sprache</i> (wie das System, Deutsch, English).</li>
+<li>Meldungen gehen in der Sprache des Empfängers hinaus.</li>
+</ul>
+<p>Der Programmname bleibt in beiden Sprachen deutsch.</p>
+
+<h3 id="programmsperre">Programmsperre (ab Werk aus)</h3>
+<p><i>Datei → Programmsperre …</i> legt ein Paßwort fest, nach dem das Programm beim Start fragt. Die Ladegeräte laufen
+davon unberührt weiter. Die Sperre schützt vor neugierigen Mitbenutzern am gemeinsamen Rechner, nicht vor jemandem mit
+Zugriff auf Dein Benutzerkonto. Ausschalten: derselbe Menüpunkt, mit dem bisherigen Paßwort.</p>
+<p class="hinweis"><b>Notweg bei vergessenem Paßwort:</b> Programm beenden und die Datei <code>Programmsperre.json</code>
+löschen – auf dem Mac in <code>~/Library/Application Support/pyalc7t/</code>, unter Windows in
+<code>%APPDATA%\pyalc7t\</code>, unter Linux in <code>~/.local/share/pyalc7t/</code>. Danach startet das Programm ohne
+Sperre.</p>
+
+<h3 id="fenster">Fenster</h3>
+<p>Jedes Fenster merkt sich Größe, Lage, Bildschirm, Spaltenbreiten, Sortierung und den zuletzt gewählten Reiter. Fenster
+aus den Menüs blockieren das Hauptfenster nicht. Paßt etwas nicht mehr: <i>Hilfe → Fensteranordnung zurücksetzen</i>.
+Jeder Dialog hat einen Knopf <i>?</i>, der an die passende Stelle dieser Anleitung springt.</p>
+
+<h3 id="neustart">Beenden, Neustart und Fortsetzen</h3>
+<p>Während einer Aufzeichnung sichert das Programm nach jedem Meßwert seinen Stand. Wird es beendet (oder stürzt es ab),
+läuft das Ladegerät weiter. Beim nächsten Start setzt das Programm die Aufzeichnung fort, schätzt die Ladung in der Lücke
+und vermerkt das im Logbuch. <i>Datei → Neu verbinden</i> (⌘R) baut die Verbindung neu auf, <i>Datei → Mathias
+Akku-Werkzeug neu starten</i> (⌥⌘R) startet das Programm neu.</p>
+
+<h3>Auf der Webseite: Einstellungen/Konto</h3>
+<div class="bild"><img src="bilder/web_de_konto.png" alt="Webseite Konto" style="width:75%"></div>
+<p class="bu">Webseite, Einstellungen/Konto (Zugang mit Zugangsschlüssel).</p>
+<ul>
+<li><b>Sprache</b> (siehe oben).</li>
+<li><b>Mein Profil</b> (mit Benutzerkonto): Mein Systemtelefon (Nebenstelle), <i>Welche Meldungen möchtest Du
+bekommen?</i>, nur bestimmte Geräte, Ruhezeit; <i>Profil speichern</i>.</li>
+<li><b>Meine Handys</b> mit Meldungsarten und Ruhe; <b>Handy per Code verbinden</b> – Code gilt zehn Minuten und nur einmal.</li>
+<li><b>Paßwort ändern</b> (mindestens zehn Zeichen), <b>Meine Anmeldungen</b> (einzeln widerrufbar, <i>Überall
+abmelden</i>), <i>Auf diesem Gerät abmelden</i>.</li>
+<li>Für Verwalter: <i>Benutzer verwalten</i> und Einrichtung – siehe
+<a href="../einrichtung/einrichtung.de.html#benutzer">Einrichtung und Verwaltung</a>.</li>
+<li>Karte „Über …“: Dank und Ursprung, Beta-Hinweis, Prüfstand (<a href="#ueber">Kapitel 24</a>).</li>
+<li>Lizenz (GNU GPL) und Bedienfeld.</li>
+</ul>
+
+<h3>In der App: Einstellungen/Konto</h3>
+<div class="bild"><img src="bilder/app_de_konto.png" alt="App Konto" class="handy"></div>
+<p class="bu">App: Sprache und Verbindung.</p>
+<ul>
+<li><b>Sprache</b>.</li>
+<li><b>Verbindung zum Akku-Werkzeug:</b> Adresse im Heimnetz (zum Beispiel akkuwerkzeug.local), dann <i>Benutzer und
+Paßwort</i> oder <i>Zugangsschlüssel</i> und <i>Verbinden und anmelden</i>. Einfacher: <i>Mit Code verbinden (scannen)</i>.
+Einzelheiten: <a href="../einrichtung/einrichtung.de.html#kopplung">Handy koppeln</a>.</li>
+<li><i>Anleitung vom Akku-Werkzeug öffnen</i>.</li>
+<li>Über-Text (Dank und Ursprung, Beta-Hinweis, Prüfstand) und Hinweis auf eine neue App-Fassung
+(<a href="#aktualisierung-app">Kapitel 24</a>).</li>
+<li>Die App benutzt keine Google-Dienste und fragt nicht selbst im Internet nach. Sie spricht nur mit der eingetragenen
+Adresse; von neuen Fassungen erfährt sie über den Mac.</li>
+</ul>
+
+<!-- ============================================================================================== 24 -->
+<h2 id="aktualisierung">24. Aktualisierungen (Updateprüfung)</h2>
+<p>Das Programm kann bei GitHub nachsehen, ob es eine neuere Fassung gibt. <b>Ab Werk ist das ausgeschaltet.</b> Gefundenes
+wird nur gemeldet; geladen wird erst, wenn Du es bestätigst, und installiert wird nie von selbst.</p>
+
+<h3 id="aktualisierung-fenster">Im Programm: Fenster „Aktualisierungen“</h3>
+<p>Menü <i>Hilfe → Nach Aktualisierungen suchen …</i> öffnet das Fenster <i>Aktualisierungen</i>.</p>
+<ul>
+<li><b>Einwilligung:</b> Vor der ersten Netzanfrage fragt das Programm um Erlaubnis. Für die Prüfung stellt es eine einzige
+Anfrage an GitHub (<code>api.github.com</code>) und fragt nur die Liste der veröffentlichten Fassungen ab. Dabei werden keine
+Daten über Rechner, Akkus oder Ladegeräte gesendet; GitHub sieht wie bei jedem Webseitenaufruf die IP-Adresse.
+<i>Einwilligung zurücknehmen</i> widerruft das jederzeit und schaltet dabei auch die Automatik aus. Ohne Einwilligung fragt das
+Programm nie bei GitHub nach.</li>
+<li><b>Regelmäßig nachsehen (beim Programmstart, höchstens einmal am Tag):</b> geht nur mit Einwilligung. Das Programm prüft
+dann etwa zwanzig Sekunden nach dem Start, wenn die letzte Prüfung mehr als 24 Stunden her ist. Eine neue Fassung meldet es in der
+Statuszeile und mit einem Hinweisfenster; geladen wird dabei nichts.</li>
+<li><b>Wonach gesucht wird:</b> jeder Teil ist einzeln an- und abschaltbar (Tabelle unten).</li>
+<li><b>Jetzt prüfen</b> fragt sofort nach. Das Ergebnis erscheint als Liste mit Häkchen; „Zuletzt geprüft“ zeigt den Zeitpunkt.</li>
+<li><b>Ausgewählte herunterladen …</b> fragt nach einem Ordner (Vorgabe: Downloads) und lädt die angehakten Dateien – nur von
+GitHub; die Größe jeder Datei wird geprüft.</li>
+<li><b>Release-Seite öffnen</b> zeigt die Seite der Fassung im Browser.</li>
+</ul>
+<table class="t">
+<tr><th>Teil (Wonach gesucht wird)</th><th>ab Werk</th></tr>
+<tr><td>Programm (diese Fassung für Mac bzw. Windows)</td><td>an</td></tr>
+<tr><td>Android-App (Hinweis an verbundene Handys)</td><td>an</td></tr>
+<tr><td>Bedienungsanleitung (Deutsch, PDF) · Bedienungsanleitung (Englisch, PDF)</td><td>aus</td></tr>
+<tr><td>Einrichtung und Verwaltung (Deutsch, PDF) · (Englisch, PDF)</td><td>aus</td></tr>
+<tr><td>Schnittstellen und Treiber (Deutsch, PDF) · (Englisch, PDF)</td><td>aus</td></tr>
+<tr><td>Kurzbeschreibung (Deutsch, PDF) · (Englisch, PDF)</td><td>aus</td></tr>
+</table>
+<p class="hinweis"><b>Installiert wird nie von selbst.</b> Zum Installieren die geladene Datei selbst öffnen und wie in
+<a href="../einrichtung/einrichtung.de.html#aktualisieren">Einrichtung und Verwaltung, Aktualisieren</a> vorgehen. Vorher eine
+Sicherung anlegen (<a href="#sicherung">Kapitel 22</a>).</p>
+
+<h3 id="aktualisierung-app">In der App</h3>
+<p>Die App fragt <b>nicht</b> selbst im Internet nach. Sie erfährt über den Mac (bzw. den Rechner mit dem Programm) von einer
+neuen App-Fassung und zeigt das unter <i>Einstellungen/Konto</i> an („Neue App-Fassung … verfügbar.“). Voraussetzung: Am Mac ist
+der Teil „Android-App“ eingeschaltet und die Prüfung gelaufen.</p>
+<ul>
+<li>Hat der Mac die neue App schon heruntergeladen (Teil „Android-App“ angehakt und <i>Ausgewählte herunterladen …</i>), bietet
+die App <i>Herunterladen und installieren …</i> an. Sie holt die Installationsdatei (APK) vom Mac und übergibt sie dem
+Android-Installer. Installiert wird erst nach Bestätigung am Handy; gegebenenfalls vorher „Unbekannte Apps installieren“ für
+diese App erlauben.</li>
+<li>Sonst steht dort der Hinweis, daß die neue App-Fassung am Mac heruntergeladen werden kann (<i>Hilfe → Nach Aktualisierungen
+suchen …</i>); danach läßt sie sich in der App installieren.</li>
+</ul>
+
+<h3 id="aktualisierung-dienst">Raspberry Pi und Dienst ohne Bildschirm</h3>
+<p>Der Dienst ohne Bildschirm prüft (noch) nicht selbst auf Aktualisierungen; das ist für eine spätere Fassung vorgesehen. Dort
+wird wie bisher von Hand aktualisiert (<a href="../einrichtung/einrichtung.de.html#aktualisieren">Einrichtung und
+Verwaltung</a>). Die zugehörigen Schnittstellen stehen in
+<a href="../schnittstellen/schnittstellen.de.html#ep-aktualisierung">Schnittstellen und Treiber</a>.</p>
+
+<h3 id="ueber">Über-Fenster: Dank, Beta-Hinweis und Prüfstand</h3>
+<p>Programm (<i>Hilfe → Über Mathias Akku-Werkzeug</i>), Webseite (<i>Einstellungen/Konto</i>, Karte „Über …“) und App
+(<i>Einstellungen/Konto</i>) zeigen denselben Text: Dank und Ursprung mit Links, Beta-Hinweis, Prüfstand je Ladegerät und die
+Bitte um Rückmeldung (<a href="#dank">Dank und Ursprung</a>, <a href="#pruefstand">Prüfstand</a>).</p>
+
+<!-- ============================================================================================== 25 -->
+<h2 id="chemie">25. Wissenswertes zur Zellchemie</h2>
+<h3>NiMH</h3>
+<ul>
+<li>Kein echter Memory-Effekt – nicht routinemäßig zyklieren; jeder Zyklus kostet Lebensdauer.</li>
+<li>Normal mit 0,5 C laden; unter 0,3 C wird die Voll-Erkennung unsicher.</li>
+<li>Gelagerte Akkus etwa alle drei Monate nachladen; LSD-Typen (zum Beispiel eneloop) halten die Ladung etwa ein Jahr.</li>
+</ul>
+<h3>NiCd</h3>
+<ul>
+<li>Verträgt Schnelladen (1 C), solange er gesund ist.</li>
+<li>Echter Memory-Effekt: gelegentlich vollständig entladen (Entladen/Laden). Nicht dauerhaft in der Erhaltungsladung
+lassen.</li>
+<li>NiCd enthält Cadmium – verbrauchte Zellen gehören in die Sammelstelle.</li>
+</ul>
+<h3>Blei, Blei-Gel, AGM</h3>
+<ul>
+<li>Kleine Ströme (0,1–0,25 C), kein Auffrischen und keine Zyklen.</li>
+<li>Immer voll geladen lagern; Tiefentladung schadet dauerhaft.</li>
+</ul>
+<h3>Lithium (Li-Ion, LiPo, LiFePO4)</h3>
+<ul>
+<li>Das <b>ALC 7000 kann Lithium-Akkus nicht laden</b> – auch nicht mit neuer Firmware.</li>
+<li>Andere Geräte laden Lithium mit Konstantstrom, dann Konstantspannung. Die Ladeschlußspannung muß zum Typ passen
+(Li-4.1, Li-4.2, Li-4.35, LiFePO4) – im Zweifel den niedrigeren Typ nehmen.</li>
+<li>Zum Lagern auf Lagerspannung bringen (etwa halb voll), nicht voll und nicht leer lagern.</li>
+<li>Keine Pflegezyklen; „Leer und voll“ nur zum Messen.</li>
+</ul>
+
+<!-- ============================================================================================== 25 -->
+<h2 id="fragen">26. Häufige Fragen und Störungen</h2>
+<table class="t">
+<tr><th>Frage / Störung</th><th>Antwort</th></tr>
+<tr><td>Kanal reagiert nach falsch herum eingelegtem Akku nicht mehr</td><td>Verpolung beschädigt den Kanal sofort; er muß
+repariert werden. Bis dahin die anderen Kanäle nutzen.</td></tr>
+<tr><td>„Keine Antwort vom Gerät“</td><td>Gerät eingeschaltet? Kabel steckt? Richtige Schnittstelle in den Einstellungen?
+Dann <i>Datei → Neu verbinden</i>. Mehr: <a href="../einrichtung/einrichtung.de.html#anschluss">Anschluß</a>.</td></tr>
+<tr><td>Kanal „aktiv“, aber „kein Akku“, 0 A</td><td>Kontakt prüfen, Akku neu einsetzen. Der Schnellstart bietet an, den
+Kanal neu zu starten.</td></tr>
+<tr><td>Kanal 1 oder 2 aktiv, aber kein Strom („wartet – Kanal … ist dran“)</td><td>Normal beim ALC 7000: Kanal 1 und 2
+arbeiten nacheinander (<a href="#nacheinander">Kapitel 3</a>).</td></tr>
+<tr><td>Gerät beendet ein Programm nach 1–2 Minuten selbst („kein Akku erkannt“)</td><td>Kontakt prüfen. Ein
+tiefentladener Akku (unter 0,3 V je Zelle) läßt sich nur mit „Auffrischen“ starten. Scheitert auch das, ist der Akku meist
+innen kurzgeschlossen.</td></tr>
+<tr><td>Akku verschwindet aus der Kachel</td><td>Nach dem Ende eines Vorgangs bleibt er nur angezeigt; für den nächsten
+Vorgang neu zuordnen. Zuordnungen verfallen nach 14 Tagen.</td></tr>
+<tr><td>Abbruch „Ladestrom zu hoch“</td><td>Meldung lesen: gemessen / erlaubt / eingestellt. Kontakte und Akku prüfen.</td></tr>
+<tr><td>Kanal 3 bekommt weniger Strom als erwartet</td><td>Kanal 3 und 4 teilen sich beim ALC 7000 zusammen 1 A.</td></tr>
+<tr><td>Gesundheit „auffällig“, Akku wirkt aber gut</td><td>Kontakte reinigen und auf einem anderen Kanal wiederholen –
+schlechte Kontakte erhöhen den gemessenen Innenwiderstand.</td></tr>
+<tr><td>Akku außerhalb geladen – Erinnerung kommt trotzdem</td><td><i>Akku bearbeiten → Ohne App geladen: am …</i>
+eintragen.</td></tr>
+<tr><td>Ladeerinnerung kommt nicht / zu oft</td><td><i>Akkus → Ladeerinnerungen</i> eingeschaltet? Je Akku: <i>Bearbeiten →
+Ladeerinnerung</i>. Die Mitteilung kommt höchstens einmal am Tag; <i>Später erinnern</i> verschiebt um 7 Tage.</td></tr>
+<tr><td>Ein Akku wird bei der Ladeerinnerung nicht mehr gemeldet</td><td>Läuft eine LSD-Prüfung? Dann steht in
+„Nächste Ladung“ „LSD-Prüfung“ – absichtlich.</td></tr>
+<tr><td>Wie finde ich heraus, ob ein Akku LSD ist?</td><td><a href="#lsd">LSD bestimmen</a> – dauert 28 bis 180 Tage.</td></tr>
+<tr><td>Kein Kalendereintrag für die LSD-Prüfung (Mac)</td><td>Systemeinstellungen → Datenschutz &amp; Sicherheit →
+Automation bzw. Kalender: das Programm erlauben, dann <i>LSD-Prüfungen … → Kalendereintrag neu</i>.</td></tr>
+<tr><td>Daten aus Versehen gelöscht oder verdorben</td><td><i>Akkus → Sicherung wiederherstellen …</i>: eine Sicherung von
+vorher wählen → Ersetzen (der jetzige Stand wird vorher gesichert).</td></tr>
+<tr><td>Daten auf einen anderen Rechner bringen</td><td><i>Exportieren …</i> (mit Meßkurven), dort <i>Importieren …</i>
+(<a href="#sicherung">Kapitel 22</a>).</td></tr>
+<tr><td>Wie genau ist die Restzeit?</td><td>Bei bekanntem Akku und Ladezustand meist auf 10–20 % genau; das Ende bestimmt
+das Gerät. Sonst zeigt das Programm eine Spanne oder Obergrenze (<a href="#restzeit">Kapitel 3</a>).</td></tr>
+<tr><td>Webseite oder App: „Recht … fehlt“</td><td>Der Benutzer braucht das genannte Recht; Verwalter ändern das unter
+Konto → Benutzer verwalten (<a href="../einrichtung/einrichtung.de.html#benutzer">Benutzer und Rechte</a>).</td></tr>
+<tr><td>Webseite oder App kann nicht starten oder stoppen</td><td>„Steuern“ ist in den Schnittstellen ab Werk aus. Am Gerät
+oder im Programm stoppen, oder Steuern erlauben
+(<a href="../einrichtung/einrichtung.de.html#schnittstellen">Schnittstellen</a>).</td></tr>
+<tr><td>App: „Akku-Werkzeug nicht erreichbar“</td><td>Läuft das Programm bzw. der Dienst? Ist das Handy im selben Netz? Auf
+dem Mac die Freigabe „Lokales Netzwerk“ prüfen (<a href="../einrichtung/einrichtung.de.html#kopplung">Kopplung</a>).</td></tr>
+<tr><td>App zeigt keine Meldungen</td><td>Reiter Meldungen: Abholung im Hintergrund an? Die App holt nur im Heimnetz ab.
+Beim ersten Abholen wird nur der Stand gemerkt.</td></tr>
+<tr><td>Etikett wird nicht gedruckt</td><td>Drucker eingerichtet (<a href="../einrichtung/einrichtung.de.html#drucker">Drucker</a>)?
+Ohne Treiber: <i>Als PDF sichern …</i> und später mit Skalierung 100 % drucken.</td></tr>
+<tr><td>Paßwort der Programmsperre vergessen</td><td><a href="#programmsperre">Notweg</a>: Datei Programmsperre.json
+löschen.</td></tr>
+<tr><td>Englische Oberfläche zeigt noch deutsche Wörter</td><td>Eingetragene Daten und einige Auswahllisten bleiben deutsch.
+Rückmeldung zu fehlenden Übersetzungen ist willkommen.</td></tr>
+<tr><td>Wo sind meine Daten?</td><td>Mac: <code>~/Library/Application Support/pyalc7t</code>, Windows:
+<code>%APPDATA%\pyalc7t</code>, Linux: <code>~/.local/share/pyalc7t</code>; Meßdateien im Arbeitsordner.</td></tr>
+</table>
+
+<!-- ============================================================================================== 26 -->
+<h2 id="glossar">27. Begriffe</h2>
+<p>Programm, Webseite und App benutzen überall dieselben Wörter. In Klammern das englische Wort der englischen
+Oberfläche.</p>
+<table class="t">
+<tr><th>Begriff</th><th>Bedeutung</th></tr>
+<tr><td>Akku (battery)</td><td>ein einzelner Akku oder Pack mit eigener Nummer.</td></tr>
+<tr><td>Akkutyp (battery type)</td><td>Beschreibung einer Sorte Akku (Vorlage): Chemie, Zellen, Kapazität, Ströme.</td></tr>
+<tr><td>Ausgemustert (retired)</td><td>nicht mehr in Gebrauch; in Listen ausgeblendet.</td></tr>
+<tr><td>Auswertung (analysis)</td><td>Läufe vergleichen, messen, Trend.</td></tr>
+<tr><td>Bauform (form factor)</td><td>Größe bzw. Gehäuse: AA, AAA, 18650, Pack …</td></tr>
+<tr><td>Benutzer (user)</td><td>angemeldete Person an Webseite oder App, mit Rechten.</td></tr>
+<tr><td>C</td><td>Strom bezogen auf die Nennkapazität: 0,5 C bei 2 Ah = 1 A.</td></tr>
+<tr><td>Chemie (chemistry)</td><td>Zellchemie: NiMH, NiCd, Li-Ion, LiPo, LiFePO4, Blei …</td></tr>
+<tr><td>Delta-Peak, −ΔU</td><td>kleiner Spannungsabfall am Ladeende von NiCd/NiMH; daran erkennt das Gerät „voll“.</td></tr>
+<tr><td>Einsatzgerät (appliance)</td><td>Gerät, in dem Akkus stecken (Telefon, Taschenlampe …).</td></tr>
+<tr><td>Einsatzort (place of use)</td><td>freier Text, wo der Akku steckt.</td></tr>
+<tr><td>Einstellungen (settings)</td><td>Einstellungen des Programms bzw. der Seite.</td></tr>
+<tr><td>Erinnerung (reminder)</td><td>Hinweis auf eine fällige Aufgabe (Lagerladung, Pflege, Test …).</td></tr>
+<tr><td>Erstaufnahme (first check-in)</td><td>erste Messung eines neuen Akkus als Ausgangswert.</td></tr>
+<tr><td>Etikett (label)</td><td>Aufkleber mit Nummer und Code.</td></tr>
+<tr><td>fällig / überfällig (due / overdue)</td><td>eine Aufgabe steht an bzw. ist zu spät.</td></tr>
+<tr><td>Gastakku (guest battery)</td><td>fremder Akku mit Nummer G-…, zählt nicht in eigene Statistiken.</td></tr>
+<tr><td>Hersteller (manufacturer)</td><td>Hersteller des Akkus.</td></tr>
+<tr><td>Innenwiderstand (internal resistance, Ri)</td><td>Widerstand im Akku; steigt mit dem Alter.</td></tr>
+<tr><td>Kanal (channel)</td><td>Ladeplatz eines Ladegeräts.</td></tr>
+<tr><td>koppeln (pair)</td><td>Handy einmalig mit Programm oder Dienst verbinden.</td></tr>
+<tr><td>Konto (account)</td><td>eigene Einstellungen eines Benutzers auf Webseite und App.</td></tr>
+<tr><td>Ladegerät (charger)</td><td>zum Beispiel ALC 7000 Expert.</td></tr>
+<tr><td>Ladelotse (charging pilot)</td><td>geführter Ablauf vom Akku bis „Leg los“.</td></tr>
+<tr><td>Ladeplan (charging plan)</td><td>gemerkter Wunsch des Ladelotsen für einen Akku (laufend oder wartend).</td></tr>
+<tr><td>Lauf (run)</td><td>aufgezeichnete Kurve eines Vorgangs.</td></tr>
+<tr><td>LSD</td><td>„low self-discharge“: NiMH mit geringer Selbstentladung.</td></tr>
+<tr><td>Meldung (notification)</td><td>Nachricht über ein Ereignis (fertig, Fehler, Erinnerung …).</td></tr>
+<tr><td>Meßdatei (.amw)</td><td>Textdatei mit den Meßwerten eines Laufs.</td></tr>
+<tr><td>Nennkapazität (nominal capacity)</td><td>Kapazität laut Aufdruck.</td></tr>
+<tr><td>Prüfprotokoll (test report)</td><td>PDF mit Zustand und Messungen eines Akkus.</td></tr>
+<tr><td>Recht (permission)</td><td>was ein Benutzer darf (ansehen, steuern, drucken, Akkus ändern …).</td></tr>
+<tr><td>Übersicht (overview)</td><td>Ansicht aller Geräte und Kanäle.</td></tr>
+<tr><td>Vorgang (process)</td><td>ein Programm an einem Akku: Laden, Entladen, Test …</td></tr>
+<tr><td>Zugangsschlüssel (access token)</td><td>geheimer Schlüssel für Programme und Hausautomation.</td></tr>
+<tr><td>Zustand (condition)</td><td>Bewertung eines Akkus: gut, gut mit Hinweisen, beobachten, auffällig.</td></tr>
+<tr><td>Zyklen (cycles)</td><td>Zahl der Lade-/Entladedurchgänge.</td></tr>
+</table>
+
+<p style="margin-top:20pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Bedienungsanleitung · Fassung <span class="fassung">0.9.2</span> ·
+Dezember 2026. Freie Software unter der GNU General Public License, Version 2 oder später. Hervorgegangen aus pyALC7T von
+Joachim Siebold (nach ALC7t von Frank Steinberg). Lizenztext: im Programm <i>Hilfe → Lizenz (GNU GPL) …</i>.</p>
+
+</body>
+</html>

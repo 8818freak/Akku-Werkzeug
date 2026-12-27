@@ -1,0 +1,18 @@
+// Mathias Akku-Werkzeug: die Browser-Einrichtung darf über nmcli WLAN anlegen und LAN auf
+// DHCP/feste Adresse stellen (Seite „Netzwerk“). Nur der Dienstbenutzer, nur diese NetworkManager-Aktionen.
+// The browser setup may create Wi-Fi and switch LAN between DHCP/static via nmcli. Service user only.
+polkit.addRule(function(action, subject) {
+    if (subject.user != "akkuwerkzeug") {
+        return polkit.Result.NOT_HANDLED;
+    }
+    var erlaubt = [
+        "org.freedesktop.NetworkManager.settings.modify.system",
+        "org.freedesktop.NetworkManager.network-control",
+        "org.freedesktop.NetworkManager.wifi.scan",
+        "org.freedesktop.NetworkManager.enable-disable-wifi"
+    ];
+    if (erlaubt.indexOf(action.id) >= 0) {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

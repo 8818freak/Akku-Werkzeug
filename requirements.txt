@@ -1,0 +1,11 @@
+# Laufzeit / runtime (Versionen wie in der Mac-venv / versions as in the Mac venv)
+PySide6_Essentials==6.12.1
+PySide6_Addons==6.12.1
+shiboken6==6.12.1
+pyserial==3.5
+# Mac-App 0.5.0: SkyRC MC3000 – USB-HID (hidapi, Lizenz wählbar: BSD) und Bluetooth LE (bleak, MIT)
+hidapi==0.16.0
+bleak==3.1.0
+# Nur zum Bauen / build only
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11

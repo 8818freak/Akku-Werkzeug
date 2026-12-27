@@ -1,0 +1,20 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.2: Ladelotse – Schritte am Ladegerät kennzeichnen – Englisch
+# Mathias Akku-Werkzeug – supplement 0.9.2: charging pilot – mark steps at the charger – English
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({geraet}, {akku}, {kanal}, {ziel_geraet}, {ziel}), gleich in allen Sprachen.
+#   {geraet}/{ziel_geraet} = Name des Ladegeräts, {kanal}/{ziel} = Kanalnummer / charger name, channel number.
+# Ein Schlüssel darf nur in EINER Datei stehen; das Begriffsverzeichnis gilt auch hier.
+# A key may appear in ONE file only; the glossary applies here too.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Schritte, die nur am Gerät gehen (Programm, Webseite, App gleich) / steps only possible at the device (all interfaces)
+[lotse_geraet]
+einlegen = "At the charger \"{geraet}\": insert battery {akku} in channel {kanal}"
+umstecken = "At the charger \"{geraet}\": take battery {akku} out of channel {kanal} and put it in \"{ziel_geraet}\" channel {ziel}"
+umstecken_offen = "At the charger \"{geraet}\": take battery {akku} out of channel {kanal} and put it in the suggested channel"
+entnehmen = "At the charger \"{geraet}\": remove battery {akku} from channel {kanal}"
+hinweis = "This step is only possible at the charger – the plan waits until it is done."

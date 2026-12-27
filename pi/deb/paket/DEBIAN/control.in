@@ -1,0 +1,18 @@
+Package: akkuwerkzeug
+Version: @VERSION@
+Architecture: all
+Maintainer: Mathias (Akku-Werkzeug) <noreply@invalid>
+Installed-Size: @GROESSE@
+Depends: python3 (>= 3.11), python3-serial, adduser, systemd
+Recommends: avahi-daemon
+Suggests: network-manager, python3-hid, python3-bleak, cups, printer-driver-dymo, gpiod, cifs-utils, nfs-common, rsync
+Section: misc
+Priority: optional
+Description: Mathias Akku-Werkzeug - Dienst ohne Bildschirm
+ Steuert und protokolliert Ladegeraete (ELV ALC 7000/8500, ALM, SkyRC MC3000 u. a.)
+ ueber USB-Seriell-Adapter. Bedienung im Browser im Heimnetz (Port 8657),
+ Einrichtung beim ersten Aufruf im Browser (zuerst eigenes Passwort).
+ Kein Qt noetig, keine Netzzugriffe nach aussen, alle Zusatzfunktionen ab Werk aus.
+ .
+ Headless service of "Mathias Akku-Werkzeug" (battery charger control);
+ browser setup on first access, home network only, everything optional is off.

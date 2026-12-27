@@ -1,0 +1,923 @@
+# Mac-App 0.9.2: Unterlagen und Artikel je Gerät – erzeugt von werkzeuge/unterlagen_erzeugen.py aus
+# Doku/Linkliste_0.9.2.md. Nicht von Hand pflegen. Ausgewertet in src/pyalc7t/unterlagen.py.
+# Mac app 0.9.2: documents and articles per device – generated, do not edit by hand.
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+format = "akku-werkzeug-geraeteunterlagen"
+formatversion = 1
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc3000"]
+abschnitt = "ELV/ALC 3000 PC"
+dokumentart = "Firmware"
+fassung = "V1.13"
+titel = "ALC 3000 PC Software ChargeEasy v1.13 mit Firmware 2.04 (Best.-Nr. 083568)"
+original = "https://media.elv.com/file/alc3000pc_charge_easy_v1_13.zip"
+archiv = "https://web.archive.org/web/20261226215723id_/https://media.elv.com/file/alc3000pc_charge_easy_v1_13.zip"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc3000"]
+abschnitt = "ELV/ALC 3000 PC"
+reihe = "ALC 3000 PC"
+teil = "1/4"
+heft = "ELVjournal 4/2008, S. 28 ff."
+seite = "https://de.elv.com/p/akku-lade-center-alc-3000-pc-teil-14-P200988/"
+seite_archiv = "https://web.archive.org/web/20250116211438/https://de.elv.com/p/akku-lade-center-alc-3000-pc-teil-14-P200988/"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/200x/ELVjournal%202008_04.pdf"
+heft_pdf_name = "ELVjournal 2008_04.pdf"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc3000"]
+abschnitt = "ELV/ALC 3000 PC"
+reihe = "ALC 3000 PC"
+teil = "2/4"
+heft = "ELVjournal 5/2008, S. 52 ff."
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/200x/ELVjournal%202008_05.pdf"
+heft_pdf_name = "ELVjournal 2008_05.pdf"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc3000"]
+abschnitt = "ELV/ALC 3000 PC"
+reihe = "ALC 3000 PC"
+teil = "3/4"
+heft = "ELVjournal 6/2008, S. 71 ff."
+seite = "https://de.elv.com/p/akku-lade-center-alc-3000-pc-teil-34-P200964/"
+seite_archiv = "https://web.archive.org/web/20250115235834/https://de.elv.com/p/akku-lade-center-alc-3000-pc-teil-34-P200964/"
+pdf = "https://media.elv.com/file/76962_alc3000pc_teil3.pdf"
+pdf_archiv = "https://web.archive.org/web/20251114023453id_/https://media.elv.com/file/76962_alc3000pc_teil3.pdf"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/200x/ELVjournal%202008_06.pdf"
+heft_pdf_name = "ELVjournal 2008_06.pdf"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc3000"]
+abschnitt = "ELV/ALC 3000 PC"
+reihe = "ALC 3000 PC"
+teil = "4/4"
+heft = "ELVjournal 1/2009, S. 85 ff."
+seite = "https://de.elv.com/p/akku-lade-center-alc-3000-pc-teil-44-P200959/"
+seite_archiv = "https://web.archive.org/web/20250115212337/https://de.elv.com/p/akku-lade-center-alc-3000-pc-teil-44-P200959/"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/200x/ELVjournal%202009_01.pdf"
+heft_pdf_name = "ELVjournal 2009_01.pdf"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc3000"]
+abschnitt = "ELV/ALC 3000 PC"
+reihe = "ChargeEasy für das ALC 3000 PC"
+teil = "1/2"
+heft = "ELVjournal 2/2009, S. 21 ff."
+seite = "https://de.elv.com/p/chargeeasy-fuer-das-alc-3000-pc-teil-12-P200898/"
+seite_archiv = "https://web.archive.org/web/20250515034842/https://de.elv.com/p/chargeeasy-fuer-das-alc-3000-pc-teil-12-P200898/"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/200x/ELVjournal%202009_02.pdf"
+heft_pdf_name = "ELVjournal 2009_02.pdf"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc3000"]
+abschnitt = "ELV/ALC 3000 PC"
+reihe = "ChargeEasy für das ALC 3000 PC"
+teil = "2/2"
+heft = "ELVjournal 3/2009, S. 43 ff."
+seite = "https://de.elv.com/p/chargeeasy-fuer-das-alc-3000-pc-teil-22-P200891/"
+seite_archiv = "https://web.archive.org/web/20250420025951/https://de.elv.com/p/chargeeasy-fuer-das-alc-3000-pc-teil-22-P200891/"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/200x/ELVjournal%202009_03.pdf"
+heft_pdf_name = "ELVjournal 2009_03.pdf"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc5000"]
+abschnitt = "ELV/ALC 5000"
+dokumentart = "Software"
+fassung = "V2.16"
+titel = "ALC 5000 Mobile Software ChargeProfessional v2.16 (Paket ALC 5000, Best.-Nr. 066454)"
+original = "https://media.elv.com/file/alc5000m_charge_professional_v2_16.zip"
+archiv = "https://web.archive.org/web/20261226215719id_/https://media.elv.com/file/alc5000m_charge_professional_v2_16.zip"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc5000"]
+abschnitt = "ELV/ALC 5000"
+reihe = "ALC 5000"
+teil = "1/6"
+heft = "ELVjournal 4/2006"
+seite = "https://de.elv.com/p/alc-5000-mobile-akku-lade-center-teil-16-P201428/"
+seite_archiv = "https://web.archive.org/web/20250522160711/https://de.elv.com/p/alc-5000-mobile-akku-lade-center-teil-16-P201428/"
+pdf = "https://media.elv.com/file/66455_alc_5000_mobile_teil1.pdf"
+pdf_archiv = "https://web.archive.org/web/20250905161510id_/https://media.elv.com/file/66455_alc_5000_mobile_teil1.pdf"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/200x/ELVjournal%202006_04.pdf"
+heft_pdf_name = "ELVjournal 2006_04.pdf"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc5000"]
+abschnitt = "ELV/ALC 5000"
+reihe = "ALC 5000"
+teil = "2/6"
+seite = "https://de.elv.com/p/alc-5000-mobile-akku-lade-center-teil-26-P201249/"
+seite_archiv = "https://web.archive.org/web/20250322001410/https://de.elv.com/p/alc-5000-mobile-akku-lade-center-teil-26-P201249/"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc5000"]
+abschnitt = "ELV/ALC 5000"
+reihe = "ALC 5000"
+teil = "3/6"
+heft = "ELVjournal 6/2006, S. 17 ff."
+seite = "https://de.elv.com/p/alc-5000-mobile-akku-lade-center-teil-36-P201423/"
+seite_archiv = "https://web.archive.org/web/20241023022539/https://de.elv.com/p/alc-5000-mobile-akku-lade-center-teil-36-P201423/"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/200x/ELVjournal%202006_06.pdf"
+heft_pdf_name = "ELVjournal 2006_06.pdf"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc5000"]
+abschnitt = "ELV/ALC 5000"
+reihe = "ALC 5000"
+teil = "4/6"
+seite = "https://de.elv.com/p/alc-5000-mobile-akku-lade-center-teil-46-P201225/"
+seite_archiv = "https://web.archive.org/web/20250417190842/https://de.elv.com/p/alc-5000-mobile-akku-lade-center-teil-46-P201225/"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc5000"]
+abschnitt = "ELV/ALC 5000"
+reihe = "ALC 5000"
+teil = "5/6"
+seite = "https://de.elv.com/p/alc-5000-mobile-akku-lade-center-teil-56-P201210/"
+seite_archiv = "https://web.archive.org/web/20250514113921/https://de.elv.com/p/alc-5000-mobile-akku-lade-center-teil-56-P201210/"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc5000"]
+abschnitt = "ELV/ALC 5000"
+reihe = "ALC 5000"
+teil = "6/6"
+heft = "ELVjournal 3/2007, S. 17 ff."
+seite = "https://de.elv.com/p/alc-5000-mobile-akku-lade-center-teil-66-P201652/"
+seite_archiv = "https://web.archive.org/web/20250327200139/https://de.elv.com/p/alc-5000-mobile-akku-lade-center-teil-66-P201652/"
+pdf = "https://media.elv.com/file/201652_alc_5000_mobile.pdf"
+pdf_archiv = "https://web.archive.org/web/20250905162104id_/https://media.elv.com/file/201652_alc_5000_mobile.pdf"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/200x/ELVjournal%202007_03.pdf"
+heft_pdf_name = "ELVjournal 2007_03.pdf"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc7000"]
+abschnitt = "ELV/ALC 7000 Expert"
+dokumentart = "Bauanleitung"
+fassung = "2009-06 V7.2"
+titel = "ALC 7000 Expert Bau- und Bedienungsanleitung 09-06 V7.2"
+original = "http://www.elv-downloads.de/service/manuals_hw/44395_alc%207000%20expert_v7_2.pdf"
+archiv = "https://web.archive.org/web/20100215234330id_/http://www.elv-downloads.de/service/manuals_hw/44395_alc%207000%20expert_v7_2.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc7000"]
+abschnitt = "ELV/ALC 7000 Expert"
+dokumentart = "Bauanleitung"
+fassung = "2010-04 V7.3"
+titel = "ALC 7000 Expert Bau- und Bedienungsanleitung 10-04 V7.3"
+original = "http://www.elv-downloads.de/Assets/Produkte/4/443/44395/Downloads/44395_ALC7000_Expert_V7_3_um.pdf"
+archiv = "https://web.archive.org/web/20110124183715id_/http://www.elv-downloads.de/Assets/Produkte/4/443/44395/Downloads/44395_ALC7000_Expert_V7_3_um.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc7000"]
+abschnitt = "ELV/ALC 7000 Expert"
+dokumentart = "Bedienungsanleitung"
+fassung = "2009-04 V1.3"
+titel = "ALC 7000 Expert Bedienungsanleitung 09-04 V1.3"
+original = "http://www.elv-downloads.de/service/manuals/ALC7000/42251_ALC7000_UM_210708.pdf"
+archiv = "https://web.archive.org/web/20100215234143id_/http://www.elv-downloads.de/service/manuals/ALC7000/42251_ALC7000_UM_210708.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc7000"]
+abschnitt = "ELV/ALC 7000 Expert"
+reihe = "ALC 7000 Expert"
+teil = "1/3"
+heft = "ELVjournal 5/2000, S. 17 ff."
+seite = "https://de.elv.com/p/akku-lade-center-alc-7000-expert-teil-13-P202004/"
+seite_archiv = "https://web.archive.org/web/20250520102043/https://de.elv.com/p/akku-lade-center-alc-7000-expert-teil-13-P202004/"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/200x/ELVjournal%202000_05.pdf"
+heft_pdf_name = "ELVjournal 2000_05.pdf"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc7000"]
+abschnitt = "ELV/ALC 7000 Expert"
+reihe = "ALC 7000 Expert"
+teil = "2/3"
+heft = "ELVjournal 6/2000, S. 10 ff."
+seite = "https://de.elv.com/p/akku-lade-center-alc-7000-expert-teil-23-P202017/"
+seite_archiv = "https://web.archive.org/web/20250327190803/https://de.elv.com/p/akku-lade-center-alc-7000-expert-teil-23-P202017/"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/200x/ELVjournal%202000_06.pdf"
+heft_pdf_name = "ELVjournal 2000_06.pdf"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc7000"]
+abschnitt = "ELV/ALC 7000 Expert"
+reihe = "ALC 7000 Expert"
+teil = "3/3"
+heft = "ELVjournal 1/2001, S. 13 ff."
+seite = "https://de.elv.com/p/akku-lade-center-alc-7000-expert-teil-33-P201808/"
+seite_archiv = "https://web.archive.org/web/20250418043808/https://de.elv.com/p/akku-lade-center-alc-7000-expert-teil-33-P201808/"
+pdf = "https://media.elv.com/file/2001_01_13_alc7000.pdf"
+pdf_archiv = "https://web.archive.org/web/20250519112153id_/https://media.elv.com/file/2001_01_13_alc7000.pdf"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/200x/ELVjournal%202001_01.pdf"
+heft_pdf_name = "ELVjournal 2001_01.pdf"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc7000"]
+abschnitt = "ELV/ALC 7000 Expert"
+reihe = "ALC 7000 LOG"
+teil = "1/2"
+heft = "ELVjournal 2/2002, S. 1 ff."
+seite = "https://de.elv.com/p/alc-7000-log-datenlogger-fuer-das-alc-7000-expert-teil-12-P201505/"
+seite_archiv = "https://web.archive.org/web/20250516075929/https://de.elv.com/p/alc-7000-log-datenlogger-fuer-das-alc-7000-expert-teil-12-P201505/"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/200x/ELVjournal%202002_02.pdf"
+heft_pdf_name = "ELVjournal 2002_02.pdf"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc7000"]
+abschnitt = "ELV/ALC 7000 Expert"
+reihe = "ALC 7000 LOG"
+teil = "2/2"
+heft = "ELVjournal 3/2002, S. 13 ff."
+seite = "https://de.elv.com/p/alc-7000-log-datenlogger-fuer-das-alc-7000-expert-teil-22-P201500/"
+seite_archiv = "https://web.archive.org/web/20250425000343/https://de.elv.com/p/alc-7000-log-datenlogger-fuer-das-alc-7000-expert-teil-22-P201500/"
+pdf = "https://media.elv.com/file/2002_03_13_alc7000log.pdf"
+pdf_archiv = "https://web.archive.org/web/20250519103726id_/https://media.elv.com/file/2002_03_13_alc7000log.pdf"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/200x/ELVjournal%202002_03.pdf"
+heft_pdf_name = "ELVjournal 2002_03.pdf"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+dokumentart = "Bedienungsanleitung"
+fassung = "2005-02"
+titel = "ALC 8000 Plus Bedienungsanleitung 2005-02"
+original = "http://www.elv-downloads.de/service/manuals/ALC8000/ALC8000Plus_UM_G_050215.pdf"
+archiv = "https://web.archive.org/web/20140327100105id_/http://www.elv-downloads.de/service/manuals/ALC8000/ALC8000Plus_UM_G_050215.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+dokumentart = "Bedienungsanleitung"
+fassung = "2008-12"
+titel = "ALC 8000 Plus Bedienungsanleitung 2008-12"
+original = "http://www.elv-downloads.de/service/manuals/62343_ALC8000Plus_UM.pdf"
+archiv = "https://web.archive.org/web/20100215234845id_/http://www.elv-downloads.de/service/manuals/62343_ALC8000Plus_UM.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+dokumentart = "Firmware"
+fassung = "2009-05 V1.0"
+titel = "ALC 8xxx-2 Firmware Versionshistorie V1.00-1.05 Stand 2009-05"
+original = "http://www.elv-downloads.de/downloads/alc8xxx/version-alc8xxx-2.htm"
+archiv = "https://web.archive.org/web/20090512172038/http://www.elv-downloads.de/downloads/alc8xxx/version-alc8xxx-2.htm"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+dokumentart = "Firmware"
+fassung = "2009-05 V1.2"
+titel = "ALC 8x00 Firmware Versionshistorie V1.02-1.05 Stand 2009-05"
+original = "http://www.elv-downloads.de/downloads/alc8xxx/version-alc8x00.htm"
+archiv = "https://web.archive.org/web/20090511155226/http://www.elv-downloads.de/downloads/alc8xxx/version-alc8x00.htm"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+dokumentart = "Software"
+fassung = "2004-11"
+titel = "ELV Downloadseite ALC 8500 Expert Software und Updates Stand 2004-11"
+original = "http://www.elv-downloads.de/downloads/alc8500/alc8500.htm"
+archiv = "https://web.archive.org/web/20041110191430/http://www.elv-downloads.de/downloads/alc8500/alc8500.htm"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+dokumentart = "Software"
+fassung = "2006-04"
+titel = "ELV Downloadseite ALC 8x00 und 8xxx-2 Software und Updates Stand 2006-04"
+original = "http://www.elv-downloads.de/downloads/alc8xxx/alc8xxx.htm"
+archiv = "https://web.archive.org/web/20060410140306/http://www.elv-downloads.de/downloads/alc8xxx/alc8xxx.htm"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+dokumentart = "Software"
+fassung = "2015-06"
+titel = "ELV Downloadseite ALC 8x00 und 8xxx-2 Software und Updates Stand 2015-06"
+original = "http://www.elv-downloads.de/downloads/alc8xxx/alc8xxx.htm"
+archiv = "https://web.archive.org/web/20150611000000/http://www.elv-downloads.de/downloads/alc8xxx/alc8xxx.htm"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+dokumentart = "Sonstiges"
+titel = "ALC 8500 Temperaturfühler Hinweisblatt V 1.0 2020-00"
+quelle_art = "hersteller"
+nicht_oeffentlich = true
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+dokumentart = "Sonstiges"
+fassung = "2003-04"
+titel = "ELV USB-Modul UO 100 Platinenfolie 2003_04_02"
+original = "https://media.elv.com/file/2003_04_02_uo100_platinenfolie.pdf"
+archiv = "https://web.archive.org/web/20261226234735id_/https://media.elv.com/file/2003_04_02_uo100_platinenfolie.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+dokumentart = "Sonstiges"
+fassung = "2006-07"
+titel = "ALC 8000, 8500 Expert Linux-Anleitung (Artikel Teil 8) ELV-Download 2006-07"
+original = "http://www.elv-downloads.de:80/downloads/alc8xxx/Infos/ALC_8500_Linux.pdf"
+archiv = "https://web.archive.org/web/20150417094655id_/http://www.elv-downloads.de:80/downloads/alc8xxx/Infos/ALC_8500_Linux.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+dokumentart = "Sonstiges"
+fassung = "2009-05 V1.5"
+titel = "ChargeProfessional 2005 Versionshistorie V1.5-1.71 Stand 2009-05"
+original = "http://www.elv-downloads.de/downloads/alc8xxx/version-cp2005.htm"
+archiv = "https://web.archive.org/web/20090512172715/http://www.elv-downloads.de/downloads/alc8xxx/version-cp2005.htm"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+reihe = "ALC 8000 und 8500"
+teil = "1/8"
+seite = "https://de.elv.com/p/akku-lade-center-alc-8000alc-8500-expert-teil-18-P201735/"
+seite_archiv = "https://web.archive.org/web/20250512083109/https://de.elv.com/p/akku-lade-center-alc-8000alc-8500-expert-teil-18-P201735/"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+reihe = "ALC 8000 und 8500"
+teil = "2/8"
+seite = "https://de.elv.com/p/akku-lade-center-alc-8000alc-8500-expert-teil-28-P201696/"
+seite_archiv = "https://web.archive.org/web/20250323203758/https://de.elv.com/p/akku-lade-center-alc-8000alc-8500-expert-teil-28-P201696/"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+reihe = "ALC 8000 und 8500"
+teil = "3/8"
+seite = "https://de.elv.com/p/akku-lade-center-alc-8000alc-8500-expert-teil-38-P201683/"
+seite_archiv = "https://web.archive.org/web/20250328061831/https://de.elv.com/p/akku-lade-center-alc-8000alc-8500-expert-teil-38-P201683/"
+pdf = "https://media.elv.com/file/59066_alc_8500_8000_teil3.pdf"
+pdf_archiv = "https://web.archive.org/web/20260615200929id_/https://media.elv.com/file/59066_alc_8500_8000_teil3.pdf"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+reihe = "ALC 8000 und 8500"
+teil = "4/8"
+seite = "https://de.elv.com/p/akku-lade-center-alc-8000alc-8500-expert-teil-48-P201671/"
+seite_archiv = "https://web.archive.org/web/20250430112509/https://de.elv.com/p/akku-lade-center-alc-8000alc-8500-expert-teil-48-P201671/"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+reihe = "ALC 8000 und 8500"
+teil = "5/8"
+seite = "https://de.elv.com/p/akku-lade-center-alc-8000alc-8500-expert-teil-58-P201642/"
+seite_archiv = "https://web.archive.org/web/20250328033226/https://de.elv.com/p/akku-lade-center-alc-8000alc-8500-expert-teil-58-P201642/"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+reihe = "ALC 8000 und 8500"
+teil = "6/8"
+seite = "https://de.elv.com/p/akku-lade-center-alc-8000alc-8500-expert-teil-68-P201638/"
+seite_archiv = "https://web.archive.org/web/20250514172245/https://de.elv.com/p/akku-lade-center-alc-8000alc-8500-expert-teil-68-P201638/"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+reihe = "ALC 8000 und 8500"
+teil = "7/8"
+seite = "https://de.elv.com/p/akku-lade-center-alc-8000alc-8500-expert-teil-78-P202592/"
+seite_archiv = "https://web.archive.org/web/20250513062138/https://de.elv.com/p/akku-lade-center-alc-8000alc-8500-expert-teil-78-P202592/"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc8000", "alc8500", "alc8500-2", "voltcraft-alc8500", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500"
+reihe = "ALC 8000 und 8500"
+teil = "8/8"
+seite = "https://de.elv.com/p/akku-lade-center-alc-8000alc-8500-expert-teil-88-P201558/"
+seite_archiv = "https://web.archive.org/web/20250513011921/https://de.elv.com/p/akku-lade-center-alc-8000alc-8500-expert-teil-88-P201558/"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc8000", "alc8500"]
+abschnitt = "ELV/ALC 8000 und 8500/ALC 8000 und 8500 Expert 1. Generation Software ChargeProfessional 2005"
+dokumentart = "Firmware"
+fassung = "V1.71"
+titel = "ALC 8000 Plus und ALC 8x00 Software ChargeProfessional 2005 v1.71 mit Firmware 1.5 (Paket ALC 8000 Plus, Best.-Nr. 062343)"
+original = "https://media.elv.com/file/alc8000_plus_software_v1_71.zip"
+archiv = "https://web.archive.org/web/20261226215627id_/https://media.elv.com/file/alc8000_plus_software_v1_71.zip"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc8500-2", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500/ALC 8500-2 Expert Software ChargeProfessional"
+dokumentart = "Treiber"
+fassung = "V2.12.36.5"
+titel = "ALC 8500-2 Expert Treiber FTDI V2.12.36.5 Windows 11 (Paket 069326)"
+original = "https://media.elv.com/file/069326_treiber_win_11_v2_12_36_5_eq3_whql.zip"
+archiv = "https://web.archive.org/web/20260104082036id_/https://media.elv.com/file/069326_treiber_win_11_v2_12_36_5_eq3_whql.zip"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc8500-2", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500/ALC 8500-2 Expert Software ChargeProfessional"
+dokumentart = "Treiber"
+fassung = "V6.7.5.1899"
+titel = "ALC 8500-2 Expert Treiber SiLabs-USB CP2102x V6.7.5.1899"
+original = "https://media.elv.com/file/cp2102x_vcp_driver_v6_7_5_1899_eq_3_whql.zip"
+archiv = "https://web.archive.org/web/20261227000922id_/https://media.elv.com/file/cp2102x_vcp_driver_v6_7_5_1899_eq_3_whql.zip"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc8500-2", "robbe-alc8500-2"]
+abschnitt = "ELV/ALC 8000 und 8500/ALC 8500-2 Expert Software ChargeProfessional"
+dokumentart = "Treiber"
+fassung = "2020-05 V6.7.5"
+titel = "ALC 8500-2 Expert Treiber SiLabs-USB V6.7.5 2020-05"
+original = "https://files2.elv.com/public/06/0693/069326/Internet/v6_7_5_1894_eq-3_whql_2.zip"
+archiv = "https://web.archive.org/web/20230116214134id_/https://files2.elv.com/public/06/0693/069326/Internet/v6_7_5_1894_eq-3_whql_2.zip"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["voltcraft-alc8500"]
+abschnitt = "ELV/ALC 8000 und 8500/Voltcraft ALC-8500 Expert"
+dokumentart = "Bedienungsanleitung"
+titel = "Voltcraft ALC-8500 Expert Bedienungsanleitung [CS] 00-00"
+original = "https://asset.conrad.com/media10/add/160267/c1/-/cs/000200850ML01/"
+archiv = "https://web.archive.org/web/20261226233853id_/https://asset.conrad.com/media10/add/160267/c1/-/cs/000200850ML01/"
+quelle_art = "haendler"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["voltcraft-alc8500"]
+abschnitt = "ELV/ALC 8000 und 8500/Voltcraft ALC-8500 Expert"
+dokumentart = "Bedienungsanleitung"
+titel = "Voltcraft ALC-8500 Expert Bedienungsanleitung [EN] 00-00"
+original = "https://asset.conrad.com/media10/add/160267/c1/-/en/000200850ML03/"
+archiv = "https://web.archive.org/web/20261226233923id_/https://asset.conrad.com/media10/add/160267/c1/-/en/000200850ML03/"
+quelle_art = "haendler"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["voltcraft-alc8500"]
+abschnitt = "ELV/ALC 8000 und 8500/Voltcraft ALC-8500 Expert"
+dokumentart = "Bedienungsanleitung"
+titel = "Voltcraft ALC-8500 Expert Bedienungsanleitung [FR] 00-00"
+original = "https://asset.conrad.com/media10/add/160267/c1/-/fr/000200850ML04/"
+archiv = "https://web.archive.org/web/20261226233941id_/https://asset.conrad.com/media10/add/160267/c1/-/fr/000200850ML04/"
+quelle_art = "haendler"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["voltcraft-alc8500"]
+abschnitt = "ELV/ALC 8000 und 8500/Voltcraft ALC-8500 Expert"
+dokumentart = "Bedienungsanleitung"
+titel = "Voltcraft ALC-8500 Expert Bedienungsanleitung [HU] 00-00"
+original = "https://asset.conrad.com/media10/add/160267/c1/-/hu/000200850ML05/"
+archiv = "https://web.archive.org/web/20261227000214id_/https://asset.conrad.com/media10/add/160267/c1/-/hu/000200850ML05/"
+quelle_art = "haendler"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["voltcraft-alc8500"]
+abschnitt = "ELV/ALC 8000 und 8500/Voltcraft ALC-8500 Expert"
+dokumentart = "Bedienungsanleitung"
+titel = "Voltcraft ALC-8500 Expert Bedienungsanleitung [PL] 2011-00"
+original = "https://asset.conrad.com/media10/add/160267/c1/-/pl/000200850ML07/"
+archiv = "https://web.archive.org/web/20261226234106id_/https://asset.conrad.com/media10/add/160267/c1/-/pl/000200850ML07/"
+quelle_art = "haendler"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["voltcraft-alc8500"]
+abschnitt = "ELV/ALC 8000 und 8500/Voltcraft ALC-8500 Expert"
+dokumentart = "Bedienungsanleitung"
+titel = "Voltcraft ALC-8500 Expert Bedienungsanleitung [SL] 00-00"
+original = "http://www.produktinfo.conrad.com/datenblaetter/200000-224999/200850-an-01-sl-POLNILNA_POSTAJA_ZA_AKUMULATORJE.pdf"
+archiv = "https://web.archive.org/web/20190417000000id_/http://www.produktinfo.conrad.com/datenblaetter/200000-224999/200850-an-01-sl-POLNILNA_POSTAJA_ZA_AKUMULATORJE.pdf"
+quelle_art = "haendler"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["voltcraft-alc8500"]
+abschnitt = "ELV/ALC 8000 und 8500/Voltcraft ALC-8500 Expert"
+dokumentart = "Bedienungsanleitung"
+fassung = "2014-07"
+titel = "Voltcraft ALC-8500 Expert ChargeProfessional Bedienungsanleitung [PL] 2014-07"
+original = "https://asset.conrad.com/media10/add/160267/c1/-/pl/000200850ML06/"
+archiv = "https://web.archive.org/web/20261226234058id_/https://asset.conrad.com/media10/add/160267/c1/-/pl/000200850ML06/"
+quelle_art = "haendler"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["voltcraft-alc8500"]
+abschnitt = "ELV/ALC 8000 und 8500/Voltcraft ALC-8500 Expert"
+dokumentart = "Bedienungsanleitung"
+fassung = "2019-03"
+titel = "Voltcraft ALC-8500 Expert Bedienungsanleitung 2019-03"
+original = "https://asset.conrad.com/media10/add/160267/c1/-/de/000200850ML02/"
+archiv = "https://web.archive.org/web/20261226233908id_/https://asset.conrad.com/media10/add/160267/c1/-/de/000200850ML02/"
+quelle_art = "haendler"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["voltcraft-alc8500"]
+abschnitt = "ELV/ALC 8000 und 8500/Voltcraft ALC-8500 Expert"
+dokumentart = "Firmware"
+fassung = "2017-03"
+titel = "Voltcraft ALC-8500 Expert Firmware 2.08 und ChargeProfessional 3.0 Conrad-Paket 2017-03"
+original = "https://asset.conrad.com/media10/add/160267/c1/-/de/000200850DL01/"
+archiv = "https://web.archive.org/web/20261226215815id_/https://asset.conrad.com/media10/add/160267/c1/-/de/000200850DL01/"
+quelle_art = "haendler"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["voltcraft-alc8500"]
+abschnitt = "ELV/ALC 8000 und 8500/Voltcraft ALC-8500 Expert"
+dokumentart = "Sonstiges"
+fassung = "2016-05"
+titel = "Voltcraft ALC-8500 Expert Konformitätserklärung 2016-05"
+original = "http://www.produktinfo.conrad.com/datenblaetter/200000-224999/200850-ce-01-ml-LADESTATION_ALC_8500_EXPERT_M_KABE_de_en.pdf"
+archiv = "https://web.archive.org/web/20190417000000id_/http://www.produktinfo.conrad.com/datenblaetter/200000-224999/200850-ce-01-ml-LADESTATION_ALC_8500_EXPERT_M_KABE_de_en.pdf"
+quelle_art = "haendler"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alm7010"]
+abschnitt = "ELV/ALM 7010"
+dokumentart = "Bauanleitung"
+fassung = "2008-10"
+titel = "ALM 7010 Bau- und Bedienungsanleitung V 7.01 2008-10"
+original = "http://electronic-engineering.ch/radiocontrol/circuits/ALM-7010_Reparatur/ELV_ALM-7010_v7.01.pdf"
+archiv = "https://web.archive.org/web/20260710202157id_/http://electronic-engineering.ch/radiocontrol/circuits/ALM-7010_Reparatur/ELV_ALM-7010_v7.01.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alm7010"]
+abschnitt = "ELV/ALM 7010"
+dokumentart = "ELVjournal"
+fassung = "1997-06"
+titel = "ALM 7000 Win Artikel ELVjournal 1997-06"
+original = "https://media.elv.com/file/1997_06_09_almwin.pdf"
+archiv = "https://web.archive.org/web/20261226234645id_/https://media.elv.com/file/1997_06_09_almwin.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alm7010"]
+abschnitt = "ELV/ALM 7010"
+reihe = "ALM 7010"
+teil = "1/?"
+heft = "ELVjournal 6/1997"
+pdf = "https://media.elv.com/file/1997_06_09_almwin.pdf"
+pdf_archiv = "https://web.archive.org/web/20261226234645id_/https://media.elv.com/file/1997_06_09_almwin.pdf"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/199x/ELVjournal%201997_06.pdf"
+heft_pdf_name = "ELVjournal 1997_06.pdf"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alm9010"]
+abschnitt = "ELV/ALM 9010 M"
+dokumentart = "ELVjournal"
+fassung = "1998-04"
+titel = "ALM 9010 Artikel Teil 1 ELVjournal 1998-04"
+original = "https://media.elv.com/file/1998_04_22_alm9010.pdf"
+archiv = "https://web.archive.org/web/20251208105643id_/https://media.elv.com/file/1998_04_22_alm9010.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alm9010"]
+abschnitt = "ELV/ALM 9010 M"
+dokumentart = "ELVjournal"
+fassung = "1998-05"
+titel = "ALM 9010 Artikel Teil 2 ELVjournal 1998-05"
+original = "https://media.elv.com/file/1998_05_03_alm9010.pdf"
+archiv = "https://web.archive.org/web/20261226234700id_/https://media.elv.com/file/1998_05_03_alm9010.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alm9010"]
+abschnitt = "ELV/ALM 9010 M"
+dokumentart = "ELVjournal"
+fassung = "1998-06"
+titel = "ALM 9010 M Artikel Teil 3 ELVjournal 1998-06"
+original = "https://media.elv.com/file/1998_06_07_alm9010.pdf"
+archiv = "https://web.archive.org/web/20250803152424id_/https://media.elv.com/file/1998_06_07_alm9010.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alm9010"]
+abschnitt = "ELV/ALM 9010 M"
+reihe = "ALM 9010 M"
+teil = "1/3"
+heft = "ELVjournal 4/1998"
+seite = "https://de.elv.com/p/akku-lade-messgeraet-alm-9010-m-teil-13-P202269/"
+seite_archiv = "https://web.archive.org/web/20250513013011/https://de.elv.com/p/akku-lade-messgeraet-alm-9010-m-teil-13-P202269/"
+pdf = "https://media.elv.com/file/1998_04_22_alm9010.pdf"
+pdf_archiv = "https://web.archive.org/web/20251208105643id_/https://media.elv.com/file/1998_04_22_alm9010.pdf"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/199x/ELVjournal%201998_04.pdf"
+heft_pdf_name = "ELVjournal 1998_04.pdf"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alm9010"]
+abschnitt = "ELV/ALM 9010 M"
+reihe = "ALM 9010 M"
+teil = "2/3"
+heft = "ELVjournal 5/1998"
+seite = "https://de.elv.com/p/akku-lade-messgeraet-alm-9010-m-teil-23-P202273/"
+seite_archiv = "https://web.archive.org/web/20250513190509/https://de.elv.com/p/akku-lade-messgeraet-alm-9010-m-teil-23-P202273/"
+pdf = "https://media.elv.com/file/1998_05_03_alm9010.pdf"
+pdf_archiv = "https://web.archive.org/web/20261226234700id_/https://media.elv.com/file/1998_05_03_alm9010.pdf"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/199x/ELVjournal%201998_05.pdf"
+heft_pdf_name = "ELVjournal 1998_05.pdf"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alm9010"]
+abschnitt = "ELV/ALM 9010 M"
+reihe = "ALM 9010 M"
+teil = "3/3"
+heft = "ELVjournal 6/1998"
+seite = "https://de.elv.com/p/akku-lade-messgeraet-alm-9010-m-teil-33-P202300/"
+seite_archiv = "https://web.archive.org/web/20250423085638/https://de.elv.com/p/akku-lade-messgeraet-alm-9010-m-teil-33-P202300/"
+pdf = "https://media.elv.com/file/1998_06_07_alm9010.pdf"
+pdf_archiv = "https://web.archive.org/web/20250803152424id_/https://media.elv.com/file/1998_06_07_alm9010.pdf"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/199x/ELVjournal%201998_06.pdf"
+heft_pdf_name = "ELVjournal 1998_06.pdf"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc7000", "alm7004", "alm7006", "alm7010", "alm9010"]
+abschnitt = "ELV/PMess4Win"
+dokumentart = "ELVjournal"
+fassung = "1998-05"
+titel = "PMess4Win Artikel Teil 1 ELVjournal 1998-05"
+original = "https://media.elv.com/file/1998_05_08_pmess4win.pdf"
+archiv = "https://web.archive.org/web/20251114022415id_/https://media.elv.com/file/1998_05_08_pmess4win.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc7000", "alm7004", "alm7006", "alm7010", "alm9010"]
+abschnitt = "ELV/PMess4Win"
+dokumentart = "ELVjournal"
+fassung = "1998-06"
+titel = "PMess4Win Artikel Teil 2 ELVjournal 1998-06"
+original = "https://media.elv.com/file/1998_06_05_pmess4win.pdf"
+archiv = "https://web.archive.org/web/20250905154830id_/https://media.elv.com/file/1998_06_05_pmess4win.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["alc7000", "alm7004", "alm7006", "alm7010", "alm9010"]
+abschnitt = "ELV/PMess4Win"
+dokumentart = "Sonstiges"
+fassung = "1999-10"
+titel = "PMess4Win Technische Daten ELV-Infoblatt 1999-10"
+original = "http://www.elv-downloads.de/downloads/infomaterial/pmess4win.pdf"
+archiv = "https://web.archive.org/web/20040114220629id_/http://www.elv-downloads.de/downloads/infomaterial/pmess4win.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc7000", "alm7004", "alm7006", "alm7010", "alm9010"]
+abschnitt = "ELV/PMess4Win"
+reihe = "PMess4Win"
+teil = "1/2"
+heft = "ELVjournal 5/1998"
+seite = "https://de.elv.com/p/pmess4win-der-pc-messprofi-teil-12-P202278/"
+seite_archiv = "https://web.archive.org/web/20250522182736/https://de.elv.com/p/pmess4win-der-pc-messprofi-teil-12-P202278/"
+pdf = "https://media.elv.com/file/1998_05_08_pmess4win.pdf"
+pdf_archiv = "https://web.archive.org/web/20251114022415id_/https://media.elv.com/file/1998_05_08_pmess4win.pdf"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/199x/ELVjournal%201998_05.pdf"
+heft_pdf_name = "ELVjournal 1998_05.pdf"
+
+[[eintrag]]
+art = "artikel"
+treiber = ["alc7000", "alm7004", "alm7006", "alm7010", "alm9010"]
+abschnitt = "ELV/PMess4Win"
+reihe = "PMess4Win"
+teil = "2/2"
+heft = "ELVjournal 6/1998"
+seite = "https://de.elv.com/p/pmess4win-der-pc-messprofi-teil-22-P202298/"
+seite_archiv = "https://web.archive.org/web/20250513192354/https://de.elv.com/p/pmess4win-der-pc-messprofi-teil-22-P202298/"
+pdf = "https://media.elv.com/file/1998_06_05_pmess4win.pdf"
+pdf_archiv = "https://web.archive.org/web/20250905154830id_/https://media.elv.com/file/1998_06_05_pmess4win.pdf"
+heft_pdf_archiv = "https://archive.org/download/elvjournal-archiv/199x/ELVjournal%201998_06.pdf"
+heft_pdf_name = "ELVjournal 1998_06.pdf"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["robbe-alc8500-2"]
+abschnitt = "robbe/ALC 8500-2 Expert"
+dokumentart = "Bedienungsanleitung"
+fassung = "2006-08"
+titel = "robbe ALC 8500-2 Expert Bedienungsanleitung No. 8481 [DE EN FR IT] 2006-08"
+original = "https://cdn-reichelt.de/documents/datenblatt/D400/ALC_8500_Expert.pdf"
+archiv = "https://web.archive.org/web/20261226234131id_/https://cdn-reichelt.de/documents/datenblatt/D400/ALC_8500_Expert.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["skyrc-mc3000"]
+abschnitt = "SkyRC/MC3000"
+dokumentart = "Bedienungsanleitung"
+titel = "SkyRC MC3000 Bedienungsanleitung V 1.13 EN 2016-00"
+original = "https://www.skyrc.com/download/MC3000_Charger_Manual_%28English_V1.13%29.pdf"
+archiv = "https://web.archive.org/web/20250824050122id_/https://www.skyrc.com/download/MC3000_Charger_Manual_%28English_V1.13%29.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["skyrc-mc3000"]
+abschnitt = "SkyRC/MC3000"
+dokumentart = "Bedienungsanleitung"
+titel = "SkyRC MC3000 Bedienungsanleitung V 1.17 EN 2020-00"
+original = "https://www.skyrc.com/download/MC3000_Instruction_Manual_V1.17.pdf"
+archiv = "https://web.archive.org/web/20250915065519id_/https://www.skyrc.com/download/MC3000_Instruction_Manual_V1.17.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["skyrc-mc3000"]
+abschnitt = "SkyRC/MC3000"
+dokumentart = "Bedienungsanleitung"
+fassung = "2024-03"
+titel = "SkyRC MC3000 Bedienungsanleitung V 1.15 2024-03"
+original = "https://www.skyrc.com/files/92/7504-0961-04%20V1.15_MC3000%E8%AF%B4%E6%98%8E%E4%B9%A6%20DE%20German-.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["skyrc-mc3000"]
+abschnitt = "SkyRC/MC3000"
+dokumentart = "Bedienungsanleitung"
+fassung = "2025-01"
+titel = "SkyRC MC3000 Bedienungsanleitung V 1.30 EN 2025-01"
+original = "https://www.skyrc.com/files/94/7504-0680-11--MC3000%E8%AF%B4%E6%98%8E%E4%B9%A6%E8%8B%B1%E8%AF%AD.pdf"
+archiv = "https://web.archive.org/web/20261226233304id_/https://www.skyrc.com/files/94/7504-0680-11--MC3000%E8%AF%B4%E6%98%8E%E4%B9%A6%E8%8B%B1%E8%AF%AD.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["skyrc-mc3000"]
+abschnitt = "SkyRC/MC3000"
+dokumentart = "Sonstiges"
+fassung = "2017-07"
+titel = "SkyRC MC3000 Kurzanleitung FW 1.13 2017-07"
+original = "https://www.skyrc.com/files/24/Cheat_Sheet_for_the_SkyRC_MC3000_Charger_German_Firmware_V1.13.pdf"
+archiv = "https://web.archive.org/web/20260904231720id_/https://www.skyrc.com/files/24/Cheat_Sheet_for_the_SkyRC_MC3000_Charger_German_Firmware_V1.13.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["skyrc-mc3000"]
+abschnitt = "SkyRC/MC3000"
+dokumentart = "Sonstiges"
+fassung = "2017-07"
+titel = "SkyRC MC3000 Kurzanleitung FW 1.13 EN 2017-07"
+original = "https://www.skyrc.com/files/23/Cheat_Sheet_for_the_SkyRC_MC3000_Charger_English_Firmware_V1.13.pdf"
+archiv = "https://web.archive.org/web/20260116184512id_/https://www.skyrc.com/files/23/Cheat_Sheet_for_the_SkyRC_MC3000_Charger_English_Firmware_V1.13.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["skyrc-mc3000"]
+abschnitt = "SkyRC/MC3000"
+dokumentart = "Sonstiges"
+fassung = "2017-07"
+titel = "SkyRC MC3000 Kurzanleitung FW 1.13 FR 2017-07"
+original = "https://www.skyrc.com/files/207/Cheat_Sheet_for_MC3000_with_FW_V1.13%28FR%29.pdf"
+archiv = "https://web.archive.org/web/20230610140059id_/https://www.skyrc.com/files/207/Cheat_Sheet_for_MC3000_with_FW_V1.13%28FR%29.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["skyrc-mc3000"]
+abschnitt = "SkyRC/MC3000"
+dokumentart = "Sonstiges"
+fassung = "2017-08"
+titel = "SkyRC MC3000 Kurzanleitung FW 1.13 ES 2017-08"
+original = "https://www.skyrc.com/files/25/Cheat_Sheet_for_the_SkyRC_MC3000_Charger_Spanish_Firmware_V1.13.pdf"
+archiv = "https://web.archive.org/web/20260116192409id_/https://www.skyrc.com/files/25/Cheat_Sheet_for_the_SkyRC_MC3000_Charger_Spanish_Firmware_V1.13.pdf"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["skyrc-mc3000"]
+abschnitt = "SkyRC/MC3000"
+dokumentart = "Sonstiges"
+fassung = "2026-12"
+titel = "SkyRC MC3000 Produktseite Technische Daten EN 2026-12"
+original = "https://www.skyrc.com/MC3000_Charger"
+archiv = "https://web.archive.org/web/20261023114507/https://www.skyrc.com/MC3000_Charger"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["skyrc-mc3000"]
+abschnitt = "SkyRC/MC3000/Software und Firmware-Update"
+dokumentart = "Firmware"
+fassung = "2026-08"
+titel = "SkyRC MC3000 Firmware-Update V 1.27 Mac 2026-08"
+original = "https://www.skyrc.com/files/203/MC3000_Firmware_Update_V1.27_macOS.zip"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["skyrc-mc3000"]
+abschnitt = "SkyRC/MC3000/Software und Firmware-Update"
+dokumentart = "Firmware"
+fassung = "2026-08"
+titel = "SkyRC MC3000 Firmware-Update V 1.27 Windows 2026-08"
+original = "https://www.skyrc.com/files/93/MC3000_Firmware_Update__V1.27.zip"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["skyrc-mc3000"]
+abschnitt = "SkyRC/MC3000/Software und Firmware-Update"
+dokumentart = "Software"
+fassung = "2019-06"
+titel = "SkyRC MC3000 Monitor Software V 1.05 Windows 2019-06"
+original = "https://www.skyrc.com/download/MC3000_Monitor_V1.05.zip"
+archiv = "https://web.archive.org/web/20261226235032id_/https://www.skyrc.com/download/MC3000_Monitor_V1.05.zip"
+quelle_art = "hersteller"
+
+[[eintrag]]
+art = "dokument"
+treiber = ["skyrc-mc3000"]
+abschnitt = "SkyRC/MC3000/Software und Firmware-Update"
+dokumentart = "Software"
+fassung = "2024-07"
+titel = "SkyRC MC3000 Monitor Software V 1.06 Windows 2024-07"
+original = "https://www.skyrc.com/files/283/MC3000_Monitor_V1.06.zip"
+quelle_art = "hersteller"

@@ -1,0 +1,983 @@
+# -*- coding: utf-8 -*-
+# Mac-App 3.0: Gerätefunktionen der ALC-8xxx-Familie – Akku-Datenbank im Gerät, Akku-Typ-Parameter,
+# Geräte-Einstellungen (Beleuchtung, Töne, Kontrast), Datenlogger, Geräteinfo und Temperaturen.
+# Mac app 3.0: device functions of the ALC 8xxx family – device battery database, battery type
+# parameters, device setup, data logger, device info and temperatures.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+#
+# Alle Gerätezugriffe laufen als Auftrag im Hintergrund-Thread des Geräts (nie zwei Zugriffe
+# gleichzeitig); Ergebnisse kommen über ui_call in den GUI-Thread.
+# All device accesses run as jobs in the device's background thread; results come back via ui_call.
+
+import os
+import datetime
+import json
+from PySide6 import QtCore, QtGui, QtWidgets
+
+from .alccore import *
+from . import treiber_alc8xxx as A8
+from .treiber_alc8xxx import BELEUCHTUNG
+
+
+def _job(geraet, text, arbeit, fertig, parent=None):
+   """arbeit() im Gerätethread, fertig(ergebnis) bzw. Fehlermeldung im GUI-Thread; ohne Verbindung nur ein Hinweis.
+   run arbeit() in the device thread, fertig(result) or an error message in the GUI thread."""
+   from .alckanal import ui_call
+   t = geraet.commthread
+   if t is None or geraet.status != STAT_ENABLED:
+      QtWidgets.QMessageBox.warning(parent or geraet.ui, geraet.name, "Keine Verbindung zu %s." % geraet.name)
+      return
+
+   def job():
+      """Läuft im Gerätethread; Fehler werden als Meldung in den GUI-Thread gereicht.
+         Runs in the device thread; errors are passed to the GUI thread as a message."""
+      try:
+         erg = arbeit()
+      except Exception as e:
+         msg = getattr(e, "value", None) or str(e)
+         ui_call(lambda: QtWidgets.QMessageBox.critical(parent or geraet.ui, geraet.name, "%s: %s" % (text, msg)))
+         return
+      ui_call(lambda: fertig(erg))
+   t.auftrag(job, text + " …")
+
+
+def _fenster():
+   from . import fenster
+   return fenster
+
+
+def menue(geraet, m):
+   co = geraet.commobject
+   b = co.b
+   # Mac-App 3.1: nur Funktionen, die die Treiberdatei als Fähigkeit nennt / only capabilities of the driver file
+   punkte = []
+   if b.kann("datenbank"):
+      punkte.append(("Akku-Datenbank im Gerät …", lambda: _fenster().zeigen("db:%s" % geraet.name, lambda: DatenbankDialog(geraet))))
+   if b.parameter:
+      punkte.append(("Akku-Typ-Parameter und Einstellungen …", lambda: _fenster().zeigen("param:%s" % geraet.name, lambda: ParameterDialog(geraet))))
+   for art, g in b.parameter.items():
+      if g.get("freischaltung") and g.get("nur_lesen"):
+         punkte.append(("%s prüfen und freischalten …" % g.get("titel", art).split(" (")[0],
+                        lambda a=art: FreischaltDialog(geraet, a).exec()))
+   if b.kann("logger"):
+      punkte.append(("Datenlogger auslesen …", lambda: logger_auslesen(geraet)))
+   if b.kann("logger_loeschen"):
+      punkte.append(("Datenlogger löschen …", lambda: logger_loeschen(geraet)))
+   if b.kann("sicherung"):
+      punkte.append(("Geräteeinstellungen sichern …", lambda: sicherung_anlegen(geraet)))
+      punkte.append(("Geräteeinstellungen wiederherstellen …", lambda: sicherung_zurueck(geraet)))
+   if b.daten.get("pruefung", {}).get("schritte"):
+      from . import pruefassistent
+      punkte.append(("Genauigkeit prüfen (Prüfassistent) …", lambda: pruefassistent.dialog(geraet)))
+   # Mac-App 3.8: Uhr (ALC 5000) und Transponder/aktiver Akku (ALC 3000) / clock and transponder
+   from . import zusatzfunktionen
+   punkte.extend(zusatzfunktionen.menue_punkte(geraet))
+   # Mac-App 3.9: Treibertest / driver test
+   from . import treibertestdialog
+   punkte.append(("Treibertest …", lambda: treibertestdialog.dialog(geraet)))
+   punkte.append(("Geräteinfo und Temperaturen …", lambda: info_zeigen(geraet)))
+   punkte.append(("Firmware – Hinweise …", lambda: firmware_hinweis(geraet)))
+   # Mac-App 0.9.2: Unterlagen und Artikel je Gerät / documents and articles per device
+   from . import texte as _T092
+   punkte.append((_T092.t("unterlagen.knopf"), lambda: unterlagen_zeigen(geraet)))
+   for text, fn in punkte:
+      a = m.addAction(text)
+      a.setMenuRole(QtGui.QAction.NoRole)
+      a.triggered.connect(fn)
+
+
+def _zahl(x, n=3):
+   return ("%.*f" % (n, x)).replace(".", ",")
+
+
+# ------------------------------------------------------------------------------ Geräteinfo
+def info_zeigen(geraet):
+   """Geräteinfo mit frisch gelesenen Temperaturen als Hinweisfenster.
+      Device info with freshly read temperatures as a message box."""
+   co = geraet.commobject
+
+   def arbeit():
+      return co.temperaturen(frisch=True)
+
+   def fertig(t):
+      """Text zusammenstellen und zeigen. / build and show the text."""
+      z = ["<b>%s</b>" % geraet.info.anzeigename(), "Schnittstelle: %s" % geraet.port,
+           "Kennung: %s · %s" % (geraet.kennung, geraet.version or "?"),
+           "Protokoll: %s" % ("ab Firmware 2.00" if getattr(co, "neu", True) else "Firmware < 2.00 (ELVjournal 1/2006)")]
+      if t:
+         f = lambda v: "kein Fühler" if v is None else _zahl(v, 1) + " °C"
+         z.append("Temperaturen: Akku %s · Trafo/Netzteil %s · Kühlkörper %s" % (f(t["akku"]), f(t["trafo"]), f(t["kuehler"])))
+      else:
+         z.append("Temperaturen: nicht verfügbar")
+      z.append("<span style='color:gray'>Innenwiderstandsmessung und Kalibrierung gibt es nur am Gerät selbst – "
+               "das Schnittstellenprotokoll enthält dafür keinen Befehl.</span>")
+      z.append("<span style='color:gray'>Quelle des Protokolls: %s</span>" % geraet.info.quelle)
+      QtWidgets.QMessageBox.information(geraet.ui, geraet.name, "<br>".join(z))
+   _job(geraet, "Lese Temperaturen", arbeit, fertig)
+
+
+# ------------------------------------------------------------------------------ Datenbank im Gerät
+class DatenbankDialog(QtWidgets.QDialog):
+   """40 Speicherplätze im Gerät lesen, bearbeiten, schreiben; als JSON sichern/laden; aus der
+   Akku-Datenbank der App übernehmen. / 40 device slots: read, edit, write, save/load as JSON."""
+
+   SPALTEN = ["Platz", "Name", "Typ", "Zellen", "Kapazität Ah", "Laden A", "Entladen A", "Pause min", "Aktivator", "Vollfaktor %"]
+
+   def __init__(self, geraet):
+      """Tabelle mit 40 leeren Plätzen und Knöpfe; gelesen wird erst auf Knopfdruck.
+         Table with 40 empty slots and buttons; reading only happens on request."""
+      super().__init__(geraet.ui)
+      self.geraet = geraet
+      self.co = geraet.commobject
+      self.setWindowTitle("Akku-Datenbank im Gerät – %s" % geraet.name)
+      lay = QtWidgets.QVBoxLayout(self)
+      lay.addWidget(QtWidgets.QLabel("Die 40 Speicherplätze des Ladegeräts. Name höchstens 9 Zeichen. "
+                                     "Formierstrom und Programm gehören nicht zum Datensatz."))
+      self.tab = QtWidgets.QTableWidget(40, len(self.SPALTEN))
+      self.tab.setHorizontalHeaderLabels(self.SPALTEN)
+      self.tab.verticalHeader().setVisible(False)
+      for r in range(40):
+         self._setzen(r, A8.DatenbankEintrag(platz=r, name="", typ=0xFF, zellen=0, kap=0, ientl=0, ilad=0, pause=0, flags=0, vollfaktor=250))
+      lay.addWidget(self.tab)
+      self.resize(900, 600)
+      kn = QtWidgets.QHBoxLayout()
+      for text, fn in (("Aus dem Gerät lesen", self.lesen), ("Ausgewählte ins Gerät schreiben", self.schreiben),
+                       ("Aus Akkutyp der App …", self.aus_vorlage), ("Als Datei sichern …", self.sichern),
+                       ("Datei laden …", self.laden)):
+         b = QtWidgets.QPushButton(text); b.clicked.connect(fn); kn.addWidget(b)
+      kn.addStretch(1)
+      zu = QtWidgets.QPushButton("Schließen"); zu.clicked.connect(self.accept); kn.addWidget(zu)
+      lay.addLayout(kn)
+      self.status = QtWidgets.QLabel(); self.status.setStyleSheet("color: gray"); lay.addWidget(self.status)
+
+   def _setzen(self, r, e):
+      """Eintrag in Zeile r anzeigen (Gerätewerte: Kapazität in 0,1 µAh, Ströme in 0,1 mA, Pause in s; 250 = aus).
+         Show an entry in row r (device units: capacity in 0.1 µAh, currents in 0.1 mA, pause in s; 250 = off)."""
+      werte = [str(e.platz + 1), e.name or "", A8.typ_name(e.typ, self.co.b), str(e.zellen or 0), _zahl((e.kap or 0) / 1e7),
+               _zahl((e.ilad or 0) / 1e4), _zahl((e.ientl or 0) / 1e4), str((e.pause or 0) // 60),
+               "ja" if (e.flags or 0) & 1 else "", "aus" if e.vollfaktor in (None, 250, 0) else str(e.vollfaktor)]
+      for c, w in enumerate(werte):
+         it = QtWidgets.QTableWidgetItem(w)
+         if c == 0:
+            it.setFlags(it.flags() & ~QtCore.Qt.ItemIsEditable)
+         self.tab.setItem(r, c, it)
+
+   def _eintrag(self, r):
+      """Zeile r zurück in einen Geräte-Eintrag umrechnen (Gegenstück zu _setzen). / convert row r back into a
+         device entry (counterpart of _setzen)."""
+      t = lambda c: (self.tab.item(r, c).text() if self.tab.item(r, c) else "").strip()
+      z = lambda c: float(t(c).replace(",", ".") or 0)
+      typ = {x["name"].lower(): int(x["code"]) for x in self.co.b.akkutypen}.get(t(2).lower(), 0xFF)
+      vf = t(9).lower()
+      return A8.DatenbankEintrag(platz=r, name=A8.db_name(t(1)), typ=typ, zellen=int(z(3)), kap=round(z(4) * 1e7),
+                                 ilad=round(z(5) * 1e4), ientl=round(z(6) * 1e4), pause=int(z(7)) * 60,
+                                 flags=1 if t(8).lower() in ("ja", "1", "x") else 0,
+                                 vollfaktor=250 if vf in ("", "aus") else int(float(vf)), freigabe=0xFF)
+
+   def lesen(self):
+      """Alle 40 Plätze aus dem Gerät lesen. / read all 40 slots from the device."""
+      co = self.co
+
+      def arbeit():
+         return [co.db_lesen(p) for p in range(40)]
+
+      def fertig(liste):
+         """Die gelesenen Plätze anzeigen. / show the slots read."""
+         for e in liste:
+            self._setzen(e.platz, e)
+         self.status.setText("40 Plätze gelesen (%s)." % datetime.datetime.now().strftime("%H:%M"))
+      _job(self.geraet, "Lese Akku-Datenbank des Geräts", arbeit, fertig, self)
+
+   def schreiben(self):
+      """Ausgewählte Zeilen nach Rückfrage ins Gerät schreiben; angezeigt wird danach das Echo des Geräts.
+         Write the selected rows to the device after confirmation; the device's echo is shown afterwards."""
+      zeilen = sorted({i.row() for i in self.tab.selectedIndexes()})
+      if not zeilen:
+         QtWidgets.QMessageBox.information(self, "Datenbank", "Bitte zuerst die zu schreibenden Zeilen auswählen."); return
+      if QtWidgets.QMessageBox.question(self, "Datenbank", "%d Speicherplätze im Gerät überschreiben?" % len(zeilen)) != QtWidgets.QMessageBox.Yes:
+         return
+      eintraege = [self._eintrag(r) for r in zeilen]
+      co = self.co
+
+      def arbeit():
+         return [co.db_schreiben(e) for e in eintraege]
+
+      def fertig(liste):
+         """Das Echo des Geräts anzeigen. / show the echo of the device."""
+         for e in liste:
+            self._setzen(e.platz, e)
+         self.status.setText("%d Plätze geschrieben; angezeigt ist das Echo des Geräts." % len(liste))
+      _job(self.geraet, "Schreibe Akku-Datenbank", arbeit, fertig, self)
+
+   def aus_vorlage(self):
+      """Akkutyp der App in die aktuelle Zeile übernehmen (noch nicht ins Gerät).
+         Copy an app battery type into the current row (not yet written to the device)."""
+      from . import akkudb
+      vs = akkudb.vorlagen()
+      if not vs:
+         return
+      namen = [v["name"] for v in vs]
+      name, ok = QtWidgets.QInputDialog.getItem(self, "Aus Akkutyp", "Akkutyp der App:", namen, 0, False)
+      if not ok:
+         return
+      v = vs[namen.index(name)]
+      r = max(0, self.tab.currentRow())
+      typ = self.co.b.typ_nach_app(v["akkutyp"], (v["chemie"] if "chemie" in v.keys() else "") or "")
+      if typ is None:
+         QtWidgets.QMessageBox.warning(self, "Aus Akkutyp", "Diesen Akkutyp kennt das Gerät nicht."); return
+      self._setzen(r, A8.DatenbankEintrag(platz=r, name=A8.db_name(name), typ=typ, zellen=v["zellen"], kap=round(v["cnenn"] * 1e7),
+                                          ilad=round(v["ilad"] * 1e4), ientl=round(v["ientl"] * 1e4), pause=0, flags=0, vollfaktor=250))
+
+   def sichern(self):
+      """Alle 40 Zeilen als JSON-Datei speichern. / save all 40 rows as a JSON file."""
+      import json
+      pfad, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Datenbank sichern", os.path.expanduser("~/ALC-Datenbank.json"), "JSON (*.json)")
+      if pfad:
+         with open(pfad, "w", encoding="utf-8") as f:
+            json.dump([vars(self._eintrag(r)) for r in range(40)], f, ensure_ascii=False, indent=1)
+
+   def laden(self):
+      """JSON-Datei in die Tabelle laden (höchstens 40 Einträge, noch nicht ins Gerät).
+         Load a JSON file into the table (at most 40 entries, not yet written to the device)."""
+      import json
+      pfad, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Datenbank laden", os.path.expanduser("~"), "JSON (*.json)")
+      if pfad:
+         with open(pfad, encoding="utf-8") as f:
+            for d in json.load(f)[:40]:
+               e = A8.DatenbankEintrag(**{k: d.get(k) for k in A8.DatenbankEintrag.FELDER})
+               self._setzen(e.platz, e)
+
+
+# ------------------------------------------------------------------------------ Parameter (aus der Treiberdatei)
+class ParameterDialog(QtWidgets.QDialog):
+   """Akku-Typ-Parameter und Geräte-Einstellungen – alle Gruppen der Treiberdatei (g, h, j, e, z …).
+   Für Fortgeschrittene. / battery type parameters and device setup – all groups of the driver file."""
+
+   def __init__(self, geraet):
+      """Baut je Parametergruppe einen Reiter mit Eingabefeldern; gesperrte Gruppen nur lesbar, außer am Gerät
+         freigeschaltete Felder. Liest danach sofort aus dem Gerät.
+         Builds one tab per parameter group with input fields; locked groups are read-only except fields unlocked
+         at the device. Reads from the device right afterwards."""
+      super().__init__(geraet.ui)
+      self.geraet = geraet
+      self.co = geraet.commobject
+      self.setWindowTitle("Akku-Typ-Parameter – %s" % geraet.name)
+      lay = QtWidgets.QVBoxLayout(self)
+      w = QtWidgets.QLabel("<b>Für Fortgeschrittene.</b> Falsche Werte können Akkus schädigen. Erst lesen, dann ändern, "
+                           "dann übernehmen. Das Gerät prüft und korrigiert die Werte; angezeigt wird danach das Echo. "
+                           "Grau markierte Felder sind Expertenwerte („nicht ändern“).")
+      w.setWordWrap(True); lay.addWidget(w)
+      self.felder = {}          # (art, name) -> (Widget, Feld)
+      self.bits = {}            # (art, name) -> [(maske, Widget)]
+      tabs = QtWidgets.QTabWidget()
+      self._gruppen = self.co.parameter_gruppen()
+      for art, titel, satz in self._gruppen:
+         seite = QtWidgets.QWidget(); form = QtWidgets.QFormLayout(seite)
+         scroll = QtWidgets.QScrollArea(); scroll.setWidgetResizable(True); scroll.setWidget(seite)
+         for f in satz.felder:
+            if not f.schreibbar and f.art != "bits":
+               continue
+            if f.art == "bits":
+               liste = []
+               for bit in f.bits:
+                  m = int(bit["maske"])
+                  if m & (m - 1):            # mehrere Bits: Auswahl / several bits: choice
+                     cb = QtWidgets.QComboBox()
+                     # Mac-App 3.2: Klartextwerte aus der Treiberdatei (bits[].werte) / plain values from the driver file
+                     if bit.get("werte"):
+                        werte = {int(w["wert"]): str(w["titel"]) for w in bit["werte"]}
+                     elif "beleucht" in bit.get("titel", "").lower():
+                        werte = BELEUCHTUNG
+                     else:
+                        werte = {k: str(k) for k in range(m + 1)}
+                     for k, t in werte.items():
+                        cb.addItem(t, k)
+                     form.addRow(bit.get("titel", "") + ":", cb)
+                  else:
+                     cb = QtWidgets.QCheckBox(bit.get("titel", ""))
+                     form.addRow("", cb)
+                  liste.append((m, cb))
+               roh = QtWidgets.QLabel("–"); roh.setStyleSheet("color: gray")
+               form.addRow("%s roh:" % f.titel, roh)
+               if f.hinweis:
+                  h = QtWidgets.QLabel(f.hinweis); h.setWordWrap(True); h.setStyleSheet("color: gray"); form.addRow(h)
+               self.bits[(art, f.name)] = (liste, roh)
+               continue
+            sp = QtWidgets.QDoubleSpinBox()
+            nachkomma = 0 if f.teiler == 1 else max(0, len(str(int(f.teiler))) - 1)
+            sp.setDecimals(nachkomma)
+            hoechst = ((1 << (8 * f.bytes)) - 1) / f.teiler
+            sp.setRange(f.min if f.min is not None else 0, f.max if f.max is not None else hoechst)
+            sp.setSuffix((" " + f.einheit) if f.einheit else "")
+            tip = []
+            if f.vorgabe is not None:
+               tip.append("Vorgabe: %s %s" % (f.vorgabe, f.einheit))
+            if f.min is not None or f.max is not None:
+               tip.append("Bereich: %s – %s %s" % (f.min if f.min is not None else 0, f.max if f.max is not None else hoechst, f.einheit))
+            if f.hinweis:
+               tip.append(f.hinweis)
+            sp.setToolTip("\n".join(tip))
+            if self.co.b.parameter[art].get("nur_lesen") or not self.co.b.parameter[art].get("schreiben"):
+               # Mac-App 3.2: nach Freischaltung am Gerät sind die bestätigten Felder änderbar
+               frei = self.co.freigeschaltet(art) if hasattr(self.co, "freigeschaltet") else []
+               if f.name in frei and self.co.b.parameter[art].get("schreiben"):
+                  sp.setToolTip(sp.toolTip() + "\nAm Gerät bestätigt und freigeschaltet.")
+               else:
+                  sp.setEnabled(False)
+                  sp.setToolTip(sp.toolTip() + "\nNur lesbar (Schreiben erst nach Prüfung am Gerät, Menü „… prüfen und freischalten“).")
+            label = QtWidgets.QLabel(f.titel + ":")
+            if f.experte:
+               label.setStyleSheet("color: gray")
+            form.addRow(label, sp)
+            self.felder[(art, f.name)] = (sp, f)
+         tabs.addTab(scroll, titel)
+      lay.addWidget(tabs)
+      kn = QtWidgets.QHBoxLayout()
+      b = QtWidgets.QPushButton("Aus dem Gerät lesen"); b.clicked.connect(self.lesen); kn.addWidget(b)
+      b = QtWidgets.QPushButton("Vorgabewerte eintragen"); b.clicked.connect(self.vorgaben); kn.addWidget(b)
+      b.setToolTip("Trägt die Werkseinstellungen aus der Treiberdatei ein (noch nicht ins Gerät).")
+      b = QtWidgets.QPushButton("Ins Gerät übernehmen"); b.clicked.connect(self.schreiben); kn.addWidget(b)
+      kn.addStretch(1)
+      b = QtWidgets.QPushButton("Schließen"); b.clicked.connect(self.accept); kn.addWidget(b)
+      lay.addLayout(kn)
+      self.resize(620, 640)
+      self._arten = [a for a, *_ in self._gruppen]
+      self._roh = {}
+      QtCore.QTimer.singleShot(0, self.lesen)
+
+   def _anzeigen(self, art, werte):
+      """Rohwerte einer Gruppe merken und anzeigen; bei Freischalt-Gruppen vorher Plausibilität prüfen (erkennt
+         den um ein Byte verschobenen Schreibfehler von ChargeProfessional 3.0).
+         Store and show the raw values of a group; for unlock groups check plausibility first (detects the
+         one-byte-shift write error of ChargeProfessional 3.0)."""
+      self._roh[art] = dict(werte)
+      g = self.co.b.parameter.get(art, {})
+      if g.get("freischaltung"):
+         # Mac-App 3.2: Plausibilität (ChargeProfessional-Byteversatz) / plausibility check
+         from . import freischaltung
+         hinw, cp = freischaltung.plausibel(self.co.b.parameter_saetze[art], werte)
+         if hinw:
+            QtCore.QTimer.singleShot(0, lambda: QtWidgets.QMessageBox.warning(self, g.get("titel", art),
+               "Unplausible Werte:\n" + "\n".join(hinw) + ("\n\nWert vermutlich von ChargeProfessional 3.0 verfälscht "
+               "(liest die Antwort um ein Byte verschoben und schreibt sie so zurück). Vorgabewerte wiederherstellen: "
+               "am Gerät einstellen oder – nach Freischaltung – hier „Vorgabewerte eintragen“ und übernehmen." if cp else
+               "\n\nBitte am Gerät prüfen.")))
+      for (a, n), (sp, f) in self.felder.items():
+         if a == art and n in werte:
+            sp.setValue(f.anzeige(werte[n]) or 0)
+      for (a, n), (liste, roh) in self.bits.items():
+         if a == art and n in werte:
+            c = werte[n]
+            for m, w in liste:
+               if isinstance(w, QtWidgets.QComboBox):
+                  w.setCurrentIndex(max(0, w.findData(c & m)))
+               else:
+                  w.setChecked(bool(c & m))
+            roh.setText("%02Xh" % c)
+
+   def _werte(self, art):
+      """Rohwerte einer Gruppe aus dem Formular; gesperrte Felder und fremde Bits bleiben wie gelesen.
+         Raw values of a group from the form; locked fields and other bits stay as read."""
+      w = dict(self._roh.get(art, {}))
+      for (a, n), (sp, f) in self.felder.items():
+         if a == art and sp.isEnabled():          # gesperrte Felder: Rohwert unverändert / locked: raw unchanged
+            w[n] = f.roh(sp.value())
+      for (a, n), (liste, roh) in self.bits.items():
+         if a == art:
+            c = w.get(n, 0) or 0
+            for m, x in liste:
+               c &= ~m
+               c |= (x.currentData() & m) if isinstance(x, QtWidgets.QComboBox) else (m if x.isChecked() else 0)
+            w[n] = c
+      return w
+
+   def vorgaben(self):
+      """Werkswerte der Treiberdatei in die freien Felder eintragen (noch nicht ins Gerät).
+         Fill the factory values of the driver file into the editable fields (not yet written to the device)."""
+      n = 0
+      for (a, nm), (sp, f) in self.felder.items():
+         if f.vorgabe is not None and sp.isEnabled():
+            sp.setValue(float(f.vorgabe)); n += 1
+      QtWidgets.QMessageBox.information(self, "Vorgabewerte", (
+         "%d Werkswerte eingetragen. Erst mit „Ins Gerät übernehmen“ werden sie geschrieben." % n) if n else
+         "Die Treiberdatei enthält für dieses Gerät keine Vorgabewerte.")
+
+   def lesen(self):
+      """Alle Gruppen lesen; ein Fehler in einer Gruppe hält die anderen nicht auf.
+         Read all groups; an error in one group does not stop the others."""
+      co = self.co; arten = self._arten
+
+      def arbeit():
+         """Läuft im Gerätethread; Fehler je Gruppe werden mitgeliefert. / runs in the device thread; errors per
+            group are returned as well."""
+         erg = {}
+         for a in arten:
+            try:
+               erg[a] = co.parameter_lesen(a)
+            except Exception as e:
+               erg[a] = e
+         return erg
+
+      def fertig(erg):
+         """Gelesenes anzeigen, die Fehler gesammelt melden. / show what was read, report errors together."""
+         fehl = []
+         for a, w in erg.items():
+            if isinstance(w, Exception):
+               fehl.append("%s: %s" % (a, getattr(w, "value", w)))
+            else:
+               self._anzeigen(a, w)
+         if fehl:
+            QtWidgets.QMessageBox.warning(self, "Parameter", "Nicht gelesen:\n" + "\n".join(fehl))
+      _job(self.geraet, "Lese Akku-Typ-Parameter", arbeit, fertig, self)
+
+   def schreiben(self):
+      """Geänderte, schreibbare Gruppen nach Prüfung und Vorschau ins Gerät schreiben; vorher wird der alte Stand
+         als JSON gesichert (ohne Sicherung kein Schreiben). Korrekturen des Geräts werden gemeldet.
+         Write changed, writable groups to the device after checks and a preview; the old state is saved as JSON
+         first (no backup, no write). Corrections made by the device are reported."""
+      if not self._roh:
+         QtWidgets.QMessageBox.information(self, "Parameter", "Bitte zuerst aus dem Gerät lesen."); return
+      fehler = []
+      for (a, n), (sp, f) in self.felder.items():
+         t = f.pruefen(sp.value()) if sp.isEnabled() else ""
+         if t:
+            fehler.append(t)
+      if fehler:
+         QtWidgets.QMessageBox.warning(self, "Parameter", "Bitte korrigieren:\n" + "\n".join(fehler)); return
+      aenderung = {a: self._werte(a) for a in self._arten if a in self._roh}
+      frei = lambda a: (not self.co.b.parameter[a].get("nur_lesen")) or (
+         hasattr(self.co, "freigeschaltet") and self.co.freigeschaltet(a))
+      aenderung = {a: w for a, w in aenderung.items() if w != self._roh.get(a) and self.co.b.parameter[a].get("schreiben")
+                   and frei(a)}
+      if not aenderung:
+         QtWidgets.QMessageBox.information(self, "Parameter", "Nichts geändert."); return
+      # Vorschau der Änderungen / preview
+      zeilen = []
+      for a, w in aenderung.items():
+         satz = self.co.b.parameter_saetze[a]
+         for f in satz.felder:
+            if f.name in w and w[f.name] != self._roh[a].get(f.name):
+               alt, neu = f.anzeige(self._roh[a].get(f.name)), f.anzeige(w[f.name])
+               zeilen.append("%s: %s → %s %s" % (f.titel, alt, neu, f.einheit))
+      if QtWidgets.QMessageBox.question(self, "Parameter", "Ins Gerät übernehmen?\n\n" + "\n".join(zeilen[:30]) +
+            "\n\nVorher wird der jetzige Stand dieser Gruppen gesichert.") != QtWidgets.QMessageBox.Yes:
+         return
+      # Sicherung vorher / backup first
+      try:
+         from . import plattform
+         ordner = os.path.join(plattform.daten_ordner(), "Gerätesicherungen")
+         os.makedirs(ordner, exist_ok=True)
+         with open(os.path.join(ordner, "%s Parameter vor Änderung %s.json" % (self.geraet.name.replace("/", "-"),
+                   datetime.datetime.now().strftime("%Y-%m-%d %H%M%S"))), "w", encoding="utf-8") as fh:
+            json.dump(dict(geraet=self.co.b.schluessel, seriennummer=getattr(self.co, "seriennummer", ""),
+                           firmware=getattr(self.co, "version", ""), parameter={a: self._roh[a] for a in aenderung}),
+                      fh, ensure_ascii=False, indent=1)
+      except OSError as e:
+         QtWidgets.QMessageBox.warning(self, "Parameter", "Sicherung nicht möglich (%s) – abgebrochen." % e); return
+      co = self.co
+
+      def arbeit():
+         return {a: co.parameter_schreiben(a, w) for a, w in aenderung.items()}
+
+      def fertig(erg):
+         """Echo mit dem Gewollten vergleichen und Abweichungen zeigen. / compare the echo with the intended
+            values and show differences."""
+         abw = []
+         for a, w in erg.items():
+            for f, v in aenderung[a].items():
+               if f in w and w[f] != v and f != "platzhalter":
+                  abw.append("%s: %s → %s" % (f, v, w[f]))
+            self._anzeigen(a, w)
+         QtWidgets.QMessageBox.information(self, "Parameter", "Übernommen." + (
+            "\n\nDas Gerät hat korrigiert:\n" + "\n".join(abw) if abw else ""))
+      _job(self.geraet, "Schreibe Akku-Typ-Parameter", arbeit, fertig, self)
+
+
+# ------------------------------------------------------------------------------ Freischaltung (3.2)
+class FreischaltDialog(QtWidgets.QDialog):
+   """Mac-App 3.2: gesperrte Parametergruppe (z. B. Lagerspannung z) am Gerät prüfen und freischalten.
+   Ablauf: lesen → einen Wert AM GERÄT ändern → erneut lesen → die App zeigt, welches Feld sich bewegt hat →
+   Zuordnung bestätigen. Nur bestätigte Felder werden danach schreibbar (je Seriennummer gemerkt).
+   check and unlock a locked parameter group at the device: read, change one value AT THE DEVICE, read again,
+   the app shows which field moved, confirm. Only confirmed fields become writable (stored per serial number)."""
+
+   def __init__(self, geraet, art):
+      """Erklärung, Feldtabelle (vorher/jetzt/Status) und Knöpfe; prüft auch, ob sich die Treiberdefinition seit
+         der Freischaltung geändert hat (dann gilt sie nicht mehr).
+         Explanation, field table (before/now/status) and buttons; also checks whether the driver definition
+         changed since unlocking (then the unlock no longer applies)."""
+      super().__init__(geraet.ui)
+      from . import freischaltung
+      self.FS = freischaltung
+      self.geraet, self.co, self.art = geraet, geraet.commobject, art
+      self.g = self.co.b.parameter[art]
+      self.satz = self.co.b.parameter_saetze[art]
+      self.vorher = None
+      self.bestaetigt = list(self.co.freigeschaltet(art)) if hasattr(self.co, "freigeschaltet") else []
+      # Mac-App 3.4.1: Treiberdefinition seit der Freischaltung geändert? / definition changed since unlock?
+      self.definition_geaendert = self.FS.definition_geaendert(self.co.b.schluessel, getattr(self.co, "seriennummer", ""),
+                                                    self.g.get("freischaltung", art), self.FS.kennung(self.co.b, art))
+      self.setWindowTitle("%s prüfen und freischalten – %s" % (self.g.get("titel", art), geraet.name))
+      lay = QtWidgets.QVBoxLayout(self)
+      t = QtWidgets.QLabel(
+         "<b>Warum?</b> Die Zuordnung der Werte ist nur aus Unterlagen bekannt. Bevor die App sie schreiben darf, "
+         "wird sie an <i>diesem</i> Gerät bestätigt:<ol>"
+         "<li><b>Lesen</b> – die App merkt sich die jetzigen Werte.</li>"
+         "<li>Am Gerät im Menü <b>genau einen</b> Wert ändern (z. B. die Lagerspannung für Li-Ion) und unten auswählen, welchen.</li>"
+         "<li><b>Erneut lesen</b> – die App zeigt, welcher Wert sich bewegt hat. Paßt er, ist dieses Feld bestätigt.</li>"
+         "<li>Für weitere Werte wiederholen. Danach den geänderten Wert am Gerät gern zurückstellen.</li></ol>"
+         "Schreiben (mit Grenzprüfung, Vorschau und Sicherung) ist danach im Dialog „Akku-Typ-Parameter“ nur für "
+         "bestätigte Felder möglich. Seriennummer: <b>%s</b>" % (_e(getattr(self.co, "seriennummer", "") or "unbekannt – Freischalten nicht möglich")))
+      t.setWordWrap(True); lay.addWidget(t)
+      self.tab = QtWidgets.QTableWidget(len(self.satz.felder), 4)
+      self.tab.setHorizontalHeaderLabels(["Feld", "vorher", "jetzt", "Status"])
+      self.tab.horizontalHeader().setStretchLastSection(True)
+      for r, f in enumerate(self.satz.felder):
+         self.tab.setItem(r, 0, QtWidgets.QTableWidgetItem(f.titel))
+      lay.addWidget(self.tab)
+      zl = QtWidgets.QHBoxLayout()
+      zl.addWidget(QtWidgets.QLabel("Am Gerät geändert:"))
+      self.wahl = QtWidgets.QComboBox()
+      for f in self.satz.felder:
+         self.wahl.addItem(f.titel, f.name)
+      zl.addWidget(self.wahl, 1); lay.addLayout(zl)
+      self.info = QtWidgets.QLabel(); self.info.setWordWrap(True); lay.addWidget(self.info)
+      if self.definition_geaendert:
+         self.info.setText("<span style='color:#c00'>Die Treiberdatei (oder ein Basistreiber) hat die Beschreibung dieser "
+                           "Werte seit der Freischaltung geändert – die frühere Freischaltung gilt nicht mehr. Bitte neu "
+                           "prüfen und freischalten.</span>")
+      kn = QtWidgets.QHBoxLayout()
+      b1 = QtWidgets.QPushButton("Lesen"); b1.clicked.connect(lambda: self._lesen(False)); kn.addWidget(b1)
+      b2 = QtWidgets.QPushButton("Erneut lesen und vergleichen"); b2.clicked.connect(lambda: self._lesen(True)); kn.addWidget(b2)
+      b3 = QtWidgets.QPushButton("Freischaltung entziehen"); b3.clicked.connect(self._entziehen); kn.addWidget(b3)
+      kn.addStretch(1)
+      b4 = QtWidgets.QPushButton("Schließen"); b4.clicked.connect(self.accept); kn.addWidget(b4)
+      lay.addLayout(kn)
+      self.resize(640, 520)
+      self._status()
+
+   def _status(self):
+      for r, f in enumerate(self.satz.felder):
+         self.tab.setItem(r, 3, QtWidgets.QTableWidgetItem("bestätigt – schreibbar" if f.name in self.bestaetigt else "gesperrt"))
+
+   def _zeigen(self, spalte, werte):
+      """Werte in Spalte 1 (vorher) oder 2 (jetzt) eintragen. / put values into column 1 (before) or 2 (now)."""
+      for r, f in enumerate(self.satz.felder):
+         a = f.anzeige(werte.get(f.name))
+         self.tab.setItem(r, spalte, QtWidgets.QTableWidgetItem("–" if a is None else "%s %s" % (("%g" % a).replace(".", ","), f.einheit)))
+
+   def _lesen(self, vergleichen):
+      """Gruppe lesen; beim Vergleich muß sich genau das gewählte Feld geändert haben, sonst keine Freischaltung.
+         Read the group; when comparing, exactly the chosen field must have changed, otherwise no unlock."""
+      if vergleichen and self.vorher is None:
+         QtWidgets.QMessageBox.information(self, "Freischalten", "Bitte zuerst „Lesen“."); return
+
+      def fertig(w):
+         """Erstes Lesen merkt den Stand; zweites vergleicht und schaltet nach Rückfrage frei.
+            The first read stores the state; the second compares and unlocks after confirmation."""
+         hinw, cp = self.FS.plausibel(self.satz, w)
+         if not vergleichen:
+            self.vorher = w
+            self._zeigen(1, w)
+            self.info.setText(("<span style='color:#c00'>Unplausibel: %s%s</span><br>" % (_e("; ".join(hinw)),
+               " – vermutlich von ChargeProfessional 3.0 verfälscht (Byteversatz). Vorgabewerte am Gerät wiederherstellen." if cp else "")
+               if hinw else "") + "Jetzt am Gerät genau einen Wert ändern, oben auswählen welchen, dann „Erneut lesen“.")
+            return
+         self._zeigen(2, w)
+         bewegt = self.FS.geaendert(self.vorher, w)
+         erwartet = self.wahl.currentData()
+         if not bewegt:
+            self.info.setText("Kein Wert hat sich geändert. Wurde der Wert am Gerät gespeichert?"); return
+         if len(bewegt) > 1:
+            self.info.setText("Mehrere Werte haben sich geändert (%s) – bitte nur einen ändern und neu beginnen." % ", ".join(bewegt)); return
+         if bewegt[0] != erwartet:
+            self.info.setText("<span style='color:#c00'>Geändert hat sich „%s“, erwartet war „%s“. Die Zuordnung der Treiberdatei "
+                              "stimmt für dieses Gerät nicht – nicht freigeschaltet. Bitte melden.</span>" % (
+                                 _e(self.satz.feld(bewegt[0]).titel), _e(self.wahl.currentText())))
+            return
+         sn = getattr(self.co, "seriennummer", "")
+         if QtWidgets.QMessageBox.question(self, "Freischalten", "„%s“ hat sich wie erwartet geändert.\n\nDieses Feld für "
+               "Gerät %s (Seriennr. %s) zum Schreiben freischalten?" % (self.wahl.currentText(), self.geraet.name, sn)) != QtWidgets.QMessageBox.Yes:
+            return
+         try:
+            self.bestaetigt = self.FS.setzen(self.co.b.schluessel, sn, self.g["freischaltung"], [erwartet],
+                                             {erwartet: self.satz.felder.index(self.satz.feld(erwartet))},
+                                             self.FS.kennung(self.co.b, self.art))
+         except ValueError as e:
+            QtWidgets.QMessageBox.warning(self, "Freischalten", str(e)); return
+         self.vorher = w; self._zeigen(1, w)
+         self._status()
+         self.info.setText("Bestätigt: %s. Für weitere Felder wiederholen." % ", ".join(
+            self.satz.feld(n).titel for n in self.bestaetigt))
+      _job(self.geraet, "Lese %s" % self.g.get("titel", self.art), lambda: self.co.parameter_lesen(self.art), fertig, self)
+
+   def _entziehen(self):
+      """Freischaltung der Gruppe für dieses Gerät zurücknehmen. / revoke the unlock of the group for this device."""
+      self.FS.entziehen(self.co.b.schluessel, getattr(self.co, "seriennummer", ""), self.g["freischaltung"])
+      self.bestaetigt = []; self._status()
+      self.info.setText("Freischaltung entzogen – die Gruppe ist wieder nur lesbar.")
+
+
+def _e(t):
+   import html
+   return html.escape(str(t))
+
+
+# ------------------------------------------------------------------------------ Datenlogger
+def logger_loeschen(geraet):
+   """Datenlogger eines Kanals nach Rückfrage löschen (erst ab Firmware 2.00 per Befehl möglich).
+      Clear the data logger of one channel after confirmation (only possible by command from firmware 2.00)."""
+   if not getattr(geraet.commobject, "neu", True):
+      QtWidgets.QMessageBox.information(geraet.ui, "Datenlogger", "Bei Firmware < 2.00 löscht das Gerät den Logger "
+                                        "selbst, sobald am Kanal ein neuer Vorgang beginnt."); return
+   kanaele = ["Kanal %d" % k for k in sorted(geraet.kanaele)]
+   wahl, ok = QtWidgets.QInputDialog.getItem(geraet.ui, "Datenlogger löschen", "Welcher Kanal?", kanaele, 0, False)
+   if not ok:
+      return
+   k = sorted(geraet.kanaele)[kanaele.index(wahl)]
+   if QtWidgets.QMessageBox.question(geraet.ui, "Datenlogger löschen",
+         "Alle gespeicherten Vorgänge von Kanal %d im Gerät löschen?" % k) != QtWidgets.QMessageBox.Yes:
+      return
+   _job(geraet, "Lösche Datenlogger Kanal %d" % k, lambda: geraet.commobject.logger_loeschen(k),
+        lambda _: QtWidgets.QMessageBox.information(geraet.ui, "Datenlogger", "Datenlogger von Kanal %d gelöscht." % k))
+
+
+def logger_auslesen(geraet):
+   """Mac-App 3.1: Vorgang aus dem Datenlogger wählen (bis zu 10 je Kanal, mit Datum und Akku) und als
+   .amw speichern (danach optional einem Akku zuordnen), wahlweise zusätzlich als CSV wie ChargeProfessional.
+   Choose a run from the data logger (up to 10 per channel) and save as .amw, optionally also as CSV."""
+   kanaele = ["Kanal %d" % k for k in sorted(geraet.kanaele)]
+   wahl, ok = QtWidgets.QInputDialog.getItem(geraet.ui, "Datenlogger", "Welcher Kanal?", kanaele, 0, False)
+   if not ok:
+      return
+   k = sorted(geraet.kanaele)[kanaele.index(wahl)]
+   co = geraet.commobject
+
+   def liste():
+      return co.logger_vorgaenge(k)
+   _job(geraet, "Lese Datenlogger-Verzeichnis Kanal %d" % k, liste, lambda v: _logger_waehlen(geraet, k, v))
+
+
+def _vorgang_text(co, v):
+   """Eine Zeile je Logger-Vorgang: Datum, Programm, Akku, Datenbankplatz, Dauer (5 s je Meßwert).
+      One line per logger run: date, program, battery, database slot, duration (5 s per reading)."""
+   kopf = v.get("kopf") or {}
+   teile = []
+   if kopf.get("zeit"):
+      teile.append(kopf["zeit"].strftime("%d.%m.%Y %H:%M"))
+   if kopf.get("prog") is not None:
+      teile.append((co.b.prog_nach_code(kopf["prog"]) or {}).get("name", "Programm %s" % kopf["prog"]))
+   if kopf.get("typ") is not None:
+      teile.append("%s, %d Zellen, %s Ah" % (A8.typ_name(kopf["typ"], co.b), kopf.get("zellen") or 0,
+                                              _zahl((kopf.get("kap") or 0) / 1e7, 2)))
+   if kopf.get("akkunr") is not None and kopf["akkunr"] < 40:
+      teile.append("Datenbankplatz %d" % (kopf["akkunr"] + 1))
+   dauer = v.get("anzahl", 0) * 5
+   teile.append("%d:%02d h (%d Meßwerte)" % (dauer // 3600, dauer % 3600 // 60, v.get("anzahl", 0)))
+   return " · ".join(teile)
+
+
+def _logger_waehlen(geraet, k, vorgaenge):
+   """Vorgang wählen, mit Fortschrittsanzeige auslesen, als .amw (und auf Wunsch CSV) speichern, danach einem
+      Akku zuordnen. / Choose a run, read it with a progress bar, save it as .amw (and optionally CSV), then
+      assign it to a battery."""
+   co = geraet.commobject
+   if not vorgaenge:
+      QtWidgets.QMessageBox.information(geraet.ui, "Datenlogger", "Im Datenlogger von Kanal %d stehen keine Vorgänge." % k); return
+   d = QtWidgets.QDialog(geraet.ui); d.setWindowTitle("Datenlogger %s – Kanal %d" % (geraet.name, k))
+   lay = QtWidgets.QVBoxLayout(d)
+   lay.addWidget(QtWidgets.QLabel("Gespeicherte Vorgänge (neuester oben):"))
+   lst = QtWidgets.QListWidget()
+   for v in vorgaenge:
+      lst.addItem(_vorgang_text(co, v))
+   lst.setCurrentRow(0); lay.addWidget(lst)
+   csv = QtWidgets.QCheckBox("Zusätzlich als CSV speichern (Format wie ChargeProfessional: Nr;U in V;I in mA;C in mAh)")
+   lay.addWidget(csv)
+   bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
+   bb.button(QtWidgets.QDialogButtonBox.Ok).setText("Auslesen")
+   bb.accepted.connect(d.accept); bb.rejected.connect(d.reject); lay.addWidget(bb)
+   d.resize(640, 360)
+   if not d.exec() or lst.currentRow() < 0:
+      return
+   v = vorgaenge[lst.currentRow()]
+   mit_csv = csv.isChecked()
+   kan = geraet.kanaele[k]
+   fort = QtWidgets.QProgressDialog("Lese Datenlogger …", "Abbrechen", 0, 100, geraet.ui)
+   fort.setWindowModality(QtCore.Qt.WindowModal)
+   fort.show()
+   from .alckanal import ui_call
+
+   def arbeit():
+      """Kanalparameter und Meßpunkte lesen (Fortschritt über ui_call). / read channel parameters and points
+         (progress via ui_call)."""
+      p = co.kanalparameter(k)
+      punkte = co.logger_lesen(k, lambda i, n: ui_call(lambda: (fort.setMaximum(max(n, 1)), fort.setValue(i))),
+                               vorgang=v, mit_kapazitaet=True)
+      return p, punkte
+
+   def fertig(erg):
+      """Kopfdaten des Vorgangs gehen vor den aktuellen Kanalparametern; ohne Kopfzeit wird der Start
+         geschätzt. Gespeichert wird im Ordner „Importe“ unter dem Arbeitsordner (Einstellung).
+         Header data of the run take priority over the current channel parameters; without a header time the
+         start is estimated. Saved in the folder "Importe" below the working folder (setting)."""
+      fort.close()
+      p, punkte = erg
+      if not punkte:
+         QtWidgets.QMessageBox.information(geraet.ui, "Datenlogger", "Der Vorgang enthält keine Meßwerte."); return
+      kopf = v.get("kopf") or {}
+      typ = kopf.get("typ", p.typ); zellen = kopf.get("zellen", p.zellen); kap = kopf.get("kap", p.kap)
+      ilad = kopf.get("ilad", p.ilad); ientl = kopf.get("ientl", p.ientl)
+      prog = kopf.get("prog", p.prog)
+      from . import importe
+      start = kopf.get("zeit") or (datetime.datetime.now() - datetime.timedelta(seconds=punkte[-1][0]))
+      reihe = importe.Messreihe(start=start, punkte=[(t[0], t[1], t[2], "") for t in punkte],
+                                programm=(co.b.prog_nach_code(prog) or {}).get("name", ""),
+                                quelle="Datenlogger %s Kanal %d" % (geraet.name, k))
+      if not kopf.get("zeit"):
+         try:
+            reihe.hinweise.append("Startzeit geschätzt (keine Kopfdaten): Ende = Zeitpunkt des Auslesens")
+         except Exception:
+            pass
+      # Mac-App 0.9.2: Importordner im Arbeitsordner aus der Einstellung (wie „Messung importieren“), nicht im
+      # aktuellen Verzeichnis – das ist in der .app unter Umständen „/“.
+      # Mac app 0.9.2: import folder in the working folder from the settings (as "import measurement"), not in the
+      # current directory – inside the .app that may be "/".
+      try:
+         from . import importdialog
+         ordner = importdialog.import_ordner()
+      except Exception:
+         ordner = os.path.join(os.getcwd(), "Importe")
+      os.makedirs(ordner, exist_ok=True)
+      basis = os.path.join(ordner, "%s Logger %s K%d" % (start.strftime("%Y-%m-%d %H-%M"), geraet.name.replace("/", "-"), k))
+      ziel = basis + ".amw"
+      try:
+         importe.als_amw(reihe, ziel, kanal=k, zellen=zellen, cnenn=(kap or 0) / 1e7, ilad=(ilad or 0) / 1e4,
+                         ientl=(ientl or 0) / 1e4, akkutyp_text=A8.typ_name(typ, co.b))
+         if mit_csv:
+            csv_schreiben(basis + ".csv", punkte)
+      except Exception as e:
+         QtWidgets.QMessageBox.critical(geraet.ui, "Datenlogger", "Kann Datei nicht schreiben: %s" % e); return
+      from . import akkudb
+      if QtWidgets.QMessageBox.question(geraet.ui, "Datenlogger", "%d Meßwerte gelesen und gespeichert:\n%s%s\n\nEinem Akku zuordnen?" % (
+            len(punkte), ziel, ("\n" + basis + ".csv") if mit_csv else "")) == QtWidgets.QMessageBox.Yes:
+         nr = akkudb.akku_waehlen(geraet.ui, "Datenlogger zuordnen", "Akku-Nummer:", getattr(kan, "akku_nr", ""))
+         if nr:
+            dd = akkudb.messdatei_lesen(ziel)
+            if dd and dd.get("start"):
+               akkudb.messung_zuordnen(dd, nr)
+   _job(geraet, "Lese Datenlogger Kanal %d" % k, arbeit, fertig)
+
+
+def csv_schreiben(pfad, punkte):
+   """CSV wie der Export von ChargeProfessional: „Nr;U in V;I in mA;C in mAh“, Dezimalkomma.
+   CSV like the export of ChargeProfessional: decimal comma, CRLF line ends."""
+   with open(pfad, "w", encoding="utf-8", newline="") as f:
+      f.write("Nr;U in V;I in mA;C in mAh\r\n")
+      for n, t in enumerate(punkte, 1):
+         c = t[3] if len(t) > 3 else 0.0
+         f.write("%d;%s;%s;%s\r\n" % (n, ("%.3f" % t[1]).replace(".", ","), ("%.1f" % (t[2] * 1000)).replace(".", ","),
+                                       ("%.2f" % c).replace(".", ",")))
+
+
+# ------------------------------------------------------------------------------ Gerätesicherung (3.1)
+def _sicherung_lesen(geraet, fertig, parent=None):
+   """Alle Geräteeinstellungen mit abbrechbarer Fortschrittsanzeige lesen, dann fertig(sicherung).
+      Read all device settings with a cancellable progress bar, then call fertig(backup)."""
+   from . import geraetesicherung as GS
+   from .alckanal import ui_call
+   fort = QtWidgets.QProgressDialog("Lese Geräteeinstellungen …", "Abbrechen", 0, 100, parent or geraet.ui)
+   fort.setWindowModality(QtCore.Qt.WindowModal); fort.setMinimumDuration(0); fort.show()
+   abbruch = []
+   fort.canceled.connect(lambda: abbruch.append(1))
+   co = geraet.commobject
+
+   def arbeit():
+      """Im Gerätethread lesen; Abbruch wird über die Liste „abbruch“ abgefragt.
+         Read in the device thread; cancelling is polled via the list "abbruch"."""
+      return GS.auslesen(co, sorted(geraet.kanaele),
+                         lambda i, n, t: ui_call(lambda: (fort.setMaximum(n), fort.setValue(i), fort.setLabelText(t))),
+                         lambda: bool(abbruch))
+
+   def ende(s):
+      """Fortschritt schließen und weiterreichen. / close the progress bar and pass on."""
+      fort.close(); fertig(s)
+   _job(geraet, "Lese Geräteeinstellungen", arbeit, ende, parent)
+
+
+def sicherung_anlegen(geraet):
+   """Geräteeinstellungen lesen und als JSON-Datei speichern. / read the device settings and save them as JSON."""
+   from . import geraetesicherung as GS
+
+   def fertig(s):
+      """Speicherort fragen, speichern und Zusammenfassung zeigen. / ask for a location, save, show a summary."""
+      vorschlag = os.path.join(os.path.expanduser("~/Documents"), "%s Geräteeinstellungen %s.json" % (
+         geraet.name.replace("/", "-"), datetime.datetime.now().strftime("%Y-%m-%d %H%M")))
+      pfad, _ = QtWidgets.QFileDialog.getSaveFileName(geraet.ui, "Geräteeinstellungen sichern", vorschlag, "JSON (*.json)")
+      if not pfad:
+         return
+      GS.speichern(s, pfad)
+      t = "Gesichert: %d Parametergruppen, %d Datenbankplätze, %d Kanäle.\n%s" % (
+         len(s["parameter"]), len(s["datenbank"]), len(s["kanaele"]), pfad)
+      if s["fehler"]:
+         t += "\n\nNicht gelesen:\n" + "\n".join(s["fehler"][:12])
+      QtWidgets.QMessageBox.information(geraet.ui, "Geräteeinstellungen", t)
+   _sicherung_lesen(geraet, fertig)
+
+
+class WiederherstellenDialog(QtWidgets.QDialog):
+   """Vorschau: die Unterschiede Gerät ↔ Sicherung, Teile wählbar. / preview of the differences device ↔ backup,
+   with selectable parts."""
+
+   def __init__(self, geraet, sicherung, jetzt, hinweise):
+      """Kopf, Unterschiedstabelle und ein Haken je Teil (Kanaleinstellungen ab Werk nicht angehakt).
+         Header, table of differences and one tick per part (channel settings not ticked by default)."""
+      from . import geraetesicherung as GS
+      super().__init__(geraet.ui)
+      self.setWindowTitle("Geräteeinstellungen wiederherstellen – %s" % geraet.name)
+      lay = QtWidgets.QVBoxLayout(self)
+      g = sicherung.get("geraet", {})
+      kopf = QtWidgets.QLabel("Sicherung vom %s: %s, %s, Serien-Nr. %s" % (
+         sicherung.get("datum", "?").replace("T", " "), g.get("name"), g.get("firmware") or "?", g.get("seriennummer") or "?"))
+      kopf.setWordWrap(True); lay.addWidget(kopf)
+      if hinweise:
+         h = QtWidgets.QLabel("\n".join(hinweise)); h.setWordWrap(True); h.setStyleSheet("color:#b33"); lay.addWidget(h)
+      self.diff = GS.vergleichen(sicherung, jetzt)
+      tab = QtWidgets.QTableWidget(len(self.diff), 3)
+      tab.setHorizontalHeaderLabels(["Wert", "jetzt im Gerät", "aus der Sicherung"])
+      tab.horizontalHeader().setStretchLastSection(True)
+      for r, (teil, stelle, ist, soll) in enumerate(self.diff):
+         for c, t in enumerate((stelle, ist, soll)):
+            tab.setItem(r, c, QtWidgets.QTableWidgetItem(t))
+      tab.resizeColumnsToContents()
+      lay.addWidget(QtWidgets.QLabel("%d Unterschiede:" % len(self.diff) if self.diff else "Gerät und Sicherung stimmen überein."))
+      lay.addWidget(tab)
+      self.haken = {}
+      for teil, text in GS.TEILE:
+         n = sum(1 for d in self.diff if d[0] == teil)
+         cb = QtWidgets.QCheckBox("%s (%d Unterschiede)" % (text, n))
+         cb.setChecked(n > 0 and teil != "kanaele"); cb.setEnabled(n > 0)
+         self.haken[teil] = cb; lay.addWidget(cb)
+      bb = QtWidgets.QDialogButtonBox()
+      self.los = bb.addButton("Ausgewählte Teile ins Gerät schreiben", QtWidgets.QDialogButtonBox.AcceptRole)
+      bb.addButton(QtWidgets.QDialogButtonBox.Cancel)
+      bb.accepted.connect(self.accept); bb.rejected.connect(self.reject)
+      lay.addWidget(bb)
+      self.resize(760, 560)
+
+   def teile(self):
+      return [t for t, cb in self.haken.items() if cb.isChecked()]
+
+
+def sicherung_zurueck(geraet):
+   """Sicherung laden, auf Passung zum Gerät prüfen, Unterschiede zeigen, den jetzigen Stand automatisch sichern
+      und erst dann die gewählten Teile schreiben.
+      Load a backup, check that it fits the device, show the differences, save the current state automatically
+      and only then write the chosen parts."""
+   from . import geraetesicherung as GS
+   pfad, _ = QtWidgets.QFileDialog.getOpenFileName(geraet.ui, "Geräteeinstellungen wiederherstellen",
+                                                   os.path.expanduser("~/Documents"), "JSON (*.json)")
+   if not pfad:
+      return
+   try:
+      s = GS.laden(pfad)
+   except Exception as e:
+      QtWidgets.QMessageBox.critical(geraet.ui, "Geräteeinstellungen", "Datei nicht lesbar: %s" % e); return
+   ok, hinweise = GS.passt(s, geraet.commobject)
+   if not ok:
+      QtWidgets.QMessageBox.critical(geraet.ui, "Geräteeinstellungen", "Die Sicherung paßt nicht zu diesem Gerät:\n\n" +
+                                     "\n".join(hinweise)); return
+
+   def fertig(jetzt):
+      """Mit dem gelesenen jetzigen Stand die Vorschau zeigen und schreiben. / show the preview with the current
+         state read and write."""
+      d = WiederherstellenDialog(geraet, s, jetzt, hinweise)
+      if not d.exec() or not d.teile():
+         return
+      teile = d.teile()
+      if QtWidgets.QMessageBox.question(geraet.ui, "Geräteeinstellungen", "Wirklich ins Gerät schreiben: %s?\n\n"
+            "Vorher wird der jetzige Stand automatisch gesichert." % ", ".join(dict(GS.TEILE)[t] for t in teile)) != QtWidgets.QMessageBox.Yes:
+         return
+      from . import plattform
+      ordner = os.path.join(plattform.daten_ordner(), "Gerätesicherungen")
+      os.makedirs(ordner, exist_ok=True)
+      GS.speichern(jetzt, os.path.join(ordner, "%s vor Wiederherstellen %s.json" % (
+         geraet.name.replace("/", "-"), datetime.datetime.now().strftime("%Y-%m-%d %H%M%S"))))
+      co = geraet.commobject
+
+      def arbeit():
+         return GS.wiederherstellen(co, s, teile)
+
+      def ende(fehler):
+         """Ergebnis und Ablageort der vorherigen Sicherung melden. / report the result and where the previous
+            backup is stored."""
+         QtWidgets.QMessageBox.information(geraet.ui, "Geräteeinstellungen", "Wiederhergestellt." + (
+            "\n\nNicht geschrieben:\n" + "\n".join(fehler[:15]) if fehler else "") +
+            "\n\nDer vorherige Stand liegt in:\n" + ordner)
+      _job(geraet, "Schreibe Geräteeinstellungen", arbeit, ende)
+   _sicherung_lesen(geraet, fertig)
+
+
+# ------------------------------------------------------------------------------ Firmware-Hinweise (3.1)
+def firmware_hinweis(geraet):
+   """Mac-App 3.1/3.2: Hinweise zur Firmware (kein Flashen in der App). Aufspielhinweis aus der ELV-Datei
+   hinweis.txt, Versionsinfos, Conrad-Paket. / firmware notes (no flashing in the app)."""
+   co = geraet.commobject
+   t = ("<b>%s</b><br>Firmware im Gerät: %s<br><br>"
+        "<b>Das Akku-Werkzeug spielt keine Firmware auf.</b><br><br>"
+        "<b>Aufspielen (laut ELV-Hinweis „hinweis.txt“, Windows):</b><ol>"
+        "<li>Gerät einschalten und dabei <b>beide Pfeiltasten</b> gedrückt halten – im Display steht „Display Test“.</li>"
+        "<li>Entweder in ChargeProfessional den Knopf für das Firmware-Update benutzen oder in einer Eingabeaufforderung "
+        "im Ordner mit beiden Dateien: <code>updatealc firmware.enc -COMx</code> (z. B. <code>updatealc "
+        "updateALC8xxx_2_V2_08.enc -COM3</code>).</li>"
+        "<li>Der Vorgang dauert etwa 7–9 Minuten. Nicht unterbrechen.</li></ol>"
+        "<b>Richtige Datei wählen:</b> ALC 8xxx-<b>2</b> (mit LEDs je Kanal auf der Frontplatte) braucht "
+        "<code>updateALC8xxx_2_…</code>; das ALC 8xxx der 1. Generation (ohne Kanal-LEDs) <code>updateALC8x00_V1_5.enc</code> "
+        "und läßt sich nicht auf 2.x bringen. Die Dateien <code>updateALC8xxx_V2_0x.enc</code> (ohne „_2“) gehören zum ALC 8000.<br><br>"
+        "<b>Fassungen ALC 8500-2:</b> 2.07 – Watchdog-Reset bei der Erst-Initialisierung in der Produktion behoben "
+        "(Versionsinfo_V2_07.txt); <b>2.08</b> (02/2017, jüngste) – Akkutypen Li-4,35 V, NiZn und AGM/CA, Lagerspannung "
+        "für „Wartung“. Neuere Firmware gibt es weder bei ELV noch bei Conrad.<br><br>"
+        "<b>Voltcraft ALC 8500 Expert (Conrad 200850):</b> dasselbe Gerät. Das Conrad-Download-Paket (000200850DL01) "
+        "enthält dieselbe Firmware 2.08 (byte-gleich mit ELV), ChargeProfessional 3.0 und die USB-Treiber.<br><br>"
+        "<b>Freie Ersatz-Firmware</b> (MaBaTa/ALC-Firmware, GPL-3): frühes Versuchsstadium, ohne Ladeprogramme, ohne "
+        "Abschaltung, ohne PC-Schnittstelle; Aufspielen nur per ISP-Programmer, ELV-Bootloader und Abgleichwerte gingen "
+        "dabei sehr wahrscheinlich verloren. <b>Nicht empfohlen</b> – bei ELV 2.08 bleiben. "
+        "Einzelheiten: Doku/Alternative_Firmware.md im Quellcode.") % (
+        _e(co.b.name), _e(getattr(co, "version", "") or "unbekannt"))
+   m = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Information, "Firmware – Hinweise", t, QtWidgets.QMessageBox.Ok, geraet.ui)
+   m.setTextFormat(QtCore.Qt.RichText)
+   # Mac-App 0.9.2: Knopf „Unterlagen und Artikel …“ / button "documents and articles …"
+   from . import texte as _T092
+   u = m.addButton(_T092.t("unterlagen.knopf"), QtWidgets.QMessageBox.ActionRole)
+   m.exec()
+   if m.clickedButton() is u:
+      unterlagen_zeigen(geraet)
+
+
+# ------------------------------------------------------------------------------ Unterlagen und Artikel (0.9.2)
+def unterlagen_dialog(parent, treiber, name=""):
+   """Mac-App 0.9.2: Fenster „Unterlagen und Artikel“ eines Treibers (ohne Netzabfrage; Links öffnen erst beim
+   Anklicken im Standardbrowser). / window "documents and articles" of a driver (no network access; links open
+   only when clicked, in the default browser)."""
+   from . import texte as _T, unterlagen as _U
+   d = QtWidgets.QDialog(parent)
+   d.setWindowTitle("%s – %s" % (_T.t("unterlagen.titel"), name) if name else _T.t("unterlagen.titel"))
+   d.resize(760, 560)
+   lay = QtWidgets.QVBoxLayout(d)
+   tb = QtWidgets.QTextBrowser(d)
+   tb.setOpenExternalLinks(True)
+   tb.setHtml(_U.html_text(treiber, _T.sprache()))
+   lay.addWidget(tb)
+   bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close, d)
+   bb.rejected.connect(d.reject)
+   lay.addWidget(bb)
+   d.browser = tb
+   return d
+
+
+def unterlagen_zeigen(geraet):
+   """Unterlagen des Treibers dieses Geräts zeigen. / show the documents of this device's driver."""
+   co = geraet.commobject
+   b = getattr(co, "b", None)
+   key = getattr(b, "schluessel", "") or getattr(geraet, "modell", "")
+   unterlagen_dialog(geraet.ui, key, getattr(b, "name", "") or key).exec()

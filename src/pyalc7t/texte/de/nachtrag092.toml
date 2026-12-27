@@ -1,0 +1,80 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.2: Über-Fenster (Dank und Ursprung, Prüfstand), Updateprüfung – Deutsch
+# Mathias Akku-Werkzeug – supplement 0.9.2: about window (thanks and origin, test status), update check – German
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({fassung} …), gleich in allen Sprachen.
+# Ein Schlüssel darf nur in EINER Datei stehen; das Begriffsverzeichnis gilt auch hier.
+# A key may appear in ONE file only; the glossary applies here too.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Über-Fenster in Programm, Webseite und App (gleicher Wortlaut) / about window in program, web page and app
+[ueber]
+kurz = "Steuerung, Datenlogger und Akkuverwaltung für Ladegeräte – Programm, Webseite und Android-App."
+beta_titel = "Beta-Fassung"
+beta = "Fassung 0.9 ist eine Beta. Am echten Gerät geprüft sind bisher nur das ELV ALC 7000 Expert (Firmware 1.6, mit NiMH- und NiCd-Akkus: Lesen; Laden, Entladen, Entladen/Laden, Test und Auffrischen vom Programm gestartet; Abbruch am Gerät wird erkannt) und der Dymo LabelWriter 320 mit Etikett 11353. Alle anderen Ladegeräte sind mit dem eingebauten Emulator und vielen Unterlagen geprüft – ihr Schreiben bleibt bis zum Gerätetest gesperrt, Lesen geht."
+rueckmeldung = "Rückmeldungen sind sehr willkommen, am besten mit dem Ergebnis des Treibertests (Menü Gerät → Treibertest …). Er enthält keine persönlichen Daten."
+dank_titel = "Dank und Ursprung"
+dank = "Dieses Programm ist aus pyALC7T von Joachim Siebold (2017) hervorgegangen, das auf ALC7t von Frank Steinberg (2006, Datenlogger für das ALC 7000 unter DOS) beruht. Die beiden waren der Grund für alles Weitere – herzlichen Dank!"
+steinberg = "Frank Steinberg – ALC7t"
+siebold = "Joachim Siebold – pyALC7T"
+lizenz = "Freie Software unter der GNU General Public License, Version 2 oder später – wie das Original."
+pruefstand_titel = "Prüfstand der Ladegeräte"
+stufe_echt = "am echten Gerät geprüft"
+stufe_emulator = "nur mit Emulator und Unterlagen geprüft – Schreiben gesperrt bis Gerätetest"
+stufe_ungeprueft = "ungeprüft"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Updateprüfung (ab Werk aus, nur mit Einwilligung) / update check (off by default, only with consent)
+archiv = "Archivkopie"
+
+[aktualisierung]
+menue = "Nach Aktualisierungen suchen …"
+titel = "Aktualisierungen"
+erklaerung = "Das Programm kann bei GitHub nachsehen, ob es eine neuere Fassung gibt. Ab Werk ist das ausgeschaltet. Gefundenes wird nur gemeldet; geladen wird erst, wenn Sie es bestätigen, und installiert wird nie von selbst."
+einwilligung_titel = "Einwilligung"
+einwilligung_text = "Für die Prüfung stellt das Programm eine einzige Anfrage an GitHub (api.github.com) und fragt nur die Liste der veröffentlichten Fassungen ab. Dabei werden keine Daten über Ihren Rechner, Ihre Akkus oder Ihre Ladegeräte gesendet; GitHub sieht wie bei jedem Webseitenaufruf Ihre IP-Adresse. Erlauben Sie das?"
+einwilligung_ja = "Ja, erlauben"
+einwilligung_zuruecknehmen = "Einwilligung zurücknehmen"
+einwilligung_seit = "Einwilligung erteilt am {datum}."
+einwilligung_keine = "Keine Einwilligung – das Programm fragt nie bei GitHub nach."
+automatisch = "Regelmäßig nachsehen (beim Programmstart, höchstens einmal am Tag)"
+was = "Wonach gesucht wird"
+jetzt = "Jetzt prüfen"
+laden = "Ausgewählte herunterladen …"
+seite = "Release-Seite öffnen"
+ordner_waehlen = "Ordner für die Downloads wählen"
+letzte = "Zuletzt geprüft: {zeit}"
+nie = "Noch nie geprüft."
+aktuell = "Sie haben die neueste Fassung ({fassung})."
+neu = "Neue Fassung {fassung} verfügbar."
+neu_vorab = "Neue Fassung {fassung} verfügbar (Vorabversion)."
+nichts_gewaehlt = "Für die gewählten Teile gibt es nichts Neues."
+fehler = "Prüfung fehlgeschlagen: {text}"
+geladen = "Heruntergeladen: {pfad}"
+laden_fehler = "Herunterladen fehlgeschlagen: {text}"
+hinweis_installation = "Zum Installieren die geladene Datei selbst öffnen. Die Android-App bekommt den Hinweis über den Mac; installiert wird dort nur nach Bestätigung am Handy."
+meldung_neu = "Neue Fassung {fassung} von Mathias Akku-Werkzeug verfügbar (Hilfe → Nach Aktualisierungen suchen …)."
+app_neu = "Neue App-Fassung {fassung} verfügbar."
+app_laden = "Herunterladen und installieren …"
+app_am_mac = "Die neue App-Fassung kann am Mac heruntergeladen werden (Hilfe → Nach Aktualisierungen suchen …); danach läßt sie sich hier installieren."
+app_bestaetigen = "Android fragt jetzt, ob die App installiert werden soll. Ggf. vorher „Unbekannte Apps installieren“ für diese App erlauben."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Rückfrage vor dem ersten Start mit einem nicht am echten Gerät erprobten Treiber / question before the first start
+[erststart]
+titel = "Erster Start mit ungeprüftem Treiber"
+werte = "Akkutyp {akkutyp}, {zellen} Zelle(n), Nennkapazität {kapazitaet} Ah, Ladestrom {laden} A, Entladestrom {entladen} A"
+text = "{geraet}, Kanal {kanal}: Dieser Treiber ist noch nicht am echten Gerät erprobt. Bitte die Werte prüfen, die jetzt ins Ladegerät geschrieben werden:\n\n{werte}\n\nDen Akku beim ersten Mal nicht unbeaufsichtigt laden und das Gerät im Auge behalten. Jetzt programmieren und starten?"
+api_nur_programm = "Erster Start mit diesem ungeprüften Treiber nur im Programm am Rechner (Rückfrage mit den Werten)."
+
+# Mac-App 0.9.2: Bildschirmleser-Zusatz für gewählte Reiterknöpfe / screen reader suffix for selected tab buttons
+[allgemein_app]
+gewaehlt = "gewählt"
+
+# Mac-App 0.9.2: Quellen-Links der Akkuvorlagen (Typsuche, Akku-Detail) mit Archivkopie (ueber.archiv)
+# source links of the battery templates (type search, battery detail) with archived copy
+[quellen]
+datenblatt = "Datenblatt"

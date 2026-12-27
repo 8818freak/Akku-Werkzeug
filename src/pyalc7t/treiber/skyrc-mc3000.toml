@@ -1,0 +1,426 @@
+# Ladetreiber SkyRC MC3000 – Mathias Akku-Werkzeug 0.5.0
+# Driver file SkyRC MC3000 – Mathias Akku-Werkzeug (Mathias' battery tool) 0.5.0
+#
+# Quellen (Doku/Protokoll_SkyRC_MC3000.md): S = SkyRC-PC-Software (dekompiliert), D = GNU DataExplorer 4.0.8,
+# J/K = jaypikay/kolinger, B/B3 = skyrc-ble, H = SkyRC-Handbuch V1.17, A = offizielle SkyRC-App 2025-09.
+# Nur Protokolltatsachen, kein fremder Code (Interoperabilität, § 69e UrhG).
+# sources see the protocol document; protocol facts only, no foreign code.
+#
+# Die Rahmen, Sätze und die Sperrliste stehen fest im Modul treiber_skyrc.py (nicht hier änderbar):
+# USB 0x88 (Firmware-Update) wird NIE gesendet, BLE 0x66 (Kalibrier-Reset) ist gesperrt,
+# BLE 0x65 (Werksreset) nur nach ausdrücklicher Rückfrage.
+# frames, records and the block list are hard-wired in the module.
+
+format = "akku-werkzeug-treiber"
+formatversion = 1
+schluessel = "skyrc-mc3000"
+name = "SkyRC MC3000"
+hersteller = "SkyRC"
+status = "ungeprüft"
+getestet = false
+protokoll = "skyrc-mc3000"
+quelle = "Protokoll aus DataExplorer 4.0.8, SkyRC-PC-Software, offizieller SkyRC-App 2025-09, skyrc-ble, kolinger/skyrc-mc3000 und SkyRC-Handbuch V1.17 (Interoperabilität, § 69e UrhG) – Doku/Protokoll_SkyRC_MC3000.md"
+hinweis = "Am echten Gerät ungetestet – bitte Rückmeldung. Über USB startet und stoppt das Gerät immer ALLE bereiten Schächte (die App fragt vorher nach); einzeln nur per Bluetooth. Ein Akku je Schacht. Nach dem Programmschreiben startet die App nie von selbst."
+faehigkeiten = ["temperaturen"]
+
+[erkennung]
+usb = ["0000:0001"]              # VID 0x0000 / PID 0x0001 ✔2 (S, D) – VID 0 ist der hidapi-Platzhalter: selbst filtern
+produkttext = "STM32 Custm HID"  # Mac-App 0.8.8 (S2): HID-Produkttext laut Firmware 1.25/1.27 und Mitschnitten;
+                                 # weicht er ab, nur Warnung (keine Sperre) / product string; mismatch → warning only
+ble_namen = ["Charger", "SimpleBLEPeripheral", "HitecCharger"]   # ✔2 (B, A)
+
+[schnittstelle]
+art = "usb-hid"                  # oder „ble“ je nach Anschluß („hid:…“ bzw. „ble:…“) / or ble, by port prefix
+report_bytes = 64                # ✔2 (S, D); unter hidapi 0x00 (Report-ID) voranstellen
+antwort_s = 1.2                  # D: 1200 ms
+abstand_ms = 160                 # D: 70 ms (Windows) / 160 ms sonst – größerer Wert
+abfrage_min_s = 0.5              # Meßwertsatz je Schacht höchstens alle 0,5 s wirklich lesen
+
+[ble]
+dienst = "0000ffe0-0000-1000-8000-00805f9b34fb"      # ✔4 B, KB, B3, A
+merkmal = "0000ffe1-0000-1000-8000-00805f9b34fb"     # schreiben + Notify ✔4
+abstand_ms = 250                 # A: ein Kanal alle 250 ms
+programm_pause_ms = 50           # zwischen den beiden 0x11-Rahmen ✔2 (B3, A)
+stopp_vor_programm_ms = 500      # A stoppt die Maske und wartet 500 ms vor 0x11
+selbststart_nach_programm = false   # A startet nach der Quittung sofort – diese App NIE
+system_ab_fw = "1.14"            # A: Grunddaten 0x61/0x63 erst ab FW 1.14
+schreiben = "ungeprüft"          # BLE-Schreiben (0x11, 0x05, 0xFE) nur aus B3/A, am Gerät ungeprüft
+# Mac-App 0.8.8 (S32/S8): Programm per Bluetooth schreiben ist bei anderen am Gerät erprobt mit FW 1.23/1.25/1.27
+# (jjabl, bucknova, nietonchique, BeGiBue). FW 1.13 soll Programme per Bluetooth ignorieren. Die Sperre bleibt, bis
+# Mathias es am eigenen Gerät geprüft hat (Treibertest „ble-schreiben“); erst dann gilt ble_programm_ab_fw.
+# 0.8.8: BLE program write reported working by others on FW 1.23/1.25/1.27; FW 1.13 said to ignore programs. Stays
+# locked until Mathias' own device test; only then ble_programm_ab_fw applies.
+ble_programm_ab_fw = "1.23"
+
+[kanaele]
+anzahl = 4
+im_rahmen = "nummer-1"           # Schacht 0–3 ✔3; BLE-Start/Stopp/0x11: Maske 1 << n
+grenzen = [
+  { kanal = 1, i_laden = 3.0, i_entladen = 1.0 },   # Laden 0,05–3,00 A ✔2 (H, A); Entladen vorsichtig 1,0 A
+  { kanal = 2, i_laden = 3.0, i_entladen = 1.0 },   # (H/A 2,0 A, Li über 1 A nur ein Schacht → 1,0 A bis Gerätetest)
+  { kanal = 3, i_laden = 3.0, i_entladen = 1.0 },
+  { kanal = 4, i_laden = 3.0, i_entladen = 1.0 },
+]
+strom_min = [0.05, 0.05, 0.05, 0.05]                 # ✔2 (H, A)
+kapazitaet = [[0.1, 50.0], [0.1, 50.0], [0.1, 50.0], [0.1, 50.0]]   # Ah ✔2 (H, A); FW ≤ 1.11 höchstens 25,5 Ah
+spannung_max = [5.0, 5.0, 5.0, 5.0]                  # V je Schacht ? H
+spannung_min = [0.2, 0.2, 0.2, 0.2]                  # darunter „Check Voltage“ ? H
+leistung_gemeinsam = [ { kanaele = [1, 2, 3, 4], va = 50.0 } ]     # Laden gesamt 50 W ? H
+# Mac-App 0.8.8 (S22): Startprüfung rechnet Laden gesamt mit u_lade_max × Ladestrom dieses Schachts plus der
+# gemessenen Ladeleistung der übrigen (vorsichtig, eher zu viel). / start check: u_lade_max × current + others.
+entladeleistung_gemeinsam_w = 15.0                   # Entladen gesamt 15 W ? H
+trickle_max_ma = 50                                  # ⚠ A bis 300 mA, H 10–50 mA (+) → 50
+temp_abschaltung = [20, 70]                          # CUT TEMP °C ✔2 (H, D)
+temp_abschaltung_vorgabe = 45                        # App-Vorgabe (vorsichtig)
+# Mac-App 0.8.7 (S10): Werte oben in °C. Gesendet wird in der Systemeinheit des Geräts (USB 0x5A Byte 8, BLE 0x61
+# Byte 2 ab FW 1.14): bei °F abgerundet (45 °C → 113 °F, 20–70 °C → 68–158 °F). Einheit unbekannt → kein Programm.
+# 0.8.7 (S10): values above in °C; sent in the device's system unit (°F rounded down); unknown unit → no program.
+# Mac-App 0.8.8 (M3): ein LEERER Schacht meldet per USB etwa 1 V (Bluetooth 0 V). Liegt die USB-Spannung in diesem
+# Bereich (V) und fließt kein Strom, gilt „Akku eingelegt?“ als unsicher – die Rückfrage vor dem Start nennt den
+# Schacht „möglicherweise leer“ (vorsichtige Richtung: eher zu viel warnen).
+# 0.8.8 (M3): an EMPTY slot reports about 1 V over USB (BLE 0 V); in this range with no current the slot counts as
+# "possibly empty" in the start question.
+usb_leer_unsicher_v = [0.2, 1.2]
+# Mac-App 0.8.8 (M4): nach einem USB-Start so lange nicht abfragen (s); Hochlaufen erst nach 20 s (Laden) bzw. 45 s
+# (Entladen) als Fehlstrom werten. / 0.8.8 (M4): no polling for this many seconds after a USB start.
+usb_ruhe_nach_start_s = 4
+anlauf_laden_s = 20
+anlauf_entladen_s = 45
+
+[zyklusarten]                    # 0 C>D, 1 C>D>C, 2 D>C, 3 D>C>D ✔2 (D, A); bei Break_in nur 0 C>D>C, 1 D>C>D (A)
+"0" = "C>D"
+"1" = "C>D>C"
+"2" = "D>C"
+"3" = "D>C>D"
+
+[zustaende]                      # ✔3–4 (S, D, B, KB, A); Text nach „fehler:“ wird angezeigt
+"0" = "bereit"
+"1" = "laden"
+"2" = "entladen"
+"3" = "pause"
+"4" = "fertig"
+"128" = "fehler:Eingangsspannung zu niedrig"
+"129" = "fehler:Eingangsspannung zu hoch"
+"130" = "fehler:ADC MCP3424-1"
+"131" = "fehler:ADC MCP3424-2"
+"132" = "fehler:Verbindung unterbrochen"
+"133" = "fehler:Spannung prüfen (paßt nicht zum Akkutyp)"
+"134" = "fehler:Kapazitätsgrenze erreicht"
+"135" = "fehler:Zeitgrenze erreicht"
+"136" = "fehler:Systemtemperatur zu hoch"
+"137" = "fehler:Akkutemperatur zu hoch"
+"138" = "fehler:Kurzschluß"                         # Mac-App 0.8.8 (S27): Firmware 1.25/1.27-Texte, KB, B, A
+"139" = "fehler:Verpolung"
+"140" = "fehler:Akku zu schlecht (hoher Innenwiderstand)"   # Mac-App 0.8.8 (S27/S33): FW 1.25/1.27 + KB
+# übrige Werte ≥ 128: „unbekannter Fehler“ (im Treiber) / other values ≥ 128: "unknown error" (in the driver)
+
+# Akkutypen: Spannungen je Zelle (H, Tabelle „Battery voltages“, ✔2 mit A). Bei Bereichen jeweils der vorsichtigere
+# Wert (Werkswert als Obergrenze, „Minimum“-Zeile als Untergrenze). betriebsarten = Gerätecode je App-Programm
+# (Tab. 3.2, typabhängig ✔3 S, D, KB).
+# voltages per cell; cautious values; operating-mode code per app program (depends on the type).
+[[akkutypen]]
+code = 0
+name = "LiIon"
+app = "liion"
+u_nenn = 3700
+zellen_max = 1
+u_lade_vorgabe = 4.20
+u_lade_max = 4.20
+u_lager = 3.80
+u_entl_vorgabe = 3.00
+u_entl_min = 2.50
+programme = ["laden", "test", "lagern", "entladen", "zyklisch"]
+betriebsarten = { laden = 0, test = 1, lagern = 2, entladen = 3, zyklisch = 4 }
+
+[[akkutypen]]
+code = 1
+name = "LiFePO4"
+app = "lifepo4"
+u_nenn = 3200
+zellen_max = 1
+u_lade_vorgabe = 3.60
+u_lade_max = 3.60
+u_lager = 3.30
+u_entl_vorgabe = 2.40
+u_entl_min = 2.00
+programme = ["laden", "test", "lagern", "entladen", "zyklisch"]
+betriebsarten = { laden = 0, test = 1, lagern = 2, entladen = 3, zyklisch = 4 }
+
+[[akkutypen]]
+code = 2
+name = "LiIon 4,35 V (LiHV)"
+app = "li435"
+u_nenn = 3800
+zellen_max = 1
+u_lade_vorgabe = 4.35
+u_lade_max = 4.35
+u_lager = 3.90
+u_entl_vorgabe = 3.30
+u_entl_min = 2.75
+ab_firmware = "1.13"             # D
+programme = ["laden", "test", "lagern", "entladen", "zyklisch"]
+betriebsarten = { laden = 0, test = 1, lagern = 2, entladen = 3, zyklisch = 4 }
+
+[[akkutypen]]
+code = 3
+name = "NiMH"
+app = "nimh"
+u_nenn = 1200
+zellen_max = 1
+u_lade_vorgabe = 1.65
+u_lade_max = 1.65
+u_entl_vorgabe = 1.00
+u_entl_min = 0.95
+delta_peak_mv = 3                # App-Vorgabe (H 0–20 mV)
+programme = ["laden", "test", "formieren", "entladen", "zyklisch"]
+betriebsarten = { laden = 0, test = 1, formieren = 2, entladen = 3, zyklisch = 4 }
+
+[[akkutypen]]
+code = 4
+name = "NiCd"
+app = "nicd"
+u_nenn = 1200
+zellen_max = 1
+u_lade_vorgabe = 1.65
+u_lade_max = 1.65
+u_entl_vorgabe = 0.90
+u_entl_min = 0.85
+delta_peak_mv = 3
+hinweis = "D empfiehlt Firmware > 1.13 für korrekte NiCd-Behandlung."
+programme = ["laden", "test", "formieren", "entladen", "zyklisch"]
+betriebsarten = { laden = 0, test = 1, formieren = 2, entladen = 3, zyklisch = 4 }
+
+[[akkutypen]]
+code = 5
+name = "NiZn"
+app = "nizn"
+u_nenn = 1650
+zellen_max = 1
+u_lade_vorgabe = 1.90
+u_lade_max = 1.90
+u_entl_vorgabe = 1.30
+u_entl_min = 1.30                # H-Text „nicht unter 1,3 V“ gegen Tabelle 1,00 V ⚠ → 1,30
+ohne_erhaltung = true            # NiZn verträgt keine Erhaltungsladung (H)
+programme = ["laden", "test", "entladen", "zyklisch"]
+betriebsarten = { laden = 0, test = 1, entladen = 2, zyklisch = 3 }   # ✔2 D, KB (B falsch)
+
+[[akkutypen]]
+code = 6
+name = "Eneloop"
+app = "eneloop"
+u_nenn = 1200
+zellen_max = 1
+u_lade_vorgabe = 1.65
+u_lade_max = 1.65
+u_entl_vorgabe = 1.00
+u_entl_min = 0.95
+delta_peak_mv = 3
+programme = ["laden", "test", "formieren", "entladen", "zyklisch"]
+betriebsarten = { laden = 0, test = 1, formieren = 2, entladen = 3, zyklisch = 4 }
+
+[[akkutypen]]
+code = 7
+name = "RAM (Alkali, wiederaufladbar)"
+app = "ram"
+u_nenn = 1500
+zellen_max = 1
+u_lade_vorgabe = 1.65
+u_lade_max = 1.65
+u_entl_vorgabe = 0.90
+u_entl_min = 0.90                # H: Tiefe ≤ 50 % empfohlen – vorsichtig 0,90 V
+ohne_erhaltung = true
+hinweis = "Nicht in der SkyRC-PC-Software (S); ab welcher Firmware vorhanden, ist offen."
+programme = ["laden", "test", "entladen", "zyklisch"]
+betriebsarten = { laden = 0, test = 1, entladen = 2, zyklisch = 3 }
+
+[[akkutypen]]
+code = 8
+name = "LTO (Lithiumtitanat)"
+app = "lto"
+u_nenn = 2400
+zellen_max = 1
+u_lade_vorgabe = 2.85
+u_lade_max = 2.85
+u_lager = 2.40
+u_entl_vorgabe = 1.80
+u_entl_min = 1.50
+hinweis = "Ab welcher Firmware vorhanden, ist offen (S kennt nur Typ 0–6)."
+programme = ["laden", "test", "lagern", "entladen", "zyklisch"]
+betriebsarten = { laden = 0, test = 1, lagern = 2, entladen = 3, zyklisch = 4 }
+
+# Mac-App 0.8.8 (S17): Typ 9 „Na-Ion“ (Natrium-Ionen) laut Firmware 1.25 (statisch ausgewertet, Recherche 26.12.)
+# und App 2025-09 (A). Vorsichtig: Ladeschluß-Vorgabe = Obergrenze 4,00 V (A erlaubt bis 4,15 V), Entladeschluß
+# Vorgabe 2,00 V / mindestens 1,50 V, Lagerspannung 3,10 V fest; RESTART laut Firmware 3,18–3,98 V (der App-Wert
+# 3,98–4,18 V ist falsch). Erst ab Firmware 1.25. Am Gerät ungeprüft.
+# 0.8.8 (S17): type 9 sodium-ion per firmware 1.25 and app A; cautious: charge 4.00 V max, discharge 2.00 V
+# (min 1.50 V), storage 3.10 V; firmware 1.25 or later only; unverified on the device.
+[[akkutypen]]
+code = 9
+name = "Na-Ion (Natrium-Ionen)"
+app = "naion"
+u_nenn = 3000
+zellen_max = 1
+u_lade_vorgabe = 4.00
+u_lade_max = 4.00
+u_lager = 3.10
+u_entl_vorgabe = 2.00
+u_entl_min = 1.50
+ab_firmware = "1.25"
+hinweis = "Ab Firmware 1.25 (statisch ausgewertet); am Gerät ungeprüft."
+programme = ["laden", "test", "lagern", "entladen", "zyklisch"]
+betriebsarten = { laden = 0, test = 1, lagern = 2, entladen = 3, zyklisch = 4 }
+
+[[programme]]
+code = 0
+app = "laden"
+name = "Charge (Laden)"
+
+[[programme]]
+code = 1
+app = "test"
+name = "Refresh (Laden–Entladen–Laden)"
+
+[[programme]]
+code = 2
+app = "lagern"
+name = "Storage (Lagern, nur Li-Typen)"
+
+[[programme]]
+code = 2
+app = "formieren"
+name = "Break_in (IEC 61951, nur Ni-Typen)"
+hinweis = "Zeitgesteuert nach IEC 61951 (0,1C 16 h); nicht das ALC-Formieren."
+
+[[programme]]
+code = 3
+app = "entladen"
+name = "Discharge (Entladen)"
+
+[[programme]]
+code = 4
+app = "zyklisch"
+name = "Cycle (Zyklen)"
+
+# Mac-App 0.8.8 (S6): Prüfpunkt „usb-einzelstart“ gestrichen – Firmware 1.25/1.27 bestätigt: 0x05 per USB startet
+# alle bereiten Schächte. Die Rückfrage vor jedem USB-Start/-Stopp bleibt.
+# 0.8.8 (S6): check point removed – firmware confirms USB 0x05 starts all ready slots; the question stays.
+
+[[pruefpunkte]]
+id = "temperatur-usb"
+frage = "Schachttemperatur im USB-Satz (Byte 14–15): Stimmt der Wert ×0,1 Grad mit der Anzeige (auch unter 0 °C)?"
+quellen = "D ×0,1 °C · Firmware 1.25/1.27: 0,1 Grad, Bit 15 = Minus"
+app = "×0,1 Grad, Bit 15 = Minus, in der Systemeinheit; unplausible Werte verworfen"
+
+[[pruefpunkte]]
+id = "temperatureinheit"
+frage = "Gerät auf °F stellen (System Settings → Temp. Unit): Steht nach dem Programmschreiben am Display CUT TEMP 113 °F (= 45 °C)?"
+quellen = "D, J (0x5A Byte 8), A (0x61 Byte 2, 0x55-Temperatur in Systemeinheit) · Systemtemperatur nur D „0,1 °C“"
+app = "Mac-App 0.8.7: intern °C; CUT TEMP in Geräteeinheit (°F abgerundet); Einheit unbekannt (BLE unter FW 1.14) → kein Programm, keine Temperaturanzeige; Systemtemperatur bei °F nicht angezeigt"
+
+# Mac-App 0.8.8 (S27): Prüfpunkt „zustand-140“ gestrichen – Firmware-Texte belegen „Akku zu schlecht“.
+
+[[pruefpunkte]]
+id = "ble-schreiben"
+frage = "Programm per Bluetooth schreiben (zwei Rahmen, 50 ms): Kommt die Quittung 0x11 mit der Maske, und steht das Programm am Display? (Firmware ab 1.23; FW 1.13 soll Programme ignorieren.)"
+quellen = "B3, A · am Gerät erprobt von jjabl, bucknova, nietonchique, BeGiBue mit FW 1.23/1.25/1.27"
+app = "gesperrt bis zum eigenen Gerätetest (ble_programm_ab_fw = 1.23 vorbereitet)"
+
+[[pruefpunkte]]
+id = "usb-rueckvergleich"
+frage = "Mac-App 0.8.8 (M1): Ein unzulässiges Programm schreiben lassen (z. B. NiMH mit Ladeschluß außerhalb der Gerätegrenze, nur im Treibertest): Setzt das Gerät still auf Li-Ion-Vorgaben zurück, und meldet die App „nicht übernommen“?"
+quellen = "Recherche weitere Fremdprogramme 26.12. (M1)"
+app = "nach jedem USB-Schreiben zurücklesen und vergleichen; bei Abweichung Startsperre für den Schacht"
+
+[[pruefpunkte]]
+id = "usb-leerschacht"
+frage = "Mac-App 0.8.8 (M3): Welche Spannung meldet ein LEERER Schacht per USB (erwartet etwa 1 V) und per Bluetooth (0 V)?"
+quellen = "Recherche weitere Fremdprogramme 26.12. (M3)"
+app = "0,2–1,2 V ohne Strom gilt per USB als „möglicherweise leer“"
+
+[[pruefpunkte]]
+id = "usb-bei-ble"
+frage = "Mac-App 0.8.8 (M2): Antwortet das MC3000 per USB, während die SkyRC-App per Bluetooth verbunden ist?"
+quellen = "Recherche weitere Fremdprogramme 26.12. (M2): USB schweigt"
+app = "Zeitüberschreitung per USB → Hinweis auf eine Bluetooth-Verbindung"
+
+# ---------------------------------------------------------------------------------- Firmware-Hinweis
+# Mac-App 0.9.2: Firmware-Stände SkyRC MC3000. Quellen: SkyRC-Produktseite (Downloads, Stand 2026-12: Firmware-Update
+# 1.27 vom 2026-08-13 für Windows und macOS), Handbuch V1.17 EN Abschnitt „Firmware Update“ (Warnhinweise),
+# Handbuch V1.30 (Akkutyp Na-Ion ab 1.25), Firmware 1.25/1.27 aus den Hersteller-Updatern (statisch gelesen).
+# Ein offizielles Änderungsprotokoll gibt SkyRC nicht heraus. Nicht Teil der Treiber-Prüfsumme.
+# 0.9.2: firmware versions SkyRC MC3000; SkyRC publishes no official change log. Not part of the checksum.
+[firmware]
+neueste = "1.27"
+update_moeglich = true
+treiber_geprueft = []
+treiber_unterlagen = ["1.25", "1.27"]
+warnungen = ["Laut SkyRC ist ein Update meist nicht nötig; die ab Werk aufgespielte Firmware genügt in den meisten Fällen.",
+             "Vorher alle Akkus entnehmen, alle anderen USB- und Netzkabel trennen, Bluetooth überall abschalten und alle Programme schließen, die auf USB zugreifen.",
+             "Das Update dauert 1–2 Minuten; die Anzeige bleibt dabei leer, ältere Geräte wirken wie tot. Übertragung, Stromversorgung und Rechner keinesfalls stören – sonst kann das Gerät dauerhaft beschädigt werden.",
+             "Ein Update oder Werksreset kann alle eigenen Einstellungen (Programme, Systemeinstellungen) löschen; Kalibrierdaten bleiben.",
+             "Nach einem Update ist die ursprüngliche Werks-Firmware verloren; eventuell ist danach ein Werksreset nötig, damit die neue Fassung angezeigt wird."]
+warnungen_en = ["According to SkyRC an update is usually not necessary; the factory firmware is fine in most cases.",
+                "Remove all batteries first, disconnect all other USB and power cables, switch off Bluetooth everywhere and close all programs that access USB.",
+                "The update takes 1–2 minutes; the display stays blank and older units look dead. Never disturb the transfer, the power supply or the computer – this could damage the device permanently.",
+                "An update or factory reset may erase all own settings (programs, system settings); calibration data are kept.",
+                "After an update the original factory firmware is lost; a factory reset may be needed afterwards to show the new version."]
+
+[firmware.bezug]
+name = "SkyRC: Produktseite MC3000, Reiter „Downloads“ (Firmware-Update 1.27 für Windows und macOS)"
+name_en = "SkyRC: MC3000 product page, tab \"Downloads\" (firmware update 1.27 for Windows and macOS)"
+url = "https://www.skyrc.com/MC3000_Charger"
+archiv = "https://web.archive.org/web/20261023114507/https://www.skyrc.com/MC3000_Charger"
+quelle_art = "archiv"
+erreichbar = true
+geprueft = "2026-12-26"
+
+[firmware.werkzeug]
+name = "SkyRC „MC3000 Firmware Update V1.27“ für macOS (die Windows-Fassung MC3000_Firmware_Update__V1.27.zip steht auf der Produktseite)"
+name_en = "SkyRC \"MC3000 Firmware Update V1.27\" for macOS (the Windows version MC3000_Firmware_Update__V1.27.zip is on the product page)"
+url = "https://www.skyrc.com/files/203/MC3000_Firmware_Update_V1.27_macOS.zip"
+quelle_art = "hersteller"     # Save Page Now am 26.12.2026 ohne abrufbaren Schnappschuß / no retrievable snapshot
+erreichbar = true
+geprueft = "2026-12-26"
+
+[firmware.anleitung]
+name = "SkyRC: Bedienungsanleitung MC3000 (EN), Abschnitt „Firmware Update“"
+name_en = "SkyRC: MC3000 user manual (EN), section \"Firmware Update\""
+url = "https://www.skyrc.com/files/94/7504-0680-11--MC3000%E8%AF%B4%E6%98%8E%E4%B9%A6%E8%8B%B1%E8%AF%AD.pdf"
+quelle_art = "hersteller"
+erreichbar = true
+geprueft = "2026-12-26"
+
+[[firmware.fassungen]]
+fassung = "1.12"
+quelle = "Forenliste der Update-Pakete"
+
+[[firmware.fassungen]]
+fassung = "1.13"
+quelle = "SkyRC-Kurzanleitungen „Firmware V1.13“"
+
+[[firmware.fassungen]]
+fassung = "1.14"
+quelle = "Forenliste der Update-Pakete"
+
+[[firmware.fassungen]]
+fassung = "1.15"
+quelle = "Forenliste der Update-Pakete"
+
+[[firmware.fassungen]]
+fassung = "1.18"
+quelle = "Forenliste der Update-Pakete"
+
+[[firmware.fassungen]]
+fassung = "1.21"
+quelle = "Forenliste der Update-Pakete"
+
+[[firmware.fassungen]]
+fassung = "1.25"
+quelle = "SkyRC-Updater (macOS) enthält 1.25; Handbuch V1.30"
+aenderungen = "Akkutyp Na-Ion (Natrium-Ionen) laut Handbuch V1.30 und Firmware vorhanden."
+aenderungen_en = "Battery type Na-ion (sodium-ion) present according to manual V1.30 and the firmware."
+
+[[firmware.fassungen]]
+fassung = "1.27"
+datum = "2026-08-13"
+quelle = "SkyRC-Produktseite, Downloads"

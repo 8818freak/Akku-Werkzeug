@@ -1,0 +1,10 @@
+# Akku-Werkzeug: Abgleich des RAM-Puffers (Vorgabe 5 min, ab Werk AUS) / RAM buffer sync timer (off by default)
+[Unit]
+Description=Akku-Werkzeug: RAM-Puffer regelmäßig sichern
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

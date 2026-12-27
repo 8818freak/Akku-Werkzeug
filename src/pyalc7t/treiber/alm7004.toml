@@ -1,0 +1,46 @@
+# Treiberdatei für „Mathias Akku-Werkzeug“ – ELV ALM 7004 (1 A), Protokollfamilie elv-alm.
+# Erbt alles von alm-basis.toml. Quellen: Doku/Protokolle_PMess4Win_ALMWIN.md. Am Gerät ungetestet.
+format = "akku-werkzeug-treiber"
+formatversion = 1
+schluessel = "alm7004"
+basiert_auf = "alm-basis"
+reihenfolge = 201
+name = "ALM 7004"
+status = "ungeprüft"
+
+[erkennung]
+variante = "3"                   # Antwort auf „v“ ✔2 (W12, P)
+
+[kanaele]
+anzahl = 1
+# 1000 mA: W12-Prüfung und P-Tabelle ✔2; Hilfe und Handbuch nennen 1–999 mA ⚠ – die App nimmt 0,999 A
+# Mac-App 0.8.8 (P10): ALM 7003 (ELVjournal 1/97) ebenfalls 1–999 mA. / ALM 7003 also 1–999 mA.
+grenzen = [ { kanal = 1, i_laden = 0.999, i_entladen = 0.999 } ]
+
+[strom]
+manuell_max = 0.999
+
+# Mac-App 0.4.1: 700x höchstens 12 Zellen (LogView-Gerätedatei und -Typentabelle „1-12“) statt 15 aus 18 V abgeleitet
+# 700x at most 12 cells (LogView)
+akkutypen_ergaenzen = true
+[[akkutypen]]
+code = 78
+zeichen = "N"
+name = "NiCd/NiMH"
+app = "nicd_nimh"
+u_nenn = 1200
+stufe_v = 1.2
+zellen_max = 12                  # LogView ✔ (LV)
+programme = ["laden", "entladen", "entladen_laden", "test", "wartung", "auffrischen", "zyklisch"]
+
+[emulator]
+variante = "3"
+
+# Mac-App 3.9: Prüfpunkte für den Treibertestmodus – offene Widersprüche, am Gerät zu klären (die App nimmt bis dahin
+# den in „app“ genannten, vorsichtigeren Wert). / check points for the driver test mode.
+[[pruefpunkte]]
+id = "imax"
+frage = "1000 mA am Gerät einstellbar?"
+quellen = "Software 1000 mA · Hilfe/Handbuch 999 mA"
+app = "0,999 A"
+lesen = "alm.i"

@@ -1,0 +1,8 @@
+# Akku-Werkzeug: RAM-Puffer auf SD/Netzlaufwerk sichern (nur wenn RAM-Puffer an) / save RAM buffer
+[Unit]
+Description=Akku-Werkzeug: RAM-Puffer sichern
+ConditionPathExists=/run/akkuwerkzeug/ram-puffer-aktiv
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/lib/akkuwerkzeug/ram_abgleich.py sichern

@@ -1,0 +1,113 @@
+# Mathias Akku-Werkzeug – gemeinsame Gestaltungswerte (eine Quelle für Desktop, Webseite und Android-App)
+# Mathias Akku-Werkzeug – shared design values (one source for desktop, web page and Android app)
+#
+# Daraus entstehen / generated from this:
+#   Desktop: Qt-Stylesheet-Teile und Kachelfarben (gestaltung.py, zur Laufzeit) / Qt stylesheet parts, tile colours
+#   Webseite: /stil.css vom Dienst (gestaltung.css()) / web page: /stil.css from the service
+#   Android: res/values/colors.xml und dimens.xml beim Bau (werkzeuge/gemeinsam_erzeugen.py)
+# Farben als #rrggbb. Die Zustandsfarben stammen aus den bewährten Desktop-Kacheln (0.8.9).
+# colours as #rrggbb. The state colours come from the proven desktop tiles (0.8.9).
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[farbe]
+primaer = "#2b5d8a"          # Kopfleiste, Links, Kurve Spannung / header bar, links, voltage curve
+primaer_text = "#ffffff"
+akzent = "#c0452c"           # Programmsymbol-Rot / program icon red
+hintergrund = "#f4f5f7"
+karte = "#ffffff"
+text = "#222222"
+text_leise = "#666666"
+rand = "#e3e6ea"
+hintergrund_dunkel = "#1d1f22"
+karte_dunkel = "#2a2d31"
+text_dunkel = "#dddddd"
+text_leise_dunkel = "#999999"
+rand_dunkel = "#3a3d42"
+gut = "#22aa44"
+warnung = "#cc9900"
+fehler = "#dd2222"
+kurve_spannung = "#3a7bd5"   # wie die Mini-Kurve der Kachel / like the tile mini curve
+kurve_strom = "#2e8b3d"
+kurve_temperatur = "#c0452c"
+kurve_zusatz = "#8e44ad"
+
+# Zustände der Kanäle (Statuscode der Schnittstelle 0–6) – Farbe, Textfarbe darauf, Symbol, Katalogschlüssel
+# channel states (interface status code 0–6) – colour, text colour on it, symbol, catalogue key
+[zustand.s0]
+farbe = "#888888"
+text = "#ffffff"
+symbol = "–"
+art = "aus"
+[zustand.s1]
+farbe = "#888888"
+text = "#ffffff"
+symbol = "○"
+art = "aus"
+[zustand.s2]
+farbe = "#ddbb00"
+text = "#000000"
+symbol = "▲"
+art = "laden"
+[zustand.s3]
+farbe = "#ee8800"
+text = "#000000"
+symbol = "▼"
+art = "entladen"
+[zustand.s4]
+farbe = "#4488dd"
+text = "#ffffff"
+symbol = "◐"
+art = "leer"
+[zustand.s5]
+farbe = "#22aa44"
+text = "#000000"
+symbol = "✓"
+art = "voll"
+[zustand.s6]
+farbe = "#dd2222"
+text = "#ffffff"
+symbol = "✕"
+art = "warnung"
+
+# Desktop-Kacheln: Hintergrund halbtransparent (paßt zu hell und dunkel) und Rand je Art
+# desktop tiles: translucent background (fits light and dark) and border per kind
+[kachel]
+warnung = ["rgba(220, 40, 40, 0.28)", "#dd2222"]
+voll = ["rgba(40, 170, 70, 0.25)", "#22aa44"]
+laden = ["rgba(240, 200, 0, 0.25)", "#ddbb00"]
+entladen = ["rgba(255, 140, 0, 0.25)", "#ee8800"]
+leer = ["rgba(70, 130, 220, 0.22)", "#4488dd"]
+aus = ["rgba(128, 128, 128, 0.10)", "#888888"]
+
+# Gesundheit (Stufe 0–3) / health (level 0–3); grau = keine Daten / grey = no data
+[gesundheit]
+g0 = "#22aa44"
+g1 = "#22aa44"
+g2 = "#cc9900"
+g3 = "#dd2222"
+grau = "#888888"
+symbol_g0 = "●"
+symbol_g1 = "●"
+symbol_g2 = "▲"
+symbol_g3 = "■"
+
+# Fälligkeit / due state
+[faellig]
+ueberfaellig = "#dd2222"
+faellig = "#dd2222"
+bald = "#dd8800"
+ok = "#888888"
+
+# Abstände und Schrift (dp bzw. px; Desktop pt) / spacing and type (dp or px; desktop pt)
+[mass]
+abstand_klein = 4
+abstand = 8
+abstand_gross = 16
+ecke = 8
+schrift_klein = 12
+schrift = 15
+schrift_gross = 18
+schrift_wert = 22
+knopf_hoehe = 44
+zeile_hoehe = 48

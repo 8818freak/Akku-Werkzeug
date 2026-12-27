@@ -1,0 +1,37 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.2: Firmware-Hinweis – Deutsch
+# Mathias Akku-Werkzeug – supplement 0.9.2: firmware notice – German
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter: {fw} = vom Gerät gemeldete Firmware, {neueste} = neueste bekannte Fassung.
+#   placeholders: {fw} = firmware reported by the device, {neueste} = newest known version.
+# Das Programm spielt nie selbst eine Firmware ein; es zeigt nur Hinweise und Herstellerlinks.
+# The program never flashes firmware itself; it only shows notices and manufacturer links.
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[firmware_hinweis]
+titel = "Firmware-Hinweis"
+zusatz_aelter = "– neuere {neueste} bekannt"
+zusatz_unklar = "– neuere {neueste} möglicherweise bekannt"
+zusatz_neuer = "– neuer als vom Treiber bekannt"
+text_aelter = "Das Gerät meldet Firmware {fw}; bekannt ist eine neuere Fassung {neueste}."
+text_unklar = "Das Gerät meldet Firmware {fw}; ob die bekannte Fassung {neueste} neuer ist, läßt sich aus der Versionsangabe nicht sicher sagen."
+neuer_als_bekannt = "FW {fw} ist neuer als vom Treiber bekannt – Funktionen können abweichen; bitte Treibertest ausführen und Ergebnis melden"
+aenderungen_unbekannt = "Änderungen unbekannt"
+treiber_geprueft = "Unser Treiber ist mit Firmware {fw} am echten Gerät geprüft."
+treiber_unterlagen = "Unser Treiber ist nach Unterlagen zu Firmware {fw} geschrieben, aber noch nicht am echten Gerät geprüft."
+treiber_nicht_geprueft = "Unser Treiber ist mit Firmware {fw} nicht geprüft."
+kein_update = "kein Firmware-Update möglich"
+nur_hinweis = "Nur ein Hinweis: Dieses Programm spielt keine Firmware ein. Das Update geht nur mit dem Werkzeug des Herstellers."
+nicht_oeffentlich = "öffentlich nicht mehr erhältlich"
+original = "Original-Adresse"
+nicht_erhaeltlich = "beim Hersteller nicht mehr erhältlich"
+bezug = "Bezugsquelle"
+werkzeug = "Update-Werkzeug"
+anleitung = "Anleitung"
+archiv = "Archivkopie"
+warnungen = "Hinweise des Herstellers"
+erststart_neuer = "Achtung: Firmware {fw} ist neuer als vom Treiber bekannt. Funktionen und Grenzwerte können abweichen – bitte nach dem Start beobachten, den Treibertest ausführen und das Ergebnis melden."
+api_neuer = "Firmware {fw} ist neuer als vom Treiber bekannt – der erste Start geht nur im Programm mit Rückfrage."

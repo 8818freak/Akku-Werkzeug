@@ -1,0 +1,67 @@
+# Schnittstellen – Mathias Akku-Werkzeug (local interfaces)
+# Ab Werk alles aus. HTTP nur 127.0.0.1, außer heimnetz = true. Token ist Pflicht.
+# Everything off by default. HTTP on 127.0.0.1 only unless heimnetz = true. Token is required.
+
+einwilligung = "2026-12-20"
+
+[http]
+an = true
+heimnetz = true
+port = 18765
+token = "upgrade-test-token-0123456789"
+webseite = true
+steuern = true
+drucken = true
+akkus = true
+benutzer = false
+
+[mqtt]
+an = false
+host = "broker.example.org"
+port = 1883
+benutzer = "upgrade"
+passwort = ""
+tls = false
+praefix = "akku-upgrade"
+ha_discovery = true
+ha_praefix = "homeassistant"
+einheiten = "si"
+steuern = false
+json_schluessel = "value"
+client_id = ""
+
+[agfeo_http]
+an = false
+anlage = ""
+benutzer = ""
+passwort = ""
+sensor_fertig = 1
+sensor_fehler = 2
+sensor_laeuft = 0
+
+[meldungen]
+an = false
+mqtt_topics = true
+telefon_weg = "mqtt"
+telefon_dauer_s = 60
+webhook = ""
+sprache = "de"
+
+[meldungen.agfeo_sensoren]
+fertig = 0
+fehler = 0
+warnung = 0
+lotse = 0
+erinnerung = 0
+system = 0
+
+[meldungen.nebenstellen_sensoren]
+
+[fuehler]
+an = false
+temper = false
+ds18b20 = false
+mqtt_topic = ""
+grenze_c = 45.0
+
+[fuehler.zuordnung]

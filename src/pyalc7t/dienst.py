@@ -1,0 +1,611 @@
+# -*- coding: utf-8 -*-
+# Mac-App 0.4.0: Betrieb ohne Bildschirm („Dienst“) – für Raspberry Pi, VMs ohne Bildschirm und als Hintergrunddienst.
+# Ohne Qt: dieselben Treiber (treiber*.py, Treiberdateien), dasselbe Meßdateiformat (.amw) und dieselben
+# Schnittstellen (HTTP/JSON, Webseite, MQTT, AGFEO) wie das Programmfenster.
+# Mac app 0.4.0: headless operation ("service") – Raspberry Pi, headless VMs, background service. Without Qt.
+#
+# Aufruf / usage:
+#   python3 -m pyalc7t.dienst --config /pfad/Dienst.toml        (oder: start.py --dienst --config …)
+#   python3 -m pyalc7t.dienst --beispiel /pfad/Dienst.toml      Beispielkonfiguration schreiben
+#   python3 -m pyalc7t.dienst --config … --pruefen              Konfiguration prüfen
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+import argparse
+import datetime
+import os
+import queue
+import signal
+import sys
+import threading
+import time
+import tomllib
+import types
+
+# ohne Bildschirm kein Qt laden (wirkt nur, wenn alccore noch nicht geladen ist) / no Qt when headless
+if __name__ == "__main__" or "pyalc7t.alccore" not in sys.modules:
+   os.environ.setdefault("AKKUWERKZEUG_OHNE_QT", "1")
+from .alccore import *
+from . import zustand as Z
+
+BEISPIEL = """# Dienst-Konfiguration – Mathias Akku-Werkzeug (headless service configuration)
+# Ab Werk sind alle Schnittstellen aus. Zum Einschalten einwilligung setzen und den Abschnitt auf an = true stellen.
+# All interfaces are off by default.
+
+# Einwilligung ganz oben (vor allen [Abschnitten]) – erst nach bewußter Entscheidung setzen
+# consent at the very top (before all [sections]) – set only after a conscious decision
+# einwilligung = "2026-12-26"
+
+[dienst]
+intervall_s = 2                 # Abfrageabstand je Gerät (mindestens 0.5 s) / polling interval
+ordner = ""                     # Meßdateien (.amw); leer = <Datenordner>/Dienst-Messungen
+
+[[geraet]]
+name = "ALC 8500-2"
+modell = "alc8500-2"            # Schlüssel der Treiberdatei / driver key
+port = "/dev/ttyUSB0"           # Linux; Mac /dev/cu.usbserial-…; Windows COM3
+# akkus = ["12", "", "", ""]    # eigene Akkunummer je Kanal (für Restzeit-Kalibrierung) / battery per channel
+
+[http]
+an = false
+heimnetz = false                # true: auch aus dem Heimnetz erreichbar (sonst nur 127.0.0.1)
+port = 8657
+token = ""                      # Pflicht, mindestens 12 Zeichen / required
+webseite = true
+steuern = false                 # Start/Stopp über HTTP erlauben / allow start/stop
+drucken = false                 # Etiketten über HTTP drucken (CUPS, lp) / print labels (ab 0.6.0)
+akkus = false                   # Akkus/Akkutypen mit dem Token anlegen (Handy, /akku-neu) / create batteries with the token (ab 0.8.8)
+
+[mqtt]
+an = false
+host = ""                       # z. B. die AGFEO-Anlage (interner Broker) oder der Mosquitto auf dem Pi
+port = 1883
+benutzer = ""
+passwort = ""
+tls = false
+praefix = "akkuwerkzeug"
+ha_discovery = true
+einheiten = "si"                # "si" = V/A, "milli" = mV/mA
+steuern = false
+"""
+
+
+def konfig_laden(pfad):
+   """Liest die TOML-Datei des Dienstes: (dienst-Einstellungen, Geräteliste, Schnittstellen-Einstellungen).
+   loads the service TOML file: (service settings, device list, interface settings)."""
+   from . import schnittstellen as S
+   with open(pfad, "rb") as f:
+      d = tomllib.load(f)
+   dienst = dict(intervall_s=2.0, ordner="")
+   dienst.update(d.get("dienst") or {})
+   dienst["intervall_s"] = max(0.5, float(dienst.get("intervall_s") or 2))
+   geraete = [g for g in d.get("geraet", []) if isinstance(g, dict)]
+   # einwilligung auch unter [dienst] annehmen (TOML: Schlüssel nach [[geraet]] gehörten sonst zum Gerät)
+   # also accept einwilligung in [dienst]
+   if not d.get("einwilligung") and (d.get("dienst") or {}).get("einwilligung"):
+      d["einwilligung"] = d["dienst"]["einwilligung"]
+   if any(k in d for k in ("http", "mqtt", "agfeo_http", "einwilligung")):
+      cfg = S._mischen(S.STANDARD, {k: d[k] for k in S.STANDARD if k in d})
+   else:
+      cfg = S.laden()
+   return dienst, geraete, cfg
+
+
+def konfig_pruefen(dienst, geraete, cfg, einrichtung=False):
+   from . import treiber, schnittstellen as S
+   f = []
+   schl = {m.schluessel for m in treiber.modelle(True)}
+   if not geraete and not einrichtung:      # bei der Browser-Einrichtung dürfen Geräte noch fehlen / may be empty
+      f.append("Kein [[geraet]] eingetragen")
+   for i, g in enumerate(geraete, 1):
+      if g.get("modell") not in schl:
+         f.append("Gerät %d: modell „%s“ unbekannt (bekannt: %s)" % (i, g.get("modell"), ", ".join(sorted(schl))))
+      if not g.get("port"):
+         f.append("Gerät %d: port fehlt" % i)
+   f += [x for x in S.pruefen(cfg) if not x.startswith("Ohne Einwilligung")]
+   return f
+
+
+class Messdatei(object):
+   """Meßdatei im .amw-Format des Programms (lesbar für „Meßdatei zuordnen“). / measurement file in .amw format."""
+
+   def __init__(self, ordner, geraet_nr, geraet_name, kennung, kanal, werte):
+      """Legt die Meßdatei „Datum Gerät n Kanal k.amw“ an und schreibt den Kopf.
+      creates the measurement file "date Gerät n Kanal k.amw" and writes the header."""
+      jetzt = datetime.datetime.now()
+      os.makedirs(ordner, exist_ok=True)
+      self.pfad = os.path.join(ordner, "%s Gerät %d Kanal %d.amw" % (jetzt.strftime("%Y-%m-%d %H-%M-%S"), geraet_nr, kanal))
+      self.start = time.monotonic()
+      self.f = open(self.pfad, "w", encoding="utf-8")
+      w = werte
+      self.f.write("# Messdatendatei des Programms pyalc7t angelegt %s %s\n" % (jetzt.strftime("%d-%m-%Y"), jetzt.strftime("%H:%M:%S")))
+      self.f.write("# (aufgezeichnet vom Dienst ohne Bildschirm, %s %s)\n#\n" % (APP_NAME, MAC_VERSION))
+      self.f.write("# Einstellungen beim Start der Aufzeichnung:\n")
+      self.f.write("# Kanal:         %6d         Programm:     %s\n" % (kanal, dict_programme.get(w.Progr, "?")))
+      self.f.write("# Gerät: %d %s (%s)\n" % (geraet_nr, geraet_name, kennung))
+      self.f.write("# Zellenzahl:    %6d         Akkutyp:      %s\n" % (w.AnzZellen, dict_akku_typ.get(w.AKTyp, "?")))
+      self.f.write("# Nennkapazität: %6.3f Ah    Ladestrom:    %5.3f A\n" % (w.CNenn, w.ILad))
+      self.f.write("#\n# Messwerte\n# Zeit [Sek] Spannung [V] Strom [A]\n")
+      self.f.flush()
+
+   def schreiben(self, u, i, temperatur=None, fuehler_c=None):
+      sek = int(time.monotonic() - self.start)
+      self.f.write("  %06d        %2.3f      %1.3f\n" % (sek, u, i))
+      # Mac-App 0.9.0: Geräte- und Fühlertemperatur höchstens alle 30 s wie im Programmfenster
+      # 0.9.0: device and sensor temperature at most every 30 s as in the program window
+      if sek - getattr(self, "_temp_zeit", -99) >= 30:
+         from . import fuehler as FU
+         zeile = FU.temperaturzeile(sek, temperatur, fuehler_c)
+         if zeile:
+            self._temp_zeit = sek
+            self.f.write(zeile)
+      self.f.flush()
+
+   def schliessen(self, text):
+      """Schreibt die Schlußzeile mit Grund und schließt die Datei. / writes the closing line with the reason and closes the file."""
+      try:
+         self.f.write("# Programmende: %s\n" % text)
+         self.f.close()
+      except Exception:
+         pass
+
+
+class Geraetefaden(threading.Thread):
+   """Fragt ein Gerät zyklisch ab, schreibt Meßdateien und führt Befehle aus (alle Zugriffe in diesem Faden).
+   polls one device, writes measurement files and runs commands (all accesses in this thread)."""
+
+   def __init__(self, nr, eintrag, dienst, melden, oeffnen=None):
+      """Merkt Geräteeintrag und Einstellungen; verbunden wird erst in run(). / keeps the device entry and settings; connecting happens in run()."""
+      super().__init__(name="Gerät %d" % nr, daemon=True)
+      from . import plattform
+      self.nr = nr
+      self.gid = "g%d" % nr
+      self.eintrag = eintrag
+      self.intervall = dienst["intervall_s"]
+      self.ordner = dienst.get("ordner") or os.path.join(plattform.daten_ordner(), "Dienst-Messungen")
+      self.melden = melden
+      self.oeffnen = oeffnen
+      self.co = None
+      self.verbunden = False
+      self.kennung = ""
+      self.fehler = ""
+      self.kanaele = {}
+      self.dateien = {}
+      self.kurven = {}
+      self.temperatur = {}
+      self.befehle = queue.Queue()
+      self.lauf = True
+
+   def _verbinden(self):
+      """Öffnet das Gerät über den Treiber (oder die Testöffnung) und liest Kennung und Kanäle.
+      opens the device via the driver (or the test opener) and reads the identification and channels."""
+      from . import treiber
+      if self.oeffnen:
+         self.co = self.oeffnen(self.eintrag["modell"], self.eintrag["port"])
+      else:
+         self.co = treiber.oeffnen(self.eintrag["modell"], self.eintrag["port"])
+         self.co.open()
+      info = self.co.verbinden()
+      self.kennung = info.get("kennung", "")
+      n = int(info.get("kanaele") or getattr(self.co.b, "kanaele", 1) or 1)
+      self.kanaele = {k: types.SimpleNamespace(kanalnummer=k, KanStatus=KSTAT_UNKNOWN, AkStatus=AKSTAT_KEIN_AKKU,
+                                               IRichtg=STRR_UNDEF, Progr=PROG_UNKNOWN, AKTyp=0, AnzZellen=0, CNenn=0.0,
+                                               ILad=0.0, IEntl=0.0, UMess=0.0, IMess=0.0, CMess=0.0, UNenn=0.0,
+                                               start=None, einst_zeit=-999.0,
+                                               # für restzeit.fuer_kanal wie im Programmfenster / as in the window
+                                               status=STAT_ENABLED, Aufz=False, TStart=None, messwerte=[],
+                                               CLad=0.0, CEntl=0.0, ph_start=None, ph_liste=[], akku_nr="")
+                      for k in range(1, n + 1)}
+      # Startprüfung und Leistungsrechnung erwarten kanal.alc7t.kanaele/.commobject wie im Programmfenster
+      # start check and power calculation expect kanal.alc7t.kanaele/.commobject as in the window
+      eltern = types.SimpleNamespace(kanaele=self.kanaele, commobject=self.co)
+      # Mac-App 0.4.1: zugeordnete Akkus aus der Konfiguration (akkus = ["12", "", …] je Kanal) – damit nutzt die
+      # Restzeit die Kalibrierung aus der Akkudatenbank. / assigned batteries per channel for the calibration.
+      akkus = self.eintrag.get("akkus") or []
+      for w in self.kanaele.values():
+         w.alc7t = eltern
+         if w.kanalnummer <= len(akkus):
+            w.akku_nr = str(akkus[w.kanalnummer - 1] or "")
+      self.verbunden = True
+      self.fehler = ""
+
+   def _merken(self):
+      """Mac-App 0.8.6: verbundenes Gerät in der Merkliste eintragen bzw. auffrischen; ein neues Gerät meldet der
+      Dienst einmal („eigenes Gerät merken?“ – entschieden wird im Programm, auf der Webseite oder per API).
+      Ein Eintrag merken = "eigen"|"leih" in Dienst.toml entscheidet gleich.
+      0.8.6: record/refresh the connected device in the memory list; a new device is announced once."""
+      try:
+         from . import geraetemerker as GM
+         kan, typen, fuehler = GM.faehigkeiten(self.co)
+         g = GM.verbunden(self.eintrag.get("modell", ""), self.eintrag.get("port", ""),
+                          getattr(self.co, "seriennummer", "") or "", name=self.eintrag.get("name", ""),
+                          modellname=getattr(getattr(self.co, "b", None), "name", ""), kennung=self.kennung,
+                          version=getattr(self.co, "version", "") or "",       # Mac-App 0.9.2: Firmware-Hinweis
+                          kanaele=len(self.kanaele) or kan, akkutypen=typen, fuehler=fuehler)
+         vorgabe = self.eintrag.get("merken")
+         if vorgabe in GM.WERTE and g.get("merken") != vorgabe:
+            GM.setzen(g["id"], vorgabe)
+         elif g.get("merken") is None and g.get("neu"):
+            self.melden("%s: neues Gerät – als eigenes Gerät merken oder Leih-/Testgerät? (Webseite, API "
+                        "geraete/merken oder merken = \"eigen\" in Dienst.toml)" % self.eintrag.get("name", self.gid))
+      except Exception as e:
+         self.melden("%s: Gerät merken nicht möglich – %s" % (self.eintrag.get("name", self.gid), e))
+
+   def _kanal_lesen(self, k):
+      """Liest Meßwerte und Status eines Kanals und führt die Meßdatei. / reads the measurements and status of one channel and keeps the measurement file."""
+      co, w = self.co, self.kanaele[k]
+      # Meßwerte zuerst: manche Treiber leiten den Akkustatus aus der Spannung ab / measurements first
+      m = co.read_Mess(k)
+      w.UMess, w.IMess, w.CMess = m[0] / 1000.0, m[1] / 1000.0, m[2] / 100.0
+      w.KanStatus = co.read_KanStatus(k)
+      w.AkStatus = co.read_AkStatus(k)
+      w.IRichtg = co.read_IRichtg(k)
+      # Einstellungen seltener lesen (alle 30 s oder beim Statuswechsel) / settings less often
+      if time.monotonic() - w.einst_zeit > 30 or w.Progr == PROG_UNKNOWN:
+         w.Progr = co.read_Progr(k); w.AKTyp = co.read_AKTyp(k); w.AnzZellen = co.read_AnzZellen(k)
+         w.CNenn = float(co.read_CNenn(k)); w.ILad = float(co.read_ILad(k)); w.IEntl = float(co.read_IEntl(k))
+         t = self.co.b.typ_nach_code(self.co.b.typ_nach_app(w.AKTyp)) if hasattr(self.co.b, "typ_nach_app") else None
+         w.UNenn = (float(t.get("u_nenn", 1200)) / 1000.0 * w.AnzZellen) if t else 1.2 * w.AnzZellen
+         w.einst_zeit = time.monotonic()
+      aktiv = w.KanStatus == KSTAT_AKTIV and w.AkStatus == AKSTAT_AKKU_ANG
+      if aktiv and k not in self.dateien:
+         try:
+            self.dateien[k] = Messdatei(self.ordner, self.nr, self.eintrag.get("name", ""), self.kennung, k, w)
+            w.start = time.monotonic()
+            w.Aufz, w.TStart, w.messwerte, w.CLad, w.CEntl = True, datetime.datetime.now(), [], 0.0, 0.0
+            self.kurven[k] = []
+         except OSError as e:
+            self.fehler = "Meßdatei: %s" % e
+      if k in self.dateien:
+         d = self.dateien[k]
+         try:
+            from . import fuehler as FU
+            fz = FU.fuer_kanal(self.gid, k)
+         except Exception:
+            fz = None
+         d.schreiben(w.UMess, w.IMess, self.temperatur if k == 1 else None, fz)
+         self.kurven.setdefault(k, []).append((int(time.monotonic() - d.start), w.UMess, w.IMess))
+         w.messwerte.append(["%06d" % int(time.monotonic() - d.start), "%6.3f" % w.UMess, "%5.3f" % w.IMess])
+         if len(w.messwerte) > 20000:
+            w.messwerte = w.messwerte[::2]
+         if w.IRichtg == STRR_ENTLADEN:
+            w.CEntl = w.CMess
+         else:
+            w.CLad = w.CMess
+         if len(self.kurven[k]) > 4000:
+            self.kurven[k] = self.kurven[k][::2]                 # Speicher begrenzen / limit memory
+         w.umax = max(getattr(w, "umax", 0.0), w.UMess)
+         w.umin = min(getattr(w, "umin", 99.0), w.UMess) if w.UMess > 0.05 else getattr(w, "umin", 99.0)
+         if w.KanStatus != KSTAT_AKTIV:
+            ergebnis = dict_akku_status.get(w.AkStatus, "beendet")
+            d.schliessen(ergebnis)
+            self._vorgang_eintragen(w, d, ergebnis)
+            del self.dateien[k]
+            w.start = None
+            w.Aufz = False
+
+   def _vorgang_eintragen(self, w, d, ergebnis):
+      """Mac-App 0.4.1: Vorgang eines zugeordneten Akkus in die Akkudatenbank (wie im Programmfenster, ohne Qt).
+      record the run of an assigned battery in the battery database (as in the window, without Qt)."""
+      if not w.akku_nr or not w.TStart:
+         return
+      try:
+         from . import akkudb
+         prog = akkudb.PROGNAME.get(w.Progr, "?")
+         # Mac-App 0.9.2: Umax/Umin ohne Leerlauf-/Abklemmspitzen aus der Meßdatei / without no-load spikes
+         umax, umin, _dp = akkudb.kennwerte_bereinigt(d.pfad, getattr(w, "umax", 0.0),
+                                                      None if getattr(w, "umin", 99.0) >= 99 else w.umin, None)
+         with akkudb.db() as c:
+            c.execute("""INSERT INTO vorgaenge(nummer,kanal,programm,start,ende,geladen,entladen,umax,umin,ergebnis,
+                         messdatei,geraet) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+                      (w.akku_nr, w.kanalnummer, prog, w.TStart.strftime("%Y-%m-%d %H:%M"),
+                       datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), round(w.CLad, 3), round(w.CEntl, 3),
+                       umax, umin, ergebnis, d.pfad, self.nr))
+         akkudb.ereignis(w.akku_nr, w.kanalnummer, "ende", "%s beendet: %s (Dienst ohne Bildschirm)" % (prog, ergebnis),
+                         self.nr)
+      except Exception as e:
+         self.melden("Akkudatenbank: %s" % e)
+      w.umax, w.umin = 0.0, 99.0
+
+   def _befehl(self, k, aktion):
+      """Im Gerätefaden: Start nur mit eingestelltem Programm, erkanntem Akku und bestandener Startprüfung.
+      in the device thread: start only with set program, detected battery and passed start check."""
+      w = self.kanaele.get(k)
+      if w is None:
+         return False, "Kanal unbekannt"
+      if aktion == "stopp":
+         self.co.write_KanAktivieren(k, 0)
+         return True, "Stopp gesendet"
+      if w.KanStatus == KSTAT_AKTIV:
+         return True, "Kanal läuft schon"
+      if w.AkStatus != AKSTAT_AKKU_ANG or not w.CNenn or w.Progr in (None, PROG_UNKNOWN):
+         return False, "Kein Akku erkannt oder kein Programm eingestellt"
+      m = self.co.start_pruefen(w)
+      if m:
+         return False, "Startprüfung: " + m.strip().replace("\n", " ")
+      rf = self.co.start_rueckfrage(k, True) if hasattr(self.co, "start_rueckfrage") else ""
+      if rf:
+         # Mac-App 0.5.0: MC3000 über USB startet alle Schächte – ohne Rückfrage im Dienst nicht
+         # MC3000 via USB starts all slots – not without a question in the service
+         # Mac-App 0.8.8: per Bluetooth nur bei einer Warnung (Ruhespannung paßt nicht) – dann ebenfalls nicht
+         # 0.8.8: via Bluetooth only with a warning (resting voltage does not fit) – then not either
+         if getattr(self.co, "art", "") == "usb":
+            return False, "Über USB startet das Gerät alle bereiten Schächte – im Dienst nur per Bluetooth möglich"
+         return False, "Nicht gestartet – bitte am Programm bestätigen: " + rf.replace("\n", " ").strip()
+      self.co.write_KanAktivieren(k, 1)
+      return True, "Start gesendet (%s)" % dict_programme.get(w.Progr, "?")
+
+   def befehl(self, k, aktion, frist=10):
+      """Reicht einen Befehl in den Gerätefaden und wartet höchstens frist Sekunden auf (ok, Text).
+      hands a command to the device thread and waits at most frist seconds for (ok, text)."""
+      antwort = queue.Queue()
+      self.befehle.put((k, aktion, antwort))
+      try:
+         return antwort.get(timeout=frist)
+      except queue.Empty:
+         return False, "Zeitüberschreitung"
+
+   def abbild(self):
+      """Momentaufnahme des Geräts mit allen Kanälen als dict (für Zustand/Webseite). / snapshot of the device with all channels as a dict (for state/web page)."""
+      from . import sammlungen
+      kan = []
+      for k, w in sorted(self.kanaele.items()):
+         dauer = (time.monotonic() - w.start) if w.start else 0
+         c_ah = w.CMess
+         rz = None
+         if w.Aufz:
+            try:
+               from . import restzeit
+               e = restzeit.fuer_kanal(w)
+               if e and e.get("s_gesamt"):
+                  rz = e["s_gesamt"][1]
+               elif e and e.get("s_schritt"):
+                  rz = e["s_schritt"][1]
+            except Exception:
+               rz = None
+         kan.append(Z.kanal_aus_werten(k, self.verbunden, w.KanStatus, w.AkStatus, w.IRichtg, w.Progr, w.AKTyp,
+                                       w.AnzZellen, w.CNenn, w.UMess, w.IMess, c_ah, dauer, rz,
+                                       self.temperatur.get("akku") if k == 1 else None, w.akku_nr))
+      b = getattr(self.co, "b", None)
+      frei = bool(b is not None and sammlungen.schreiben_freigegeben(b, getattr(self.co, "seriennummer", "") or ""))
+      return dict(id=self.gid, nr=self.nr, name=self.eintrag.get("name", ""), modell=getattr(b, "name", self.eintrag.get("modell")),
+                  treiber=self.eintrag.get("modell", ""), kennung=self.kennung, verbunden=self.verbunden,
+                  schreiben_freigegeben=frei, kanaele=kan or [Z.kanal_leer(1)],
+                  **Z.merk_felder(self.eintrag.get("modell", ""), self.eintrag.get("port", ""),
+                                  getattr(self.co, "seriennummer", "") if self.co is not None else "",
+                                  self.eintrag.get("merken")))
+
+   def run(self):
+      """Fadenschleife: verbinden (Wartezeit verdoppelt sich bis 60 s), Befehle zuerst, dann alle Kanäle lesen.
+      thread loop: connect (back-off doubles up to 60 s), commands first, then read all channels."""
+      warten = 2
+      while self.lauf:
+         if not self.verbunden:
+            try:
+               self._verbinden()
+               self.melden("%s: verbunden (%s)" % (self.eintrag.get("name", self.gid), self.kennung))
+               self._merken()
+               warten = 2
+            except Exception as e:
+               self.fehler = getattr(e, "value", None) or str(e)
+               self.melden("%s: keine Verbindung – %s" % (self.eintrag.get("name", self.gid), self.fehler))
+               # Mac-App 0.9.2: bei Stopp in der Wartezeit nicht mehr direkt „return“, sondern die Schleife
+               # verlassen – so werden unten offene Meßdateien (z. B. nach Verbindungsverlust) sauber geschlossen.
+               # Mac app 0.9.2: on stop during the wait no longer "return" directly but leave the loop – so open
+               # measurement files (e.g. after a lost connection) are closed properly below.
+               for _ in range(int(warten * 10)):
+                  if not self.lauf:
+                     break
+                  time.sleep(0.1)
+               warten = min(60, warten * 2)
+               continue
+         t0 = time.monotonic()
+         try:
+            while not self.befehle.empty():
+               k, aktion, antwort = self.befehle.get_nowait()
+               try:
+                  antwort.put(self._befehl(k, aktion))
+               except Exception as e:
+                  antwort.put((False, getattr(e, "value", None) or str(e)))
+            for k in sorted(self.kanaele):
+               self._kanal_lesen(k)
+            b = getattr(self.co, "b", None)
+            if b is not None and b.kann("temperaturen") and hasattr(self.co, "temperaturen"):
+               try:
+                  self.temperatur = self.co.temperaturen() or {}     # im Treiber höchstens alle 30 s / cached 30 s
+               except Exception:
+                  self.temperatur = {}
+         except Exception as e:
+            self.fehler = getattr(e, "value", None) or str(e)
+            self.melden("%s: Verbindung verloren – %s" % (self.eintrag.get("name", self.gid), self.fehler))
+            self.verbunden = False
+            try:
+               self.co.close()
+            except Exception:
+               pass
+            continue
+         # Wartezeit bis zur nächsten Runde; Befehle sofort / wait until the next round; commands at once
+         while self.lauf and time.monotonic() - t0 < self.intervall:
+            if not self.befehle.empty():
+               break
+            time.sleep(0.05)
+      for d in self.dateien.values():
+         d.schliessen("Dienst beendet")
+      try:
+         if self.co:
+            self.co.close()
+      except Exception:
+         pass
+
+
+class Dienst(object):
+   """Der Dienst ohne Bildschirm: ein Faden je Gerät, gemeinsamer Zustand, Webseite/HTTP-Schnittstelle.
+   the headless service: one thread per device, shared state, web page/HTTP interface."""
+   def __init__(self, dienst, geraete, cfg, melden=None, oeffnen=None, einrichtung=None):
+      """Legt die Gerätefäden und den Zustand an (gestartet wird mit starten()). / creates the device threads and the state (started via starten())."""
+      from . import schnittstellen as S
+      self.melden = melden or (lambda t: print(datetime.datetime.now().strftime("%H:%M:%S"), t, flush=True))
+      self.faeden = [Geraetefaden(i, g, dienst, self.melden, oeffnen) for i, g in enumerate(geraete, 1)]
+      self.zustand = Z.Zustand()
+      self.zustand.befehl = self._befehl
+      # Mac-App 0.7.0: Ladelotse (Dienst programmiert nichts; Start nur bei passender Geräteeinstellung)
+      # 0.7.0: charging pilot (the service programs nothing; start only if the device setting matches)
+      from . import lotse as L, lotse_quelle as LQ
+      self.zustand.lotse = LQ.DienstQuelle(self)
+      self.zustand.beobachter.append(
+         lambda bild: L.beobachten(bild, lambda: L.aus_dienst(self)) if L.einstellungen()["an"] else None)
+      self.verwaltung = S.Verwaltung(self.zustand, cfg, einrichtung)
+      self.lauf = False
+      self.neu = False                     # Mac-App 0.6.0: Einstellungen neu laden / reload settings
+      self.intervall = dienst["intervall_s"]
+
+   def _befehl(self, gid, k, aktion):
+      f = next((x for x in self.faeden if x.gid == gid), None)
+      return f.befehl(k, aktion) if f else (False, "Gerät unbekannt")
+
+   def aktualisieren(self):
+      self.zustand.setzen([f.abbild() for f in self.faeden],
+                          {(f.gid, k): list(v) for f in self.faeden for k, v in f.kurven.items()})
+
+   def starten(self):
+      """Startet alle Gerätefäden. / starts all device threads."""
+      self.lauf = True
+      for f in self.faeden:
+         f.start()
+      self.aktualisieren()
+      for m in self.verwaltung.starten():
+         self.melden(m)
+
+   def stoppen(self):
+      """Hält alle Fäden an (sie beenden ihre Runde selbst). / stops all threads (they finish their round on their own)."""
+      self.lauf = False
+      for f in self.faeden:
+         f.lauf = False
+      self.aktualisieren()
+      self.verwaltung.stoppen()
+      for f in self.faeden:
+         f.join(timeout=5)
+      # Mac-App 0.8.6: Leih- und Testgeräte beim Dienstende vergessen / forget loan devices at service end
+      try:
+         from . import geraetemerker
+         for g in geraetemerker.leih_vergessen():
+            self.melden("%s: Leih-/Testgerät vergessen" % (g.get("name") or g.get("modellname") or g.get("id")))
+      except Exception:
+         pass
+
+   def laufen(self, dauer_s=None):
+      """Hauptschleife: aktualisiert den Zustand, bis gestoppt, neu geladen oder dauer_s vorbei ist.
+      main loop: updates the state until stopped, reloaded or dauer_s has passed."""
+      ende = time.monotonic() + dauer_s if dauer_s else None
+      while self.lauf and not self.neu and (ende is None or time.monotonic() < ende):
+         self.aktualisieren()
+         time.sleep(min(1.0, self.intervall))
+
+
+
+def konfig_fehlertext(pfad, x):
+   """Mac-App 0.8.7: Fehlertext für eine fehlende oder kaputte Dienst.toml (DE und EN, Pfad ohne doppelte
+   Backslashes). / error text for a missing or broken Dienst.toml (DE and EN, path without doubled backslashes)."""
+   if isinstance(x, FileNotFoundError):
+      de = "Keine Konfiguration gefunden: %s" % pfad
+      en = "No configuration found: %s" % pfad
+   elif isinstance(x, tomllib.TOMLDecodeError):
+      de = "Konfiguration fehlerhaft (%s): %s" % (pfad, x)
+      en = "Configuration invalid (%s): %s" % (pfad, x)
+   elif isinstance(x, PermissionError):
+      de = "Konfiguration nicht lesbar (keine Berechtigung): %s" % pfad
+      en = "Configuration not readable (no permission): %s" % pfad
+   else:
+      grund = getattr(x, "strerror", None) or str(x)
+      de = "Konfiguration nicht lesbar (%s): %s" % (pfad, grund)
+      en = "Configuration not readable (%s): %s" % (pfad, grund)
+   return ("%s\n  / %s\nBeispiel anlegen / create an example: --beispiel \"%s\"\n"
+           "Oder im Browser einrichten / or set up in the browser: --einrichtung" % (de, en, pfad))
+
+def main(argv=None):
+   """Einstieg für „--dienst“: Aufrufparameter auswerten, Einstellungen laden, Dienst starten.
+   entry point for "--dienst": parse the arguments, load the settings, start the service."""
+   argv = list(sys.argv[1:] if argv is None else argv)
+   argv = [a for a in argv if a != "--dienst"]
+   from . import plattform
+   ap = argparse.ArgumentParser(prog="akkuwerkzeug-dienst", description="%s – Dienst ohne Bildschirm" % APP_NAME)
+   ap.add_argument("--config", default=os.path.join(plattform.daten_ordner(), "Dienst.toml"))
+   ap.add_argument("--beispiel", metavar="DATEI", help="Beispielkonfiguration schreiben / write example configuration")
+   ap.add_argument("--pruefen", action="store_true", help="nur die Konfiguration prüfen / only check the configuration")
+   ap.add_argument("--dauer", type=float, default=None, help="nach N Sekunden beenden (Tests) / stop after N seconds")
+   ap.add_argument("--einrichtung", action="store_true",
+                   help="Einrichtung im Browser: ohne Konfiguration startet nur die Einrichtungsseite im Heimnetz "
+                        "(Port 8657, eigenes Paßwort zuerst) / browser setup")
+   a = ap.parse_args(argv)
+   if a.beispiel:
+      if os.path.exists(a.beispiel):
+         print("Datei gibt es schon – nichts überschrieben: %s" % a.beispiel)
+         return 1
+      os.makedirs(os.path.dirname(os.path.abspath(a.beispiel)), exist_ok=True)
+      with open(a.beispiel, "w", encoding="utf-8") as f:
+         f.write(BEISPIEL)
+      print("Beispiel geschrieben: %s" % a.beispiel)
+      return 0
+   e = None
+   if a.einrichtung:
+      # Mac-App 0.6.0: Browser-Einrichtung; fehlt die Konfiguration, wird eine Grundkonfiguration geschrieben
+      # browser setup; without configuration a base configuration is written
+      from . import einrichtung
+      e = einrichtung.Einrichtung(a.config)
+      if not os.path.exists(a.config) and not a.pruefen:
+         e.konfig_schreiben(e.grundkonfig())
+   zustand_alt = {"lauf": True}
+   for name in ("SIGTERM", "SIGHUP"):
+      try:      # SIGHUP fehlt unter Windows; außerhalb des Hauptfadens geht signal nicht / not in other threads
+         signal.signal(getattr(signal, name), lambda *x: zustand_alt.update(lauf=False))
+      except (AttributeError, ValueError):
+         pass
+   erstes = True
+   while zustand_alt["lauf"]:
+      try:
+         dienst, geraete, cfg = konfig_laden(a.config)
+      except (OSError, tomllib.TOMLDecodeError) as x:
+         # Mac-App 0.8.7: verständliche Meldung DE/EN statt der Python-Fehlermeldung mit doppelten Backslashes
+         # (Windows-Test, Befund B5). / 0.8.7: clear DE/EN message instead of the raw Python error.
+         print(konfig_fehlertext(a.config, x))
+         return 2
+      if e is not None and not cfg.get("einwilligung"):
+         cfg["einwilligung"] = "einrichtung"   # --einrichtung ist die Entscheidung für die Einrichtungsseite
+      fehler = konfig_pruefen(dienst, geraete, cfg, e is not None)
+      if a.pruefen or (fehler and e is None):
+         for x in fehler:
+            print("Fehler:", x)
+         if not fehler:
+            print("Konfiguration in Ordnung.")
+         return 1 if fehler else 0
+      for x in fehler:
+         print("Hinweis:", x, flush=True)
+      d = Dienst(dienst, geraete, cfg, einrichtung=e)
+      if e is not None:
+         e.neu_laden = lambda d=d: setattr(d, "neu", True)
+      d.starten()
+      if erstes:
+         d.melden("Dienst läuft (%s %s). Beenden mit Strg-C bzw. SIGTERM." % (APP_NAME, MAC_VERSION))
+         if e is not None and not e.konto.einrichtung_fertig():
+            d.melden("Einrichtung im Browser: http://%s.local:%s/ oder http://<Adresse>:%s/" % (
+               __import__("socket").gethostname().split(".")[0], cfg["http"]["port"], cfg["http"]["port"]))
+      erstes = False
+      try:
+         while zustand_alt["lauf"] and d.lauf and not d.neu:
+            d.laufen(a.dauer if a.dauer else 1.0)
+            if a.dauer:
+               zustand_alt["lauf"] = False
+      except KeyboardInterrupt:
+         zustand_alt["lauf"] = False
+      neu = d.neu
+      d.stoppen()
+      if neu and zustand_alt["lauf"]:
+         d.melden("Einstellungen werden neu geladen …")
+         continue
+      break
+   d.melden("Dienst beendet.")
+   return 0
+
+
+if __name__ == "__main__":
+   sys.exit(main())

@@ -1,0 +1,35 @@
+# Treiberdatei für „Mathias Akku-Werkzeug“ – ELV ALM 7006 (2 A), Protokollfamilie elv-alm.
+# Erbt alles von alm-basis.toml. Quellen: Doku/Protokolle_PMess4Win_ALMWIN.md. Am Gerät ungetestet.
+format = "akku-werkzeug-treiber"
+formatversion = 1
+schluessel = "alm7006"
+basiert_auf = "alm-basis"
+reihenfolge = 202
+name = "ALM 7006"
+status = "ungeprüft"
+
+[erkennung]
+variante = "2"                   # ✔2 (W12, P)
+
+[kanaele]
+anzahl = 1
+grenzen = [ { kanal = 1, i_laden = 2.0, i_entladen = 2.0 } ]   # 2000 mA ✔3 (W12, P, PH)
+
+[strom]
+manuell_max = 2.0
+
+# Mac-App 0.4.1: ELV-Katalog 1/98: 10 mA bis 2 A, 0 bis 18 V, bis 12 Zellen – die Basis nimmt 15 Zellen (aus 18 V
+# abgeleitet), hier gilt der kleinere Katalogwert. / catalogue 1/98: up to 12 cells (smaller value applies).
+akkutypen_ergaenzen = true
+[[akkutypen]]
+code = 78
+zeichen = "N"
+name = "NiCd/NiMH"
+app = "nicd_nimh"
+u_nenn = 1200
+stufe_v = 1.2
+zellen_max = 12                  # Katalog 1/98, LogView ✔2
+programme = ["laden", "entladen", "entladen_laden", "test", "wartung", "auffrischen", "zyklisch"]
+
+[emulator]
+variante = "2"

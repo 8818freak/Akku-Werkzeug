@@ -1,0 +1,131 @@
+# =============================================================================================
+#  Treiberdatei für „Mathias Akku-Werkzeug“ / driver file
+#  Gemeinsame Basis der ELV-Akku-Lade-Meßgeräte ALM 7004 / 7006 / 7010 / 9010 M (Protokollfamilie elv-alm)
+#  Common base of the ELV battery charge/measure units (protocol family elv-alm)
+#
+#  Nur Vorlage (nur_vorlage = true): erscheint nicht in der Geräteauswahl; die Gerätedateien erben mit
+#  basiert_auf = "alm-basis". / template only; device files inherit from it.
+#
+#  Quellen (Einzelheiten: Doku/Protokolle_PMess4Win_ALMWIN.md, Abschnitt 0):
+#    W  = ALMWIN 1.07/1.20 (ELV)   P = PMess4Win Option ALM/ALC 1.50 (Geßler)
+#    WH = ALMWIN-Hilfe   PH = PMess4Win-Option-Handbuch   M10 = ALM-7010-Anleitung
+#    LV = LogView (ALM-Gerätedateien, Forum) – vierte Quelle: feste Breite der „w“-Antwort, 7010/9010 „k“ vor „w“,
+#         ME/MV = Tasten entriegeln/verriegeln, 700x höchstens 12 Zellen, 9010 ohne Li-Ion, Entladen höchstens 150 W
+#    J  = ELVjournal 6/97 S. 36 „ALM 7000 Win“ (Archiv: Ladegeräte und Akkus/ELV/ALM 7010/…ELVjournal 1997-06.pdf):
+#         dritte unabhängige Quelle für 9600 Bd 8O1 und das Abfrageintervall 5 s bis 1 h (Vorgabe 30 s)
+#  ✔n = n unabhängige Quellen gleich, ? = eine Quelle, ⚠ = widersprüchlich.
+#  Nur die Schnittstellenbeschreibung wurde übernommen, kein fremder Code (§ 69e UrhG).
+#
+#  Codes: Akkutypen und Programme tragen den ASCII-Wert ihres Befehlsbuchstabens (76 = „L“); „zeichen“ nennt den
+#  Buchstaben zur Lesbarkeit und wird geprüft. / codes are ASCII values of the command letters.
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "alm-basis"
+reihenfolge = 200
+name = "ELV ALM (Basis)"
+hersteller = "ELV"
+nur_vorlage = true
+status = "ungeprüft"             # Schreiben (F/T/P/I/S) erst nach Freigabe je Gerät; Lesen/Aufzeichnen sofort
+getestet = false
+protokoll = "elv-alm"
+quelle = "Protokoll statisch aus ALMWIN 1.07/1.20 (ELV) und PMess4Win Option ALM 1.50 (Geßler) ermittelt; Gerätedaten aus ALMWIN-Hilfe, PMess4Win-Handbuch und ALM-7010-Anleitung"
+hinweis = "Am echten Gerät ungetestet – bitte Rückmeldung (am besten mit Rohmitschnitt)."
+gegenprueft = "quellen-2"        # W, P und LogView (drei unabhängige Programme) und J stimmen überein (Mac-App 0.8.8, P30)
+faehigkeiten = []                # keine Temperatur, kein Logger, keine Gerätedatenbank (✔2 W, P)
+
+[erkennung]
+usb = []                         # echte RS-232 (MAX 232, 9pol. Sub-D BU 2: M10 ?)
+# Schritt 1: „f“ → Funktionsbuchstabe aus dieser Liste (✔2), Schritt 2: „v“ → Variante (✔2)
+antworten_f = ["A", "E", "F", "L", "T", "W", "Z"]
+
+# Antwort auf „v“ → Gerät (✔2 für 1/2/3 aus W12 und P; 9 nur P ?)
+[varianten]
+"1" = { name = "ALM 7010" }
+"2" = { name = "ALM 7006" }
+"3" = { name = "ALM 7004" }
+"9" = { name = "ALM 9010 M" }
+
+[schnittstelle]
+art = "RS-232"
+baud = 9600                      # ✔3 (W, P, WH)
+datenbits = 8                    # ✔2
+paritaet = "O"                   # ✔3 ungerade (W, P, J; dazu WH) – ALC 7000 dagegen gerade!
+stopbits = 1                     # ✔2
+dtr = false                      # ✔2 (W, P)
+antwort_s = 1.5                  # Zeitlimit je Befehl ✔2
+pause_schreiben_s = 0.4          # Mac-App 0.4.1: 400 ms zwischen Einstellbefehlen (LogView)
+abfrage_min_s = 5.0              # Mac-App 0.4.1: Messwerte höchstens alle 5 s abfragen (ALMWIN: 5 s bis 1 h, Vorgabe 30 s)
+
+# Stromvorgabe (Befehl I): C/20, C/10, C/5, C/1, „super“ (IS) oder manuell in mA (IM) – ein Wert für Laden und
+# Entladen (✔2). „super“ wählt die App nie von sich aus. / current modes; one value for charge and discharge.
+[strom]
+modi = ["C/20", "C/10", "C/5", "C/1", "manuell"]
+getrennt = false
+
+[kanaele]
+anzahl = 1
+im_rahmen = "vorwahl"            # Kanal per „K n“ (nur bei mehreren Kanälen)
+grenzen = [ { kanal = 1, i_laden = 1.0, i_entladen = 1.0 } ]
+strom_min = [0.010]              # Mac-App 0.4.0: 10 mA ✔4 (ELVjournal 1/97, 6/97, 4/98, Anleitung ALM 7010); bisher 1 mA
+kapazitaet = [[0.01, 99.99]]     # Ah ✔2 (WH, PH)
+
+# Akkutypen: code = ASCII-Wert; stufe_v = Einheit des zweiten P-Parameters (W: Nennspannung mV / 1200 bzw. / 2000 ?)
+[[akkutypen]]
+code = 78
+zeichen = "N"                    # ✔2
+name = "NiCd/NiMH"
+app = "nicd_nimh"
+u_nenn = 1200
+stufe_v = 1.2
+zellen_max = 15                  # 18 V Ladespannung (ALM 7004/7006); Liste in W: 1,2–18,0 V ?
+programme = ["laden", "entladen", "entladen_laden", "test", "wartung", "auffrischen", "zyklisch"]
+
+# Programme: code = ASCII-Wert des Funktionsbuchstabens (✔2 W, P)
+[[programme]]
+code = 76
+zeichen = "L"
+app = "laden"
+name = "Laden"
+[[programme]]
+code = 69
+zeichen = "E"
+app = "entladen"
+name = "Entladen"
+[[programme]]
+code = 65
+zeichen = "A"
+app = "entladen_laden"
+name = "Automatik (Entl./Laden)"
+[[programme]]
+code = 84
+zeichen = "T"
+app = "test"
+name = "Testen"
+[[programme]]
+code = 87
+zeichen = "W"
+app = "wartung"
+name = "Wartung"
+[[programme]]
+code = 70
+zeichen = "F"
+app = "auffrischen"
+name = "Auffrischen"
+[[programme]]
+code = 90
+zeichen = "Z"
+app = "zyklisch"
+name = "Zyklen"
+
+[emulator]
+variante = "3"
+
+# Mac-App 0.4.1: „M E“ = Tasten entriegeln, „M V“ = Tasten verriegeln (LogView, eine Quelle). Ungeprüfter Zusatzbefehl –
+# die App sendet ihn NICHT; erst nach Gerätetest und eigener Freigabe. / key lock, unverified, never sent by the app.
+[[pruefpunkte]]
+id = "tastensperre"
+frage = "„M V“ senden (Treibertest, nur nach Freigabe): sind die Tasten gesperrt, und hebt „M E“ die Sperre wieder auf?"
+quellen = "LogView (Formular „Betriebsmodus“) · ALMWIN sendet „M“ ohne erklärte Bedeutung"
+app = "nicht gesendet"

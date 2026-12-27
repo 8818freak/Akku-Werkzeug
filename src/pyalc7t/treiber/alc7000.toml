@@ -1,0 +1,230 @@
+# =============================================================================================
+#  Treiberdatei für „Mathias Akku-Werkzeug“ / driver file
+#  ELV ALC 7000 Expert
+#
+#  Aufbau (für alle Treiberdateien gleich; Einzelheiten: Doku/Treiberdatei_schreiben.md):
+#    format/formatversion  – Kennung des Dateiformats, nicht ändern
+#    schluessel            – eindeutiger Kurzname (Dateiname ohne .toml ist üblich)
+#    protokoll             – Protokollfamilie: "alc7000" oder "elv-stx" (nur dafür gibt es Programmcode)
+#    [erkennung]           – wie die App das Gerät erkennt (USB-IDs, Kennung)
+#    [schnittstelle]       – Baudrate usw.
+#    [kanaele]             – Kanalzahl, Strom-/Leistungsgrenzen, Kanäle mit gemeinsamer Endstufe
+#    [[akkutypen]]         – Gerätecode, App-Name, erlaubte Programme
+#    [[programme]]         – Gerätecode, App-Name
+#    faehigkeiten          – welche Funktionen der App das Gerät unterstützt
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "alc7000"
+reihenfolge = 1          # Platz in der Auswahlliste
+name = "ALC 7000 Expert"
+hersteller = "ELV"
+getestet = true
+protokoll = "alc7000"
+quelle = "RS-232-Protokoll aus alc7t.bas (Frank Steinberg, 2006) und pyalc7t (Joachim Siebold, GPLv2)"
+# Mac-App 0.9.2: Prüfstand (Bestätigung 27.12.2026, Firmware 1.6): mit NiMH und NiCd Laden, Entladen, Entladen/Laden,
+# Test und Auffrischen vom Programm gestartet; Abbruch am Gerät wird erkannt. Blei nicht geprüft. Offen: förmlicher
+# Schreibtest im Treibertest, Zyklen/Formieren, Hochstrom an Kanal 1/2, Akku abziehen, Stromausfall/Wiederanlauf.
+# 0.9.2: test status (confirmed 2026-12-27, FW 1.6): NiMH and NiCd, all five programs started from the program,
+# stop at the device detected; lead-acid not tested.
+hinweis = "Am echten Gerät (FW 1.6) mit NiMH und NiCd geprüft: Laden, Entladen, Entladen/Laden, Test und Auffrischen vom Programm gestartet, Abbruch am Gerät wird erkannt. Blei nicht geprüft."
+# Mac-App 3.6: Stand der Gegenprüfung (Doku/Protokolle_PMess4Win_ALMWIN.md, Abschnitt 3: Alc7t, PMess4Win,
+# Anleitung und pyalc7t stimmen in Rahmen, Befehlen, Programmen und Typen überein). / cross-check level.
+gegenprueft = "quellen-3"
+
+# Protokoll-Anmerkungen (nur Dokumentation – der Programmcode bleibt, wie er am echten Gerät läuft):
+#  - Lesebefehl: unser Code sendet „02 c k 00 00 03“, Alc7t und PMess4Win „02 c k 03“; 1-Byte-Schreibbefehle
+#    (F U T A) bei uns mit einem Nullbyte mehr. Das Gerät nimmt beides an – nicht ändern.
+#  - Maskierung 02/03/05 → „05 (b+10h)“: pyalc7t und Alc7t ja, PMess4Win nein. Nicht ändern.
+#  - w-Antwort: unser Code liest alle drei Werte vorzeichenlos; Alc7t liest I und C mit Vorzeichen, PMess4Win
+#    U und I. Betrifft nur Rohwerte ab 32768 – nicht eindeutig belegt, deshalb unverändert.
+# protocol notes (documentation only – the code stays as it runs on the real device).
+# Funktionen der App, die das Gerät unterstützt (Liste: Doku/Treiberdatei_schreiben.md).
+# Grundfunktionen (Kanäle, Programme, Meßwerte) hat jedes Gerät.
+faehigkeiten = []
+
+[erkennung]
+# Das ALC 7000 hat eine echte RS-232-Schnittstelle; die USB-ID hängt vom Adapter ab.
+usb = []
+kennung = "ALC7000"
+
+[schnittstelle]
+art = "RS-232"
+baud = 9600
+datenbits = 8
+paritaet = "E"
+stopbits = 1
+
+[kanaele]
+anzahl = 4
+# Kanal 1/2: 3,5 A bzw. 28,8 W; Kanal 3+4 zusammen 1 A (pyalc7t)
+# Mac-App 3.6: zusätzlich die Stromstufen nach Nennspannung aus Anleitung und PMess4Win (bis 7,2 V 3,5 A,
+#   bis 12 V 2,4 A, darüber 1,2 A); es gilt der kleinere Wert aus Stufe und 28,8-W-Rechnung.
+#   i_stufen = [[bis U_nenn in V, höchstens A], …]. / current steps by nominal voltage; the smaller value wins.
+grenzen = [
+  { kanal = 1, i_laden = 3.5, i_entladen = 3.5, w_laden = 28.8, w_entladen = 28.8, i_stufen = [[7.2, 3.5], [12.0, 2.4], [1000.0, 1.2]] },
+  { kanal = 2, i_laden = 3.5, i_entladen = 3.5, w_laden = 28.8, w_entladen = 28.8, i_stufen = [[7.2, 3.5], [12.0, 2.4], [1000.0, 1.2]] },
+  { kanal = 3, i_laden = 1.0, i_entladen = 1.0 },
+  { kanal = 4, i_laden = 1.0, i_entladen = 1.0 },
+]
+# Mac-App 0.8.8 (P37): Summe K3+K4 1 A beim Laden (Anleitung, ELVjournal 5/2000, Schaltung TR2 15 V/1,4 A);
+#   Entladen hat getrennte Regler – die App rechnet vorsichtig immer. / sum 1 A when charging; app: always (cautious).
+geteilt = [ { kanal = 3, mit = 4, strom = 1.0 }, { kanal = 4, mit = 3, strom = 1.0 } ]
+# Kanal 1 und 2 teilen sich eine Leistungsendstufe (Relais RE 200, ELVjournal 6/2000)
+endstufen_paare = [ [1, 2] ]
+# Mac-App 3.6: Mindeststrom 10 mA, Nennkapazität 0,01–99,99 Ah (Anleitung Kap. 4/13; PMess4Win bricht über
+#   99 990 mAh ab). / minimum current 10 mA, capacity 0.01–99.99 Ah.
+strom_min = [0.01, 0.01, 0.01, 0.01]
+kapazitaet = [[0.01, 99.99], [0.01, 99.99], [0.01, 99.99], [0.01, 99.99]]
+
+# Das ALC 7000 kennt nur NiCd/NiMH (Code 0) und Blei (Code 1).
+[[akkutypen]]
+code = 0
+name = "NiCd/NiMH"
+app = "nicd_nimh"
+# Mac-App 3.6: Kanal 3/4 höchstens 10 Zellen (15 V Ladespannung; Alc7t, Anleitung) / channels 3/4 at most 10 cells
+zellen_max = [20, 20, 10, 10]
+# Mac-App 0.8.8: Ladestrom höchstens 1 C (Testbericht FMT 4/2002, M) – Startprüfung / charge current at most 1 C
+lade_c_max = 1
+programme = ["laden", "entladen_laden", "entladen", "test", "auffrischen", "zyklisch"]
+
+[[akkutypen]]
+code = 1
+name = "Blei"
+app = "blei"
+zellen_max = [12, 12, 6, 6]
+lade_c_max = 1                   # Mac-App 0.8.8 (FMT 4/2002)
+programme = ["laden", "entladen_laden", "entladen", "test", "auffrischen", "zyklisch"]
+
+[[programme]]
+code = 0
+app = "laden"
+name = "Laden"
+[[programme]]
+code = 2
+app = "entladen_laden"
+name = "Entl./Laden"
+[[programme]]
+code = 1
+app = "entladen"
+name = "Entladen"
+[[programme]]
+code = 3
+app = "test"
+name = "Test"
+[[programme]]
+code = 5
+app = "auffrischen"
+name = "Auffrischen"
+[[programme]]
+code = 4
+app = "zyklisch"
+name = "Zyklisch"
+
+
+# ---------------------------------------------------------------------------------- Prüfassistent
+# Mac-App 3.1: „Genauigkeit prüfen“. Die App liest nur Meßwerte über die Schnittstelle und vergleicht sie mit
+# einem Referenzmeßgerät. Sie löst KEINEN Abgleich aus und schreibt keine Abgleichwerte.
+# art: spannung | nullstrom | laden | entladen; toleranz in V bzw. A (±);
+# strom_min/strom_max: Bereich, in dem der Strom für diesen Schritt liegen soll (A); vorschlag: einzustellender Strom.
+[pruefung]
+quelle = "ALC 7000 Expert Abgleichbeschreibung (Abgleichpunkte 28,9 V, 2,5 A Kanal 1, 0,75 A Kanal 3/4); ELV nennt keine Toleranzen – Werte angelehnt an den QC-Test der ALC 8xxx"
+hinweis = "Ein Abgleich ist nur im Abgleichmodus des Geräts möglich (Eingabe + Pfeil hoch beim Einschalten, siehe Abgleichbeschreibung). Die App prüft nur. Die Toleranzen sind nicht von ELV angegeben."
+
+[[pruefung.schritte]]
+kanaele = [1, 2]
+art = "spannung"
+titel = "Akkuspannung"
+toleranz = 0.1
+anleitung = "Einen zu etwa 50 % geladenen Akkupack (2 bis 4 Zellen NiMH) anschließen, Kanal nicht starten. Die Akkuspannung mit dem Multimeter direkt an den Buchsen messen."
+
+[[pruefung.schritte]]
+kanaele = [1, 2]
+art = "nullstrom"
+titel = "Nullpunkt Strom"
+toleranz = 0.0025
+anleitung = "Akku angeschlossen lassen, Kanal steht (kein Programm aktiv). Die Stromanzeige muß nahe 0 sein."
+
+[[pruefung.schritte]]
+kanaele = [1, 2]
+art = "laden"
+titel = "Ladestrom"
+strom_min = 0.5
+strom_max = 2.5
+vorschlag = 1.0
+toleranz = 0.01
+anleitung = "Amperemeter in Reihe zum Akku schalten. Den Kanal mit „Laden“ und dem vorgeschlagenen Strom starten (in der App oder am Gerät), einige Sekunden warten."
+
+[[pruefung.schritte]]
+kanaele = [1, 2]
+art = "entladen"
+titel = "Entladestrom"
+strom_min = 0.5
+strom_max = 2.5
+vorschlag = 1.0
+toleranz = 0.01
+anleitung = "Amperemeter in Reihe. Den Kanal mit „Entladen“ und dem vorgeschlagenen Strom starten. Danach den Kanal stoppen."
+
+[[pruefung.schritte]]
+kanaele = [3, 4]
+art = "spannung"
+titel = "Akkuspannung"
+toleranz = 0.1
+anleitung = "Einen zu etwa 50 % geladenen Akkupack (2 bis 4 Zellen NiMH) anschließen, Kanal nicht starten. Die Akkuspannung mit dem Multimeter direkt an den Buchsen messen."
+
+[[pruefung.schritte]]
+kanaele = [3, 4]
+art = "nullstrom"
+titel = "Nullpunkt Strom"
+toleranz = 0.0025
+anleitung = "Akku angeschlossen lassen, Kanal steht (kein Programm aktiv). Die Stromanzeige muß nahe 0 sein."
+
+[[pruefung.schritte]]
+kanaele = [3, 4]
+art = "laden"
+titel = "Ladestrom"
+strom_min = 0.1
+strom_max = 0.75
+vorschlag = 0.5
+toleranz = 0.005
+anleitung = "Amperemeter in Reihe zum Akku schalten. Den Kanal mit „Laden“ und dem vorgeschlagenen Strom starten (in der App oder am Gerät), einige Sekunden warten."
+
+[[pruefung.schritte]]
+kanaele = [3, 4]
+art = "entladen"
+titel = "Entladestrom"
+strom_min = 0.1
+strom_max = 0.75
+vorschlag = 0.5
+toleranz = 0.005
+anleitung = "Amperemeter in Reihe. Den Kanal mit „Entladen“ und dem vorgeschlagenen Strom starten. Danach den Kanal stoppen."
+
+# Mac-App 3.9: Prüfpunkte für den Treibertestmodus – offene Widersprüche, am Gerät zu klären (die App nimmt bis dahin
+# den in „app“ genannten, vorsichtigeren Wert). / check points for the driver test mode.
+[[pruefpunkte]]
+id = "strom-14v"
+frage = "14,4 V Nennspannung (12 Zellen NiMH) an Kanal 1 mit 2,0 A und 2,4 A: welchen Höchstwert läßt die Eingabe am Gerät zu?"
+quellen = "28,8-W-Rechnung (Alc7t/pyalc7t) 2,0 A · Testbericht FMT 4/2002 (Lesart) 2,4 A · PMess4Win 1,2 A"
+app = "1,2 A"
+
+[[pruefpunkte]]
+id = "k34-entladen"
+frage = "Kanal 3 und 4 gleichzeitig mit je 1 A entladen: erlaubt?"
+quellen = "Anleitung/ELVjournal 5/2000 und Alc7t: Summe beim Laden · PMess4Win: keine Summenprüfung"
+app = "1 A gemeinsam, immer"
+
+# ---------------------------------------------------------------------------------- Firmware-Hinweis
+# Mac-App 0.9.2: Beim ALC 7000 Expert ist kein Firmware-Update vorgesehen: zwei eigens programmierte ELV-Controller
+# (Schaltbild ELVjournal 6/2000: ELV00182, ELV00183), keine Update-Schnittstelle, ELV hat nie eine Firmware-Datei
+# angeboten (ELV-FAQ: „nicht möglich … durch ein Firmwareupdate“ für Lithium). Nicht Teil der Treiber-Prüfsumme.
+# 0.9.2: no firmware update intended for the ALC 7000 Expert (dedicated ELV controllers, never a firmware file).
+[firmware]
+neueste = ""
+update_moeglich = false
+grund = "die beiden Prozessoren sind ab Werk programmierte ELV-Bausteine (ELV00182/ELV00183); ELV hat nie ein Firmware-Update angeboten"
+grund_en = "both processors are factory-programmed ELV parts (ELV00182/ELV00183); ELV never offered a firmware update"
+treiber_geprueft = []
+treiber_unterlagen = []
+warnungen = []
+warnungen_en = []

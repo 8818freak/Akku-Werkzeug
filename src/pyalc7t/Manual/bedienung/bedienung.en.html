@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mathias Akku-Werkzeug – User manual</title>
+<style>
+body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.4; color: #222; }
+h1 { font-size: 20pt; color: #1f4f8f; margin-bottom: 2pt; }
+h2 { font-size: 15pt; color: #1f4f8f; border-bottom: 1px solid #9ab; margin-top: 18pt; }
+h3 { font-size: 12pt; color: #234; margin-top: 12pt; }
+h4 { font-size: 11pt; color: #234; margin: 8pt 0 2pt 0; }
+table.t { border-collapse: collapse; margin: 6pt 0; }
+table.t td, table.t th { border: 1px solid #bbb; padding: 3pt 6pt; vertical-align: top; }
+table.t th { background: #e8eef6; text-align: left; }
+.bild { margin: 8pt 0 2pt 0; }
+.bild img { border: 1px solid #ccc; }
+.bild img.handy { width: 62mm; }
+.bild img.halb { width: 60%; }
+.bu { color: #555; font-size: 9.5pt; margin-bottom: 10pt; }
+.hinweis { background: #fff6d8; border-left: 4px solid #e0b000; padding: 4pt 8pt; }
+.tip { background: #e8f3ff; border-left: 4px solid #3a7bd5; padding: 4pt 8pt; }
+.wo { color: #1f4f8f; font-weight: bold; }
+img { max-width: 100%; height: auto; }
+.inhalt a { text-decoration: none; }
+.inhalt ol ol { list-style-type: lower-alpha; }
+@media print {
+  h2 { page-break-before: always; }
+  h2.erste { page-break-before: avoid; }
+  .bild, table.t { page-break-inside: avoid; }
+  h2, h3, h4 { page-break-after: avoid; break-after: avoid; }
+  .bu { page-break-before: avoid; break-before: avoid; }
+  a { color: #1f4f8f; }
+}
+</style>
+</head>
+<body>
+
+<p class="kopf"><img src="../gemeinsam/kopf.png" alt="" style="height:22mm;width:auto"></p>
+<h1>Mathias Akku-Werkzeug (Mathias' battery tool)</h1>
+<p style="margin-top:-8px;color:#555">User manual · program, web page and phone app</p>
+<p><b>Charging, caring for, measuring and managing batteries – with the ELV ALC 7000 Expert and other chargers</b><br>
+Version <span class="fassung">0.9.2</span> · as of 27.12.2026 · for macOS, Windows and Linux, plus web page and Android app<br>
+Free software under the GNU General Public License (GPL v2 or later). Grew out of pyALC7T by Joachim Siebold, which is
+based on ALC7t by Frank Steinberg (<a href="#dank">Thanks and origin</a>).</p>
+
+<p class="hinweis"><b>Never connect with reversed polarity!</b> A battery connected the wrong way round (plus to minus)
+immediately damages at least the charger channel. Neither the charger nor the program can prevent this. Check the polarity
+before every start.</p>
+
+<p>This manual describes <b>everyday use</b>. Two further manuals belong to it:</p>
+<ul>
+<li><b>Setup and administration</b> – installation, connecting the chargers, printers, headless service, users and
+permissions, pairing a phone, notifications to phones and home automation, Raspberry Pi:
+<a href="../einrichtung/einrichtung.en.html">Setup and administration</a>.</li>
+<li><b>Interfaces and drivers</b> – HTTP interface (API), driver files, list of devices with test status:
+<a href="../schnittstellen/schnittstellen.en.html">Interfaces and drivers</a>.</li>
+</ul>
+<p>The program name stays German in both languages. In this manual, menu and button names are given as they appear in the
+English interface. Where the English interface still shows a German word, the German text is added in brackets.</p>
+
+<div class="inhalt">
+<h3>Contents</h3>
+<p style="margin:2pt 0 2pt 0"><a href="#dank">Thanks and origin</a> (<a href="#beta">Beta version</a>)</p>
+<ol>
+<li><a href="#ueberblick">Introduction</a> (<a href="#pruefstand">Test status</a>, <a href="#treiberabsicherung">How we made sure the drivers are right</a>)</li>
+<li><a href="#erste-schritte">First steps</a> (<a href="#schnellstart">Quick start</a>)</li>
+<li><a href="#uebersicht">Overview: devices, channels, tiles</a> (<a href="#restzeit">Remaining time</a>)</li>
+<li><a href="#kanal">Operating a channel by hand</a> (<a href="#kurven">Curves and zoom</a>)</li>
+<li><a href="#lotse">Charging pilot</a></li>
+<li><a href="#akkus">Batteries: list, search, filters, details</a></li>
+<li><a href="#akkuneu">Creating and editing a battery</a> (<a href="#erstaufnahme">First check-in</a>, <a href="#gastakkus">Guest batteries</a>)</li>
+<li><a href="#vorlagen">Battery types, profiles and catalogue</a></li>
+<li><a href="#typsuche">Finding a battery type by properties</a></li>
+<li><a href="#einsatzort">Place of use, appliances and “Where is …?”</a> (<a href="#paarung">Cell matching</a>)</li>
+<li><a href="#empfehlung">Current and channel recommendation</a></li>
+<li><a href="#gesundheit">Health and findings</a></li>
+<li><a href="#pflege">Care</a></li>
+<li><a href="#faellig">Due tasks and reminders</a></li>
+<li><a href="#lsd">Determining LSD and self-discharge</a></li>
+<li><a href="#verlauf">History, life cycle and retirement</a></li>
+<li><a href="#etiketten">Labels</a></li>
+<li><a href="#auswertung">Analysis</a></li>
+<li><a href="#import">Assigning and importing measurements</a> (<a href="#cp-import">Battery database of the ELV charging software</a>, <a href="#datenlogger">Data logger</a>)</li>
+<li><a href="#bericht">Report, test report and energy</a></li>
+<li><a href="#meldungen">Notifications, monitoring and aborts</a></li>
+<li><a href="#sicherung">Backup, export and import of the battery database</a></li>
+<li><a href="#konto">Settings and account</a> (<a href="#sprache">Language</a>, <a href="#programmsperre">Program lock</a>)</li>
+<li><a href="#aktualisierung">Updates (update check)</a> (<a href="#ueber">About window</a>)</li>
+<li><a href="#chemie">Useful facts about cell chemistry</a></li>
+<li><a href="#fragen">Frequently asked questions and problems</a></li>
+<li><a href="#glossar">Glossary</a></li>
+</ol>
+</div>
+
+<!-- ============================================================================================== Preface -->
+<h2 id="dank" class="erste">Thanks and origin</h2>
+<p>This program grew out of pyALC7T by Joachim Siebold (2017), which is based on ALC7t by Frank Steinberg (2006, data logger
+for the ALC 7000 under DOS). The two of them were the reason for everything that followed – many thanks!</p>
+<ul>
+<li><a href="https://www.franksteinberg.de/fstAlt/alc7t.html">Frank Steinberg – ALC7t</a> (2006): https://www.franksteinberg.de/fstAlt/alc7t.html (<a href="https://web.archive.org/web/20250328031852/https://www.franksteinberg.de/fstAlt/alc7t.html">archived copy</a>)</li>
+<li><a href="https://github.com/bug400/pyalc7t">Joachim Siebold – pyALC7T</a> (2017): https://github.com/bug400/pyalc7t (<a href="https://web.archive.org/web/20250419223915/https://github.com/bug400/pyalc7t">archived copy</a>)</li>
+</ul>
+<p>Free software under the GNU General Public License, version 2 or later – like the original.</p>
+<h3 id="beta">Beta version</h3>
+<p>Version 0.9 is a beta. So far only the ELV ALC 7000 Expert (firmware 1.6, with NiMH and NiCd batteries: reading; charge, discharge, discharge/charge, test and refresh started from the program; stopping at the device is detected) and the Dymo LabelWriter 320 with
+label 11353 have been checked on real hardware. All other chargers have been checked with the built-in emulator and many
+documents – writing to them stays locked until a device test, reading works.</p>
+<p><b>First start with an unchecked driver (since 0.9.2):</b> even after unlocking, the program asks once before the first
+“program and start” with a driver not tried on a real device – and likewise when a device reports newer firmware than the
+driver knows – and shows the values that will be written to the charger (battery type, cells, capacity, currents). Via the web
+page and app this first start is only possible after confirming it in the program. Do not leave the battery unattended the
+first time. <b>Firmware notice:</b> if a device reports older firmware than the newest one known to us, the device header shows
+a notice with where to get it; nothing is ever installed (details in the manual “Interfaces and drivers”, section 37.12). <b>Documents and articles:</b> menu Device → <i>Documents and
+articles …</i> (also in the window Firmware – notes, on the web page under Chargers and in the app) lists per device the
+instructions of all versions, firmware and software as well as the ELVjournal articles with issue and page – each with archived
+copy and original. The list is shipped with the program; links open only when clicked. Anything not clearly offered freely is
+listed as text only.</p>
+<p>Feedback is very welcome, ideally with the result of the driver test (menu Device → Driver test …). It contains no
+personal data.</p>
+<p>How to do it: run the driver test on your own device (a read test is enough to start with), save the report and submit it
+as described in the manual “Interfaces and drivers” (<a href="../schnittstellen/schnittstellen.en.html#treibertest">driver test</a>,
+<a href="../schnittstellen/schnittstellen.en.html#einreichen">submitting</a>). How far each device has been checked is shown in the
+<a href="#pruefstand">test status overview</a>; how we made sure the drivers are right is described in the chapter
+<a href="../schnittstellen/schnittstellen.en.html#absicherung">“How we made sure the drivers are right”</a>.</p>
+<p>The same text appears in the program under <i>Help → About Mathias Akku-Werkzeug</i>, on the web page under
+<i>Settings/Account</i> (card “About …”) and in the app under <i>Settings/Account</i>.</p>
+
+<!-- ============================================================================================== 1 -->
+<h2 id="ueberblick">1. Introduction</h2>
+<p>Mathias Akku-Werkzeug controls and monitors battery chargers. It records every charge and discharge and keeps a
+history for each battery. From this it rates the condition of the battery, suggests care and reminds you of tasks that are
+due.</p>
+<ul>
+<li><b>All channels at a glance</b> – coloured tiles with voltage, current, fill level, remaining time and curve
+(<a href="#uebersicht">chapter 3</a>).</li>
+<li><b>Charging pilot</b> – enter or scan a battery, choose the purpose; the pilot proposes device, channel, program and
+currents (<a href="#lotse">chapter 5</a>).</li>
+<li><b>Battery database</b> – batteries, battery types, place of use, life cycle, log, sortable lists with filters
+(<a href="#akkus">chapters 6</a> to <a href="#einsatzort">10</a>).</li>
+<li><b>Health, care, reminders</b> – capacity, internal resistance, findings, care chains, charge reminder, LSD check
+(<a href="#gesundheit">chapters 12</a> to <a href="#lsd">15</a>).</li>
+<li><b>Labels</b> with DataMatrix or QR code for every form factor (<a href="#etiketten">chapter 17</a>).</li>
+<li><b>Analysis</b> – overlay runs, measure, capacity trend (<a href="#auswertung">chapter 18</a>).</li>
+<li><b>Backup</b> – automatically every day, export and import also between Mac, Windows and Linux
+(<a href="#sicherung">chapter 22</a>).</li>
+</ul>
+
+<h3 id="oberflaechen">Three interfaces</h3>
+<p>There is the program on the computer, a web page and a phone app. Web page and app have the same structure:</p>
+<p class="tip"><b>Overview – Charging pilot – Batteries – Analysis – Notifications – Settings/Account</b></p>
+<table class="t">
+<tr><th>Interface</th><th>Used for</th><th>How to reach it</th></tr>
+<tr><td><b>Program</b> (macOS, Windows, Linux)</td><td>everything: operate devices, manage batteries, analysis, labels,
+settings. Menu bar with <i>File</i>, <i>Channel 1 … 4</i>, <i>Device</i>, <i>Batteries</i>, <i>Help</i>.</td>
+<td>Start the program.</td></tr>
+<tr><td><b>Web page</b></td><td>overview, charging pilot, create and view batteries, analysis (view only), notifications,
+account. Also as a control panel on a small screen.</td>
+<td>In the browser, when the interfaces are switched on or the headless service is running
+(<a href="../einrichtung/einrichtung.en.html#schnittstellen">Setup and administration</a>).</td></tr>
+<tr><td><b>Phone app</b> (Android)</td><td>like the web page, plus scanning with the camera and notifications.</td>
+<td>Pair it once with the program or service
+(<a href="../einrichtung/einrichtung.en.html#kopplung">Setup and administration</a>).</td></tr>
+</table>
+<p>Each chapter says how it works <span class="wo">In the program</span>, <span class="wo">On the web page</span> and
+<span class="wo">In the app</span>. What exists only in the program is marked as such.</p>
+
+<h3 id="geraete">Which chargers?</h3>
+<p>Tested on a real device is the <b>ELV ALC 7000 Expert</b> (firmware 1.6). The program knows further devices:
+ALC 8500-2 Expert, ALC 8500 Expert, ALC 8000 (Plus), ALC 3000 PC, ALC 5000 Mobile, Voltcraft and robbe ALC 8500 Expert,
+ELV ALM devices and SkyRC MC3000. These are described from documentation and only tested against an emulator –
+<b>untested on a real device, feedback welcome</b>. Since version 0.9.1 the following applies to all these devices: <b>“Writing locked
+until device test – reading works”</b>. Measured values, settings and device memory can be read; starting, programming and
+everything that changes something in the device is locked until the driver is unlocked for your own device after a driver test
+(menu Device → “Ungeprüften Treiber freigeben …”, unlock unverified driver). The sentence appears in the device header, on the
+web page and in the app below the device name. The overview below shows the test status; details per function are in
+<a href="../schnittstellen/schnittstellen.en.html#geraete">Interfaces and drivers</a>.</p>
+<p>The charger works on its own. The program is control desk and recorder: if it is closed, the channels keep charging. At
+the next start the program continues the recording (<a href="#neustart">chapter 23</a>).</p>
+
+<h3 id="pruefstand">Test status per device (version <span class="fassung">0.9.2</span>)</h3>
+<p>Honest and worded the same as in the program and in the manual “Interfaces and drivers”: what has been checked on the real
+device, what only with the built-in emulator, documents or test data, and what has not been checked at all or is locked.</p>
+<table class="t">
+<tr><th style="width:23%">Charger</th><th style="width:22%">checked on the real device</th><th style="width:25%">checked with emulator, documents or test data only</th><th>not checked at all, or locked</th></tr>
+<tr><td class="lang"><b>ELV ALC 7000 Expert</b></td><td class="lang"><b>Reading</b> (firmware 1.6, driver test 26 Dec 2026: 43 values “correct”)</td><td class="lang"><b>control, start, writing programs</b>: on the real device with NiMH and NiCd – charge, discharge, discharge/charge, test and refresh started from the program, stopping at the device is detected; starts above 1 C are refused; lead-acid not tested</td><td class="lang">open: formal write test in the driver test, cycling/forming, high current on channels 1/2, removing the battery (fault case), power failure/restart; <b>not locked</b></td></tr>
+<tr><td class="lang"><b>ELV ALC 8500-2 Expert</b>, Voltcraft ALC 8500 Expert, robbe ALC 8500-2 Expert</td><td class="lang">–</td><td class="lang">reading, data logger, battery database, temperature, settings backup</td><td class="lang"><b>writing and starting locked until device test</b>; writing the storage voltage locked separately</td></tr>
+<tr><td class="lang"><b>ELV ALC 8500 Expert</b> (1st generation)</td><td class="lang">–</td><td class="lang">reading, data logger, battery database, temperature, settings backup</td><td class="lang"><b>writing and starting locked until device test</b></td></tr>
+<tr><td class="lang"><b>ELV ALC 8000 / 8000 Plus</b></td><td class="lang">–</td><td class="lang">reading, battery database, temperature, settings backup</td><td class="lang"><b>writing and starting locked until device test</b>; the channel index is first checked read-only on the device</td></tr>
+<tr><td class="lang"><b>ELV ALC 5000 Mobile</b></td><td class="lang">–</td><td class="lang">reading, data logger, battery database, temperature, settings backup</td><td class="lang"><b>writing and starting locked until device test</b>; setting the clock locked separately</td></tr>
+<tr><td class="lang"><b>ELV ALC 3000 PC</b></td><td class="lang">–</td><td class="lang">reading, data logger, battery database, temperature, settings backup</td><td class="lang"><b>writing and starting locked until device test</b>; transponder locked separately</td></tr>
+<tr><td class="lang"><b>ELV ALM 7004 / 7006 / 7010 / 9010 M</b></td><td class="lang">–</td><td class="lang">reading</td><td class="lang"><b>writing and starting locked until device test</b>; ALM 7010 Li-ion locked even after unlocking</td></tr>
+<tr><td class="lang"><b>SkyRC MC3000</b> (USB and Bluetooth)</td><td class="lang">–</td><td class="lang">reading via USB and Bluetooth, curve, temperature</td><td class="lang"><b>writing and starting locked until device test</b>; firmware mode and erasing the calibration never; writing via Bluetooth untested; on Windows only error paths checked</td></tr>
+</table>
+<table class="t">
+<tr><th style="width:23%">Printers, sensors, platforms, connections</th><th style="width:22%">checked on the real device</th><th style="width:25%">checked with emulator, documents or test data only</th><th>not checked at all</th></tr>
+<tr><td class="lang">Program on macOS</td><td class="lang">in everyday use with the ALC 7000 Expert</td><td class="lang">–</td><td class="lang">–</td></tr>
+<tr><td class="lang">Dymo LabelWriter 320 with label 11353 (macOS)</td><td class="lang"><b>Printing</b> (26 Dec 2026; printed code read with a phone)</td><td class="lang">–</td><td class="lang">–</td></tr>
+<tr><td class="lang">other label printers and formats (Avery, Brother, Dymo 11355, ZPL)</td><td class="lang">–</td><td class="lang">preview and PDF</td><td class="lang">printing</td></tr>
+<tr><td class="lang">printing on Windows</td><td class="lang">–</td><td class="lang">virtual machine: print dialog, PDF</td><td class="lang">printing on a real printer</td></tr>
+<tr><td class="lang">TEMPer USB sensor</td><td class="lang">–</td><td class="lang">identifiers from documents</td><td class="lang">on the device (none available)</td></tr>
+<tr><td class="lang">DS18B20 on the Raspberry Pi</td><td class="lang">–</td><td class="lang">–</td><td class="lang">untested</td></tr>
+<tr><td class="lang">Raspberry Pi (image, service)</td><td class="lang">–</td><td class="lang">built and checked on the Mac (first start, package, service with emulator)</td><td class="lang">on real Pi hardware</td></tr>
+<tr><td class="lang">Windows</td><td class="lang">–</td><td class="lang">virtual machine: program, service, web page, emulator</td><td class="lang">with a real charger</td></tr>
+<tr><td class="lang">Linux</td><td class="lang">–</td><td class="lang">tested in simulation only</td><td class="lang">with a real charger</td></tr>
+<tr><td class="lang">Android app</td><td class="lang">display and operation on a real phone (Pixel 9 Pro, 26 Dec 2026): all tabs, battery details, type search, language, adding batteries, start from the phone</td><td class="lang">Android emulator, tests against the service</td><td class="lang">scanning with a real camera</td></tr>
+<tr><td class="lang">MQTT, Home Assistant, IP-Symcon, AGFEO, webhook</td><td class="lang">–</td><td class="lang">own test broker in the automatic tests only</td><td class="lang">on real systems</td></tr>
+</table>
+
+<h3 id="treiberabsicherung">How we made sure the drivers are right</h3>
+<p>A driver that controls a charger with wrong values can damage battery and device. That is why every bundled driver is
+backed by a broad base of sources that were checked against each other:</p>
+<ul>
+<li><b>Other programs:</b> We analysed at least 30 other programs – the device makers' own software in several versions and at least 25 free programs and projects by at least 20 different authors. None of them was run; only interface facts were taken over, no third-party code.</li>
+<li><b>Forums:</b> In addition, at least 15 forum threads from several specialist forums – including interface captures from real devices – and the manufacturer's FAQ collections.</li>
+<li><b>Manuals, articles, data sheets:</b> We also worked through at least 40 operating, assembly and software manuals – often in several editions that we compared with each other –, at least 35 magazine articles including one independent test report, and at least 10 data sheets and technical data pages in different revisions.</li>
+<li><b>Firmware:</b> Where the firmware is available unencrypted, we analysed it statically (one device, two firmware versions). Where it is encrypted, we only evaluated its structure and behaviour (one device in five versions, another sharing the same files). No firmware was flashed or modified.</li>
+<li><b>Cross-check:</b> We cross-checked all results per device – 161 individual findings in total. 121 of them agree with the driver or are deliberately covered by the more cautious value; 40 differed or were open and were fixed, researched further or turned into check points of the driver test. Where sources contradict each other, the more cautious value always applies until a device test confirms it. The result: a write lock for every driver not yet tested on a real device (12 of 13 models), at least 12 separate locks or confirmations for risky commands, and 44 check points in the driver test.</li>
+</ul>
+<p class="hinweis"><b>To be honest:</b> No amount of documentation replaces a test on the real device. That is why the program can only read from every device we have not yet connected ourselves – writing and starting stay locked until a driver test on the device has been passed. If you own such a device, a driver test helps a lot
+(<a href="#beta">beta version</a>).</p>
+<p>In detail and per device: manual “Interfaces and drivers”, chapter
+<a href="../schnittstellen/schnittstellen.en.html#absicherung">“How we made sure the drivers are right”</a>.</p>
+
+<!-- ============================================================================================== 2 -->
+<h2 id="erste-schritte">2. First steps</h2>
+<ol>
+<li><b>Install and connect the charger.</b> How this works on each system and which port to choose is in
+<a href="../einrichtung/einrichtung.en.html#installation">Setup and administration – Installation</a> and
+<a href="../einrichtung/einrichtung.en.html#anschluss">– Connecting the chargers</a>.</li>
+<li><b>Start the program.</b> At the first start it shows this manual. It connects to the charger and reads the settings
+of all channels. The status line at the bottom shows what it is doing.</li>
+<li><b>Remember a new device.</b> At the first connection the program asks: <i>Remember own device</i>, <i>Loan or test
+device</i> or <i>Later</i>. It remembers own devices permanently. It forgets loan and test devices when it quits and never
+offers them in the charging pilot.</li>
+<li><b>Create the first battery type and battery</b> (<a href="#akkuneu">chapter 7</a>). A battery type describes one
+kind of battery once, for example “eneloop AA 1900”. The battery gets a number.</li>
+<li><b>Print a label</b> (<a href="#etiketten">chapter 17</a>) – later a scan is enough.</li>
+<li><b>Charge:</b> with the <a href="#lotse">charging pilot</a> (recommended) or the <a href="#schnellstart">quick
+start</a>.</li>
+</ol>
+
+<h3 id="schnellstart">Quick start: enter the battery number and go</h3>
+<p><span class="wo">In the program</span> the quick start is at the top of the main window. Menu <i>Batteries → Quick
+start: enter battery number</i> (⌘N; Windows/Linux: Ctrl+N) puts the cursor into it.</p>
+<div class="bild"><img src="bilder/en_schnellstart.png" alt="Quick start"></div>
+<p class="bu">Quick start with battery 1: battery, recommended currents and best free channel (★).</p>
+<ol>
+<li>Type the battery number. While you type, the program proposes matching batteries.</li>
+<li>The program shows the battery (type, cells, capacity, last process, health) and chooses the best free channel. If you
+choose a channel yourself, your choice stays.</li>
+<li>Choose the program: <i>Charge</i>, <i>Discharge/Charge</i>, <i>Discharge</i>, <i>Test</i>, <i>Refresh</i> or
+<i>Cycle</i> (depending on the device also <i>Maintenance</i>, <i>Forming</i>, <i>Storage</i>).</li>
+<li>Choose a profile or leave <i>Profile of the battery type</i> (<a href="#profile">profiles</a>).</li>
+<li><b>Program and start</b>.</li>
+</ol>
+<p>Below the recommendation, in red: “Always connect the battery with correct polarity (+ to +)”. Further notes:</p>
+<ul>
+<li>If an LSD check is running for the battery, the quick start warns before a charging program spoils it
+(<a href="#lsd">chapter 15</a>).</li>
+<li>If a channel is “active” but reports no battery, the program asks whether to stop and restart it.</li>
+<li>Retired or weakened batteries get a note. Weakened batteries are never charged “fast”.</li>
+</ul>
+<p><span class="wo">On the web page</span> and <span class="wo">in the app</span> the <a href="#lotse">charging pilot</a>
+takes the place of the quick start. It does the same, but guided.</p>
+
+<!-- ============================================================================================== 3 -->
+<h2 id="uebersicht">3. Overview: devices, channels, tiles</h2>
+
+<h3 id="hauptfenster">In the program: the main window</h3>
+<div class="bild"><img src="bilder/en_hauptfenster.png" alt="Main window"></div>
+<p class="bu">Main window: quick start at the top, the channels below. Channel 1 is charging, channel 2 is waiting (channels 1
+and 2 work one after the other), channel 3 is discharging, on channel 4 the device stopped by itself – no battery. Taken with
+the ALC 7000 emulator.</p>
+<p>Above the tiles is the device header: model, port, firmware and whether it is a remembered own device. With several
+chargers, each has its own tab and its own menu.</p>
+
+<h3 id="kachel">The channel tile</h3>
+<p>Each channel has a tile. Frame and header band show the state in colour. The same colours and symbols apply on the web
+page and in the app.</p>
+<table class="t">
+<tr><th>Colour</th><th>State</th></tr>
+<tr><td>yellow</td><td>charging</td></tr>
+<tr><td>orange</td><td>discharging</td></tr>
+<tr><td>green</td><td>finished (full)</td></tr>
+<tr><td>blue</td><td>empty, trickle/pause</td></tr>
+<tr><td>red</td><td>error, warning, abort</td></tr>
+<tr><td>grey</td><td>ready, no battery or not connected</td></tr>
+</table>
+<div class="bild"><img src="bilder/en_kachel.png" alt="Tile" class="halb" style="width:45%"></div>
+<p class="bu">A running tile in detail.</p>
+<p>From top to bottom:</p>
+<ul>
+<li><b>Channel name and state</b> in the header band.</li>
+<li><b>Battery line</b> – which battery is in the channel. A click on “ⓘ Info” opens health, history and log of the battery.</li>
+<li><b>Note line</b> – warnings (red), running care (blue), “waiting – channel 1 is active”, “device stopped by itself – no
+battery detected” (orange) or “started on the device”. The tooltip (hover with the mouse) shows details.</li>
+<li><b>Voltage and current</b> in large type; the arrow shows the direction (↑ charge, ↓ discharge).</li>
+<li><b>Running time</b> and below it the <a href="#restzeit">remaining time</a> (⏱).</li>
+<li><b>Fill bar</b> – relative to the last measured capacity or the nominal capacity; the marks show “measured” and
+“nominal”.</li>
+<li><b>Health</b> in percent of the nominal capacity, with rating; “⚠ aged” for aged batteries.</li>
+<li><b>Curve</b> of the running recording: blue the voltage (scale left), green the current (scale right).</li>
+<li><b>Set / Measured</b> – the values in the device and the readings (U max/min, delta peak, charged, discharged).</li>
+<li><b>Buttons:</b> program choice, <i>Start</i>, <i>Stop</i>, <i>Configure …</i>, <i>Battery …</i>, <i>Curves …</i>
+(<a href="#kanal">chapter 4</a>).</li>
+</ul>
+
+<h3 id="restzeit">Remaining time: how much longer?</h3>
+<div class="bild"><img src="bilder/en_restzeit.png" alt="Remaining time" class="halb" style="width:45%"></div>
+<p class="bu">Discharge/charge: discharging takes at most 5:05 h more, the whole program 2–7.5 h.</p>
+<p>Below the running time, each running tile shows two lines:</p>
+<ul>
+<li><b>Step and total</b> – for example “Discharge: about 1:20 h left · total 4–5 h”. “total” is missing in the last step.</li>
+<li><b>Finished</b> – the expected time of day, plus “step 2/3”, for Cycle “cycle 2/≈3”, for a care chain “+2 care”.</li>
+</ul>
+<p>The notation tells how certain the estimate is:</p>
+<table class="t">
+<tr><th>Display</th><th>Meaning</th></tr>
+<tr><td>approx. 1:20 h</td><td>fairly certain</td></tr>
+<tr><td>3–5 h</td><td>range</td></tr>
+<tr><td>≤ 2:10 h</td><td>only an upper limit (state of charge at the start unknown)</td></tr>
+<tr><td>≥ 2 h</td><td>only a lower limit</td></tr>
+</table>
+<p>After the end of charging it says “trickle charge – finished”: the battery is full and can be taken out.</p>
+<h4>What the estimate is based on</h4>
+<ul>
+<li><b>Expected capacity:</b> the last measured capacity of the battery, otherwise the nominal capacity (then the range is
+wider).</li>
+<li><b>Discharge:</b> charge still to be taken out ÷ discharge current. If the voltage already falls steeply, the estimate
+gets shorter.</li>
+<li><b>Charge:</b> charge factor × missing charge ÷ charge current. The charge factor depends on chemistry and current
+(NiMH/NiCd about 1.15 to 1.4, lithium about 1.02, lead about 1.1). The program never charges more than 120 % of the nominal
+capacity.</li>
+<li><b>Lead and lithium:</b> first constant current, then constant voltage with falling current. If no projection is
+possible, it says “constant voltage” and total is only a lower limit.</li>
+<li><b>Cycle:</b> about 3 cycles (2–5), or as many as this battery needed before.</li>
+<li><b>Earlier runs</b> of the same battery calibrate the estimate.</li>
+</ul>
+<p>Even <b>before the start</b> the channel configuration window shows the estimated total duration, and the tile of an idle
+channel with a battery shows “⏱ program takes approx. …”.</p>
+<p class="hinweis">The end is decided by the charger itself (−ΔU when charging, end-of-discharge voltage when discharging). The
+remaining time is a planning aid, not a promise.</p>
+
+<h3 id="nacheinander">ALC 7000: channels 1 and 2 work one after the other</h3>
+<div class="bild"><img src="bilder/en_kachel_wartet.png" alt="Tile waiting" class="halb" style="width:40%"></div>
+<p class="bu">Channel 2 is active but gets no current while channel 1 is charging.</p>
+<p>In the ALC 7000, channels 1 and 2 share one power stage. If both run, the device serves them one after the other. The
+waiting channel shows “waiting – channel 1 is active”. This is not an error. Channels 3 and 4 share 1 A between them.</p>
+
+<h3>On the web page</h3>
+<div class="bild"><img src="bilder/web_en_uebersicht.png" alt="Web page overview"></div>
+<p class="bu">Web page, Overview (here without a connected device).</p>
+<p>The <i>Overview</i> page shows all devices and channels with state, battery, voltage, current and remaining time. It
+refreshes by itself. At the top is the field <i>Scan battery</i>: type the QR content, battery number or barcode or read it
+with a hand scanner, and the battery opens. The camera in the browser only works if the browser offers it here (it needs
+https or 127.0.0.1); otherwise type the content.</p>
+<p><b>Control panel:</b> the <i>Control panel</i> button at the top (also under <i>Settings/Account</i>) opens a slim
+full-screen view for a small screen next to the charger, for example on a Raspberry Pi. Sign in once with “stay signed in on
+this device”; after that no keyboard is needed. Channels can be started and stopped there (with confirmation) – but only if
+control is allowed in the interfaces and you have the permission “Start and stop channels”
+(<a href="../einrichtung/einrichtung.en.html#benutzer">Users and permissions</a>). It starts with the setting chosen on
+the device; for a suitable proposal, better use the <a href="#lotse">charging pilot</a>.</p>
+
+<h3>In the app</h3>
+<div class="bild"><img src="bilder/app_en_uebersicht.png" alt="App overview" class="handy"></div>
+<p class="bu">App, Overview tab: devices and channels, refreshes every 3 s.</p>
+<p>The <i>Overview</i> tab shows <i>Devices and channels</i> like the web page and below them the remembered chargers. A
+channel can be stopped there (question “Really stop this channel?”) and – with the setting chosen on the device – started.
+At the start the app asks where the notification should go (<i>Send notification to:</i> as in my profile, my system
+phone, my phones, nobody).</p>
+
+<!-- ============================================================================================== 4 -->
+<h2 id="kanal">4. Operating a channel by hand <span style="font-weight:normal;font-size:11pt">(program only)</span></h2>
+<p>The tile and the menu <i>Channel 1 … 4</i> offer the same commands: Configure, Start, Stop program, program choice,
+Readings.</p>
+<ul>
+<li><b>Program choice:</b> if you choose a different program in the tile, the list turns yellow and below it says
+“changed, not started yet” with the button <i>Discard</i>. The running polling never overwrites this choice. <i>Start</i>
+sets exactly the chosen program and starts it.</li>
+<li><b>Configure …</b> – set battery type, cells, nominal capacity, charge and discharge current; depending on the device
+also forming current, pause and maximum charge. The estimated duration is shown at the bottom.</li>
+<li><b>Start</b> and <b>Stop</b>. Before the start the program checks that the device holds the wanted program, that the
+voltage fits the number of cells and that the currents are within the limits. After the start it reads all values back. If
+something differs, a note appears with <i>Stop channel</i> or <i>Keep running</i>.</li>
+<li><b>Battery …</b> – assign a battery from the database, even during a running measurement; then the whole measurement
+counts for this battery. <i>Remove assignment</i> releases it.</li>
+<li><b>Curves …</b> – large readings window with table and curve (<a href="#kurven">below</a>).</li>
+</ul>
+<p><b>Started on the device?</b> If you start a program directly on the charger, the program notices it, reads the settings
+again and notes “started on the device”. If a battery has been assigned to the channel for more than an hour, it asks
+whether the new process belongs to it.</p>
+<p>The battery ↔ channel assignment survives restarts (up to 14 days). After a process ends, the tile keeps showing the
+battery; a new process is only counted for it after assigning it again.</p>
+
+<h3 id="kurven">Curves and zoom</h3>
+<ul>
+<li><b>Zoom:</b> in the curve windows, drag a rectangle with the left mouse button – the area is enlarged, also several
+times. Right click = back to the full view.</li>
+<li><b>Additional curve</b> (Zusatzkurve): in the curve window of a channel, power, energy and an internal resistance
+estimate can be shown (as in the <a href="#berechnet">analysis</a>).</li>
+<li><b>Gradient dU/dt:</b> in the curve view of the battery database, the tick box “show gradient dU/dt” adds the voltage
+change in mV/min. With NiCd/NiMH you can see why the device switched off (−ΔU).</li>
+</ul>
+<p><b>Axis and Umax (since 0.9.1):</b> the open-circuit voltage at the start or end of a process (current ≈ 0, e.g. after
+disconnecting) no longer counts for the voltage axis and for Umax/Umin. The axis follows the measuring points under load
+(1st to 99th percentile), so the actual curve stays large. The raw data stay unchanged. This applies alike in the program, on the
+web page and in the app.</p>
+<p>To compare more than one curve: <a href="#auswertung">Analysis</a>.</p>
+
+<!-- ============================================================================================== 5 -->
+<h2 id="lotse">5. Charging pilot</h2>
+<p>The charging pilot guides you step by step through a process: choose or scan a battery, say what should happen – and it
+proposes device, channel, program and currents. It <b>never starts by itself</b>: nothing starts until “Go”. Every proposal
+can be overruled; deviations are noted in the battery's log.</p>
+
+<h3>In the program</h3>
+<p>Menu <i>Batteries → Charging pilot …</i> (⌘⇧L; Windows/Linux: Ctrl+Shift+L).</p>
+<div class="bild"><img src="bilder/en_lotse.png" alt="Charging pilot"></div>
+<p class="bu">Charging pilot with battery 3: purpose “Fill up”, proposal channel 1 with Charge.</p>
+<ol>
+<li><b>Battery:</b> type the number and <i>Apply</i>, or scan the label. If “After scanning: Show suggestions” is set, a
+scan opens the pilot directly.</li>
+<li><b>Purpose:</b> two large buttons – <i>Fill up</i> (normal charging) and <i>Empty and full</i> (discharge, then charge;
+the measured capacity goes into the history). Below them <i>Suggestions for this battery</i> with a reason, such as measure
+capacity, care chain, run-in, storage, refresh, first check-in. With lithium the pilot asks again for “Empty and full”,
+because there it only makes sense for measuring.</li>
+<li><b>Channel:</b> the pilot rates all connected channels: can the channel handle battery type, cell count and current?
+Does it share power with a neighbour? Does it have a temperature sensor? In the end the shortest estimated duration wins.
+Below the proposal it says why it was chosen. With <i>Other channel</i> and the fields <i>Charge (A)</i> and
+<i>Discharge (A)</i> you overrule it.</li>
+<li><b>Best channel busy:</b> then it says when it will probably be free. <i>Wait, notify when free</i> creates a plan and
+reports as soon as the channel is free. <i>Take next best</i> takes the best free one.</li>
+<li><b>Insert:</b> insert the battery with correct polarity and press <i>Is in … – check voltage</i>. The pilot reads the
+voltage and checks whether it fits battery type and cell count (“fairly empty”, “does not fit 4 cells”). Then it checks the
+values against the limits of the device; currents that are too high are limited.</li>
+<li><b>Go</b> programs the channel and starts. The pilot reports follow-up steps (for example first check-in of lithium:
+measure, then storage voltage) when the step is finished – if necessary with “please re-plug to …”.</li>
+</ol>
+<p>At the bottom of the window: tick box <i>Charging pilot switched on</i> (off = pilot off, also on web page and app),
+<i>After scanning</i> and <i>also offer own devices that are switched off</i>.</p>
+
+<h3 id="plaene">Running and waiting plans</h3>
+<p>A plan remembers what should happen to a battery. There is at most one open plan per battery. The section <i>Running and
+waiting plans</i> says in one sentence what the plan is waiting for or doing, for example “running on ALC 7000 Expert ·
+channel 1”, “waiting until … is free”, “waiting for … to be switched on and connected” or “… is free – insert the battery
+and ‘Go’”.</p>
+<ul>
+<li><b>End a plan:</b> in the program <i>End selected plan …</i> – a running channel keeps running.</li>
+<li><b>Abort a process</b> (web page and app): <i>Cancel …</i> asks first; with a running channel either <i>Stop
+channel</i> or <i>End plan only</i>. Stopping from the web page or the phone only works if control is allowed – otherwise the
+page says so, and you stop on the device or in the tile.</li>
+<li>The notification “channel is free” only comes when the device is connected and the channel is not running.</li>
+</ul>
+<p><b>Own devices that are switched off:</b> with the tick box <i>also offer own devices that are switched off</i> (off by
+default) the pilot says for example “Best would be … – please switch on and connect A8.” Buttons: <i>Connect now</i>,
+<i>Wait, notify when connected</i>, <i>Take next best</i>. The list of own devices is under <i>File → Remembered chargers
+…</i>.</p>
+
+<h3>On the web page</h3>
+<p><i>Charging pilot</i> page, touch-friendly: enter or scan the battery number (for example AW:12), large buttons <i>Fill
+up</i> and <i>Empty and full</i>, suggestions, channel, <i>Inserted – check voltage</i> and <i>Go</i> with an explicit
+confirmation. Also <i>Running and waiting plans</i>, <i>Latest notifications</i>, the guest batteries and the <i>Label
+queue</i>. Only users with the permission “Start and stop channels” may start, and only if control is allowed.</p>
+
+<h3>In the app</h3>
+<p><i>Charging pilot</i> tab with the same flow: enter or scan the battery number, <i>Fill up</i> or <i>Discharge, then
+charge</i>, <i>Other purpose</i> with <i>Proposal for this purpose</i>, channel (can be overruled), <i>Check voltage</i> and
+<i>Go …</i>. Below, the plans with <i>Abort process</i>.</p>
+<div class="bild"><img src="bilder/app_en_lotse.png" alt="App charging pilot" class="handy"></div>
+<p class="bu">App, Charging pilot tab: purpose buttons and a waiting plan.</p>
+<p class="hinweis">On the headless service, the device must already be set up suitably for “Go” if the driver does not allow
+writing. The app then says what to set on the device.</p>
+
+<!-- ============================================================================================== 6 -->
+<p><b>Steps at the charger (since 0.9.2):</b> If a plan needs something done by hand at the charger (insert, move or remove a battery), the program, web page and app show it as a separate bold line with a hand symbol, e.g. “At the charger "ALC 7000 Expert": insert battery 55 in channel 1” – the plan waits until this is done.</p>
+<p><b>Own names and location (since 0.9.2):</b> Renaming chargers: File → Remembered chargers → Rename … (web page: ✎ next to the device, app: Overview → Rename). Own name, location (with suggestions) and names per channel, at most 40 characters each. The own name is shown in addition, above manufacturer · type · firmware; empty = model name again. Notifications, charging pilot, MQTT and AGFEO use the short form, e.g. “Big ALC (ALC 7000 Expert)”.</p>
+<h2 id="akkus">6. Batteries: list, search, filters, details</h2>
+
+<h3 id="akkuliste">In the program</h3>
+<p>Menu <i>Batteries → Batteries …</i> (⌘L; Windows/Linux: Ctrl+L).</p>
+<div class="bild"><img src="bilder/en_akkus.png" alt="Battery list"></div>
+<p class="bu">Battery list with filter row; below, the Health page of the selected battery.</p>
+<ul>
+<li><b>Search field</b> at the top – several words possible, for example “eneloop living”. It searches number, name, type,
+manufacturer, origin, note and place of use.</li>
+<li><b>Buttons:</b> <i>New …</i>, <i>Edit …</i>, <i>Delete</i>, <i>Assign measurement …</i>, <i>Due …</i>,
+<i>Report as PDF …</i>, <i>Label …</i>, <i>?</i> (help).</li>
+<li><b>Tick boxes</b> <i>show retired</i> and <i>show guest batteries</i>.</li>
+<li><b>Columns:</b> number, name, manufacturer, battery type, date, status, last, program, capacity, health, next charge,
+place of use, condition (% of nominal), internal resistance, cycles. A click on the column header sorts.</li>
+<li>At the bottom the tabs <b>Health</b> (<a href="#gesundheit">chapter 12</a>), <b>History</b> and <b>Log</b>
+(<a href="#verlauf">chapter 16</a>) of the selected battery, with buttons for care, LSD, self-discharge, comparison, first
+check-in and analysis.</li>
+</ul>
+
+<h3 id="filter">Filtering and sorting</h3>
+<p>Below the search line is the filter row. The same filters exist on the web page and in the app:</p>
+<table class="t">
+<tr><th>Filter</th><th>Choice</th></tr>
+<tr><td>Chemistry</td><td>all, NiMH, NiCd, Li-ion, LiPo, LiFePO4, Lead …</td></tr>
+<tr><td>Battery type</td><td>(web page and app) one particular battery type</td></tr>
+<tr><td>Condition</td><td>good, good with notes, keep an eye on, needs attention, no data yet</td></tr>
+<tr><td>Due</td><td>due or overdue, overdue only, due soon</td></tr>
+<tr><td>In a device</td><td>in a charger, in an appliance, not in use</td></tr>
+<tr><td>Own/guest</td><td>own only, guest batteries only, own and guest batteries</td></tr>
+<tr><td>Place of use</td><td>part of the text (for example “living room”) or “without place of use”</td></tr>
+</table>
+<p><i>Reset filters</i> clears everything. Sorting and filters are remembered – in the program on the computer, on web page
+and app per user. On the right of the filter row are <i>Where is battery …</i> (<a href="#einsatzort">chapter 10</a>) and
+<i>Find battery type …</i> (<a href="#typsuche">chapter 9</a>).</p>
+
+<h3 id="akkusuche">Finding and choosing a battery</h3>
+<p>Wherever the program asks for a battery (tile, assign measurement, report …), the same search appears: type, choose the
+battery, OK. A scanned label opens the battery directly: menu <i>Batteries → Open battery ID …</i> (⌘⇧K) – type the number
+or read it with a hand scanner.</p>
+
+<h3>On the web page</h3>
+<div class="bild"><img src="bilder/web_en_akkus.png" alt="Web page batteries"></div>
+<p class="bu">Web page, Batteries: search, sorting, filters and list.</p>
+<p><i>Batteries</i> page: search field <i>Search (number, name, type, place of use …)</i>, buttons <i>Create battery</i>,
+<i>Find battery type</i> and <i>Place of use</i>, below them <i>Sort by</i> (ascending/descending) and the filters. A click
+on the number opens the <b>detail view</b>:</p>
+<ul>
+<li><b>Condition</b> – last measured capacity, internal resistance, cycles, age, rating, findings, recommendation and the
+history of the measured capacity.</li>
+<li><b>Basic data</b> – battery type, manufacturer, chemistry, cells, nominal voltage, nominal capacity, currents, form
+factor, created.</li>
+<li><b>Curve of the last process</b>, <b>Processes</b> (button <i>Curve</i> for each), <b>Reminders and due dates</b>,
+<b>Use</b> with place of use.</li>
+<li>Buttons <i>Charging pilot</i>, <i>Analysis</i>, <i>Test report (PDF)</i>, <i>Edit</i> and <i>Reprint label</i>.</li>
+</ul>
+<div class="bild"><img src="bilder/web_en_detail.png" alt="Web page battery detail" style="width:80%"></div>
+<p class="bu">Web page, detail view of a battery (upper part).</p>
+<p>On a narrow screen (phone browser) the list appears as cards one below the other.</p>
+
+<h3>In the app</h3>
+<table><tr>
+<td style="vertical-align:top"><div class="bild"><img src="bilder/app_en_akkus_filter.png" alt="App filters" class="handy"></div>
+<p class="bu">Filters in the app.</p></td>
+<td style="vertical-align:top"><div class="bild"><img src="bilder/app_en_akkus_liste.png" alt="App list" class="handy"></div>
+<p class="bu">Batteries tab with the list.</p></td>
+</tr></table>
+<p><i>Batteries</i> tab: at the top, enter or scan the battery number (for example 12 or A0123), <i>Recent</i> batteries,
+<i>Where is …?</i>, <i>Guest batteries …</i>, <i>Create battery …</i> and <i>Find battery type</i>. Below that sorting,
+filters and the list; each battery as a card with its condition in colour. At the bottom <i>Due reminders</i>. Tapping opens
+the detail view with <i>Fill up</i>/<i>Discharge, then charge</i>, <i>Charging pilot …</i>, condition, curve,
+processes, reminders, use and <i>Actions</i> (<i>Reprint label</i>, <i>Test report (PDF)</i>, <i>Edit</i>). Tapping a
+process shows its curve at the top.</p>
+<div class="bild"><img src="bilder/app_en_akku_detail.png" alt="App detail" class="handy"></div>
+<p class="bu">App: detail view of battery 53 with findings.</p>
+
+<!-- ============================================================================================== 7 -->
+<h2 id="akkuneu">7. Creating and editing a battery</h2>
+
+<h3>In the program</h3>
+<p>In the battery list <i>New …</i> or <i>Edit …</i> (or double click).</p>
+<div class="bild"><img src="bilder/en_akku_bearbeiten.png" alt="Edit battery" style="width:60%"></div>
+<p class="bu">Edit battery.</p>
+<ul>
+<li><b>Number</b> – each number exists only once (0815 and 815 count as the same). <i>lowest free</i> proposes the smallest
+free number; a duplicate number is reported in red at once.</li>
+<li><b>Battery type</b> – searchable; <i>New type …</i> and <i>Edit type …</i> open the type management
+(<a href="#vorlagen">chapter 8</a>).</li>
+<li><b>Description</b>, <b>origin</b>, <b>date</b>, plus <b>purchase date</b>, <b>dealer</b> and <b>price</b> for the
+<a href="#lebenslauf">life cycle</a>.</li>
+<li><b>Place of use</b> – where the battery is, for example “remote control shutter 1 living room”; previous places are
+proposed (<a href="#einsatzort">chapter 10</a>).</li>
+<li><b>retired</b> – with “since” and reason. Retired batteries are hidden in the list.</li>
+<li><b>Charge reminder</b> – automatic, every … months or off; <b>Intervals …</b> for care and tests
+(<a href="#faellig">chapter 14</a>).</li>
+<li><b>Charged without the app: on …</b> (button <i>today</i>) – a charge outside the program; counts for the reminder.</li>
+<li><b>Self-discharge: Determine LSD …</b> (<a href="#lsd">chapter 15</a>).</li>
+</ul>
+<p>After creating, the program asks “Print label?” (adjustable: ask / always / never, <a href="#etiketten">chapter 17</a>).
+Save dialogs have two buttons: <i>Save</i> and <i>Save and open</i>.</p>
+
+<h3>On the web page</h3>
+<p><i>Batteries → Create battery</i> in three steps:</p>
+<ol>
+<li><b>Battery type:</b> choose an existing battery type or unfold and create a new one (name, chemistry, cells, capacity,
+manufacturer, type designation, form factor, charging profile).</li>
+<li><b>Battery:</b> number (empty = lowest free), name, origin/dealer, purchase date – everything except the battery type is
+optional. A number already in use is rejected with a proposal.</li>
+<li><b>Print label?</b> with printer choice. With rolls of two labels per sheet (Dymo 11353) and only one battery: second
+label with the same number, collect until the sheet is full, or leave the free half empty.</li>
+</ol>
+<p>In the detail view, <i>Edit</i> changes name, place of use, origin, purchase date, dealer and price.</p>
+
+<h3>In the app</h3>
+<p><i>Batteries → Create battery …</i> with the same three steps (<i>1. Choose battery type</i>, <i>2. Create battery</i>,
+label). <i>Create new battery type …</i> opens a small form. Purchase date as YYYY-MM-DD or via <i>Date …</i>.</p>
+<div class="bild"><img src="bilder/app_en_akku_anlegen.png" alt="App create battery" class="handy"></div>
+<p class="bu">App: create battery, step 1 – choose battery type.</p>
+<p class="hinweis"><b>Permissions:</b> creating needs the permission “Create and edit batteries”, printing also “Print labels”.
+Anyone signing in only with the access token may create only if this is allowed in the program under interfaces (off by
+default). See <a href="../einrichtung/einrichtung.en.html#benutzer">Users and permissions</a>.</p>
+
+<h3 id="erstaufnahme">First check-in of new batteries</h3>
+<p>The first check-in records the condition of a new battery as the baseline for ageing. Easiest in the charging pilot
+(suggestion “first check-in”) or in the battery list with <i>First check-in …</i>. There you can also enter values by hand
+(measured capacity, internal resistance, open-circuit voltage).</p>
+<div class="bild"><img src="bilder/en_erstaufnahme.png" alt="First check-in" style="width:45%"></div>
+<p class="bu">First check-in for battery 3.</p>
+<ul>
+<li>NiMH/NiCd: gentle measuring program. Lithium: charge/discharge with at most 0.5 C, then storage voltage. Lead: charge.</li>
+<li>Rating: from 90 % of the nominal capacity “new and good”, from 80 % “OK”, below that “needs attention”.</li>
+<li>A new battery that needs attention appears at the top in a red box with the advice to make a complaint (keep invoice and
+measurement).</li>
+</ul>
+
+<h3 id="gastakkus">Guest batteries</h3>
+<p>Guest batteries are other people's batteries, for example from friends. They get their own numbers G-001, G-002 … They
+can do everything – charging pilot, first check-in, label – but do not count in your own statistics, due tasks, reminders,
+matchings and comparisons.</p>
+<ul>
+<li><b>Create:</b> program <i>Batteries → Create guest battery …</i> (⌘⇧G), from a battery type or only with chemistry,
+cells and capacity; owner and note optional. Web page: on the charging pilot page. App: <i>Batteries → Guest batteries
+…</i>.</li>
+<li><b>Manage:</b> <i>Batteries → Guest batteries …</i> with <i>Report for the owner …</i> (PDF without your own data such
+as purchase price, dealer, place of use), <i>Take into own stock</i> (new number, the history moves with it),
+<i>Remove</i> (to the recycle bin) and “ask after … days without use” (default 30).</li>
+<li>In the battery list they only appear with <i>show guest batteries</i> or the filter <i>Own/guest</i>.</li>
+</ul>
+<div class="bild"><img src="bilder/en_gastakkus.png" alt="Guest batteries" style="width:70%"></div>
+<p class="bu">Managing guest batteries.</p>
+
+<!-- ============================================================================================== 8 -->
+<h2 id="vorlagen">8. Battery types, profiles and catalogue</h2>
+<p>A battery type describes one kind of battery once; all batteries of this kind refer to it.</p>
+
+<h3>In the program</h3>
+<p>Menu <i>Batteries → Battery types …</i> (⌘T; Windows/Linux: Ctrl+T).</p>
+<div class="bild"><img src="bilder/en_vorlagen.png" alt="Battery types"></div>
+<p class="bu">Battery types: searchable list on the left, the selected type on the right.</p>
+<p>Fields: name, manufacturer, type designation, form factor, cell chemistry, tick box <i>low self-discharge</i> (LSD),
+charging method of the device, number of cells, nominal capacity, profile and currents. Plus <i>Intervals …</i> for care
+and tests (<a href="#faellig">chapter 14</a>).</p>
+<ul>
+<li>For NiCd batteries enter “NiCd” as cell chemistry – only then do the NiCd rules apply.</li>
+<li>The LSD tick box controls the charge reminder (12 instead of 3 months). It is rarely printed on the battery – check the
+data sheet or have it measured (<a href="#lsd">chapter 15</a>).</li>
+</ul>
+
+<h3 id="profile">Current profiles</h3>
+<table class="t">
+<tr><th>Profile</th><th>NiMH charge / discharge</th><th>NiCd</th><th>Lead</th></tr>
+<tr><td>gentle (schonend)</td><td>0.25 C / 0.2 C</td><td>0.3 C / 0.2 C</td><td>0.1 C / 0.05 C</td></tr>
+<tr><td>normal</td><td>0.5 C / 0.2 C</td><td>0.5 C / 0.2 C</td><td>0.15 C / 0.1 C</td></tr>
+<tr><td>fast (schnell)</td><td>1 C / 0.5 C</td><td>1 C / 0.5 C</td><td>0.25 C / 0.2 C</td></tr>
+<tr><td>maximum (maximal)</td><td>1 C / 1 C</td><td>1 C / 1 C</td><td>0.3 C / 0.25 C</td></tr>
+<tr><td>fixed (fest)</td><td colspan="3">the values entered in the type</td></tr>
+</table>
+<p>“C” is the nominal capacity: a 1.9 Ah battery is charged with 0.95 A at 0.5 C. On the ALC 7000 the program never charges
+faster than 1 C. At 1 C discharge current the measured capacity is a little lower than at 0.2 C – for comparisons over
+time always use the same profile. For weakened batteries the program locks “fast” and “maximum”.</p>
+
+<h3 id="schnellvorlagen">Creating a battery type quickly</h3>
+<p>For the common kinds there are ready-made templates: in the battery types window the button <i>Quick create …</i>, on the
+web page and in the app when <a href="#akkuneu">creating a battery</a> under “… or create a new battery type”. Search (all
+words, e.g. “9 V 8.4”), filter by group and chemistry, choose a template – the form is filled in: chemistry, number of cells,
+nominal voltage, capacity and cautious currents (profile “fixed”). Everything stays editable; nothing is saved until
+<i>Save</i> or <i>Create battery type</i>.</p>
+<ul>
+<li><b>9 V block:</b> NiMH with six cells (7.2 V), seven cells (8.4 V) or eight cells (9.6 V), 170–300 mAh; NiCd with 7.2 V or
+8.4 V, 100–150 mAh. The label “9 V” often means seven cells (8.4 V) – please check the number of cells on the battery or in
+the data sheet. The ALC 7000 cannot charge 9 V Li-ion blocks; this template is locked on devices without lithium.</li>
+<li><b>Round cells</b> AA, AAA, C and D each as NiMH (also LSD) and NiCd; plus N, AAAA, 2/3 AA and sub-C.</li>
+<li><b>Packs:</b> cordless phones (DECT, 2.4 V and 3.6 V), model making (4.8 V to 9.6 V), power tools (9.6 V to 18 V),
+emergency lights and alarm systems (high-temperature NiCd), a replacement for the 4.5 V flat battery made of three NiMH
+cells.</li>
+<li><b>Rechargeable button cells and backup batteries</b> (e.g. 3/V80H 3.6 V): very small current (at most 0.1 C, charge
+over 14–16 hours), often soldered in – charge only when removed. If a charger cannot go that low, the template says so.</li>
+<li><b>Lead gel/AGM</b> 2 V, 6 V and 12 V, with at most 0.1 C; locked if no known device can charge lead-acid.</li>
+<li><b>Notes only:</b> alkaline and lithium primary batteries (including the real 4.5 V flat battery 3LR12) are not
+rechargeable and cannot be taken over; RAM cells only with a device that has its own RAM method.</li>
+</ul>
+<p>The values are cautious guide values (when in doubt the smaller value), not manufacturer data. Whether a template is
+locked depends on the connected and the remembered chargers.</p>
+
+<h3 id="katalog">Battery type catalogue</h3>
+<p>Menu <i>Batteries → Battery type catalogue …</i> (or <i>From catalogue …</i> in the battery types window) shows
+manufacturer data of more than 500 batteries: capacity, currents, end-of-charge and end-of-discharge voltage, temperature
+ranges, cycles, internal resistance, mass, self-discharge, storage advice – each with its source.</p>
+<ul>
+<li>Search and filter by manufacturer, model, form factor, IEC designation, article number and battery type.</li>
+<li><b>Matching the device:</b> below each entry it says, for each configured device, under which device type it charges the
+battery and with which currents. If no device can handle the chemistry, the entry is grey or red (for example lithium on
+the ALC 7000).</li>
+<li><b>Apply as battery type</b> (double click) creates a battery type.</li>
+<li>Importing and exporting templates and your own collections: see
+<a href="../schnittstellen/schnittstellen.en.html#treiber">Interfaces and drivers</a>.</li>
+</ul>
+<p class="hinweis"><b>Lithium:</b> today's Li-ion round cells (18650, 21700 …) charge to 4.20 V – on the charger this is
+“Li-4.2”, not “Li-4.1”. LTO cells (lithium titanate) cannot be charged by any ALC device; they must never be charged as
+Li-ion or LiFePO4.</p>
+<p><span class="wo">Web page and app:</span> battery types are chosen or created when <a href="#akkuneu">creating a
+battery</a>; the search by properties is in <a href="#typsuche">chapter 9</a>.</p>
+
+<!-- ============================================================================================== 9 -->
+<h2 id="typsuche">9. Finding a battery type by properties</h2>
+<p>You are holding a battery and look for a matching type? The search compares your entries with your own battery types and
+the supplied catalogue. You don't have to fill in everything; empty fields are ignored.</p>
+<p>Properties: chemistry, nominal voltage (V), number of cells, capacity from–to (mAh), form factor/size (AA, 18650 …),
+length (mm), diameter/width (mm), weight (g), connector, manufacturer, free text. <i>Search in</i>: own battery types and
+catalogue, own battery types only, or catalogue only.</p>
+<p><b>Ranking:</b> every hit gets a <i>Match</i> in percent – the weighted closeness of all given properties. <b>Exact
+matches come first</b> (marked “exact”), below them the similar ones in descending order. The column <i>Findings</i> says
+what matches and how far a value is off (for example “capacity: 5 % off”).</p>
+
+<h3>In the program</h3>
+<p>In the battery list <i>Find battery type …</i>.</p>
+<div class="bild"><img src="bilder/en_typsuche.png" alt="Battery type search"></div>
+<p class="bu">Battery type search: form factor AA, capacity 1800–2200 mAh.</p>
+
+<h3>On the web page</h3>
+<p><i>Batteries → Find battery type</i>: form, then <i>Search</i>; <i>Reset</i> clears the fields. The hits are listed with a
+bar for the match.</p>
+<div class="bild"><img src="bilder/web_en_typsuche.png" alt="Web page battery type search" style="width:80%"></div>
+<p class="bu">Web page: find battery type by properties (excerpt).</p>
+
+<h3>In the app</h3>
+<p><i>Batteries → Find battery type</i>: the same fields; the hits are shown as cards with match and findings.</p>
+<table><tr>
+<td style="vertical-align:top"><div class="bild"><img src="bilder/app_en_typsuche_felder.png" alt="App battery type search fields" class="handy"></div>
+<p class="bu">Search fields.</p></td>
+<td style="vertical-align:top"><div class="bild"><img src="bilder/app_en_typsuche.png" alt="App battery type search hits" class="handy"></div>
+<p class="bu">50 matches, exact ones first.</p></td>
+</tr></table>
+
+<!-- ============================================================================================== 10 -->
+<h2 id="einsatzort">10. Place of use, appliances and “Where is …?”</h2>
+
+<h3>Place of use</h3>
+<p>The place of use says where a battery is working right now – for example “remote control shutter 1 living room” or
+“torch cellar”. It is free text; previous places are proposed.</p>
+<ul>
+<li><span class="wo">In the program:</span> <i>Edit battery → Place of use</i>.</li>
+<li><span class="wo">On the web page:</span> detail view → section <i>Use</i> → <i>Change place of use</i>, <i>Save</i> or
+<i>Remove place of use</i>.</li>
+<li><span class="wo">In the app:</span> detail view → <i>Use</i>.</li>
+</ul>
+<p>The place of use is a column and filter of the battery list and can go onto the label (<a href="#etiketten">chapter 17</a>,
+off by default; it is the first to be dropped when space is short).</p>
+
+<h3 id="wosteckt">“Where is …?”</h3>
+<p>The question works both ways:</p>
+<ul>
+<li><b>A battery number</b> shows where the battery is: place of use, appliance, or charger and channel.</li>
+<li><b>A place</b> (or part of it) shows which batteries are there: “2 battery(-ies) in ‘living room’.”</li>
+</ul>
+<p>Program: battery list → <i>Where is battery …</i>. Web page: Batteries → <i>Place of use</i>. App: Batteries →
+<i>Where is …?</i> (enter or scan a number, place or appliance).</p>
+<div class="bild"><img src="bilder/app_en_wosteckt.png" alt="App where is" class="handy"></div>
+<p class="bu">App: “Where is battery …? / What is in …?”</p>
+
+<h3 id="einsatzgeraete">Appliances <span style="font-weight:normal">(program only)</span></h3>
+<p>Menu <i>Batteries → Appliances …</i>: devices that hold batteries (phone, radio, torch …) with name, type, location and
+note. Assign and remove batteries; the history is kept. The battery view shows “in … since …” and where it was before.
+Several batteries in the same appliance form a <b>set</b>.</p>
+<div class="bild"><img src="bilder/en_einsatzgeraete.png" alt="Appliances" style="width:75%"></div>
+<p class="bu">Appliances.</p>
+
+<h3 id="paarung">Cell matching and comparison <span style="font-weight:normal">(program only)</span></h3>
+<ul>
+<li><b>Cell matching …</b> (Batteries menu): builds groups with the wanted number of cells from batteries of the same
+chemistry whose capacity and internal resistance lie within adjustable tolerances (default ±3 % and ±15 %), sorted by spread.
+A proposal can be taken over as a set.</li>
+<li><b>Compare identical models …</b> (Batteries menu, or <i>Compare with identical batteries …</i> in the battery list):
+ranking of all your batteries of one battery type by measured capacity, with internal resistance per cell, age and cycles.
+The weakest is red; orange marks an internal resistance that needs attention.</li>
+</ul>
+
+<!-- ============================================================================================== 11 -->
+<h2 id="empfehlung">11. Current and channel recommendation</h2>
+<p>From battery type and profile the program calculates the currents and checks the limits of the device. On the
+ALC 7000:</p>
+<ul>
+<li>Channels 1 and 2: up to 3.5 A or at most 28.8 W (less at higher voltage). They work one after the other when both are
+running.</li>
+<li>Channels 3 and 4 share 1 A between them. If the neighbouring channel is running, the new channel only gets the rest.</li>
+<li>As the best channel it first chooses one with an inserted battery, then one without current reduction, and prefers
+channels 3/4 so that the strong channels stay free.</li>
+<li>Below 0.3 C, full detection (delta peak) becomes unreliable for NiMH/NiCd – the program points this out.</li>
+</ul>
+<p>With several devices, the channels of all devices appear (for example “Workbench · channel 1”). Only devices that can
+handle the chemistry are proposed. The <a href="#lotse">charging pilot</a> uses the same rating and also calculates the
+duration.</p>
+
+<!-- ============================================================================================== 12 -->
+<h2 id="gesundheit">12. Health and findings</h2>
+<p>The program evaluates all processes of a battery and their measurement files and rates it as <b>good</b>, <b>good, with
+notes</b>, <b>keep an eye on</b> or <b>needs attention</b>. The rating appears in the battery list (column health or condition),
+in the tile, on the web page and in the app – everywhere in the same colours.</p>
+<p><span class="wo">In the program:</span> battery list → <i>Health</i> tab (<a href="#akkuliste">picture in chapter 6</a>).
+<span class="wo">Web page and app:</span> detail view → <i>Condition</i> with <i>Findings</i> and <i>Recommendation</i>.</p>
+<table class="t">
+<tr><th>Property</th><th>What it means</th></tr>
+<tr><td>Capacity</td><td>last fully measured discharge capacity in % of the nominal capacity (from 80 % good, 60–80 % keep
+an eye on, below that needs attention) and its history.</td></tr>
+<tr><td>Internal resistance</td><td>estimated from the voltage jump when the current is switched on or reversed. Healthy for
+NiMH/NiCd below 0.15 Ω per cell. The value includes contacts and leads – with high values clean the contacts first.</td></tr>
+<tr><td>Discharge current not held</td><td>the battery delivers clearly less current than set.</td></tr>
+<tr><td>Voltage collapses under load</td><td>the voltage drops sharply as soon as discharging starts.</td></tr>
+<tr><td>Prematurely “full”</td><td>the device reports “full” although only a fraction was charged.</td></tr>
+<tr><td>Charging voltage rises quickly</td><td>typical of high internal resistance.</td></tr>
+<tr><td>Internal resistance rising (since 0.9.1)</td><td>Ri trend over the last processes (at least 4, at most 20): if the median
+of the newer half is clearly higher than that of the older half (from 130 % a note, from 160 % “watch”) and the fitted line
+rises, a finding of its own appears. The battery is ageing even if the capacity is still fine.</td></tr>
+<tr><td>Full early – internal resistance high (since 0.9.1)</td><td>A charge ends with “battery full” but has charged less than
+60 % of the nominal capacity, and the internal resistance is high: the charger switches off because of the high voltage before
+the battery is really full. Shown on the process card or result line.</td></tr>
+<tr><td>Charge factor</td><td>charge put in ÷ charge taken out; above 1.6 a lot is lost as heat.</td></tr>
+<tr><td>NiCd: memory</td><td>not fully discharged for 10 charges or 60 days.</td></tr>
+</table>
+<p><b>Estimates:</b> the thresholds for “internal resistance rising” and “full early – internal resistance high” are estimates; they have not yet been confirmed on real measurement series and will be refined with real data.</p>
+<p>Individual findings come from the last three processes. A battery that has recovered after care is therefore rated better
+again. Capacity only counts from programs with a discharge (Discharge, Discharge/Charge, Test, Cycle).</p>
+<h4>Ageing warning</h4>
+<p>If the last measured capacity is below the threshold (default 80 % of the nominal capacity) or the internal resistance
+has risen clearly (default more than 50 %), “⚠ aged” appears in the tile, in the life cycle and on the battery page.</p>
+<h4>Manufacturer data versus measurement</h4>
+<p>If the battery type comes from the catalogue, battery page and report show the target values next to the measured ones. A
+new cell (at most 3 cycles) below 85 % of the minimum capacity gets the note “possibly fake, old stock or wrong type”. The
+internal resistance in the data sheet is usually measured at 1 kHz; the estimate from the charging curve is higher.</p>
+
+<!-- ============================================================================================== 13 -->
+<h2 id="pflege">13. Care</h2>
+<p>On the Health page, under <i>Care</i>, is the recommendation with its reason. The charger has its own programs for this:</p>
+<table class="t">
+<tr><th>Program</th><th>Used for</th></tr>
+<tr><td>Test</td><td>measure capacity: charge fully, discharge, charge again.</td></tr>
+<tr><td>Discharge/Charge</td><td>fully discharge and charge once (NiCd: against the memory effect).</td></tr>
+<tr><td>Cycle (regenerate)</td><td>charges and discharges until the capacity stops rising – for batteries stored for a long
+time or damaged.</td></tr>
+<tr><td>Refresh</td><td>for damaged, deeply discharged or over-stored batteries (ALC devices only).</td></tr>
+</table>
+<p>From these the program chooses according to the findings:</p>
+<table class="t">
+<tr><th>Finding</th><th>Recommendation</th></tr>
+<tr><td>high internal resistance, current not held, voltage collapse, prematurely “full”, capacity below 60 %</td><td>Refresh → Cycle</td></tr>
+<tr><td>capacity 60–80 % or falling, resistance slightly raised</td><td>Cycle</td></tr>
+<tr><td>never measured</td><td>Test</td></tr>
+<tr><td>NiCd not fully discharged for a long time</td><td>Discharge/Charge</td></tr>
+<tr><td>NiMH, last measurement older than half a year</td><td>Test</td></tr>
+<tr><td>still bad after care</td><td>sort out</td></tr>
+<tr><td>lead</td><td>Test only – no refresh, no cycles</td></tr>
+</table>
+<h3>In the program</h3>
+<p>Battery list → <i>Start care program …</i>. Besides the recommendation there are fixed sequences such as “Refresh → Cycle →
+Test”. The program starts the steps one after the other, writes each into the log, shows the progress in the tile (“care
+battery 3: step 2/2 – Cycle”) and compares before/after at the end.</p>
+<div class="bild"><img src="bilder/en_pflege.png" alt="Start care" style="width:55%"></div>
+<p class="bu">Start care program: sequence, currents and channel.</p>
+<ul>
+<li>The program must be running for this. If it was closed in between, at the next start it asks: restart the step, begin
+the next step or cancel the care.</li>
+<li>If a step is stopped by hand, the care ends. <i>Cancel care</i> ends the chain after the running step.</li>
+<li>Care takes hours, refresh + cycle often a day.</li>
+</ul>
+<p><span class="wo">Web page and app:</span> care chains are started via the <a href="#lotse">charging pilot</a> (suggestion
+“care chain”); the pilot reports the follow-up steps.</p>
+
+<!-- ============================================================================================== 14 -->
+<h2 id="faellig">14. Due tasks and reminders</h2>
+<p>Batteries that are just lying around discharge by themselves. Some do not like lying empty for too long. The program
+remembers when each battery was last charged, cared for and measured, and reminds you in time.</p>
+
+<h3>What can become due</h3>
+<ul>
+<li><b>Storage charge</b> (charge reminder) – recharge or bring to storage voltage.</li>
+<li><b>Care</b> – discharge/charge or maintenance.</li>
+<li><b>Forming</b> – new batteries or batteries stored for a very long time.</li>
+<li><b>Capacity test</b>.</li>
+<li>plus self-discharge check and ageing.</li>
+</ul>
+<table class="t">
+<tr><th>Cell chemistry</th><th>Self-discharge</th><th>after charging</th><th>lying empty</th></tr>
+<tr><td>NiMH</td><td>about 20–30 % per month</td><td>recharge every 3 months</td><td>charge after 1 month</td></tr>
+<tr><td>NiMH with low self-discharge (LSD)</td><td>about 15 % per year</td><td>every 12 months</td><td>charge after 1 month</td></tr>
+<tr><td>NiCd</td><td>about 10–20 % per month</td><td>discharge/charge every 6 months</td><td>may be stored empty</td></tr>
+<tr><td>Lead / lead gel / AGM</td><td>about 3–5 % per month</td><td>recharge every 3 months</td><td>charge at once (reminder after 1 day)</td></tr>
+<tr><td>Lithium</td><td>about 1–4 % per month</td><td>storage charge every 6 months</td><td>soon bring to storage voltage</td></tr>
+</table>
+<ul>
+<li><b>Last charged</b> is the end of the last process after which the battery is full – except after an abort. If the last
+process was “Discharge” or an abort, the battery is probably empty; shorter intervals apply.</li>
+<li>If the health is “keep an eye on” or “needs attention”, the program halves the interval.</li>
+<li>The program recognises LSD cells by the tick box in the battery type, otherwise by keywords such as eneloop, “ready to
+use”, maxE.</li>
+<li>There is no reminder for retired batteries, guest batteries, batteries without a recorded process, batteries that are
+running, and batteries in an LSD check.</li>
+</ul>
+<p class="hinweis">Never store lead batteries empty: in a discharged lead battery, sulphate crystals form which do not dissolve
+again. That is why the program reminds you just one day after discharging.</p>
+
+<h3>In the program</h3>
+<p>Menu <i>Batteries → Due – who needs what …</i> (or <i>Due …</i> in the battery list): all tasks, overdue ones first. Red =
+overdue, orange = due soon.</p>
+<div class="bild"><img src="bilder/en_faellig.png" alt="Due"></div>
+<p class="bu">Due – who needs what, with “also show tasks not due”.</p>
+<ul>
+<li>Double click opens the battery; <i>Start in Quick start</i> puts it into the quick start (you
+start it yourself).</li>
+<li><i>Remind me later</i> postpones by 7 days (empty lead battery: 1 day); <i>Turn off this task for this battery</i> switches
+it off for the battery.</li>
+<li>Column <i>Next charge</i> in the battery list: red = overdue, orange = within 14 days.</li>
+<li><b>Changing intervals:</b> per battery type (<i>Battery types → Intervals …</i>) or per battery (<i>Edit battery →
+Intervals …</i>; charge reminder automatic, every 1–24 months or off). Per cell chemistry: <i>Settings → Notifications and
+reminders → Configure …</i> (days without use; 0 = default).</li>
+<li><b>Switching on and off:</b> menu <i>Batteries → Charge reminders</i> (tick) and <i>Batteries → Reminders for care and
+tests</i> (per kind).</li>
+<li>The notification comes at most once a day. The program checks a few seconds after the start and then every 6 hours.</li>
+</ul>
+<p><b>Charged elsewhere?</b> In the <i>Edit battery</i> dialog enter the date under <i>Charged without the app: on …</i>
+(button <i>today</i>). It counts like a recorded charge. If the charge ran on the charger without an assignment, assign the
+measurement afterwards (<a href="#import">chapter 19</a>).</p>
+
+<h3>On the web page and in the app</h3>
+<p>Detail view of a battery → <i>Reminders and due dates</i>. In the app also <i>Due reminders</i> at the bottom of the
+Batteries tab and, if wanted, as a notification (<a href="#meldungen">chapter 21</a>).</p>
+
+<!-- ============================================================================================== 15 -->
+<h2 id="lsd">15. Determining LSD and self-discharge <span style="font-weight:normal;font-size:11pt">(program only)</span></h2>
+<p>Whether a NiMH battery is one of the kinds with low self-discharge (LSD) is often not printed on it. The program finds
+out: it measures the capacity, lets the full battery rest for a while and then measures how much is still in it.</p>
+<h3>Procedure</h3>
+<ol>
+<li><b>Start:</b> battery list → <i>Determine LSD …</i> (or in the edit battery dialog). Choose the waiting time: 28 days
+(quick, less certain), 90 days (recommended) or 180 days (most certain). Calendar entry tick box as you like.</li>
+<li><b>Reference:</b> after <i>Start check</i> the program presets the quick start with <i>Test</i>; you start it yourself.
+If the battery is already full and its capacity known: <i>Battery is already fully charged …</i> – then the waiting time
+begins at once.</li>
+<li><b>Wait:</b> leave the battery at room temperature and do not charge it. The charge reminder stays silent meanwhile. If
+the battery is charged anyway, the check is aborted as “spoiled”.</li>
+<li><b>Measure:</b> on the due date a notification comes (and, if wanted, a calendar appointment). <i>Batteries → LSD checks
+… → Measure remaining capacity</i> presets the quick start with <i>Discharge</i>.</li>
+<li><b>Result:</b> remaining charge in % of the reference. It goes into the log and onto the Health page. If it is clear, the
+program asks whether to set the tick box <i>low self-discharge</i> in the battery type.</li>
+</ol>
+<div class="bild"><img src="bilder/en_lsd_start.png" alt="Determine LSD" style="width:60%"></div>
+<p class="bu">Determine LSD: waiting time, reference measurement and calendar entry.</p>
+<table class="t">
+<tr><th>Waiting time</th><th>LSD from</th><th>no LSD up to</th><th>in between</th></tr>
+<tr><td>28 days</td><td>88 %</td><td>80 %</td><td rowspan="3">“uncertain” – wait longer or repeat</td></tr>
+<tr><td>90 days</td><td>75 %</td><td>60 %</td></tr>
+<tr><td>180 days</td><td>70 %</td><td>50 %</td></tr>
+</table>
+<p>Ordinary NiMH cells usually still hold 40–60 % after 90 days, LSD cells 85–90 %. The check exists for NiMH only; the
+battery needs a battery type.</p>
+<h3>Managing</h3>
+<p>Menu <i>Batteries → LSD checks …</i>: all running checks (due ones in red). Buttons <i>Preset in quick start</i> or
+<i>Measure remaining capacity</i>, <i>Change waiting time …</i>, <i>New calendar entry</i>, <i>Cancel check …</i>. The check
+continues across restarts. Switching on and off: <i>Batteries → Settings: backup and LSD check …</i>.</p>
+<div class="bild"><img src="bilder/en_lsd_pruefungen.png" alt="LSD checks"></div>
+<p class="bu">Managing LSD checks.</p>
+<p><b>Calendar entry:</b> on the Mac the program creates an all-day appointment in Calendar (the first time macOS asks for
+permission). Windows and Linux: the program saves the appointment as an .ics file and hands it to the calendar program;
+confirm the import there.</p>
+<h3 id="selbstentladung">Measuring self-discharge (all chemistries)</h3>
+<p>Battery list → <i>Measure self-discharge …</i> (or Batteries menu): the same procedure for every cell chemistry, waiting
+time 14, 28 or 90 days. Result: loss in % per month with a classification (for example NiMH 12–30 %, LSD 0.5–4 %, lithium
+1–4 %, lead 2–6 %), saved in the life cycle.</p>
+
+<!-- ============================================================================================== 16 -->
+<h2 id="verlauf">16. History, life cycle and retirement</h2>
+<h3>History and log</h3>
+<p><span class="wo">In the program:</span> battery list → <i>History</i> tab: every process with its result; a double click
+shows the curve. <i>Log</i> tab: start, phase summaries, warnings, end, care and your own notes (enter them at the bottom).
+For each phase the log records capacity, duration, voltages, delta peak and mean current, and at the end the measured
+capacity in percent of the nominal capacity and the charge factor.</p>
+<div class="bild"><img src="bilder/en_akkus_verlauf.png" alt="History"></div>
+<p class="bu">History tab of a battery.</p>
+<p><span class="wo">Web page and app:</span> detail view → <i>Processes</i> (with a curve for each process).</p>
+
+<h3>History and ageing</h3>
+<p>Menu <i>Batteries → History and ageing …</i>: chart of the measured capacity (Ah and % of the nominal capacity) and the
+estimated internal resistance over time, with the thresholds of the ageing warning (default 80 % capacity, +50 % internal
+resistance; adjustable).</p>
+<div class="bild"><img src="bilder/en_verlauf_alterung.png" alt="History and ageing" style="width:80%"></div>
+<p class="bu">History and ageing of battery 1.</p>
+
+<h3 id="lebenslauf">Life cycle</h3>
+<p><i>Edit battery</i> → purchase date, dealer, price, place of use. The Health page shows age, use, purchase price per
+cycle, capacity and resistance history, electricity and cost.</p>
+
+<h3 id="ausmusterung">Retirement</h3>
+<p>Menu <i>Batteries → Retirement suggestions …</i>: batteries with too little capacity (default below 70 %), strongly
+increased internal resistance or high age (per chemistry, for example NiMH 6 years, lithium 5). The ageing warning (80 %)
+therefore reports earlier than the suggestion (70 %) – on purpose: first keep an eye on it, then sort it out. To retire:
+<i>Edit battery → retired</i> with date and reason.</p>
+
+<!-- ============================================================================================== 17 -->
+<h2 id="etiketten">17. Labels</h2>
+<p>A label carries the battery number, further data if wanted, and a code. Scanning opens the battery. The printer is set up
+once: <a href="../einrichtung/einrichtung.en.html#drucker">Setup and administration – Printers</a>.</p>
+<p class="hinweis">Tested on a real printer is only the <b>Dymo LabelWriter 320 with label 11353</b> (on the Mac). All other
+printers and labels are <b>untested, feedback welcome</b> – please print a test label first.</p>
+
+<h3>In the program</h3>
+<p>Menu <i>Batteries → Print battery labels …</i> or <i>Label …</i> in the battery list.</p>
+<div class="bild"><img src="bilder/en_etiketten.png" alt="Labels"></div>
+<p class="bu">Labels for batteries 1 and 2, form factor AA, wrap-around label.</p>
+<ul>
+<li><b>Batteries:</b> enter numbers, <i>Add …</i>, <i>All in use</i>, or a <b>series</b> with consecutive numbers (prefix,
+from, quantity, digits; <i>Enter series</i>) for labels in stock.</li>
+<li><b>Form factor:</b> AAAA, AAA, AA, Sub-C, C, D, 9 V, 18650, 21700 and packs. It is proposed from the battery type.</li>
+<li><b>Kind:</b> <i>wrap-around label</i> (all round; width = circumference), <i>flag</i> (one strip, the ends stuck back to
+back) or flat <i>sticker</i> (for packs).</li>
+<li><b>Printer preset</b> and <b>printer / label</b>: for example “Dymo LabelWriter 320 (300 dpi)” – it chooses label and
+kind per form factor. <i>Available labels …</i>: tick which rolls and sheets you really have; then only these are offered.</li>
+<li><b>Contents:</b> own number, name, nominal capacity, last measured capacity, purchase date, battery type, place of use.
+The font is reduced automatically. If space is short, fields are dropped (place of use first, then date, name, type,
+capacity); the number always stays.</li>
+<li><b>Code:</b> DataMatrix (default, short content “AW:&lt;number&gt;”) or QR code. Both are generated in the program
+without network. When scanning, the program recognises “AW:…”, “akkuwerkzeug://akku/…”, older IDs and the bare number.</li>
+<li><b>Output:</b> <i>Start at label</i> (A4 sheets only), quantity per battery, <i>Print outline</i>, <i>Fold lines
+(flag)</i>.</li>
+<li><b>Free half with an odd quantity</b> (rolls with two labels per sheet such as Dymo 11353): second label of the same
+battery (default), <b>collect</b> (the last label waits until another one is added; <i>Print now …</i> and <i>Clear</i>) or
+leave empty.</li>
+<li><i>Save as PDF …</i> (exact label size, print later with 100 % scaling) or <i>Print …</i>. On Windows there is also
+<i>Windows print dialog …</i>. Nothing is printed until you press the button.</li>
+</ul>
+<table class="t">
+<tr><th>Form factor</th><th>Recommendation</th></tr>
+<tr><td>AAAA, AAA</td><td>wrap-around as tape (9–12 mm) or Dymo 11353; code DataMatrix with number.</td></tr>
+<tr><td>AA, Sub-C, 18650, 21700</td><td>wrap-around; in tight compartments put the tape near the minus pole.</td></tr>
+<tr><td>C, D, 9 V</td><td>wrap-around; room for all fields.</td></tr>
+<tr><td>packs, lead</td><td>flat sticker; flag on the connecting cable if the case should not be labelled.</td></tr>
+</table>
+<p>Thermal labels (Dymo, Brother QL) turn yellow with heat – for batteries in warm devices laminated tapes last longer.</p>
+
+<h3>On the web page and in the app</h3>
+<ul>
+<li>After <a href="#akkuneu">creating a battery</a>: “Print label?” with printer choice.</li>
+<li>Detail view → <i>Reprint label</i>.</li>
+<li>Charging pilot page: <i>Label queue</i> with <i>Print now</i> and <i>Empty</i>; app: <i>Collected labels</i>.</li>
+</ul>
+<p>Printing from there only works if a printer is set up at the program or service, printing via the interface is allowed and
+you have the permission “Print labels”. Otherwise the page or app tells you the reason.</p>
+<h3 id="scannen">Scanning</h3>
+<ul>
+<li><span class="wo">Program:</span> <i>Batteries → Open battery ID …</i> (⌘⇧K) – hand scanner or typing. On the Mac, a
+click on an <code>akkuwerkzeug://</code> link also opens the battery.</li>
+<li><span class="wo">Web page:</span> field <i>Scan battery</i> on the overview; camera only with https or 127.0.0.1.</li>
+<li><span class="wo">App:</span> scan button; hold the label inside the frame (about 10–20 cm away), <i>Light</i> if
+needed.</li>
+</ul>
+
+<!-- ============================================================================================== 18 -->
+<h2 id="auswertung">18. Analysis</h2>
+<p>The analysis overlays runs, measures between two points and shows the capacity trend.</p>
+
+<h3>In the program</h3>
+<p>Menu <i>Batteries → Analysis (runs, statistics, trend) …</i> (⌘⇧A) or <i>Analysis …</i> in the battery list.</p>
+<div class="bild"><img src="bilder/en_auswertung.png" alt="Analysis"></div>
+<p class="bu">Analysis: four runs of battery 1 overlaid, below them the statistics of the selected run.</p>
+<ul>
+<li><b>Runs:</b> enter the battery number; on the left are all processes with a measurement file. Tick every run that
+should appear in the chart. <i>also identical batteries (battery type)</i> adds the runs of all batteries of the same type;
+<i>Add file …</i> adds any measurement files (.amw).</li>
+<li><b>x axis:</b> time (minutes) or charge (mAh) – with charge, discharge curves of different currents lie on top of each
+other comparably. <b>Value:</b> voltage (per cell if wanted), current, charge or temperature.</li>
+<li><b>Two-point measurement:</b> a click in the chart sets marker A, ⇧-click or right click marker B. Below that are Δt, ΔU,
+ΔI, the charge moved, the energy between the markers and the mean power. <i>Delete markers</i> removes them.</li>
+<li><b>Statistics and limits:</b> duration, voltage from/to/mean, current, charge, energy, highest temperature. If you enter
+U max, U min, I max, T max or duration max, exceedances turn red.</li>
+<li><b>Output:</b> <i>Run as CSV …</i> (German number format for spreadsheets) and <i>Chart as image …</i> (PNG or PDF).</li>
+<li><b>Template:</b> save views (x axis, value, per cell, thresholds) under a name.</li>
+</ul>
+<h4 id="berechnet">Computed curves</h4>
+<p>The tick box <i>Computed curves (power, energy, Ri)</i> (Berechnete Kurven) unlocks power U·I in W, energy in Wh and a
+running internal resistance estimate in mΩ. With <i>Right axis</i> (Rechte Achse) you add a second curve as a dashed line.
+The Ri estimate only arises at sudden current changes and includes contacts and leads – only a rough guide.</p>
+<h4 id="beschneiden">Trimming a run and correcting the start time</h4>
+<p>Choose a run, <i>Trim run …</i> (Lauf beschneiden …): cut off the beginning up to minute …, cut off the end from minute …;
+with markers A/B set, one button takes over the range. With “correct start time” you enter the start time yourself (for
+example if the computer clock was wrong). The original stays unchanged; next to it “… (beschnitten).amw” is created.
+<i>Restore original</i> (Original wiederherstellen) undoes it.</p>
+<h4 id="trend">Capacity history and trend</h4>
+<div class="bild"><img src="bilder/en_auswertung_trend.png" alt="Trend"></div>
+<p class="bu">Capacity history and trend tab.</p>
+<p>The tab shows the measured capacities over time with a trend line and threshold (default 80 % of the nominal capacity).
+Below it says how much capacity the battery loses per year and when it will probably reach the threshold. <i>Hide
+outliers</i> leaves single measurements far away from the others out of the line. At least three measurements are needed.
+The forecast is a rough guide, not a guarantee.</p>
+
+<h3>On the web page</h3>
+<p><i>Analysis</i> page (view only): battery number, <i>also identical batteries</i>, <i>Show runs</i>; x axis time or charge,
+value voltage, current, charge, temperature or computed (power, energy, internal resistance); statistics, CSV per run
+(<i>CSV with computed values</i>), <i>Capacity history and trend</i> and the values of the temperature sensors.</p>
+<h3>In the app</h3>
+<p><i>Analysis</i> tab: recently used batteries; tapping shows processes, curve and condition of the battery. Statistics,
+comparison and CSV are available in the program on the computer.</p>
+<div class="bild"><img src="bilder/app_en_auswertung.png" alt="App analysis" class="handy"></div>
+<p class="bu">App, Analysis tab: recently used batteries with condition.</p>
+
+<!-- ============================================================================================== 19 -->
+<h2 id="import">19. Assigning and importing measurements <span style="font-weight:normal;font-size:11pt">(program only)</span></h2>
+<h3 id="messdateien">Measurement files</h3>
+<p>Every recording is saved as a measurement file (.amw, readable text). Per channel the last two stay in the working folder;
+if a battery is assigned, a copy goes permanently into the subfolder <code>Akkus/&lt;number&gt;</code>.</p>
+<h3 id="zuordnen">Assigning a measurement afterwards</h3>
+<p>Battery list → choose a battery → <i>Assign measurement …</i>: assign a measurement that has already run to a battery. A
+running measurement is assigned in the tile with <i>Battery …</i>.</p>
+<h3 id="messimport">Measurements from other software</h3>
+<p>Menu <i>Batteries → Import measurements …</i>: CSV export of the ELV charging software, CSV exports of other analysis programs, any CSV files with
+column assignment (time, voltage, current, capacity, direction, units) and older measurement files of your own. The program
+shows a preview, converts to a measurement file (folder “Importe”) and assigns it to the chosen battery as a process.
+Measurements already present are recognised and not entered twice.</p>
+<h3 id="cp-import">Battery database of the ELV charging software (accu.alc)</h3>
+<p>Importing the battery database in the menu <i>Batteries</i> takes over the 40 slots of the battery database
+from ELV's PC charging software for the ALC 8500-2. The database must first have been saved there with “Save” as a file <code>accu.alc</code>.</p>
+<div class="bild"><img src="bilder/en_cp_import.png" alt="Battery database import"></div>
+<p class="bu">Import preview: type, cells, capacity, currents and the choice for each slot.</p>
+<ul>
+<li>The preview shows every used slot and reports what already exists as a battery type; such slots are skipped.</li>
+<li>For each row: “as battery type”, “as battery type + battery” or “skip”.</li>
+<li>Capacity and currents are never taken over larger than in the file. If a current is missing, the program carefully sets
+0.1 C. Before taking over, the database is backed up automatically.</li>
+</ul>
+<p class="hinweis">Tested only with a reconstructed file, not yet with a real accu.alc – feedback welcome.</p>
+<h3 id="datenlogger">Reading the data logger (ALC 8500-2, 3000 PC, 5000 Mobile)</h3>
+<p>These devices store up to 10 processes per channel. Menu <i>Device → Read data logger …</i>: choose the channel, choose a
+process from the list (newest at the top), if wanted <i>also save as CSV</i>, then <i>Read out</i>. The program saves the
+process as a measurement file in the folder “Importe” and asks whether to assign it to a battery. <b>Untested, feedback
+welcome.</b></p>
+
+<!-- ============================================================================================== 20 -->
+<h2 id="bericht">20. Report, test report and energy</h2>
+<h3>Report as PDF</h3>
+<p><span class="wo">In the program:</span> <i>Report as PDF …</i> (Batteries menu or battery list) per battery or set – for
+example to go with a device you sell: basic data and life cycle, appliance, condition, history chart, the last ten
+measurements (with energy and maximum temperature, if available) and, if present, the temperature history. For guest
+batteries there is the <i>Report for the owner</i> without your own data.</p>
+<h3 id="pruefprotokoll">Test report (PDF)</h3>
+<p><span class="wo">Web page and app:</span> detail view → <i>Test report (PDF)</i>. The app needs an app that can show PDF
+files.</p>
+<h3 id="energie">Energy costs</h3>
+<p>Menu <i>Batteries → Energy costs …</i>: energy per process from voltage × current × time, charge and discharge energy
+separately; mains energy = charge energy ÷ efficiency (default 75 %), electricity price adjustable (default 35 ct/kWh). Totals
+per battery and period.</p>
+<div class="bild"><img src="bilder/en_energie.png" alt="Energy costs" style="width:75%"></div>
+<p class="bu">Energy costs.</p>
+<h3>Temperature</h3>
+<p>Devices of the ALC 8xxx family report battery (only with sensor), transformer and heat sink temperature; external sensors
+can be connected (<a href="../einrichtung/einrichtung.en.html#schnittstellen">Setup and administration</a>). The program
+writes them into the measurement file; the highest temperature is stored with the process.</p>
+
+<!-- ============================================================================================== 21 -->
+<h2 id="meldungen">21. Notifications, monitoring and aborts</h2>
+<h3 id="ueberwachung">Monitoring and aborts</h3>
+<p>The program constantly checks whether the current matches the set value. If the charge or discharge current is more than
+20 % above it three times in a row, it switches the channel off. After every change between charging and discharging it waits
+2 minutes, because the device first has to settle the current. The abort message says exactly what happened, for example:</p>
+<p class="tip">“Abort by the app: charge current 0.464 A measured, at most 0.372 A allowed (set 0.310 A) at 1.687 V, 3 readings
+in a row, 2:10 min after the start of the charging phase.”</p>
+<p>Also: abort when the capacity limit is exceeded, warning at too high battery voltage, and “device reports ‘no battery’, but
+the channel is running – check contact?”.</p>
+<p><b>Stopped by the device itself:</b> if the device switches a program off again within 10 minutes without detecting a
+battery, the program reports this with voltage and current. The cause is almost always a missing contact or a deeply
+discharged or internally shorted battery.</p>
+<div class="bild"><img src="bilder/en_kachel_selbst_beendet.png" alt="Device stopped by itself" style="width:40%"></div>
+<p class="bu">The device stopped the program itself because it detected no battery.</p>
+
+<h3>In the program: notifications</h3>
+<p>Notifications appear in the Mac's Notification Centre (Windows: notification at the bottom right; Linux: desktop
+notification): program finished, abort, stopped by the device, care steps, device not responding, connection lost, charges
+due, LSD check, backup problems. Under <i>Settings → Notifications and reminders → Configure …</i> they can be switched off
+completely or per kind, and the sound can be chosen.</p>
+
+<h3>On the web page</h3>
+<p><i>Notifications</i> page: here are the notifications that also go to phones and the phone system. Which ones you get is set
+under <i>Settings/Account → My profile</i> (<a href="#konto">chapter 23</a>).</p>
+<p>Notification kinds: Process finished; Process failed / error; Warnings (temperature, deviation); Charging pilot: re-plug,
+next step; Charging reminders; System messages.</p>
+
+<h3>In the app</h3>
+<p><i>Notifications</i> tab: the app fetches the notifications itself in the home network – there is no push service and no
+internet. Away from home no notifications arrive.</p>
+<div class="bild"><img src="bilder/app_en_meldungen.png" alt="App notifications" class="handy"></div>
+<p class="bu">App, Notifications tab: choice per notification type and background fetching.</p>
+<ul>
+<li><i>Background fetching</i>: off (only while the app is open), economical (about every 15 minutes, Wi-Fi only) or fast
+(every minute, with persistent notification; uses more battery). <i>Fetch now</i> fetches at once.</li>
+<li>Per notification kind <i>Show on this phone</i>; <i>quiet time</i> without sound, for example 22:00-07:00.</li>
+<li>Each notification kind is its own Android notification channel; <i>Android notification settings …</i> opens the system
+setting.</li>
+</ul>
+<p>Notifications to a system phone, MQTT, home automation and webhook are set up in
+<a href="../einrichtung/einrichtung.en.html#schnittstellen">Setup and administration</a>.</p>
+
+<!-- ============================================================================================== 22 -->
+<h2 id="sicherung">22. Backup, export and import of the battery database</h2>
+<p>All batteries, types, processes, the log and the checks are in one file (<code>akkus.sqlite</code>); the measurement
+curves are in the folder <code>Akkus</code> of the working folder. This chapter is about the backup on your computer. The
+backup of a headless service is in <a href="../einrichtung/einrichtung.en.html#sicherung-server">Setup and
+administration</a>.</p>
+<h3>Automatic backup</h3>
+<ul>
+<li>Once a day, a few seconds after the start, in the background; also before every conversion of the database by a new
+version (“vor-migration”) and before every import.</li>
+<li>File names: <code>akkus 2026-12-23 1405.sqlite</code>, with measurement curves <code>akkus 2026-12-23 1405.zip</code>.</li>
+<li>Keeping: the newest per day for 14 days, plus one per month for 12 months (adjustable). Other files in the folder are
+left alone.</li>
+<li>Target folder: default “Akku-Werkzeug Sicherungen” in the Documents folder; adjustable, a network drive works too. If it
+is not connected, the program backs up into the default folder and reports this once a day.</li>
+</ul>
+<h3>Settings</h3>
+<p>Menu <i>Batteries → Settings: backup and LSD check …</i>: automatic backup on/off, target folder (<i>Choose folder …</i>,
+default), keeping, include measurement curves, <i>Back up now …</i>, <i>Show backups …</i>, <i>Open folder</i>.</p>
+<div class="bild"><img src="bilder/en_sicherung_einstellungen.png" alt="Backup settings" style="width:60%"></div>
+<p class="bu">Settings for backup and LSD check.</p>
+<h3>Batteries menu</h3>
+<table class="t">
+<tr><th>Menu item</th><th>Effect</th></tr>
+<tr><td>Back up database …</td><td>back up at once, with result.</td></tr>
+<tr><td>Export …</td><td>ZIP file with the database and optionally the measurement curves – for example for another
+computer, also between Mac, Windows and Linux.</td></tr>
+<tr><td>Import …</td><td>read in a .zip or .sqlite: add or replace.</td></tr>
+<tr><td>Restore backup …</td><td>list of all backups with date, kind, size and contents; <i>Restore …</i> opens the import
+with “replace”; <i>Other file …</i> opens any backup.</td></tr>
+</table>
+<div class="bild"><img src="bilder/en_sicherung_wiederherstellen.png" alt="Restore backup"></div>
+<p class="bu">Restore backup.</p>
+<h3 id="importieren">Importing: add or replace</h3>
+<div class="bild"><img src="bilder/en_import.png" alt="Import" style="width:70%"></div>
+<p class="bu">Import dialog: what is in the file and what is in the program now (row labels still in German).</p>
+<p>The import first checks the file and shows what is in the file and what is in the program now. Before every import the
+current state is backed up. Both kinds ask again; <i>Cancel</i> is preselected there.</p>
+<ul>
+<li><b>Add</b> (Ergänzen) – adds what is missing, changes nothing that exists. Battery types by name, batteries by number. If
+a number already exists with a different name or type, the local battery stays; the conflict is listed in the report.</li>
+<li><b>Replace</b> (Ersetzen) – the database is replaced by the file. Measurement curves are added, never deleted.</li>
+</ul>
+<p class="tip"><b>Setting up another computer:</b> here <i>Export …</i> (with measurement curves), there <i>Import …</i> →
+<i>Replace</i>.</p>
+
+<!-- ============================================================================================== 23 -->
+<h2 id="konto">23. Settings and account</h2>
+<h3 id="einstellungen">In the program: settings</h3>
+<p>Mac: menu <i>Mathias Akku-Werkzeug → Settings …</i> (⌘,). Windows/Linux: <i>File → Settings …</i> (Ctrl+,).</p>
+<div class="bild"><img src="bilder/en_einstellungen.png" alt="Settings" style="width:60%"></div>
+<p class="bu">Program settings.</p>
+<ul>
+<li><b>Chargers</b> – model, port, name; setup see
+<a href="../einrichtung/einrichtung.en.html#anschluss">Setup and administration</a>.</li>
+<li><b>Working folder</b> – where the measurement files are.</li>
+<li><b>Waiting time between measurements</b>, <b>chart size</b>.</li>
+<li><b>Battery database</b> → <i>Settings …</i> (<a href="#sicherung">backup</a>, <a href="#lsd">LSD check</a>).</li>
+<li><b>Notifications and reminders</b> → <i>Configure …</i> (<a href="#meldungen">notifications</a>,
+<a href="#faellig">storage reminder per chemistry</a>, ageing warning).</li>
+<li><b>Sprache / Language</b> (<a href="#sprache">below</a>).</li>
+<li><b>Collections</b> – battery types and charging drivers; goes to the internet only at the press of a button and after
+consent (<a href="../schnittstellen/schnittstellen.en.html#treiber">Interfaces and drivers</a>). <i>Data sheet archive</i>:
+your own folder of data sheets, which the catalogue then links to.</li>
+</ul>
+
+<h3 id="sprache">Language: German or English</h3>
+<ul>
+<li><span class="wo">Program:</span> <i>Settings → Sprache / Language</i>: same as the system, Deutsch or English. Applies
+after restarting. In English, windows, buttons, menus, column headers and messages are translated; some selection lists and
+entered data stay German.</li>
+<li><span class="wo">Web page:</span> <i>Settings/Account → Language</i> (same as the browser, German, English),
+<i>Save</i>; or the <i>EN</i>/<i>DE</i> button at the top. With a user account the choice applies to the account, otherwise
+only to this browser.</li>
+<li><span class="wo">App:</span> <i>Settings/Account → Language</i> (same as the system, Deutsch, English).</li>
+<li>Notifications go out in the language of the recipient.</li>
+</ul>
+<p>The program name stays German in both languages.</p>
+
+<h3 id="programmsperre">Program lock (off by default)</h3>
+<p><i>File → Program lock …</i> sets a password which the program asks for at the start. The chargers keep running regardless.
+The lock protects against curious co-users of a shared computer, not against someone with access to your user account. To
+switch it off: the same menu item, with the current password.</p>
+<p class="hinweis"><b>Emergency route for a forgotten password:</b> quit the program and delete the file
+<code>Programmsperre.json</code> – on the Mac in <code>~/Library/Application Support/pyalc7t/</code>, on Windows in
+<code>%APPDATA%\pyalc7t\</code>, on Linux in <code>~/.local/share/pyalc7t/</code>. Then the program starts without the
+lock.</p>
+
+<h3 id="fenster">Windows</h3>
+<p>Every window remembers size, position, screen, column widths, sorting and the last chosen tab. Windows from the menus do
+not block the main window. If something no longer fits: <i>Help → Reset window layout</i>. Every dialog has a <i>?</i>
+button that jumps to the matching place in this manual.</p>
+
+<h3 id="neustart">Quitting, restarting and resuming</h3>
+<p>During a recording the program saves its state after every reading. If it is closed (or crashes), the charger keeps
+running. At the next start the program continues the recording, estimates the charge in the gap and notes this in the log.
+<i>File → Reconnect</i> (⌘R) rebuilds the connection, <i>File → restart Mathias Akku-Werkzeug</i> (⌥⌘R) restarts the
+program.</p>
+
+<h3>On the web page: Settings/Account</h3>
+<div class="bild"><img src="bilder/web_en_konto.png" alt="Web page account" style="width:75%"></div>
+<p class="bu">Web page, Settings/Account (access with access token).</p>
+<ul>
+<li><b>Language</b> (see above).</li>
+<li><b>My profile</b> (with a user account): my system phone (extension), <i>Which notifications would you like to get?</i>,
+only certain devices, quiet time; <i>Save profile</i>.</li>
+<li><b>My phones</b> with notification kinds and quiet time; <b>Connect phone by code</b> – the code is valid for 10 minutes
+and only once.</li>
+<li><b>Change password</b> (at least 10 characters), <b>My sign-ins</b> (revocable one by one, <i>Sign out everywhere</i>),
+<i>Sign out on this device</i>.</li>
+<li>For administrators: <i>Manage users</i> and setup – see
+<a href="../einrichtung/einrichtung.en.html#benutzer">Setup and administration</a>.</li>
+<li>Card “About …”: thanks and origin, beta notice, test status (<a href="#ueber">chapter 24</a>).</li>
+<li>Licence (GNU GPL) and control panel.</li>
+</ul>
+
+<h3>In the app: Settings/Account</h3>
+<div class="bild"><img src="bilder/app_en_konto.png" alt="App account" class="handy"></div>
+<p class="bu">App: language and connection.</p>
+<ul>
+<li><b>Language</b>.</li>
+<li><b>Connection to the Akku-Werkzeug:</b> address in the home network (for example akkuwerkzeug.local), then <i>User and
+password</i> or <i>Access key</i> and <i>Connect and sign in</i>. Easier: <i>Connect with code (scan)</i>. Details:
+<a href="../einrichtung/einrichtung.en.html#kopplung">Pairing a phone</a>.</li>
+<li><i>Open the Akku-Werkzeug manual</i>.</li>
+<li>About text (thanks and origin, beta notice, test status) and notice of a new app version
+(<a href="#aktualisierung-app">chapter 24</a>).</li>
+<li>The app uses no Google services and does not query the internet itself. It only talks to the address entered; it
+learns about new versions from the Mac.</li>
+</ul>
+
+<!-- ============================================================================================== 24 -->
+<h2 id="aktualisierung">24. Updates (update check)</h2>
+<p>The program can look up on GitHub whether a newer version exists. <b>This is switched off by default.</b> Findings are
+only reported; downloading happens only after you confirm, and nothing is ever installed automatically.</p>
+
+<h3 id="aktualisierung-fenster">In the program: window “Updates”</h3>
+<p>Menu <i>Help → Check for updates …</i> opens the window <i>Updates</i>.</p>
+<ul>
+<li><b>Consent:</b> before the first network request the program asks for permission. For the check it sends one single
+request to GitHub (<code>api.github.com</code>) and only asks for the list of published versions. No data about computer,
+batteries or chargers is sent; as with any web page, GitHub sees the IP address. <i>Withdraw consent</i> revokes this at any
+time and also switches the automatic check off. Without consent the program never contacts GitHub.</li>
+<li><b>Check regularly (at program start, at most once a day):</b> only possible with consent. The program then checks about
+20 seconds after the start if the last check is more than 24 hours ago. It reports a new version in the status bar and with a
+notice window; nothing is downloaded.</li>
+<li><b>What to look for:</b> each part can be switched on and off on its own (table below).</li>
+<li><b>Check now</b> checks at once. The result appears as a list with tick boxes; “Last checked” shows the time.</li>
+<li><b>Download selected …</b> asks for a folder (default: Downloads) and downloads the ticked files – from GitHub only; the
+size of every file is checked.</li>
+<li><b>Open release page</b> shows the page of the version in the browser.</li>
+</ul>
+<table class="t">
+<tr><th>Part (what to look for)</th><th>default</th></tr>
+<tr><td>Program (this edition for Mac or Windows)</td><td>on</td></tr>
+<tr><td>Android app (notice to connected phones)</td><td>on</td></tr>
+<tr><td>User manual (German, PDF) · User manual (English, PDF)</td><td>off</td></tr>
+<tr><td>Setup and administration (German, PDF) · (English, PDF)</td><td>off</td></tr>
+<tr><td>Interfaces and drivers (German, PDF) · (English, PDF)</td><td>off</td></tr>
+<tr><td>Short description (German, PDF) · (English, PDF)</td><td>off</td></tr>
+</table>
+<p class="hinweis"><b>Nothing is ever installed automatically.</b> To install, open the downloaded file yourself and proceed
+as in <a href="../einrichtung/einrichtung.en.html#aktualisieren">Setup and administration, Updating</a>. Make a backup first
+(<a href="#sicherung">chapter 22</a>).</p>
+
+<h3 id="aktualisierung-app">In the app</h3>
+<p>The app does <b>not</b> query the internet itself. It learns about a new app version from the Mac (or the computer running
+the program) and shows it under <i>Settings/Account</i> (“New app version … available.”). Requirement: on the Mac the part
+“Android app” is switched on and a check has run.</p>
+<ul>
+<li>If the Mac has already downloaded the new app (part “Android app” ticked and <i>Download selected …</i>), the app offers
+<i>Download and install …</i>. It fetches the installation file (APK) from the Mac and hands it to the Android installer. It is
+installed only after confirming on the phone; if needed, first allow “Install unknown apps” for this app.</li>
+<li>Otherwise it shows the notice that the new app version can be downloaded on the Mac (<i>Help → Check for updates …</i>);
+after that it can be installed in the app.</li>
+</ul>
+
+<h3 id="aktualisierung-dienst">Raspberry Pi and headless service</h3>
+<p>The headless service does not (yet) check for updates itself; this is planned for a later version. There, updating is done
+by hand as before (<a href="../einrichtung/einrichtung.en.html#aktualisieren">Setup and administration</a>). The related
+interfaces are described in <a href="../schnittstellen/schnittstellen.en.html#ep-aktualisierung">Interfaces and drivers</a>.</p>
+
+<h3 id="ueber">About window: thanks, beta notice and test status</h3>
+<p>Program (<i>Help → About Mathias Akku-Werkzeug</i>), web page (<i>Settings/Account</i>, card “About …”) and app
+(<i>Settings/Account</i>) show the same text: thanks and origin with links, beta notice, test status per charger and the
+request for feedback (<a href="#dank">Thanks and origin</a>, <a href="#pruefstand">test status</a>).</p>
+
+<!-- ============================================================================================== 25 -->
+<h2 id="chemie">25. Useful facts about cell chemistry</h2>
+<h3>NiMH</h3>
+<ul>
+<li>No real memory effect – do not cycle routinely; every cycle costs lifetime.</li>
+<li>Charge normally at 0.5 C; below 0.3 C full detection becomes unreliable.</li>
+<li>Recharge stored batteries about every 3 months; LSD types (for example eneloop) hold their charge for about a year.</li>
+</ul>
+<h3>NiCd</h3>
+<ul>
+<li>Tolerates fast charging (1 C) as long as it is healthy.</li>
+<li>Real memory effect: discharge fully now and then (Discharge/Charge). Do not leave it on trickle charge permanently.</li>
+<li>NiCd contains cadmium – used cells belong at a collection point.</li>
+</ul>
+<h3>Lead, lead gel, AGM</h3>
+<ul>
+<li>Small currents (0.1–0.25 C), no refresh and no cycles.</li>
+<li>Always store fully charged; deep discharge does permanent damage.</li>
+</ul>
+<h3>Lithium (Li-ion, LiPo, LiFePO4)</h3>
+<ul>
+<li>The <b>ALC 7000 cannot charge lithium batteries</b> – not even with new firmware.</li>
+<li>Other devices charge lithium with constant current, then constant voltage. The end-of-charge voltage must match the type
+(Li-4.1, Li-4.2, Li-4.35, LiFePO4) – if in doubt take the lower type.</li>
+<li>For storage bring them to storage voltage (about half full); do not store them full or empty.</li>
+<li>No care cycles; “Empty and full” only for measuring.</li>
+</ul>
+
+<!-- ============================================================================================== 25 -->
+<h2 id="fragen">26. Frequently asked questions and problems</h2>
+<table class="t">
+<tr><th>Question / problem</th><th>Answer</th></tr>
+<tr><td>Channel no longer responds after a battery was inserted the wrong way round</td><td>Reversed polarity damages the
+channel at once; it must be repaired. Use the other channels until then.</td></tr>
+<tr><td>“No answer from the device”</td><td>Device switched on? Cable plugged in? Right port in the settings? Then <i>File →
+Reconnect</i>. More: <a href="../einrichtung/einrichtung.en.html#anschluss">Connecting</a>.</td></tr>
+<tr><td>Channel “active” but “no battery”, 0 A</td><td>Check the contact, re-insert the battery. The quick start offers to
+restart the channel.</td></tr>
+<tr><td>Channel 1 or 2 active but no current (“waiting – channel … is active”)</td><td>Normal on the ALC 7000: channels 1 and
+2 work one after the other (<a href="#nacheinander">chapter 3</a>).</td></tr>
+<tr><td>The device ends a program by itself after 1–2 minutes (“no battery detected”)</td><td>Check the contact. A deeply
+discharged battery (below 0.3 V per cell) can only be started with “Refresh”. If that fails too, the battery is usually
+internally shorted.</td></tr>
+<tr><td>Battery disappears from the tile</td><td>After a process ends it is only displayed; assign it again for the next
+process. Assignments expire after 14 days.</td></tr>
+<tr><td>Abort “charge current too high”</td><td>Read the message: measured / allowed / set. Check contacts and battery.</td></tr>
+<tr><td>Channel 3 gets less current than expected</td><td>On the ALC 7000, channels 3 and 4 share 1 A between them.</td></tr>
+<tr><td>Health “needs attention”, but the battery seems fine</td><td>Clean the contacts and repeat on another channel – bad
+contacts increase the measured internal resistance.</td></tr>
+<tr><td>Battery charged elsewhere – the reminder still comes</td><td>Enter <i>Edit battery → Charged without the app: on
+…</i>.</td></tr>
+<tr><td>Charge reminder does not come / comes too often</td><td><i>Batteries → Charge reminders</i> switched on? Per battery:
+<i>Edit → Charge reminder</i>. The notification comes at most once a day; <i>Remind me later</i> postpones by 7 days.</td></tr>
+<tr><td>A battery is no longer listed by the charge reminder</td><td>Is an LSD check running? Then “Next charge” says “LSD
+check” – on purpose.</td></tr>
+<tr><td>How do I find out whether a battery is LSD?</td><td><a href="#lsd">Determine LSD</a> – takes 28 to 180 days.</td></tr>
+<tr><td>No calendar entry for the LSD check (Mac)</td><td>System Settings → Privacy &amp; Security → Automation or Calendars:
+allow the program, then <i>LSD checks … → New calendar entry</i>.</td></tr>
+<tr><td>Data deleted or spoiled by mistake</td><td><i>Batteries → Restore backup …</i>: choose a backup from before → Replace
+(the current state is backed up first).</td></tr>
+<tr><td>Moving data to another computer</td><td><i>Export …</i> (with measurement curves), there <i>Import …</i>
+(<a href="#sicherung">chapter 22</a>).</td></tr>
+<tr><td>How accurate is the remaining time?</td><td>With a known battery and state of charge usually within 10–20 %; the end
+is decided by the device. Otherwise the program shows a range or an upper limit (<a href="#restzeit">chapter 3</a>).</td></tr>
+<tr><td>Web page or app: “Permission … missing”</td><td>The user needs the named permission; administrators change this under
+Account → Manage users (<a href="../einrichtung/einrichtung.en.html#benutzer">Users and permissions</a>).</td></tr>
+<tr><td>Web page or app cannot start or stop</td><td>“Control” is off by default in the interfaces. Stop on the device or in
+the program, or allow control (<a href="../einrichtung/einrichtung.en.html#schnittstellen">Interfaces</a>).</td></tr>
+<tr><td>App: “Akku-Werkzeug not reachable”</td><td>Is the program or service running? Is the phone in the same network? On the
+Mac check the “Local Network” permission (<a href="../einrichtung/einrichtung.en.html#kopplung">Pairing</a>).</td></tr>
+<tr><td>App shows no notifications</td><td>Notifications tab: background fetching on? The app only fetches in the home
+network. The first fetch only remembers the current state.</td></tr>
+<tr><td>Label is not printed</td><td>Printer set up (<a href="../einrichtung/einrichtung.en.html#drucker">Printers</a>)?
+Without a driver: <i>Save as PDF …</i> and print later with 100 % scaling.</td></tr>
+<tr><td>Program lock password forgotten</td><td><a href="#programmsperre">Emergency route</a>: delete the file
+Programmsperre.json.</td></tr>
+<tr><td>The English interface still shows German words</td><td>Entered data and some selection lists stay German. Feedback on
+missing translations is welcome.</td></tr>
+<tr><td>Where is my data?</td><td>Mac: <code>~/Library/Application Support/pyalc7t</code>, Windows:
+<code>%APPDATA%\pyalc7t</code>, Linux: <code>~/.local/share/pyalc7t</code>; measurement files in the working folder.</td></tr>
+</table>
+
+<!-- ============================================================================================== 26 -->
+<h2 id="glossar">27. Glossary</h2>
+<p>Program, web page and app use the same words everywhere. The German word of the German interface is given in brackets.</p>
+<table class="t">
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td>access token (Zugangsschlüssel)</td><td>secret key for programs and home automation.</td></tr>
+<tr><td>account (Konto)</td><td>a user's own settings on web page and app.</td></tr>
+<tr><td>analysis (Auswertung)</td><td>comparing runs, measuring, trend.</td></tr>
+<tr><td>appliance (Einsatzgerät)</td><td>device that holds batteries (phone, torch …).</td></tr>
+<tr><td>battery (Akku)</td><td>a single battery or pack with its own number.</td></tr>
+<tr><td>battery type (Akkutyp)</td><td>description of one kind of battery (template): chemistry, cells, capacity, currents.</td></tr>
+<tr><td>C</td><td>current relative to the nominal capacity: 0.5 C at 2 Ah = 1 A.</td></tr>
+<tr><td>channel (Kanal)</td><td>charging slot of a charger.</td></tr>
+<tr><td>charger (Ladegerät)</td><td>for example ALC 7000 Expert.</td></tr>
+<tr><td>charging pilot (Ladelotse)</td><td>guided flow from the battery to “Go”.</td></tr>
+<tr><td>charging plan (Ladeplan)</td><td>remembered wish of the charging pilot for a battery (running or waiting).</td></tr>
+<tr><td>chemistry (Chemie)</td><td>cell chemistry: NiMH, NiCd, Li-ion, LiPo, LiFePO4, lead …</td></tr>
+<tr><td>condition (Zustand)</td><td>rating of a battery: good, good with notes, keep an eye on, needs attention.</td></tr>
+<tr><td>cycles (Zyklen)</td><td>number of charge/discharge passes.</td></tr>
+<tr><td>delta peak, −ΔU</td><td>small voltage drop at the end of charging NiCd/NiMH; by this the device recognises “full”.</td></tr>
+<tr><td>due / overdue (fällig / überfällig)</td><td>a task is pending or late.</td></tr>
+<tr><td>first check-in (Erstaufnahme)</td><td>first measurement of a new battery as the baseline.</td></tr>
+<tr><td>form factor (Bauform)</td><td>size or case: AA, AAA, 18650, pack …</td></tr>
+<tr><td>guest battery (Gastakku)</td><td>someone else's battery with number G-…, does not count in your own statistics.</td></tr>
+<tr><td>internal resistance (Innenwiderstand, Ri)</td><td>resistance inside the battery; rises with age.</td></tr>
+<tr><td>label (Etikett)</td><td>sticker with number and code.</td></tr>
+<tr><td>LSD</td><td>“low self-discharge”: NiMH with low self-discharge.</td></tr>
+<tr><td>manufacturer (Hersteller)</td><td>maker of the battery.</td></tr>
+<tr><td>measurement file (Meßdatei, .amw)</td><td>text file with the readings of a run.</td></tr>
+<tr><td>nominal capacity (Nennkapazität)</td><td>capacity as printed.</td></tr>
+<tr><td>notification (Meldung)</td><td>message about an event (finished, error, reminder …).</td></tr>
+<tr><td>overview (Übersicht)</td><td>view of all devices and channels.</td></tr>
+<tr><td>pair (koppeln)</td><td>connect a phone once to the program or service.</td></tr>
+<tr><td>permission (Recht)</td><td>what a user may do (view, control, print, edit batteries …).</td></tr>
+<tr><td>place of use (Einsatzort)</td><td>free text saying where the battery is.</td></tr>
+<tr><td>process (Vorgang)</td><td>one program on a battery: charge, discharge, test …</td></tr>
+<tr><td>reminder (Erinnerung)</td><td>note about a task that is due (storage charge, care, test …).</td></tr>
+<tr><td>retired (ausgemustert)</td><td>no longer in use; hidden in lists.</td></tr>
+<tr><td>run (Lauf)</td><td>recorded curve of a process.</td></tr>
+<tr><td>settings (Einstellungen)</td><td>settings of the program or page.</td></tr>
+<tr><td>test report (Prüfprotokoll)</td><td>PDF with condition and measurements of a battery.</td></tr>
+<tr><td>user (Benutzer)</td><td>signed-in person on web page or app, with permissions.</td></tr>
+</table>
+
+<p style="margin-top:20pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug (Mathias' battery tool) · User manual ·
+version <span class="fassung">0.9.2</span> · December 2026. Free software under the GNU General Public License, version 2 or later. Grew out of
+pyALC7T by Joachim Siebold (after ALC7t by Frank Steinberg). Licence text: in the program <i>Help → Licence (GNU GPL) …</i>.</p>
+
+</body>
+</html>

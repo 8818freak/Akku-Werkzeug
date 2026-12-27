@@ -1,0 +1,37 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.2: eigene Namen und Aufstellorte für Ladegeräte – Englisch
+# Mathias Akku-Werkzeug – supplement 0.9.2: own names and locations for chargers – English
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({nr}, {name}, {fw}, {max}), gleich in allen Sprachen.
+# Ein Schlüssel darf nur in EINER Datei stehen; das Begriffsverzeichnis gilt auch hier.
+# A key may appear in ONE file only; the glossary applies here too.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+# Begriffsverzeichnis (Ergänzung) / glossary (addition)
+[begriffe]
+aufstellort = "location"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Programm, Webseite und App gleich / program, web page and app alike
+[geraetename]
+kanal = "Channel {nr}"
+kanal_mit_name = "Channel {nr} – {name}"
+firmware = "FW {fw}"
+umbenennen = "Rename …"
+titel = "Rename charger"
+eigener_name = "Own name"
+eigener_name_bsp = "e.g. Big ALC (empty = model name)"
+aufstellort = "Location"
+aufstellort_bsp = "e.g. study shelf"
+kanalnamen = "Names per channel (optional)"
+kanal_bsp = "e.g. high current"
+hinweis = "The own name is shown in addition, above manufacturer, type and firmware. At most {max} characters per field."
+gespeichert = "Saved."
+recht_fehlt = "Permission “control channels” missing – renaming not allowed."
+unbekannt = "Charger unknown"
+seite_titel = "Chargers"
+seite_text = "Own names and locations of the chargers. Changing them needs the permission “control channels”."
+keine = "No chargers configured or remembered."
+namen_ort = "Name and location"

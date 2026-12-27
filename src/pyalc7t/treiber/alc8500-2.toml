@@ -1,0 +1,723 @@
+# =============================================================================================
+#  Treiberdatei für „Mathias Akku-Werkzeug“ / driver file
+#  ELV ALC 8500-2 Expert (Firmware 2.x, Kennbuchstabe „h“)
+#
+#  Aufbau und alle Schlüssel: Doku/Treiberdatei_schreiben.md (auch in der Anleitung, Kapitel
+#  „Treiberdateien“). Zahlen in den Sätzen sind big-endian. Feldangaben:
+#    name    – interner Name (Programmcode und Sicherungsdatei benutzen ihn)
+#    bytes   – Länge 1, 2 oder 4 (Text: beliebig 1–64)
+#    art     – "zahl" (Vorgabe), "text", "auswahl" (mit werte), "bits" (mit bits)
+#    teiler  – Rohwert ÷ teiler = Anzeigewert (z. B. 1000 für mV → V)
+#    einheit, titel, min, max, vorgabe (in Anzeige-Einheit), hinweis
+#    nur_fw2 – Feld gibt es erst ab Firmware 2.00
+#    null_ist – Rohwert 0 bedeutet diesen Wert (z. B. 250 = „Vollfaktor aus“)
+#    experte – nur in der Expertenansicht ändern
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "alc8500-2"
+reihenfolge = 2          # Platz in der Auswahlliste
+name = "ALC 8500-2 Expert"
+hersteller = "ELV"
+getestet = false
+# Mac-App 0.9.1 (Mathias 26.12.2026): Schreiben gesperrt bis Gerätetest – Lesen geht. Freigabe für alle erst, wenn der
+# Gerätetest bestanden ist: dann diese Zeile auf status = "geprüft" ändern. Bis dahin Freigabe je Gerät über den
+# Treibertest (Menü Gerät → „Ungeprüften Treiber freigeben …“).
+# 0.9.1: writing locked until device test – reading works. Release for everyone only after a passed device test
+# (then set status = "geprüft"); until then per-device unlock after the driver test.
+status = "ungeprüft"
+protokoll = "elv-stx"
+quelle = """ELV: Bedienungsanleitung ALC 8500-2 Expert Kap. 18; ELVjournal 1/2006 (ALC 8000/8500, Teil 7); \
+ELVjournal 3/2009 (ChargeEasy Teil 2); ChargeProfessional 3.0.1 (nur gelesen)"""
+hinweis = "Am echten Gerät ungetestet – bitte Rückmeldung."
+# Mac-App 3.6: Stand der Gegenprüfung (Doku/Gegenpruefung_Treiber.md, Abschnitt 9): ChargeProfessional 2.17/3.0/3.0.1, Anleitungen ELV/Conrad, ELVjournal; Dashboard-Beobachtungen FW 2.08
+gegenprueft = "quellen-3"
+faehigkeiten = ["temperaturen", "datenbank", "logger", "logger_auswahl", "logger_loeschen", "korrektur",
+                "formierstrom", "pause", "vollfaktor", "aktivator", "seriennummer", "sicherung", "funktionsfreigabe"]
+
+[erkennung]
+# USB-Kennungen (VID:PID): ELV-USB-Seriell-Wandler (FTDI mit ELV-PID) und das USB-Modul des 8500-2
+usb = ["0403:F06E", "18EF:E030"]
+# erstes Zeichen der Firmwarekennung (Antwort auf „u“), das zu diesem Modell paßt
+kennbuchstaben = ["h", "d"]
+
+[schnittstelle]
+art = "USB (virtuelle serielle Schnittstelle)"
+baud = 38400
+datenbits = 8
+paritaet = "E"
+stopbits = 1
+antwort_s = 2.5        # Wartezeit auf eine Antwort
+start_s = 12.0         # A-Befehl (Start) kann einige Sekunden dauern
+startcodes = false     # true: A-Befehl braucht den Programmcode (ALC 3000 PC / 5000 Mobile)
+
+[kanaele]
+anzahl = 4
+im_rahmen = "nummer-1"      # Kanalnummer im Rahmen = aufgedruckte Nummer − 1 ("null": immer 0)
+grenzen = [
+  { kanal = 1, i_laden = 5.0, i_entladen = 5.0, w_laden = 40.0, w_entladen = 40.0 },
+  { kanal = 2, i_laden = 5.0, i_entladen = 5.0, w_laden = 40.0, w_entladen = 40.0 },
+  { kanal = 3, i_laden = 1.0, i_entladen = 1.0, w_laden = 15.0, w_entladen = 15.0 },
+  { kanal = 4, i_laden = 1.0, i_entladen = 1.0, w_laden = 15.0, w_entladen = 15.0 },
+]
+geteilt = [ { kanal = 3, mit = 4, strom = 1.0 }, { kanal = 4, mit = 3, strom = 1.0 } ]
+endstufen_paare = []
+aktivator = [2]             # Bleiakku-Aktivator nur an diesen Kanälen (nur Pb, nicht bei „Entladen“)
+fuehler = [1]               # Temperaturfühler nur an diesen Kanälen (NiCd/NiMH/LiFePO4, erlaubt bis 4 C Ladestrom)
+# kleinster Strom je Kanal in A. ChargeProfessional (StartAction) erlaubt an Kanal 3/4 schon 8 mA, die
+# Conrad-Anleitung 03/2019 (Kap. 24, Parametertabelle) nennt 10 mA – die App nimmt den strengeren Wert.
+# Alle Leistungstabellen (Anleitung 16-09 Tab. 1, Bauanleitung, Conrad Tab. 1) nennen 8 mA → Gerätetest.
+strom_min = [0.04, 0.04, 0.010, 0.010]   # 3.8: 8 mA (A1, B5) gegen 10 mA (B1, B3) – der vorsichtigere Mindestwert 10 mA
+kapazitaet = [[0.2, 200.0], [0.2, 200.0], [0.04, 200.0], [0.04, 200.0]]   # Ah je Kanal
+spannung_max = [30.0, 30.0, 15.0, 15.0]    # V je Kanal (für die Zellenzahl)
+# Mac-App 3.6: gemeinsame Ladeleistung je Kanalgruppe (Anleitung/Bauanleitung: „Ladeleistung Kanal 1+2 zusammen
+#   40 VA, Kanal 3+4 zusammen 15 VA“). Die App berücksichtigt sie in der Laufzeitschätzung, wenn der Nachbar lädt.
+#   shared charging power per channel group; used in the runtime estimate while the neighbour charges.
+leistung_gemeinsam = [ { kanaele = [1, 2], va = 40.0 }, { kanaele = [3, 4], va = 15.0 } ]
+datenbank_plaetze = 40
+kein_platz = 40             # Akkunummer im P-Befehl ohne Datenbankplatz: kein_platz + Kanal (0x28 …)
+
+# Modellvarianten nach dem ersten Zeichen der Kennung (für Hinweise bei falscher Auswahl)
+[varianten]
+b = { name = "ALC 8500 Expert", fw2 = false }
+c = { name = "ALC 8000", fw2 = false }
+d = { name = "ALC 8500-2 Expert", fw2 = false }
+e = { name = "ALC 8000 Plus", fw2 = false }
+f = { name = "ALC 5000 Mobile", fw2 = false, abgelehnt = "Firmware < 2.00: Protokoll nicht veröffentlicht – bitte Firmware 2.x aufspielen" }
+g = { name = "ALC 3000 PC", fw2 = true }
+h = { name = "ALC 8500-2 Expert", fw2 = true }
+i = { name = "ALC 8000", fw2 = true }
+j = { name = "ALC 5000 Mobile", fw2 = true }
+
+# ---------------------------------------------------------------------------------- Akkutypen
+# code = Wert im Gerät; app = Akkutyp der App; programme = erlaubte Programme (fehlt: alle);
+# programme_vor_2_08 = erlaubte Programme bei Firmware < 2.08 (Wartung für Lithium erst ab 2.08);
+# ab_firmware = Typ erst ab dieser Firmware-Fassung; u_nenn = Nennspannung je Zelle (mV);
+# zellen_max = höchste Zellenzahl je Kanal (Kanal 1, 2, 3, 4 – fehlende wie der letzte);
+# lade_c_max / entlade_c_max = höchster Strom in C; vollfaktor_max = höchste „Maximale Ladung“ (%).
+# Mac-App 3.6: entlade_c_max nach Firmware-Tabelle MAX_DISCHARGE_C (ChargeProfessional 2.17/3.0/3.0.1) und
+#   Anleitung: NiCd 25, NiMH 15, Li-4.1 2, Li-4.2 20, Pb 1, LiFePO4 20, Li-4.35 20, NiZn 10, AGM/CA 1 C
+#   (bis 3.5.1 versehentlich ein Zehntel davon). entlade_c_max_vor_2_08 gilt bei Firmware vor 2.08.
+#   entlade_c_max per firmware table and manual (until 3.5.1 accidentally a tenth); _vor_2_08 = before FW 2.08.
+# Offen / open: Blei-Ladestrom C/2 (Anleitung FW 1.x/2.0x, Firmware-Tabelle) gegen 1 C (ELVjournal 2/2017) –
+#   der vorsichtigere Wert 0,5 C bleibt, Prüfung: Doku/Geraetetest_ALC8500-2.md. / lead C/2 vs 1 C: keep 0.5 C.
+# Quelle: ChargeProfessional 3.0.1 (Convert, accuType.*, StartAction.checkValues), ELVjournal 2/2017.
+[[akkutypen]]
+code = 0
+name = "NiCd"
+app = "nicd"
+u_nenn = 1200
+programme = ["laden", "entladen", "entladen_laden", "test", "wartung", "formieren", "zyklisch", "auffrischen"]
+zellen_max = [20, 20, 10, 10]
+lade_c_max = 1
+entlade_c_max = 25
+vollfaktor_max = 150
+[[akkutypen]]
+code = 1
+name = "NiMH"
+app = "nimh"
+u_nenn = 1200
+programme = ["laden", "entladen", "entladen_laden", "test", "wartung", "formieren", "zyklisch", "auffrischen"]
+zellen_max = [20, 20, 10, 10]
+lade_c_max = 1
+entlade_c_max = 15
+vollfaktor_max = 150
+[[akkutypen]]
+code = 2
+name = "Li-4.1"
+app = "liion"
+u_nenn = 3600
+programme = ["laden", "entladen", "entladen_laden", "test", "wartung"]
+programme_vor_2_08 = ["laden", "entladen", "entladen_laden", "test"]
+zellen_max = [7, 7, 3, 3]
+lade_c_max = 1
+entlade_c_max = 2
+vollfaktor_max = 120
+[[akkutypen]]
+code = 3
+name = "Li-4.2"
+app = "lipo"
+u_nenn = 3700
+programme = ["laden", "entladen", "entladen_laden", "test", "wartung"]
+programme_vor_2_08 = ["laden", "entladen", "entladen_laden", "test"]
+zellen_max = [7, 7, 3, 3]
+lade_c_max = 1
+entlade_c_max = 20
+# LiPo vor Firmware 2.08 nur 2 C (Anleitung FW 1.x/2.0x [A2]) / LiPo before firmware 2.08 only 2 C
+entlade_c_max_vor_2_08 = 2
+vollfaktor_max = 120
+[[akkutypen]]
+code = 4
+name = "Blei"
+app = "blei"
+u_nenn = 2000
+programme = ["laden", "entladen", "entladen_laden", "test", "wartung"]
+zellen_max = [12, 12, 6, 6]
+lade_c_max = 0.5
+entlade_c_max = 1                 # Blei 1 C ✔3 (Korrektur 1; FW-Historien 8x00 V1.05, 8xxx-2 V1.02, ChargeProfessional 2005 V1.5)
+vollfaktor_max = 150
+[[akkutypen]]
+code = 5
+name = "LiFePO4"
+app = "lifepo4"
+u_nenn = 3300
+programme = ["laden", "entladen", "entladen_laden", "test", "wartung"]
+programme_vor_2_08 = ["laden", "entladen", "entladen_laden", "test"]
+zellen_max = [7, 7, 3, 3]
+lade_c_max = 1
+entlade_c_max = 20
+vollfaktor_max = 120
+[[akkutypen]]
+code = 6
+name = "Li-4.35"
+app = "li435"
+u_nenn = 3780
+programme = ["laden", "entladen", "entladen_laden", "test", "wartung"]
+ab_firmware = "2.08"
+zellen_max = [6, 6, 3, 3]
+lade_c_max = 1
+entlade_c_max = 20
+vollfaktor_max = 120
+[[akkutypen]]
+code = 7
+name = "NiZn"
+app = "nizn"
+# Mac-App 0.8.8: NiZn-Auffrischen ab FW 2.08 belegt durch Anleitung A1 und ELVjournal 2/2017 (Prüfpunkt entfällt).
+# Mac-App 3.8: ELVjournal 2/2017 nennt 1,60 V. Hier ist der GRÖSSERE Wert der vorsichtigere: Die Leistungsgrenze
+# (W ÷ Nennspannung) ergibt damit den kleineren Höchststrom. / the larger value is the cautious one here.
+u_nenn = 1650
+programme = ["laden", "entladen", "entladen_laden", "test", "wartung", "auffrischen"]
+ab_firmware = "2.08"
+zellen_max = [15, 15, 7, 7]
+lade_c_max = 1
+entlade_c_max = 10
+vollfaktor_max = 150
+[[akkutypen]]
+code = 8
+name = "AGM/CA"
+app = "agm"
+u_nenn = 2000
+programme = ["laden", "entladen", "entladen_laden", "test", "wartung"]
+ab_firmware = "2.08"
+zellen_max = [12, 12, 6, 6]
+lade_c_max = 1
+entlade_c_max = 1
+vollfaktor_max = 150
+
+# ---------------------------------------------------------------------------------- Programme
+# code = Programmnummer im p/P-Rahmen; start = Code im A-Befehl (nur bei startcodes = true)
+[[programme]]
+code = 1
+app = "laden"
+name = "Laden"
+start = 0
+[[programme]]
+code = 2
+app = "entladen"
+name = "Entladen"
+start = 2
+[[programme]]
+code = 3
+app = "entladen_laden"
+name = "Entladen/Laden"
+start = 4
+[[programme]]
+code = 4
+app = "test"
+name = "Test"
+start = 6
+[[programme]]
+code = 5
+app = "wartung"
+name = "Wartung"
+start = 8
+[[programme]]
+code = 6
+app = "formieren"
+name = "Formieren"
+start = 10
+[[programme]]
+code = 7
+app = "zyklisch"
+name = "Zyklisch"
+start = 12
+[[programme]]
+code = 8
+app = "auffrischen"
+name = "Auffrischen"
+start = 14
+
+# ---------------------------------------------------------------------------------- Sätze
+# Antwort auf p<Kanal> (ohne Befehlsbuchstaben)
+[saetze.kanal]
+felder = [
+  { name = "kanal", bytes = 1 },
+  { name = "akkunr", bytes = 1, titel = "Datenbankplatz" },
+  { name = "typ", bytes = 1, titel = "Akkutyp" },
+  { name = "zellen", bytes = 1, titel = "Zellen" },
+  { name = "ientl", bytes = 2, titel = "Entladestrom", einheit = "A", teiler = 10000 },
+  { name = "ilad", bytes = 2, titel = "Ladestrom", einheit = "A", teiler = 10000 },
+  { name = "kap", bytes = 4, titel = "Kapazität", einheit = "Ah", teiler = 10000000 },
+  { name = "prog", bytes = 1, titel = "Programm" },
+  { name = "iform", bytes = 2, titel = "Formierstrom", einheit = "A", teiler = 10000 },
+  { name = "pause", bytes = 2, titel = "Pause", einheit = "s" },
+  # Offen (Gerätetest, Tendenz 2:1 für „Temperaturfühler“): Bit 1 setzt ChargeProfessional beim 8500-2, die Anleitung 16-09 nennt
+  #   Bit 2^7–2^1 „nicht verwendet“; beim ALC 3000 ist Bit 1 belegt (ELVjournal 3/2009). / bit 1 open on the 8500-2.
+  # Mac-App 0.8.8 (G10): Bit 1 = „Temperaturfühler verwenden (nur K1)“; die App setzt es nur mit gemessener
+  #   Akkutemperatur (nicht ABE0h). / bit 1 = use temperature sensor (K1 only), only with a measured temperature.
+  { name = "flags", bytes = 1, titel = "Zusatz", art = "bits", bits = [ { maske = 1, titel = "Bleiakku-Aktivator" }, { maske = 2, titel = "Temperaturfühler verwenden (nur K1)" } ] },
+  { name = "messende", bytes = 2, titel = "Messende (FW < 2: Anzahl Blöcke)" },
+  # Mac-App 0.8.8 (Vollfaktor): „aus“ = Rohwert FAh (250) bei FW 2.01, 2.08 und beim ALC 3000; 0 wird ebenfalls als
+  #   „aus“ gelesen (null_ist = 250; ALC-Dashboard meldet 0). Quellen: Mitschnitte F1/F2, Recherche 26.12.
+  #   0.8.8: "off" = raw FAh (250); 0 is read as "off" as well (null_ist = 250).
+  { name = "vollfaktor", bytes = 1, titel = "Maximale Ladung", einheit = "%", nur_fw2 = true, null_ist = 250 },
+]
+# Befehl P (ohne Befehlsbuchstaben)
+[saetze.kanal_befehl]
+felder = [
+  { name = "kanal", bytes = 1 },
+  { name = "akkunr", bytes = 1 },
+  { name = "typ", bytes = 1 },
+  { name = "zellen", bytes = 1 },
+  { name = "ientl", bytes = 2 },
+  { name = "ilad", bytes = 2 },
+  { name = "kap", bytes = 4 },
+  { name = "prog", bytes = 1 },
+  { name = "iform", bytes = 2 },
+  { name = "pause", bytes = 2 },
+  { name = "flags", bytes = 1 },
+  { name = "vollfaktor", bytes = 1, nur_fw2 = true, vorgabe = 250 },
+]
+# Antwort auf d<Platz> und Befehl D – Speicherplatz der Akku-Datenbank im Gerät
+[saetze.datenbank]
+felder = [
+  { name = "platz", bytes = 1 },
+  { name = "name", bytes = 9, art = "text", titel = "Name" },
+  { name = "typ", bytes = 1, titel = "Akkutyp", vorgabe = 255 },
+  { name = "zellen", bytes = 1, titel = "Zellen" },
+  { name = "kap", bytes = 4, titel = "Kapazität", einheit = "Ah", teiler = 10000000 },
+  { name = "ientl", bytes = 2, titel = "Entladestrom", einheit = "A", teiler = 10000 },
+  { name = "ilad", bytes = 2, titel = "Ladestrom", einheit = "A", teiler = 10000 },
+  { name = "pause", bytes = 2, titel = "Pause", einheit = "s" },
+  { name = "flags", bytes = 1, titel = "Bleiakku-Aktivator" },
+  { name = "vollfaktor", bytes = 1, titel = "Maximale Ladung", einheit = "%", nur_fw2 = true, null_ist = 250, vorgabe = 250 },
+  { name = "freigabe", bytes = 1, titel = "Funktionsfreigabe", nur_fw2 = true, vorgabe = 255 },
+]
+# Antwort auf m<Kanal> (nach dem Kanalbyte)
+[saetze.messung]
+felder = [
+  { name = "u", bytes = 2, titel = "Spannung", einheit = "V", teiler = 1000, leer = 65535 },
+  { name = "i", bytes = 2, titel = "Strom", einheit = "mA", teiler = 10, leer = 65535 },
+  { name = "c", bytes = 4, titel = "Kapazität", einheit = "mAh", teiler = 10000, leer = 4294967295 },
+]
+
+# ---------------------------------------------------------------------------------- Parameter
+# Jede Gruppe: lesen = Befehlsbuchstabe zum Lesen, schreiben = zum Schreiben, nur_fw2, titel.
+# Die App baut daraus den Dialog „Akku-Typ-Parameter und Einstellungen“ und die Gerätesicherung.
+[parameter.g]
+lesen = "g"
+schreiben = "G"
+titel = "Entladeschluß, Zyklen, Pausen, −ΔU"
+felder = [
+  { name = "ue_nc", bytes = 2, titel = "Entladeschlußspannung NiCd", einheit = "V/Zelle", teiler = 1000, min = 0.8, max = 1.1, vorgabe = 0.9 },
+  # Offen: Vorgabe NiMH 1,00 V (ChargeProfessional) gegen 0,90 V (ELVjournal 2/2017) – betrifft nur „Vorgabewerte“.
+  # Mac-App 3.8: Vorgabe 1,00 V (ChargeProfessional) gegen 0,90 V (ELVjournal 2/2017) – vorsichtiger ist die HÖHERE
+  # Entladeschlußspannung (weniger Tiefentladung), deshalb bleibt 1,00 V bis zur Bestätigung (Checkliste Abschnitt 9).
+  { name = "ue_nimh", bytes = 2, titel = "Entladeschlußspannung NiMH", einheit = "V/Zelle", teiler = 1000, min = 0.8, max = 1.1, vorgabe = 1.0 },
+  { name = "ue_liion", bytes = 2, titel = "Entladeschlußspannung Li-Ion", einheit = "V/Zelle", teiler = 1000, min = 2.7, max = 3.1, vorgabe = 3.0 },
+  { name = "ue_lipo", bytes = 2, titel = "Entladeschlußspannung LiPo", einheit = "V/Zelle", teiler = 1000, min = 2.7, max = 3.2, vorgabe = 3.1 },
+  { name = "ue_pb", bytes = 2, titel = "Entladeschlußspannung Blei", einheit = "V/Zelle", teiler = 1000, min = 1.7, max = 2.0, vorgabe = 1.85 },
+  { name = "zyk_nc", bytes = 1, titel = "Zyklenzahl Zyklen NiCd", min = 2, max = 20, vorgabe = 10 },
+  { name = "zyk_nimh", bytes = 1, titel = "Zyklenzahl Zyklen NiMH", min = 2, max = 20, vorgabe = 10 },
+  { name = "form_nc", bytes = 1, titel = "Zyklenzahl Formieren NiCd", min = 2, max = 20, vorgabe = 10 },
+  { name = "form_nimh", bytes = 1, titel = "Zyklenzahl Formieren NiMH", min = 2, max = 20, vorgabe = 10 },
+  { name = "p_nc", bytes = 1, titel = "Pause Laden/Entladen NiCd", einheit = "min", min = 0, max = 60, vorgabe = 5 },
+  { name = "p_nimh", bytes = 1, titel = "Pause Laden/Entladen NiMH", einheit = "min", min = 0, max = 60, vorgabe = 5 },
+  { name = "p_liion", bytes = 1, titel = "Pause Laden/Entladen Li-Ion", einheit = "min", min = 0, max = 60, vorgabe = 5 },
+  { name = "p_lipo", bytes = 1, titel = "Pause Laden/Entladen LiPo", einheit = "min", min = 0, max = 60, vorgabe = 5 },
+  { name = "p_pb", bytes = 1, titel = "Pause Laden/Entladen Blei", einheit = "min", min = 0, max = 60, vorgabe = 5 },
+  { name = "du_nc", bytes = 1, titel = "Ladeende-Erkennung −ΔU NiCd", einheit = "%", teiler = 100, min = 0.15, max = 1.0, vorgabe = 0.4 },
+  { name = "du_nimh", bytes = 1, titel = "Ladeende-Erkennung −ΔU NiMH", einheit = "%", teiler = 100, min = 0.1, max = 0.4, vorgabe = 0.2 },
+]
+
+[parameter.h]
+lesen = "h"
+schreiben = "H"
+nur_fw2 = true
+titel = "Lade-/Erhaltespannungen"
+felder = [
+  { name = "ul_nc", bytes = 2, titel = "Ladespannung NiCd (nicht ändern)", einheit = "V", teiler = 1000, experte = true, min = 1.5, max = 1.5, vorgabe = 1.5 },
+  { name = "uh_nc", bytes = 2, titel = "Erhaltespannung NiCd (nicht ändern)", einheit = "V", teiler = 1000, experte = true, min = 1.5, max = 1.5, vorgabe = 1.5 },
+  { name = "ul_nimh", bytes = 2, titel = "Ladespannung NiMH (nicht ändern)", einheit = "V", teiler = 1000, experte = true, min = 1.5, max = 1.5, vorgabe = 1.5 },
+  { name = "uh_nimh", bytes = 2, titel = "Erhaltespannung NiMH (nicht ändern)", einheit = "V", teiler = 1000, experte = true, min = 1.5, max = 1.5, vorgabe = 1.5 },
+  { name = "ul_liion", bytes = 2, titel = "Ladespannung Li-Ion", einheit = "V/Zelle", teiler = 1000, min = 3.9, max = 4.1, vorgabe = 4.1 },
+  { name = "uh_liion", bytes = 2, titel = "Erhaltespannung Li-Ion", einheit = "V/Zelle", teiler = 1000, min = 3.85, max = 4.05, vorgabe = 4.05 },
+  { name = "ul_lipo", bytes = 2, titel = "Ladespannung LiPo", einheit = "V/Zelle", teiler = 1000, min = 4.0, max = 4.2, vorgabe = 4.2 },
+  { name = "uh_lipo", bytes = 2, titel = "Erhaltespannung LiPo", einheit = "V/Zelle", teiler = 1000, min = 3.95, max = 4.15, vorgabe = 4.15 },
+  # Mac-App 3.8: Vorgabe Blei 2,36 V (ChargeProfessional) gegen 2,35 V (ELVjournal 2/2017) → der kleinere Wert 2,35 V,
+  # bis das Gerät ihn bestätigt (Checkliste Abschnitt 9). / smaller default until confirmed.
+  { name = "ul_pb", bytes = 2, titel = "Ladespannung Blei", einheit = "V/Zelle", teiler = 1000, min = 2.25, max = 2.45, vorgabe = 2.35 },
+  { name = "uh_pb", bytes = 2, titel = "Erhaltespannung Blei", einheit = "V/Zelle", teiler = 1000, min = 2.2, max = 2.28, vorgabe = 2.26 },
+  # Bytes 20–21: LowBat-Grenze (Mindest-Eingangsspannung, 0,1 V) – nur ALC 3000/5000 mit Akku-/Bordnetzbetrieb;
+  #   dieses Gerät fragt den Wert nicht ab, er wird unverändert zurückgeschrieben (ELVjournal 3/2009).
+  #   LowBat limit (0.1 V), only 3000/5000; not evaluated by this device, written back unchanged.
+  { name = "u_eingang_min", bytes = 2, titel = "LowBat-Grenze (vom Gerät nicht abgefragt)", einheit = "V", teiler = 10, experte = true, schreibbar = false },
+]
+
+[parameter.j]
+lesen = "j"
+schreiben = "J"
+nur_fw2 = true
+titel = "LiFePO4 und Gerät"
+felder = [
+  { name = "ue_lifepo", bytes = 2, titel = "Entladeschlußspannung LiFePO4", einheit = "V/Zelle", teiler = 1000, min = 1.8, max = 3.0, vorgabe = 2.3 },
+  { name = "p_lifepo", bytes = 1, titel = "Pause Laden/Entladen LiFePO4", einheit = "min", min = 0, max = 60, vorgabe = 5 },
+  # Mac-App 0.8.8 (N): Vorgabe 3,60 V statt 3,65 V – Gerätewert im Mitschnitt FW 2.08 (kevinkeshav/ALC-8500), der kleinere
+  #   Wert ist der vorsichtigere. / 0.8.8: default 3.60 V (device value in the FW 2.08 capture; smaller = cautious).
+  { name = "ul_lifepo", bytes = 2, titel = "Ladespannung LiFePO4", einheit = "V/Zelle", teiler = 1000, min = 3.4, max = 3.8, vorgabe = 3.60 },
+  { name = "uh_lifepo", bytes = 2, titel = "Erhaltespannung LiFePO4", einheit = "V/Zelle", teiler = 1000, min = 3.25, max = 3.65, vorgabe = 3.45 },
+  # Byte 7: laut Conrad-Anleitung „Platzhalter“ (ChargeProfessional nennt es „defaultaccu“, ohne Oberfläche)
+  { name = "defaultaccu", bytes = 1, titel = "Platzhalter (wird unverändert zurückgeschrieben)", schreibbar = false },
+  # Konfigurationsbyte: Bits 0–2 Beleuchtung (0 aus, 1 an, 2 = 1 min, 3 = 5, 4 = 10, 5 = 30, 6 = 60 min),
+  # Bit 3 Alarmton, Bit 4 Tastenton. Mac-App 0.4.0: geklärt ✔ – 08h/10h in allen ELV-Anleitungen und bei Conrad
+  # (ELVjournal 3/2009 nannte 10h/20h, Einzelquelle). Beim ALC 3000/5000 bleibt die Frage offen.
+  # ConfigALC laut Conrad-Anleitung 03/2019 Kap. 24: Maske 07h Beleuchtung, 08h ALBEEP_EN, 10h BUBEEP_EN
+  { name = "config", bytes = 1, titel = "Konfigurationsbyte (Beleuchtung/Töne)", art = "bits", bits = [ { maske = 7, titel = "Displaybeleuchtung", werte = [ { wert = 0, titel = "aus" }, { wert = 1, titel = "immer an" }, { wert = 2, titel = "1 min" }, { wert = 3, titel = "5 min" }, { wert = 4, titel = "10 min" }, { wert = 5, titel = "30 min" }, { wert = 6, titel = "60 min" } ] }, { maske = 8, titel = "Alarmton ein" }, { maske = 16, titel = "Tastenton ein" } ] },
+  { name = "kontrast", bytes = 1, titel = "Displaykontrast", min = 0, max = 15 },
+]
+
+[parameter.e]
+lesen = "e"
+schreiben = "E"
+nur_fw2 = true
+ab_firmware = "2.08"
+titel = "Li-4.35, NiZn, AGM/CA"
+# Quelle: ChargeProfessional 3.0.1, ALCCommander und ELVjournal 2/2017 S. 37 (Grenzen und Vorgaben)
+felder = [
+  { name = "ue_li435", bytes = 2, titel = "Entladeschlußspannung Li-4.35", einheit = "V/Zelle", teiler = 1000, min = 2.7, max = 3.2, vorgabe = 3.1 },
+  { name = "p_li435", bytes = 1, titel = "Pause Laden/Entladen Li-4.35", einheit = "min", min = 0, max = 60, vorgabe = 5 },
+  { name = "ul_li435", bytes = 2, titel = "Ladespannung Li-4.35", einheit = "V/Zelle", teiler = 1000, min = 4.0, max = 4.35, vorgabe = 4.35 },
+  { name = "uh_li435", bytes = 2, titel = "Erhaltespannung Li-4.35", einheit = "V/Zelle", teiler = 1000, min = 3.95, max = 4.25, vorgabe = 4.15 },
+  { name = "ue_nizn", bytes = 2, titel = "Entladeschlußspannung NiZn", einheit = "V/Zelle", teiler = 1000, min = 1.2, max = 1.5, vorgabe = 1.4 },
+  { name = "p_nizn", bytes = 1, titel = "Pause Laden/Entladen NiZn", einheit = "min", min = 0, max = 60, vorgabe = 5 },
+  { name = "ul_nizn", bytes = 2, titel = "Ladespannung NiZn", einheit = "V/Zelle", teiler = 1000, min = 1.75, max = 1.9, vorgabe = 1.9 },
+  { name = "uh_nizn", bytes = 2, titel = "Erhaltespannung NiZn", einheit = "V/Zelle", teiler = 1000, min = 1.6, max = 1.8, vorgabe = 1.65 },
+  { name = "ue_agm", bytes = 2, titel = "Entladeschlußspannung AGM/CA", einheit = "V/Zelle", teiler = 1000, min = 1.7, max = 2.0, vorgabe = 1.85 },
+  { name = "p_agm", bytes = 1, titel = "Pause Laden/Entladen AGM/CA", einheit = "min", min = 0, max = 60, vorgabe = 5 },
+  { name = "ul_agm", bytes = 2, titel = "Ladespannung AGM/CA", einheit = "V/Zelle", teiler = 1000, min = 2.35, max = 2.5, vorgabe = 2.45 },
+  { name = "uh_agm", bytes = 2, titel = "Erhaltespannung AGM/CA", einheit = "V/Zelle", teiler = 1000, min = 2.2, max = 2.28, vorgabe = 2.26 },
+]
+
+[parameter.z]
+lesen = "z"
+schreiben = "Z"
+nur_fw2 = true
+ab_firmware = "2.08"
+titel = "Lagerspannung (Wartung)"
+# Lagerspannung für das Programm „Wartung“, 4 × u16 in mV je Zelle. Reihenfolge laut Conrad-Anleitung 03/2019
+# Kap. 24: Einlagerungsspannung_LiIon, _LiPol, _LiPo+ (Li-4.35), _NiZn. Dieselbe Anleitung sagt auch, die
+# Einlagerung sei „ausschließlich am Gerät“ einstellbar, und nennt in der Parametertabelle zugleich „1 mV/Digit“
+# und „1 V = 100 Digits“ – die Vorgaben 3600/3700 sprechen für mV. LiFePO4 steht in der Tabelle, hat in z aber
+# keinen Platz. ChargeProfessional 3.0 liest z um ein Byte verschoben (Doku/ChargeProfessional_Auswertung.md).
+# Schreiben (Z) ist gesperrt („nur_lesen“), bis der Ablauf „Lagerspannung prüfen und freischalten“ die
+# Zuordnung am jeweiligen Gerät bestätigt hat (Freischaltung je Seriennummer, siehe „freischaltung“).
+# Mac-App 0.8.8 (G15/L8): Mitschnitt FW 2.08 (kevinkeshav/ALC-8500, GPL-3, nur als Fakt gelesen): z = 3600/3700/
+# 3700/1730 mV → Einheit mV, NiZn an 4. Stelle belegt; Platz 2/3 (Li-4.2/Li-4.35) bei Werkswerten nicht
+# unterscheidbar. LiFePO4: kein Feld in z, j-Byte 8 = 00. Z bleibt gesperrt.
+# 0.8.8: FW 2.08 capture: z in mV, NiZn 4th; places 2/3 indistinguishable at factory values; Z stays locked.
+nur_lesen = true
+freischaltung = "lagerspannung"
+felder = [
+  { name = "lager_li41", bytes = 2, titel = "Lagerspannung Li-4.1", einheit = "V/Zelle", teiler = 1000, min = 3.1, max = 4.05, vorgabe = 3.6 },
+  { name = "lager_li42", bytes = 2, titel = "Lagerspannung Li-4.2", einheit = "V/Zelle", teiler = 1000, min = 3.2, max = 4.15, vorgabe = 3.7 },
+  { name = "lager_li435", bytes = 2, titel = "Lagerspannung Li-4.35", einheit = "V/Zelle", teiler = 1000, min = 3.2, max = 4.25, vorgabe = 3.7 },
+  { name = "lager_nizn", bytes = 2, titel = "Lagerspannung NiZn", einheit = "V/Zelle", teiler = 1000, min = 1.6, max = 1.8, vorgabe = 1.73 },
+]
+
+
+# ---------------------------------------------------------------------------------- Prüfassistent
+# Mac-App 3.1: „Genauigkeit prüfen“. Die App liest nur Meßwerte über die Schnittstelle und vergleicht sie mit
+# einem Referenzmeßgerät. Sie löst KEINEN Abgleich aus und schreibt keine Abgleichwerte.
+# art: spannung | nullstrom | laden | entladen; toleranz in V bzw. A (±);
+# strom_min/strom_max: Bereich, in dem der Strom für diesen Schritt liegen soll (A); vorschlag: einzustellender Strom.
+[pruefung]
+quelle = "ALC 8000/8500 Expert Bau- und Bedienungsanleitung S. 34–37 (Geräteabgleich, QC-Test)"
+hinweis = "Ein Abgleich ist nur im Abgleichmenü des Geräts möglich (siehe Bau- und Bedienungsanleitung). Die App prüft nur."
+
+[[pruefung.schritte]]
+kanaele = [1, 2]
+art = "spannung"
+titel = "Akkuspannung"
+toleranz = 0.1
+anleitung = "Einen zu etwa 50 % geladenen Akkupack (2 bis 4 Zellen NiMH) anschließen, Kanal nicht starten. Die Akkuspannung mit dem Multimeter direkt an den Buchsen messen."
+
+[[pruefung.schritte]]
+kanaele = [1, 2]
+art = "nullstrom"
+titel = "Nullpunkt Strom"
+toleranz = 0.0025
+anleitung = "Akku angeschlossen lassen, Kanal steht (kein Programm aktiv). Die Stromanzeige muß nahe 0 sein."
+
+[[pruefung.schritte]]
+kanaele = [1, 2]
+art = "laden"
+titel = "Ladestrom niedrig"
+strom_min = 0.01
+strom_max = 0.6
+vorschlag = 0.3
+toleranz = 0.005
+anleitung = "Amperemeter in Reihe zum Akku schalten. Den Kanal mit „Laden“ und dem vorgeschlagenen Strom starten (in der App oder am Gerät), einige Sekunden warten."
+
+[[pruefung.schritte]]
+kanaele = [1, 2]
+art = "laden"
+titel = "Ladestrom mittel"
+strom_min = 0.5
+strom_max = 1.2
+vorschlag = 1.0
+toleranz = 0.01
+anleitung = "Wie zuvor, Ladestrom auf den vorgeschlagenen Wert ändern."
+
+[[pruefung.schritte]]
+kanaele = [1, 2]
+art = "entladen"
+titel = "Entladestrom niedrig"
+strom_min = 0.05
+strom_max = 0.6
+vorschlag = 0.3
+toleranz = 0.002
+anleitung = "Amperemeter in Reihe. Den Kanal mit „Entladen“ und dem vorgeschlagenen Strom starten."
+
+[[pruefung.schritte]]
+kanaele = [1, 2]
+art = "entladen"
+titel = "Entladestrom mittel"
+strom_min = 0.5
+strom_max = 1.2
+vorschlag = 1.0
+toleranz = 0.01
+anleitung = "Wie zuvor, Entladestrom auf den vorgeschlagenen Wert ändern. Danach den Kanal stoppen."
+
+[[pruefung.schritte]]
+kanaele = [3, 4]
+art = "spannung"
+titel = "Akkuspannung"
+toleranz = 0.1
+anleitung = "Einen zu etwa 50 % geladenen Akkupack (2 bis 4 Zellen NiMH) anschließen, Kanal nicht starten. Die Akkuspannung mit dem Multimeter direkt an den Buchsen messen."
+
+[[pruefung.schritte]]
+kanaele = [3, 4]
+art = "nullstrom"
+titel = "Nullpunkt Strom"
+toleranz = 0.0025
+anleitung = "Akku angeschlossen lassen, Kanal steht (kein Programm aktiv). Die Stromanzeige muß nahe 0 sein."
+
+[[pruefung.schritte]]
+kanaele = [3, 4]
+art = "laden"
+titel = "Ladestrom niedrig"
+strom_min = 0.01
+strom_max = 0.1
+vorschlag = 0.05
+toleranz = 0.005
+anleitung = "Amperemeter in Reihe zum Akku schalten. Den Kanal mit „Laden“ und dem vorgeschlagenen Strom starten (in der App oder am Gerät), einige Sekunden warten."
+
+[[pruefung.schritte]]
+kanaele = [3, 4]
+art = "laden"
+titel = "Ladestrom mittel"
+strom_min = 0.1
+strom_max = 0.3
+vorschlag = 0.2
+toleranz = 0.005
+anleitung = "Wie zuvor, Ladestrom auf den vorgeschlagenen Wert ändern."
+
+[[pruefung.schritte]]
+kanaele = [3, 4]
+art = "entladen"
+titel = "Entladestrom niedrig"
+strom_min = 0.01
+strom_max = 0.1
+vorschlag = 0.05
+toleranz = 0.005
+anleitung = "Amperemeter in Reihe. Den Kanal mit „Entladen“ und dem vorgeschlagenen Strom starten."
+
+[[pruefung.schritte]]
+kanaele = [3, 4]
+art = "entladen"
+titel = "Entladestrom mittel"
+strom_min = 0.1
+strom_max = 0.3
+vorschlag = 0.2
+toleranz = 0.005
+anleitung = "Wie zuvor, Entladestrom auf den vorgeschlagenen Wert ändern. Danach den Kanal stoppen."
+
+# ---------------------------------------------------------------------------------- Nachbau
+# Startwerte des Emulators (python -m pyalc7t.emulator alc8500-2 <ttydatei>)
+[emulator]
+kennung = "h2.08"
+seriennummer = "WEQ0000001"
+
+# Mac-App 3.9: Prüfpunkte für den Treibertestmodus – offene Widersprüche, am Gerät zu klären (die App nimmt bis dahin
+# den in „app“ genannten, vorsichtigeren Wert). / check points for the driver test mode.
+[[pruefpunkte]]
+id = "flags-bit1"
+frage = "Kanal 1 mit Temperaturfühler, NiMH, 2 C einstellen: nimmt das Gerät 2 C an? Ohne Fühler: lehnt es über 1 C ab?"
+quellen = "ChargeProfessional setzt Bit 1 · ALC 3000 Bit 1 belegt (ELVjournal 3/2009) · Anleitung 16-09 „nicht verwendet“ (Tendenz 2:1 für „Temperaturfühler“)"
+app = "Mac-App 0.8.8: Bit 1 nur an Kanal 1 mit angehaktem Fühler UND gemessener Akkutemperatur (≠ ABE0h); über 1 C nie"
+
+[[pruefpunkte]]
+id = "blei-c"
+frage = "Bleiakku mit 0,8 C Ladestrom am Gerät einstellen: nimmt das Gerät den Wert an?"
+quellen = "Firmware-Tabelle/Anleitung 0,5 C · ELVjournal 2/2017 1 C"
+app = "0,5 C"
+
+[[pruefpunkte]]
+id = "strom-min-k3"
+frage = "Kanal 3 mit 8 mA Ladestrom einstellen: wird der Wert angenommen?"
+quellen = "Leistungstabellen 8 mA · Protokolltabelle 10 mA"
+app = "10 mA"
+
+[[pruefpunkte]]
+id = "vorgaben"
+frage = "Werkseinstellungen laden, dann g und h lesen: NiMH-Entladeschluß und Blei-Ladespannung?"
+quellen = "1,00/0,90 V · 2,36/2,35 V · Mitschnitt FW 2.08: Pb 1,80/2,36, LiFePO4 3,60"
+app = "1,00 V · 2,35 V · LiFePO4 3,60 V (Mac-App 0.8.8)"
+lesen = "param.h"
+
+[[pruefpunkte]]
+id = "lagerspannung"
+frage = "Am Gerät Lagerspannung Li-4.35 auf 3,75 V stellen, dann z lesen: steht 3750 an Platz 2 oder 3? Zusätzlich j lesen und Byte 8 vor und nach einer LiFePO4-Einstellung vergleichen."
+quellen = "Conrad-Anleitung · Mitschnitt FW 2.08 (z = 3600/3700/3700/1730 mV, NiZn an 4. Stelle, j-Byte 8 = 00)"
+app = "Reihenfolge Li-4.1, Li-4.2, Li-4.35, NiZn (offen nur Platz 2/3); Z gesperrt"
+lesen = "param.z"
+
+[[pruefpunkte]]
+id = "leistung"
+frage = "Kanal 1 mit 12 V und 3 A laden, dann Kanal 2 mit 3 A starten (am Gerät): welcher Strom stellt sich an Kanal 2 ein?"
+quellen = "Anleitung: K1+K2 zusammen 40 VA"
+app = "Startprüfung rechnet mit 40 VA"
+
+[[pruefpunkte]]
+id = "entladen-lipo"
+frage = "LiPo mit 3 C entladen: bei FW 2.08 erlaubt, darunter nur 2 C?"
+quellen = "Firmware-Tabelle"
+app = "FW 2.08: 20 C-Grenze, davor 2 C"
+
+[[pruefpunkte]]
+id = "ul-pb-max"
+frage = "Blei-Ladespannung 2,50 V am Gerät einstellbar?"
+quellen = "Anleitung FW 2.0x 2,50 V · FW 2.08 2,45 V"
+app = "2,45 V"
+lesen = "param.h"
+
+# ---------------------------------------------------------------------------------- Firmware-Hinweis
+# Mac-App 0.9.2: Firmware-Stände und Bezugsquellen (nur Hinweis und Links – das Programm spielt nie etwas ein;
+# nicht Teil der Treiber-Prüfsumme). Quellen: ELV-Downloadseiten 2006/2015, Versionshistorie 8xxx-2 (Stand 2009-05),
+# Versionsinfo_V2_07.txt, ELV-Forum 29.03.2017, ELVjournal 2/2017 „Soft- und Firmware-Upgrade“, hinweis.txt im
+# Firmware-Paket, Dateidaten der .enc. Links geprüft mit werkzeuge/links_archivieren.py am 26.12.2026.
+# 0.9.2: firmware versions and sources (notice and links only; not part of the driver checksum).
+[firmware]
+neueste = "2.08"
+update_moeglich = true
+empfehlung = "Von ELV seit 29.03.2017 als aktuelle Firmware angeboten (zusammen mit ChargeProfessional 3.0); bringt die Akkutypen Li-4.35, NiZn und AGM/CA."
+empfehlung_en = "Offered by ELV as the current firmware since 29.03.2017 (together with ChargeProfessional 3.0); adds the battery types Li-4.35, NiZn and AGM/CA."
+treiber_geprueft = []
+treiber_unterlagen = ["2.01", "2.08"]
+warnungen = ["Die Firmware für ALC 8xxx (1. Generation) und ALC 8xxx-2 ist verschieden – das -2-Gerät erkennt man an den Kanal-LEDs auf der Frontplatte.",
+             "Update-Modus: Gerät ausschalten, beide Pfeiltasten gedrückt halten und einschalten, bis „Display Test“ erscheint; die Anzeige muß bis zum Ende des Updates stehen bleiben.",
+             "Während des Updates nur das Gerät am Netzschalter bedienen, das USB-Kabel keinesfalls trennen.",
+             "Bricht die Übertragung ab (z. B. Stromausfall), ist das Gerät womöglich nicht mehr betriebsbereit – das Update dann mit Update.bat im entpackten Ordner wiederholen.",
+             "Dauer laut ELV-Hinweistext etwa 7 Minuten."]
+warnungen_en = ["The firmware for the ALC 8xxx (1st generation) and the ALC 8xxx-2 differs – the -2 device has channel LEDs on the front panel.",
+                "Update mode: switch the device off, hold both arrow keys and switch on until \"Display Test\" appears; it must stay until the update has finished.",
+                "During the update only use the device's mains switch, never disconnect the USB cable.",
+                "If the transfer breaks off (e.g. power failure) the device may no longer work – then repeat the update with Update.bat in the unpacked folder.",
+                "Duration according to ELV's note about 7 minutes."]
+rat = "Eigener Rat (keine Herstellerangabe): vor dem Update alle Ladevorgänge beenden und die Akkus abklemmen."
+rat_en = "Own advice (not from the manufacturer): finish all charging and disconnect the batteries before the update."
+
+[firmware.bezug]
+name = "ELV: Firmware 2.08 für ALC 8500-2 Expert (alc8500e_2_firmware_v2_08.zip)"
+name_en = "ELV: firmware 2.08 for the ALC 8500-2 Expert (alc8500e_2_firmware_v2_08.zip)"
+url = "https://media.elv.com/file/alc8500e_2_firmware_v2_08.zip"
+archiv = "https://web.archive.org/web/20261226215604id_/https://media.elv.com/file/alc8500e_2_firmware_v2_08.zip"
+quelle_art = "archiv"
+erreichbar = true
+geprueft = "2026-12-26"
+
+[firmware.werkzeug]
+name = "ELV ChargeProfessional 3.0.1 (Menü Gerät → Firmwareupdate; enthält auch updatealc.exe/Update.bat) – Downloads auf der ELV-Produktseite"
+name_en = "ELV ChargeProfessional 3.0.1 (menu Device → Firmware update; also contains updatealc.exe/Update.bat) – downloads on the ELV product page"
+url = "https://de.elv.com/p/elv-bausatz-akku-lade-center-alc-8500-expert-2-inkl-pc-software-usb-20-kabel-P059066/"
+archiv = "https://web.archive.org/web/20260520015052/https://de.elv.com/p/elv-bausatz-akku-lade-center-alc-8500-expert-2-inkl-pc-software-usb-20-kabel-P059066/"
+quelle_art = "archiv"
+erreichbar = true
+geprueft = "2026-12-26"
+
+[firmware.anleitung]
+name = "ELVjournal 2/2017 „ALC 8500 Expert-2 Soft- und Firmware-Upgrade“ (S. 39–42; bei ELV als Fachbeitrag Art.-Nr. 206461) und firmware/hinweis.txt im ChargeProfessional-Paket der Produktseite"
+name_en = "ELVjournal 2/2017 \"ALC 8500 Expert-2 soft- and firmware upgrade\" (pp. 39–42; from ELV as article no. 206461) and firmware/howto.txt in the ChargeProfessional package on the product page"
+url = "https://de.elv.com/p/elv-bausatz-akku-lade-center-alc-8500-expert-2-inkl-pc-software-usb-20-kabel-P059066/"
+archiv = "https://web.archive.org/web/20260520015052/https://de.elv.com/p/elv-bausatz-akku-lade-center-alc-8500-expert-2-inkl-pc-software-usb-20-kabel-P059066/"
+quelle_art = "archiv"
+erreichbar = true
+geprueft = "2026-12-26"
+
+[[firmware.fassungen]]
+fassung = "1.00"
+quelle = "ELV-Downloadseite 2006-04 (Firmware ALC8xxx-2)"
+
+[[firmware.fassungen]]
+fassung = "1.02"
+quelle = "ELV-Versionshistorie ALC8xxx-2 (Stand 2009-05)"
+aenderungen = "Fehlerhafte Sicherungs-Defekt-Meldung trotz intakter Sicherung behoben; höchster Entladestrom für Bleiakkus auf 1 C erhöht."
+aenderungen_en = "False fuse-defect message despite an intact fuse fixed; maximum discharge current for lead batteries raised to 1 C."
+
+[[firmware.fassungen]]
+fassung = "1.03"
+quelle = "ELV-Versionshistorie ALC8xxx-2 (Stand 2009-05)"
+aenderungen = "Ausgabe der Versionsnummer neutral (ohne „ELV“)."
+aenderungen_en = "Version number output neutral (without \"ELV\")."
+
+[[firmware.fassungen]]
+fassung = "1.05"
+datum = "2006-02-16"
+quelle = "ELV-Versionshistorie ALC8xxx-2; updateALC8xxx_2_V1_05.enc"
+aenderungen = "Bei Kühlkörperüberhitzung erst nur Entladen pausieren, Laden erst danach notabschalten; Entladen nach Abkühlung automatisch fortsetzen."
+aenderungen_en = "On heat-sink overheating first pause only discharging, shut down charging only afterwards; resume discharging automatically after cooling down."
+
+[[firmware.fassungen]]
+fassung = "2.00"
+datum = "2008-03-10"
+quelle = "updateALC8xxx_V2_00.enc (Dateidatum)"
+
+[[firmware.fassungen]]
+fassung = "2.01"
+datum = "2008"
+quelle = "Gerätemitschnitt (Forum), keine Datei bekannt"
+
+[[firmware.fassungen]]
+fassung = "2.05"
+datum = "2008-12-19"
+quelle = "updateALC8xxx_V2_05.enc (Dateidatum)"
+
+[[firmware.fassungen]]
+fassung = "2.06"
+datum = "2009-02-24"
+quelle = "updateALC8xxx_V2_06.enc (Dateidatum)"
+
+[[firmware.fassungen]]
+fassung = "2.07"
+datum = "2009-03-25"
+quelle = "Versionsinfo_V2_07.txt (ELV)"
+aenderungen = "Behebt einen Watchdog-Reset bei der Erst-Initialisierung in der Fertigung."
+aenderungen_en = "Fixes a watchdog reset during the first initialisation in production."
+
+[[firmware.fassungen]]
+fassung = "2.08"
+datum = "2017-03-29"
+quelle = "ELV-Forum 29.03.2017; ELVjournal 2/2017"
+aenderungen = "Neue Akkutypen Li-4.35, NiZn und AGM/CA; Lithium nach Ladeschlußspannung (Li-4.1/Li-4.2/Li-4.35); „Wartung“ jetzt auch für Lithium mit einstellbarer Lagerspannung (nur am Gerät); Lade-, Erhaltungs- und Entladeschlußspannung je Typ einstellbar (mit ChargeProfessional 3.0)."
+aenderungen_en = "New battery types Li-4.35, NiZn and AGM/CA; lithium by end-of-charge voltage (Li-4.1/Li-4.2/Li-4.35); \"Maintain\" now also for lithium with adjustable storage voltage (at the device only); charge, trickle and discharge cut-off voltage adjustable per type (with ChargeProfessional 3.0)."

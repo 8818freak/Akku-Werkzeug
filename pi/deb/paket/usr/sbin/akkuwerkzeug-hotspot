@@ -1,0 +1,68 @@
+#!/bin/bash
+# WLAN-Einrichtungs-Hotspot (Raspberry Pi) – ab Werk AUS. / Wi-Fi setup hotspot – OFF by default.
+#   akkuwerkzeug-hotspot an       einschalten: beim Start ohne LAN/WLAN öffnet der Pi ein eigenes WLAN
+#   akkuwerkzeug-hotspot aus
+#   akkuwerkzeug-hotspot status
+#   akkuwerkzeug-hotspot auto     (vom Dienst akkuwerkzeug-hotspot.service aufgerufen)
+# Im Hotspot: mit dem Handy/Laptop verbinden, dann http://10.42.0.1:8657/ → Einrichtung → Netzwerk → WLAN.
+# Sobald das Heim-WLAN verbunden ist, endet der Hotspot (gleiche Funkschnittstelle).
+# In the hotspot: connect, open http://10.42.0.1:8657/ → setup → network → Wi-Fi; the hotspot ends afterwards.
+set -eu
+. /usr/lib/akkuwerkzeug/pi-gemeinsam.sh
+
+PWDATEI=/etc/akkuwerkzeug/hotspot-passwort
+VERBINDUNG=akkuwerkzeug-hotspot
+
+netz_da() {
+    # Verbunden über LAN oder WLAN (nicht der eigene Hotspot)? / connected via LAN or Wi-Fi?
+    nmcli -t -f TYPE,STATE,CONNECTION device 2>/dev/null | \
+        awk -F: -v h="$VERBINDUNG" '($1=="ethernet"||$1=="wifi") && $2=="connected" && $3!=h {f=1} END{exit !f}'
+}
+
+case "${1:-status}" in
+    an)
+        nur_root
+        if [ ! -s "$PWDATEI" ]; then
+            umask 077
+            # 12 Zeichen ohne verwechselbare Zeichen / 12 characters without ambiguous ones
+            tr -dc 'abcdefghkmnpqrstuvwxyzACDEFGHJKLMNPQRSTUVWXYZ23456789' < /dev/urandom | head -c 12 > "$PWDATEI"
+            chmod 600 "$PWDATEI"
+        fi
+        setzen HOTSPOT an
+        systemctl enable --now akkuwerkzeug-hotspot.service
+        echo "Hotspot an. WLAN „$(wert HOTSPOT_SSID)“, Paßwort: $(cat "$PWDATEI")"
+        echo "Er öffnet sich nur, wenn $(wert HOTSPOT_WARTEZEIT_S) s nach dem Start weder LAN noch WLAN verbunden ist."
+        ;;
+    aus)
+        nur_root
+        systemctl disable --now akkuwerkzeug-hotspot.service 2>/dev/null || true
+        nmcli connection down "$VERBINDUNG" >/dev/null 2>&1 || true
+        nmcli connection delete "$VERBINDUNG" >/dev/null 2>&1 || true
+        setzen HOTSPOT aus
+        melden "Hotspot aus."
+        ;;
+    status)
+        echo "HOTSPOT=$(wert HOTSPOT)  SSID=$(wert HOTSPOT_SSID)"
+        nmcli -t -f NAME,DEVICE connection show --active 2>/dev/null | grep -q "^$VERBINDUNG:" \
+            && echo "Hotspot sendet gerade (http://10.42.0.1:8657/)" || echo "Hotspot sendet nicht"
+        ;;
+    auto)
+        [ "$(wert HOTSPOT)" = "an" ] || exit 0
+        warte=$(wert HOTSPOT_WARTEZEIT_S); warte=${warte:-90}
+        for _ in $(seq 1 "$warte"); do
+            netz_da && { melden "Hotspot nicht nötig (Netz verbunden)."; exit 0; }
+            sleep 1
+        done
+        land=$(wert WLAN_LAND); land=${land:-DE}
+        command -v raspi-config >/dev/null && raspi-config nonint do_wifi_country "$land" || true
+        rfkill unblock wifi 2>/dev/null || true
+        nmcli radio wifi on || true
+        ssid=$(wert HOTSPOT_SSID); ssid=${ssid:-Akkuwerkzeug-Einrichtung}
+        nmcli connection delete "$VERBINDUNG" >/dev/null 2>&1 || true
+        nmcli device wifi hotspot ifname wlan0 con-name "$VERBINDUNG" ssid "$ssid" password "$(cat "$PWDATEI")"
+        # Hotspot nicht automatisch beim nächsten Start (das entscheidet wieder dieses Skript)
+        nmcli connection modify "$VERBINDUNG" connection.autoconnect no || true
+        melden "Kein Netz – Einrichtungs-Hotspot „$ssid“ gestartet: http://10.42.0.1:8657/"
+        ;;
+    *) sed -n '2,7p' "$0"; exit 1 ;;
+esac

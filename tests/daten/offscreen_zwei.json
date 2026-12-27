@@ -1,0 +1,4 @@
+{"screens": [
+  {"name": "Integriertes Retina-Display", "x": 0, "y": 0, "width": 1792, "height": 1120, "logicalDpi": 72, "logicalBaseDpi": 72, "dpr": 2},
+  {"name": "Links", "x": -2560, "y": 0, "width": 2560, "height": 1440, "logicalDpi": 72, "logicalBaseDpi": 72, "dpr": 1}
+]}

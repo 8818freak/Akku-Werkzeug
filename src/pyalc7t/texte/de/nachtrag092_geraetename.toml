@@ -1,0 +1,37 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.2: eigene Namen und Aufstellorte für Ladegeräte – Deutsch
+# Mathias Akku-Werkzeug – supplement 0.9.2: own names and locations for chargers – German
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({nr}, {name}, {fw}, {max}), gleich in allen Sprachen.
+# Ein Schlüssel darf nur in EINER Datei stehen; das Begriffsverzeichnis gilt auch hier.
+# A key may appear in ONE file only; the glossary applies here too.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+# Begriffsverzeichnis (Ergänzung) / glossary (addition)
+[begriffe]
+aufstellort = "Aufstellort"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Programm, Webseite und App gleich / program, web page and app alike
+[geraetename]
+kanal = "Kanal {nr}"
+kanal_mit_name = "Kanal {nr} – {name}"
+firmware = "FW {fw}"
+umbenennen = "Umbenennen …"
+titel = "Ladegerät umbenennen"
+eigener_name = "Eigener Name"
+eigener_name_bsp = "z. B. Großer ALC (leer = Modellname)"
+aufstellort = "Aufstellort"
+aufstellort_bsp = "z. B. Arbeitszimmer Regal"
+kanalnamen = "Namen je Kanal (frei)"
+kanal_bsp = "z. B. Hochstrom"
+hinweis = "Der eigene Name steht zusätzlich über Hersteller, Typ und Firmware. Höchstens {max} Zeichen je Feld."
+gespeichert = "Gespeichert."
+recht_fehlt = "Recht „Kanäle steuern“ fehlt – Umbenennen nicht erlaubt."
+unbekannt = "Ladegerät unbekannt"
+seite_titel = "Ladegeräte"
+seite_text = "Eigene Namen und Aufstellorte der Ladegeräte. Ändern braucht das Recht „Kanäle steuern“."
+keine = "Keine Ladegeräte eingerichtet oder gemerkt."
+namen_ort = "Name und Aufstellort"

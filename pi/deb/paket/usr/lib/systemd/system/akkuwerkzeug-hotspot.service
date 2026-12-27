@@ -1,0 +1,14 @@
+# Akku-Werkzeug: WLAN-Einrichtungs-Hotspot, wenn nach dem Start kein Netz da ist (ab Werk AUS)
+# Wi-Fi setup hotspot when there is no network after boot (off by default)
+[Unit]
+Description=Akku-Werkzeug: Einrichtungs-Hotspot ohne LAN/WLAN
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/akkuwerkzeug-hotspot auto
+
+[Install]
+WantedBy=multi-user.target

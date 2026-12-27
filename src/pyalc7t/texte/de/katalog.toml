@@ -1,0 +1,489 @@
+# Mathias Akku-Werkzeug – gemeinsamer Textkatalog, Sprache Deutsch (eine Quelle für Desktop, Webseite und Android-App)
+# Mathias Akku-Werkzeug – shared text catalogue, language German (one source for desktop, web page and Android app)
+#
+# Aufbau / layout:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern: {nummer}, {anzahl} … (gleich in Python, JavaScript und Java)
+#   placeholders in braces: {nummer}, {anzahl} … (same in Python, JavaScript and Java)
+# Weitere Dateien in diesem Ordner / further files in this folder:
+#   web.toml (nur Webseite / web page only), app.toml (nur Android-App / app only),
+#   uebersetzung_*.toml (nur Fremdsprachen: bestehende deutsche Desktop-/API-Texte → diese Sprache /
+#   foreign languages only: existing German texts → this language).
+# Je Sprache ein Ordner texte/<code>/ mit denselben Dateinamen und Schlüsseln; fehlende Schlüssel → Englisch, dann
+# Deutsch. Prüfen: werkzeuge/sprachen_pruefen.py. Neue Sprache: Vorlage texte/_vorlage/ (siehe Handbuch
+# „Einrichtung und Verwaltung“). / one folder per language with the same file names and keys; missing keys →
+# English, then German. Check: werkzeuge/sprachen_pruefen.py. New language: template texte/_vorlage/.
+# Ein Schlüssel darf nur in EINER Datei stehen (Test). / a key may appear in ONE file only (test).
+# Der Programmname bleibt in beiden Sprachen deutsch. / the program name stays German in both languages.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Begriffsverzeichnis: gleiche Wörter für gleiche Dinge in allen drei Oberflächen. Der Test prüft, daß jeder
+# Katalogtext, der den deutschen Begriff enthält, im Englischen den englischen Begriff benutzt.
+# Glossary: same words for the same things in all three interfaces. The test checks that every catalogue text that
+# contains the German term uses the English term in English.
+[begriffe]
+programmname = "Mathias Akku-Werkzeug"
+programmname_erklaert = "Mathias Akku-Werkzeug"
+akku = "Akku"
+akkus = "Akkus"
+akkutyp = "Akkutyp"
+chemie = "Chemie"
+kanal = "Kanal"
+ladegeraet = "Ladegerät"
+vorgang = "Vorgang"
+ladelotse = "Ladelotse"
+ladeplan = "Ladeplan"
+etikett = "Etikett"
+gastakku = "Gastakku"
+erstaufnahme = "Erstaufnahme"
+erinnerung = "Erinnerung"
+meldung = "Meldung"
+einsatzort = "Einsatzort"
+einsatzgeraet = "Einsatzgerät"
+nennkapazitaet = "Nennkapazität"
+innenwiderstand = "Innenwiderstand"
+zyklen = "Zyklen"
+zustand = "Zustand"
+auswertung = "Auswertung"
+uebersicht = "Übersicht"
+einstellungen = "Einstellungen"
+konto = "Konto"
+benutzer = "Benutzer"
+recht = "Recht"
+zugangsschluessel = "Zugangsschlüssel"
+koppeln = "koppeln"
+ausgemustert = "ausgemustert"
+faellig = "fällig"
+ueberfaellig = "überfällig"
+bauform = "Bauform"
+hersteller = "Hersteller"
+pruefprotokoll = "Prüfprotokoll"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Gliederung (gleiche Reihenfolge in Webseite, App und – soweit möglich – Desktop)
+# structure (same order in web page, app and – where possible – desktop)
+[nav]
+uebersicht = "Übersicht"
+ladelotse = "Ladelotse"
+akkus = "Akkus"
+auswertung = "Auswertung"
+meldungen = "Meldungen"
+einstellungen = "Einstellungen"
+konto = "Konto"
+einstellungen_konto = "Einstellungen/Konto"
+hilfe = "Hilfe"
+bedienfeld = "Bedienfeld"
+akku_anlegen = "Akku anlegen"
+typsuche = "Akkutyp suchen"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Knöpfe: gleiche Texte überall. Reihenfolge: Abbrechen links, Bestätigen rechts.
+# buttons: same texts everywhere. Order: cancel on the left, confirm on the right.
+[knopf]
+abbrechen = "Abbrechen"
+ok = "OK"
+speichern = "Speichern"
+schliessen = "Schließen"
+bearbeiten = "Bearbeiten"
+loeschen = "Löschen"
+neu = "Neu"
+suchen = "Suchen"
+zuruecksetzen = "Zurücksetzen"
+zurueck = "Zurück"
+weiter = "Weiter"
+aktualisieren = "Aktualisieren"
+anmelden = "Anmelden"
+abmelden = "Abmelden"
+verbinden = "Verbinden"
+scannen = "Scannen"
+start = "Start"
+stopp = "Stopp"
+etikett_drucken = "Etikett drucken"
+etikett_nachdrucken = "Etikett nachdrucken"
+pruefprotokoll = "Prüfprotokoll (PDF)"
+ladelotse = "Ladelotse"
+filter_zuruecksetzen = "Filter zurücksetzen"
+mehr = "Mehr laden"
+uebernehmen = "Übernehmen"
+anzeigen = "Anzeigen"
+ja = "Ja"
+nein = "Nein"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Zustände von Kanälen (Statuscodes 0–6 der Schnittstelle) – Farben und Symbole in gestaltung.toml
+# channel states (status codes 0–6 of the interface) – colours and symbols in gestaltung.toml
+[zustand]
+s0 = "keine Verbindung"
+s1 = "bereit"
+s2 = "lädt"
+s3 = "entlädt"
+s4 = "Erhaltung/Pause"
+s5 = "fertig"
+s6 = "Fehler"
+frei = "frei"
+
+# Gesundheit (Bewertung eines Akkus, Stufen 0–3) / health (rating of a battery, levels 0–3)
+[gesundheit]
+titel = "Zustand"
+g0 = "gut"
+g1 = "gut, mit Hinweisen"
+g2 = "beobachten"
+g3 = "auffällig"
+keine_daten = "noch keine Daten"
+unbekannt = "unbekannt"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Chemie (Akkutypen-Zahl der Ladegeräte) / chemistry (battery type number of the chargers)
+[chemie]
+nicd_nimh = "NiCd/NiMH"
+blei = "Blei"
+nicd = "NiCd"
+nimh = "NiMH"
+liion = "Li-Ion"
+lipo = "LiPo"
+lifepo4 = "LiFePO4"
+li435 = "Li-4,35 V"
+nizn = "NiZn"
+agm = "AGM/CA"
+lto = "LTO"
+naion = "Na-Ion"
+eneloop = "Eneloop"
+ram = "RAM"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Akkuliste: Spalten, Sortierung, Filter (gleiche Begriffe in allen drei Oberflächen; gerechnet im Mac-Dienst)
+# battery list: columns, sorting, filters (same terms in all three interfaces; computed in the Mac service)
+[liste]
+titel = "Akkus"
+nummer = "Nummer"
+name = "Bezeichnung"
+akkutyp = "Akkutyp"
+chemie = "Chemie"
+kapazitaet = "Nennkapazität"
+zustand = "Zustand (% Nenn)"
+ri = "Innenwiderstand"
+zyklen = "Zyklen"
+alter = "Alter"
+letzter = "Letzter Vorgang"
+faellig = "Fälligkeit"
+einsatzort = "Einsatzort"
+sortieren = "Sortieren nach"
+aufsteigend = "aufsteigend"
+absteigend = "absteigend"
+filter = "Filter"
+suche = "Suchen (Nummer, Bezeichnung, Typ, Einsatzort …)"
+anzahl = "{anzahl} von {gesamt} Akkus"
+leer = "Keine Akkus gefunden."
+alle = "alle"
+f_chemie = "Chemie"
+f_akkutyp = "Akkutyp"
+f_zustand = "Zustand"
+f_faellig = "Fälligkeit"
+f_faellig_ja = "fällig oder überfällig"
+f_ueberfaellig = "nur überfällig"
+f_bald = "bald fällig"
+f_im_geraet = "Im Gerät"
+f_im_ladegeraet = "im Ladegerät"
+f_im_einsatz = "in einem Einsatzgerät"
+f_frei = "nicht in Benutzung"
+f_herkunft = "Eigen/Gast"
+f_eigen = "nur eigene"
+f_gast = "nur Gastakkus"
+f_eigen_und_gast = "eigene und Gastakkus"
+f_ausgemustert = "ausgemusterte zeigen"
+f_einsatzort = "Einsatzort"
+f_ohne_einsatzort = "ohne Einsatzort"
+gemerkt = "Sortierung und Filter werden je Benutzer gemerkt."
+jahre = "{jahre} J."
+monate = "{monate} Mon."
+im_ladegeraet = "im Ladegerät: {ort}"
+im_einsatzgeraet = "in: {geraet}"
+gast = "Gastakku"
+ausgemustert = "ausgemustert"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Akku-Detailansicht / battery detail view
+[detail]
+titel = "Akku {nummer}"
+stammdaten = "Stammdaten"
+zustand = "Zustand"
+vorgaenge = "Vorgänge"
+erinnerungen = "Erinnerungen und Fälligkeiten"
+einsatz = "Einsatz"
+kurve = "Kurve des letzten Vorgangs"
+keine_kurve = "Keine Meßdatei zum letzten Vorgang."
+keine_vorgaenge = "Noch keine Vorgänge."
+keine_erinnerungen = "Nichts fällig."
+hersteller = "Hersteller"
+akkutyp = "Akkutyp"
+chemie = "Chemie"
+zellen = "Zellen"
+nennspannung = "Nennspannung"
+nennkapazitaet = "Nennkapazität"
+bauform = "Bauform"
+kaufdatum = "Kaufdatum"
+haendler = "Händler"
+angelegt = "Angelegt"
+herkunft = "Herkunft"
+notiz = "Notiz"
+besitzer = "Besitzer"
+einsatzort = "Einsatzort"
+einsatzgeraet = "Einsatzgerät"
+seit = "seit {datum}"
+kapazitaet_gemessen = "Zuletzt gemessene Kapazität"
+prozent_nenn = "{prozent} % der Nennkapazität"
+ri = "Innenwiderstand"
+ri_verlauf = "Innenwiderstand-Verlauf"
+zyklen = "Zyklen"
+alter = "Alter"
+bewertung = "Bewertung"
+befunde = "Befunde"
+empfehlung = "Empfehlung"
+v_ende = "Ende"
+v_programm = "Programm"
+v_kanal = "Kanal"
+v_geladen = "Geladen"
+v_entladen = "Entladen"
+v_ergebnis = "Ergebnis"
+bearbeiten_titel = "Akku {nummer} bearbeiten"
+gespeichert = "Gespeichert."
+kein_recht = "Zum Ändern fehlt das Recht „Akkus anlegen und ändern“."
+spannung = "Spannung"
+strom = "Strom"
+zeit = "Zeit"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Einsatzort: wo steckt Akku X, was steckt in Gerät Y / place of use: where is battery X, what is in appliance Y
+[einsatzort]
+titel = "Einsatzort"
+beispiel = "z. B. Fernbedienung Rolladen 1 Wohnzimmer"
+vorschlaege = "Bisherige Einsatzorte"
+aendern = "Einsatzort ändern"
+entfernen = "Einsatzort entfernen"
+wo_ist = "Wo steckt Akku …?"
+was_steckt = "Was steckt in …?"
+kein_ort = "Kein Einsatzort eingetragen."
+ort_von = "Akku {nummer} steckt in: {ort}"
+leer_ort = "In „{ort}“ steckt kein Akku."
+treffer = "In „{ort}“ stecken {anzahl} Akku(s)."
+aufs_etikett = "Einsatzort aufs Etikett"
+geaendert = "Einsatzort gespeichert."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Akkutyp-Suche nach Eigenschaften mit Rangfolge / battery type search by properties with ranking
+[typsuche]
+titel = "Akkutyp nach Eigenschaften suchen"
+erklaerung = "Exakte Treffer stehen oben, danach absteigend nach Nähe. Leere Felder zählen nicht."
+chemie = "Chemie"
+spannung = "Nennspannung (V)"
+zellen = "Zellenzahl"
+kapazitaet_von = "Kapazität von (mAh)"
+kapazitaet_bis = "Kapazität bis (mAh)"
+bauform = "Bauform/Größe (AA, 18650 …)"
+laenge = "Länge (mm)"
+durchmesser = "Durchmesser/Breite (mm)"
+gewicht = "Gewicht (g)"
+stecker = "Stecker/Anschluß"
+hersteller = "Hersteller"
+freitext = "Freitext"
+quelle = "Suchen in"
+quelle_alle = "eigene Akkutypen und Katalog"
+quelle_eigene = "nur eigene Akkutypen"
+quelle_katalog = "nur Katalog"
+treffer = "{anzahl} Treffer"
+trefferquote = "Übereinstimmung"
+exakt = "exakt"
+keine = "Keine passenden Akkutypen."
+eigen = "eigener Akkutyp"
+katalog = "Katalog"
+abweichung = "{merkmal}: {abweichung} % daneben"
+passt = "{merkmal} paßt"
+passt_nicht = "{merkmal} paßt nicht"
+mindestens_ein = "Bitte mindestens ein Merkmal angeben."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Konto und Sprache / account and language
+[konto]
+sprache = "Sprache"
+sprache_de = "Deutsch"
+sprache_en = "Englisch"
+sprache_system = "wie das System"
+sprache_hinweis = "Gilt für diese Oberfläche und für Meldungen an Dich (MQTT, Telefonanlage, Handy)."
+sprache_gespeichert = "Sprache gespeichert."
+benutzer = "Benutzer"
+passwort = "Paßwort"
+rechte = "Rechte"
+angemeldet_als = "Angemeldet als {benutzer}"
+zugangsschluessel = "Zugangsschlüssel"
+mit_code = "Mit Code koppeln"
+
+# Rechte (eine Stelle, gleich benannt) / permissions (one place, same names)
+[recht]
+lesen = "Status, Kurven und Akkus ansehen"
+steuern = "Kanäle starten und stoppen"
+drucken = "Etiketten drucken"
+akkus = "Akkus anlegen und ändern"
+einstellungen = "Geräte, Schnittstellen, Netz und Drucker einrichten"
+aktualisieren = "Programm-Aktualisierung einspielen"
+benutzer = "Benutzer verwalten"
+fehlt = "Recht „{recht}“ fehlt"
+
+# Meldungsarten / notification kinds
+[meldungsart]
+fertig = "Vorgang fertig"
+fehler = "Vorgang fehlgeschlagen / Fehler"
+warnung = "Warnungen (Temperatur, Abweichung)"
+lotse = "Ladelotse: Umstecken, nächster Schritt"
+erinnerung = "Ladeerinnerungen"
+system = "Systemmeldungen (Speicher, Netzlaufwerk, Aktualisierung)"
+
+# Meldungstexte (an Empfänger in deren Sprache) / notification texts (to recipients in their language)
+[meldungstext]
+kanal_titel = "{geraet} · Kanal {kanal}"
+fertig = "{titel}: fertig"
+fehlgeschlagen = "{titel}: fehlgeschlagen"
+akku = " – Akku {nummer}"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Allgemeines / general
+[allgemein]
+laden = "Lädt …"
+keine_verbindung = "Keine Verbindung."
+fehler = "Fehler: {text}"
+stand = "Stand {zeit}"
+version = "Version {version}"
+lizenz = "Lizenz (GNU GPL)"
+lizenz_text = "Dieses Programm ist freie Software unter der GNU General Public License, Version 2 oder später."
+ueber = "Über Mathias Akku-Werkzeug"
+ja = "ja"
+nein = "nein"
+unbekannt = "unbekannt"
+tage = "{tage} Tage"
+seit_tagen = "vor {tage} Tagen"
+heute = "heute"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Mac-App 0.9.0 (0.9 Teil 3): Befunde, Empfehlungen und Erinnerungsgründe als Bausteine (texte.KText) – der deutsche
+# Wortlaut ist der bisherige aus gesundheit.py/erinnerung.py/lebenslauf.py/lsd.py; Zahlen und Daten kommen über
+# Platzhalter (je Sprache formatiert). / findings, recommendations and reminder reasons as building blocks; German
+# wording unchanged, numbers and dates via placeholders (formatted per language).
+[befund]
+keine_vorgaenge = "Noch keine Lade- oder Meßvorgänge aufgezeichnet."
+strom_nicht_gehalten = "{datum}, Kanal {kanal}: Entladestrom nicht gehalten – Ø {ist} A statt {soll} A. Der Akku kann den Strom nicht liefern (hoher Innenwiderstand, schlechter Kontakt oder fast leer)."
+einbruch = "{datum}, Kanal {kanal}: Spannung bricht unter Last sofort ein ({wert} V/Zelle in {minuten} min, kaum Kapazität)."
+ladespannung_schnell = "{datum}, Kanal {kanal}: Ladespannung schon nach {minuten} min bei {wert} V/Zelle – typisch für hohen Innenwiderstand."
+frueh_voll = "{datum}, Kanal {kanal}: nach nur {ah} Ah ({prozent} % der Nennkapazität) als „voll“ erkannt – vorzeitige Abschaltung, typisch für gealterte Zellen oder Wackelkontakt."
+ladefaktor = "{datum}: Ladefaktor {faktor} – viel Ladung geht verloren (Wärme/Alterung)."
+kapazitaet = "Kapazität {ah} Ah = {prozent} % der Nennkapazität (gemessen {datum})."
+kapazitaet_gesunken = "Kapazität seit der ersten Messung um {prozent} % gesunken."
+nie_gemessen = "Noch keine vollständige Kapazitätsmessung (Programm Entladen, Entladen/Laden oder Test durchlaufen lassen)."
+ri_sehr_hoch = "Innenwiderstand sehr hoch: ≈ {ohm} Ω je Zelle (gesund: unter 0,15 Ω; Wert enthält Kontakte und Leitungen)."
+ri_erhoeht = "Innenwiderstand erhöht: ≈ {ohm} Ω je Zelle (gesund: unter 0,15 Ω; Wert enthält Kontakte und Leitungen)."
+ri_unauffaellig = "Innenwiderstand ≈ {ohm} Ω je Zelle – unauffällig."
+ri_inkl_kontakte = "Innenwiderstand ≈ {ohm} Ω je Zelle (inkl. Kontakte)."
+memory = "NiCd: seit {seit} nicht mehr vollständig entladen – gegen den Memory-Effekt einmal „Entladen/Laden“."
+memory_ladungen = "{anzahl} Ladungen"
+memory_tage = "{anzahl} Tagen"
+memory_beginn = "Beginn der Aufzeichnung"
+abgebrochen = "{anzahl} Vorgang/Vorgänge abgebrochen (siehe Logbuch)."
+ri_einschalten = "beim Einschalten des Stroms"
+ri_wechsel_laden = "beim Wechsel auf Laden"
+ri_wechsel_entladen = "beim Wechsel auf Entladen"
+# Gesundheitsseite (Desktop) / health page (desktop)
+html_titel = "Akku {nummer}:"
+html_empfehlung = "Empfehlung:"
+html_kapazitaeten = "Kapazitätsmessungen"
+html_ri = "Innenwiderstand (Schätzung aus dem Spannungssprung, inkl. Kontakte)"
+html_kanal = "Kanal {kanal}"
+html_grundlage = "Grundlage: {anzahl} aufgezeichnete Vorgänge und ihre Meßdateien. Der Innenwiderstand wird aus dem Spannungssprung beim Ein- oder Umschalten des Stroms geschätzt; schlechte Kontakte erhöhen ihn – bei auffälligen Werten zuerst die Kontakte prüfen."
+
+[empfehlung]
+kontakte = "Kontakte von Akku und Ladeschale reinigen, Akku fest einsetzen und auf einem anderen Kanal wiederholen."
+auffrischen = "Bleibt es so: Programm „Auffrischen“ versuchen, danach „Entladen/Laden“ für eine Kapazitätsmessung."
+verbraucht = "Ändert auch das nichts, ist der Akku verbraucht – aussortieren (Bearbeiten → ausgemustert)."
+vergleichen = "Bei der nächsten Gelegenheit „Entladen/Laden“ oder „Test“ laufen lassen und vergleichen."
+
+[erinnerung]
+iv_nimh_voll = "NiMH verliert etwa 20–30 % je Monat – alle 3 Monate nachladen"
+iv_lsd_voll = "NiMH mit geringer Selbstentladung (LSD) verliert nur etwa 15 % im Jahr – einmal jährlich nachladen"
+iv_nicd_voll = "NiCd: etwa alle 6 Monate Entladen/Laden gegen den Memory-Effekt (darf auch leer lagern)"
+iv_blei_voll = "Blei verliert 3–5 % je Monat und muß voll gelagert werden – alle 3 Monate nachladen"
+iv_nimh_leer = "NiMH liegt leer – spätestens nach einem Monat laden, sonst droht Tiefentladung"
+iv_nicd_leer = "NiCd darf leer lagern – etwa alle 6 Monate Entladen/Laden gegen den Memory-Effekt"
+iv_blei_leer = "Bleiakku liegt leer – Bleiakkus nie leer lagern (Sulfatierung), sofort laden"
+iv_liion_voll = "Li-Ion verliert nur 2–3 % je Monat – etwa alle 6 Monate auf ca. 50–60 % nachladen (Lagerladung, ≈ 3,8 V/Zelle); voll gelagert altert er schneller"
+iv_lipo_voll = "LiPo verliert nur 2–3 % je Monat – etwa alle 6 Monate auf ca. 50–60 % nachladen (Lagerladung, ≈ 3,8 V/Zelle); voll gelagert altert er schneller und bläht auf"
+iv_lifepo4_voll = "LiFePO4 verliert nur wenig – etwa alle 6 Monate auf ca. 50–60 % nachladen (Lagerladung, ≈ 3,3 V/Zelle)"
+iv_liion_leer = "Li-Akku liegt leer – die Schutzschaltung entlädt weiter, unter 2,5 V/Zelle droht bleibender Schaden: spätestens nach einem Monat auf Lagerspannung laden"
+iv_lipo_leer = "LiPo liegt leer – unter 3,0 V/Zelle droht bleibender Schaden: spätestens nach einem Monat auf Lagerspannung laden"
+iv_lifepo4_leer = "LiFePO4 liegt leer – unter 2,5 V/Zelle droht bleibender Schaden: spätestens nach einem Monat auf Lagerspannung laden"
+iv_lto_voll = "LTO verliert nur wenig – etwa alle 6 Monate auf ca. 50 % nachladen (Lagerladung, ≈ 2,3 V/Zelle); kein ALC-Gerät hat ein LTO-Ladeverfahren"
+iv_lto_leer = "LTO-Zelle liegt leer – unter 1,5 V/Zelle droht bleibender Schaden: spätestens nach einem Monat auf Lagerspannung laden (mit einem LTO-tauglichen Ladegerät)"
+iv_nizn_voll = "NiZn verliert etwa 10–15 % je Monat und verträgt Tiefentladung schlecht – alle 3 Monate nachladen"
+iv_nizn_leer = "NiZn liegt leer – Tiefentladung schadet NiZn-Zellen: bald laden"
+st_ausgemustert = "ausgemustert"
+st_aus = "aus"
+st_lsd_grund = "Während der LSD-Prüfung nicht laden (Menü Akkus → LSD-Prüfungen)"
+st_unbekannt = "unbekannt – noch keine Ladung erfaßt"
+st_laeuft = "wird gerade geladen/gemessen"
+st_aus_iv_akku = "aus (Intervall des Akkus)"
+st_aus_iv_typ = "aus (Intervall des Akkutyps)"
+eingestellt_chemie = "eingestellt für {chemie}: nach {tage} Tagen nachladen bzw. auf Lagerspannung"
+eingestellt_leer = " – liegt vermutlich leer, daher spätestens nach {tage} Tagen"
+eingestellt_monat = "eingestellt: alle {monate} Monat"
+eingestellt_monate = "eingestellt: alle {monate} Monate"
+vermutlich_leer = " (liegt vermutlich leer)"
+abstand_halbiert = "; Gesundheit „{wort}“ – Abstand halbiert"
+spaeter_bis = " (später erinnern bis {datum})"
+empf_sofort = "sofort laden"
+empf_lithium = "Laden auf ca. 50–60 % (Lagerladung) – bei Geräten ohne Lagerprogramm rechtzeitig beenden"
+empf_pflege = "Pflege: {titel}"
+faellig_seit = "fällig seit {datum}"
+faellig_am = "fällig am {datum}"
+am = "am {datum}"
+datum = "{datum}"
+formierung_neu = "neuer Akku ohne aufgezeichnete Vorgänge – vor dem Einsatz formieren (mehrere langsame Lade-/Entladezyklen)"
+formierung_wieder = "nach {monate} Monaten ohne Benutzung erneut formieren (lange Lagerung)"
+kaptest_alle = "Kapazitätstest alle {monate} Monate"
+kaptest_nie = "noch nie vollständig gemessen"
+kaptest_keine = "noch keine Messung – Kapazität bestimmen"
+pflege_nicd = "NiCd: vollständig entladen gegen den Memory-Effekt"
+pflege_allgemein = "vollständig entladen und laden hält die Zellen in Form"
+pflege_monat = " – alle {monate} Monat"
+pflege_monate = " – alle {monate} Monate"
+lsd_messen = "{name}: Restkapazität messen (fällig seit {datum})"
+lsd_laeuft = "{name} läuft bis {datum}"
+w_selbstentladungstest = "Selbstentladungstest"
+w_lithium = "Lithium"
+w_nimh_lsd = "NiMH (LSD)"
+# /api/v1/erinnerungen
+api_selbstentladung = "Selbstentladungsprüfung"
+api_wartezeit_vorbei = "Wartezeit vorbei – Restkapazität messen"
+api_wartezeit_laeuft = "Wartezeit läuft"
+api_alterung = "Alterung"
+api_ausmustern = "Ausmustern erwägen"
+api_fehler = "Aufgaben nicht lesbar: {fehler}"
+# Gesundheitsseite: Zeile „Ladeerinnerung“ (Desktop) / health page: line "charge reminder" (desktop)
+html_titel = "Ladeerinnerung:"
+html_ausgeschaltet = "insgesamt ausgeschaltet (Menü Akkus)."
+html_naechste = "nächste Ladung am {datum}"
+html_zuletzt = " · zuletzt geladen {datum}"
+html_leer = " · liegt vermutlich leer"
+html_empfehlung = " – Empfehlung: {text}"
+html_weitere = "Weitere Aufgaben:"
+st_laedt_gerade = "lädt gerade"
+
+# Ausmusterungs-Vorschlag (lebenslauf.py) / retirement suggestion
+[alterung]
+kapazitaet = "gemessene Kapazität nur {prozent} % der Nennkapazität (Schwelle {schwelle} %)"
+ri_gestiegen = "Innenwiderstand seit der ersten Messung um {prozent} % gestiegen (Schwelle {schwelle} %)"
+alter = "{jahre} Jahre alt (Richtwert {gruppe}: {grenze} Jahre)"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Mac-App 0.9.1: Schreibsperre ungeprüfter Treiber / write lock of unverified drivers
+[treiber]
+schreibsperre = "Schreiben gesperrt bis Gerätetest – Lesen geht"
+schreibsperre_lang = "Treiber „{name}“: Schreiben gesperrt bis Gerätetest – Lesen geht. Dieser Treiber ist am echten Gerät noch nicht geprüft (nur Emulator und Unterlagen). Freigabe je Gerät nach dem Treibertest: Menü Gerät → „Ungeprüften Treiber freigeben …“."
+schreibsperre_start = "Start abgelehnt: {name} – Schreiben gesperrt bis Gerätetest – Lesen geht."

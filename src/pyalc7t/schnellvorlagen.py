@@ -1,0 +1,276 @@
+# -*- coding: utf-8 -*-
+"""
+schnellvorlagen.py – Mac-App 0.9.2: Akkuvorlagen „schnell anlegen“ (9-V-Block, Rundzellen, Packs, Knopfzellen, Blei …).
+schnellvorlagen.py – Mac app 0.9.2: quick battery templates (9 V block, round cells, packs, button cells, lead …).
+
+Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+DE: Die Daten stehen in EINER Datei akkuvorlagen/schnellvorlagen.toml (Programm, Webseite und App), die Texte im
+    Katalog ([schnellvorlage], DE/EN). Eine Vorlage füllt nur das Formular „Akkutyp anlegen“ vor (Chemie, Zellen,
+    Nennspannung, Kapazität, vorsichtige Ströme); alles bleibt änderbar, gespeichert wird erst beim Anlegen.
+    Gesperrt ist eine Vorlage, wenn kein bekanntes Ladegerät ihre Familie kann (Lithium, Blei, RAM) oder sie nur ein
+    Hinweis ist (Einwegbatterien, ML/VL-Knopfzellen).
+EN: The data is in ONE file akkuvorlagen/schnellvorlagen.toml (program, web page and app), the texts in the
+    catalogue. A template only prefills the "create battery type" form; everything stays editable. A template is
+    locked when no known charger supports its family (lithium, lead, RAM) or when it is only a hint.
+"""
+import os
+import tomllib
+
+from .alccore import (AKKU_TYP_NIMH, AKKU_TYP_NICD, AKKU_TYP_BLEI, AKKU_TYP_LIPO, AKKU_TYP_RAM, AKKU_TYP_AGM,
+                      AKKU_TYP_NICD_NIMH, AKKU_TYP_ENELOOP, AKKU_TYPEN_LI, dict_akku_typ)
+
+DATEI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "akkuvorlagen", "schnellvorlagen.toml")
+FORMAT = "akku-werkzeug-schnellvorlagen"
+GRUPPEN = ("9v", "rund", "klein", "dect", "modell", "werkzeug", "notlicht", "flach", "knopf", "blei", "hinweis")
+FAMILIEN = ("ni", "blei", "li", "ram", "einweg")
+
+# Akkutyp-Schlüssel der Datei → Gerätecode der App (liml/einweg: nicht ladbar)
+# battery type key of the file → app code (liml/einweg: not chargeable)
+AKKUTYP_CODE = {"nimh": AKKU_TYP_NIMH, "nicd": AKKU_TYP_NICD, "blei": AKKU_TYP_BLEI, "lipo": AKKU_TYP_LIPO,
+                "ram": AKKU_TYP_RAM}
+# Wert für das Datenbankfeld „Bauform“ (wie die Auswahllisten in akku_anlegen.BAUFORMEN) / database "shape" value
+BAUFORM_DB = {"9v": "9V-Block", "aa": "AA (Mignon)", "aaa": "AAA (Micro)", "c": "C (Baby)", "d": "D (Mono)",
+              "n": "Lady (N)", "aaaa": "AAAA", "23aa": "2/3-AA", "subc": "Sub-C", "pack_aaa": "Akkupack",
+              "pack_aa": "Akkupack", "pack_23aa": "Akkupack", "pack_subc": "Akkupack", "werkzeug": "Akkupack",
+              "flach": "Akkupack", "knopf": "Knopfzelle", "knopf_pack": "Akkupack", "lir2032": "LIR2032",
+              "ml": "Knopfzelle", "blei": "Pb-Block", "einweg": "", "flach_3lr12": ""}
+# Wert für das Datenbankfeld „Zellchemie“ (wie die Auswahlliste im Akkutyp-Fenster) / database "chemistry" value
+CHEMIE_DB = {"nimh": "NiMH", "nicd": "NiCd", "blei": "Blei-Gel/AGM", "lipo": "Li-Ion", "ram": "RAM"}
+# Familien, die ein Gerätecode abdeckt / families covered by a device code
+_FAMILIE_CODES = {"ni": (AKKU_TYP_NICD_NIMH, AKKU_TYP_NICD, AKKU_TYP_NIMH, AKKU_TYP_ENELOOP),
+                  "blei": (AKKU_TYP_BLEI, AKKU_TYP_AGM), "li": tuple(AKKU_TYPEN_LI), "ram": (AKKU_TYP_RAM,)}
+_CACHE = {}
+
+
+def laden(pfad=None, neu=False):
+   """Alle Vorlagen der Datei als Liste von dicts (fehlt die Datei oder ist sie kaputt: leer).
+   all templates of the file as a list of dicts (missing or broken file: empty)."""
+   pfad = pfad or DATEI
+   if pfad in _CACHE and not neu:
+      return _CACHE[pfad]
+   try:
+      with open(pfad, "rb") as fh:
+         roh = tomllib.load(fh)
+      liste = [dict(v) for v in roh.get("vorlage", []) if isinstance(v, dict) and v.get("id")] \
+         if roh.get("format") == FORMAT else []
+   except (OSError, ValueError):
+      liste = []
+   _CACHE[pfad] = liste
+   return liste
+
+
+def vorlage(vid):
+   """Eine Vorlage nach id oder None. / one template by id or None."""
+   return next((v for v in laden() if v["id"] == vid), None)
+
+
+def pruefen(liste=None):
+   """Fehlerliste der Datei (für Tests und den Bau): Zellzahl/Spannung, Ströme vorsichtig, Schlüssel bekannt.
+   error list of the file (tests and build): cells/voltage consistent, cautious currents, known keys."""
+   zell_u = {"nimh": 1.2, "nicd": 1.2, "blei": 2.0, "lipo": 3.7, "ram": 1.5, "einweg": 1.5, "liml": 3.0}
+   f = []
+   for v in (liste if liste is not None else laden()):
+      i = v.get("id", "?")
+      if v.get("gruppe") not in GRUPPEN:
+         f.append("%s: gruppe unbekannt" % i)
+      if v.get("familie") not in FAMILIEN:
+         f.append("%s: familie unbekannt" % i)
+      if v.get("form") not in BAUFORM_DB:
+         f.append("%s: form unbekannt" % i)
+      if abs(zell_u.get(v.get("akkutyp"), 0) * int(v.get("zellen", 0)) - float(v.get("u_nenn_v", -1))) > 0.01:
+         f.append("%s: u_nenn_v paßt nicht zu Zellen × Zellspannung" % i)
+      if v.get("laden", True):
+         c = float(v.get("kap_mah", 0)) / 1000.0
+         if v.get("akkutyp") not in AKKUTYP_CODE or c <= 0:
+            f.append("%s: ladbare Vorlage braucht akkutyp und Kapazität" % i)
+         elif not 0 < float(v["ilad_a"]) <= 0.5 * c + 1e-9:
+            f.append("%s: Ladestrom über 0,5 C" % i)
+         elif not 0 < float(v["ientl_a"]) <= 0.5 * c + 1e-9:
+            f.append("%s: Entladestrom über 0,5 C" % i)
+         if v.get("familie") == "blei" and float(v["ilad_a"]) > 0.25 * c + 1e-9:
+            f.append("%s: Blei höchstens 0,25 C" % i)
+         if v.get("gruppe") == "knopf" and float(v["ilad_a"]) > 0.1 * c + 1e-9:
+            f.append("%s: Knopfzellen höchstens 0,1 C" % i)
+      elif v.get("familie") != "einweg":
+         f.append("%s: nicht ladbare Vorlage muß familie einweg haben" % i)
+   return f
+
+
+def _zahl(x, sprache_, stellen=None):
+   """Zahl ohne überflüssige Nullen mit dem Dezimalzeichen der Sprache. / number with the language's decimal sign."""
+   from . import texte
+   s = ("%.*f" % (stellen, x)) if stellen is not None else ("%.3f" % x).rstrip("0").rstrip(".")
+   return s.replace(".", texte._sprachwert(sprache_, "dezimal", "."))
+
+
+def kapazitaet_text(mah, sprache_=None):
+   """„2500 mAh“ bzw. ab 10 Ah „12 Ah“. / "2500 mAh" or from 10 Ah "12 Ah"."""
+   if mah >= 10000:
+      return "%s Ah" % _zahl(mah / 1000.0, sprache_)
+   return "%d mAh" % mah
+
+
+def name(v, sprache_=None):
+   """Anzeigename aus den Katalogtexten, z. B. „9-V-Block NiMH 8,4 V (7 Zellen) 200 mAh“.
+   display name from the catalogue texts, e.g. "9 V block NiMH 8.4 V (7 cells) 200 mAh"."""
+   from . import texte as T
+   form = T.t("schnellvorlage.bf_" + v["form"], sprache_)
+   chemie = T.t("schnellvorlage.c_" + v["akkutyp"], sprache_)
+   if v.get("zusatz"):
+      chemie += " " + T.t("schnellvorlage.z_" + v["zusatz"], sprache_)
+   if v.get("lsd"):
+      chemie += " " + T.t("schnellvorlage.lsd", sprache_)
+   if not v.get("kap_mah"):
+      return T.t("schnellvorlage.name_ohne_kap", sprache_, form=form, chemie=chemie)
+   kap = kapazitaet_text(int(v["kap_mah"]), sprache_)
+   if int(v.get("zellen", 1)) == 1:
+      return T.t("schnellvorlage.name_einzel", sprache_, form=form, chemie=chemie, kapazitaet=kap)
+   return T.t("schnellvorlage.name_mehr", sprache_, form=form, chemie=chemie, zellen=int(v["zellen"]),
+              spannung=_zahl(float(v["u_nenn_v"]), sprache_), kapazitaet=kap)
+
+
+def familien_der_treiber(treiber):
+   """Familien (ni, blei, li, ram), die mindestens einer der genannten Treiber laden kann.
+   families (ni, lead, li, RAM) that at least one of the given drivers can charge."""
+   from . import treiber as TR
+   codes = set()
+   for k in treiber or ():
+      try:
+         codes.update(TR.modell(k).akkutypen or ())
+      except Exception:
+         continue
+   return {f for f, cs in _FAMILIE_CODES.items() if codes.intersection(cs)}
+
+
+def mindeststrom(treiber):
+   """[(Gerätename, kleinster einstellbarer Strom in A)] der genannten Treiber (laut Treiberdatei).
+   [(device name, smallest settable current in A)] of the given drivers (from the driver file)."""
+   from . import treiber as TR
+   erg = []
+   for k in treiber or ():
+      try:
+         b = TR.modell(k)
+         sm = (b.beschreibung.daten.get("kanaele", {}) or {}).get("strom_min") if b.beschreibung else None
+         if sm:
+            erg.append((b.name, float(min(sm))))
+      except Exception:
+         continue
+   return erg
+
+
+def sperrgrund(v, familien, sprache_=None):
+   """Leer = anwendbar; sonst der Grund (Einweg/ML-VL immer, Lithium/Blei/RAM ohne passendes Gerät).
+   empty = usable; otherwise the reason (one-way/ML-VL always, lithium/lead/RAM without a suitable device)."""
+   from . import texte as T
+   if not v.get("laden", True) or v.get("familie") == "einweg":
+      return T.t("schnellvorlage.sperre_einweg", sprache_)
+   f = v.get("familie")
+   if f in ("li", "blei", "ram") and f not in (familien or set()):
+      return T.t("schnellvorlage.sperre_" + f, sprache_)
+   return ""
+
+
+def strom_warnungen(v, treiber, sprache_=None):
+   """Hinweis „Gerät lädt zu stark“, wenn der kleinste Strom eines Geräts über dem Vorschlag liegt (Knopfzellen …).
+   note "device charges too hard" when a device's smallest current is above the suggestion (button cells …)."""
+   from . import texte as T
+   if not v.get("laden", True):
+      return []
+   return [T.t("schnellvorlage.strom_zu_klein", sprache_, geraet=n, min=_zahl(m, sprache_),
+               vorschlag=_zahl(float(v["ilad_a"]), sprache_))
+           for n, m in mindeststrom(treiber) if m > float(v["ilad_a"]) + 1e-9]
+
+
+def gruppen(sprache_=None):
+   """[(Schlüssel, Text)] der Gruppen in fester Reihenfolge. / [(key, text)] of the groups in fixed order."""
+   from . import texte as T
+   return [(g, T.t("schnellvorlage.g_" + g, sprache_)) for g in GRUPPEN]
+
+
+def eintrag(v, sprache_=None, treiber=None, familien=None):
+   """Eine Vorlage für Oberflächen und API: Name, Gruppe, Werte für das Formular, Hinweise, Sperre, Suchtext.
+   one template for interfaces and API: name, group, form values, notes, lock, search text."""
+   from . import texte as T
+   fam = familien if familien is not None else familien_der_treiber(treiber)
+   code = AKKUTYP_CODE.get(v.get("akkutyp"))
+   chemie = CHEMIE_DB.get(v.get("akkutyp"), "")
+   if v.get("lsd") and chemie == "NiMH":
+      chemie = "NiMH (LSD, geringe Selbstentladung)"
+   hinweise = [T.t("schnellvorlage.h_" + h, sprache_) for h in v.get("hinweise") or []]
+   hinweise += strom_warnungen(v, treiber, sprache_)
+   sg = sperrgrund(v, fam, sprache_)
+   n = name(v, sprache_)
+   g = T.t("schnellvorlage.g_" + v["gruppe"], sprache_)
+   return dict(id=v["id"], gruppe=v["gruppe"], gruppe_text=g, familie=v["familie"], name=n,
+               akkutyp=code, akkutyp_name=dict_akku_typ.get(code, "") if code is not None else "",
+               chemie_text=T.t("schnellvorlage.c_" + v["akkutyp"], sprache_),
+               zellen=int(v.get("zellen", 1)), u_nenn_v=float(v.get("u_nenn_v", 0)),
+               cnenn=round(float(v.get("kap_mah", 0)) / 1000.0, 4), ilad=float(v.get("ilad_a", 0)),
+               ientl=float(v.get("ientl_a", 0)), bauform=BAUFORM_DB.get(v["form"], ""), chemie=chemie,
+               lsd=bool(v.get("lsd")), hinweise=hinweise, gesperrt=bool(sg), sperrgrund=sg,
+               suchtext=" ".join([n, g, v["akkutyp"], "%g V" % float(v.get("u_nenn_v", 0))]).lower())
+
+
+def liste(sprache_=None, treiber=None):
+   """Alle Vorlagen als Einträge (siehe eintrag), Gruppen in fester Reihenfolge.
+   all templates as entries (see eintrag), groups in fixed order."""
+   fam = familien_der_treiber(treiber)
+   reihe = {g: i for i, g in enumerate(GRUPPEN)}
+   vs = sorted(laden(), key=lambda v: reihe.get(v.get("gruppe"), 99))
+   return [eintrag(v, sprache_, treiber, fam) for v in vs]
+
+
+def filtern(eintraege, text="", gruppe="", familie=""):
+   """Einträge nach Suchtext (alle Wörter), Gruppe und Familie filtern. / filter by search words, group and family."""
+   woerter = [w for w in str(text or "").lower().replace(",", ".").split() if w]
+   erg = []
+   for e in eintraege:
+      if gruppe and e["gruppe"] != gruppe:
+         continue
+      if familie and e["familie"] != familie:
+         continue
+      s = e["suchtext"].replace(",", ".")
+      if all(w in s for w in woerter):
+         erg.append(e)
+   return erg
+
+
+def formular(e, sprache_=None):
+   """Werte für akku_anlegen.typ_anlegen (name, akkutyp, zellen, cnenn, ilad, ientl, bauform, chemie, lsd, notiz,
+   profil = "fest", damit die vorsichtigen Ströme gelten).
+   values for akku_anlegen.typ_anlegen. A locked template raises ValueError."""
+   if e.get("gesperrt"):
+      raise ValueError(e.get("sperrgrund") or "gesperrt")
+   from . import texte as T
+   notiz = T.t("schnellvorlage.notiz", sprache_) + (" " + " ".join(e["hinweise"]) if e.get("hinweise") else "")
+   return dict(name=e["name"][:80], akkutyp=e["akkutyp"], zellen=e["zellen"], cnenn=e["cnenn"], ilad=e["ilad"],
+               ientl=e["ientl"], bauform=e["bauform"], chemie=e["chemie"], lsd=e["lsd"], notiz=notiz[:400], profil="fest")
+
+
+def bekannte_treiber(bild_geraete=None, alc=None):
+   """Treiberschlüssel der verbundenen Geräte (Zustandsbild bzw. Hauptfenster) und der gemerkten Geräte.
+   driver keys of the connected devices (state picture or main window) and of the remembered devices."""
+   t = set()
+   for g in bild_geraete or ():
+      if isinstance(g, dict) and g.get("treiber"):
+         t.add(str(g["treiber"]))
+   for g in list(getattr(alc, "geraete", None) or []):
+      k = getattr(g, "modell", None)
+      if isinstance(k, str) and k:
+         t.add(str(k))
+   try:
+      from . import geraetemerker as GM
+      for g in GM.liste():
+         if g.get("modell"):
+            t.add(str(g["modell"]))
+   except Exception:
+      pass
+   return sorted(t)
+
+
+def json_fuer_app():
+   """Rohdaten für android/assets/texte.json (die App baut Namen und Hinweise aus dem Katalog).
+   raw data for the app (the app builds names and notes from the catalogue)."""
+   return dict(format=FORMAT, gruppen=list(GRUPPEN), vorlagen=laden(), bauform_db=BAUFORM_DB, chemie_db=CHEMIE_DB,
+               akkutyp_code={k: int(v) for k, v in AKKUTYP_CODE.items()})

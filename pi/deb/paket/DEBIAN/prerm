@@ -1,0 +1,14 @@
+#!/bin/sh
+# prerm – Dienste anhalten / stop services
+set -e
+if [ -d /run/systemd/system ]; then
+    for u in akkuwerkzeug.service akkuwerkzeug-hotspot.service akkuwerkzeug-usv.service akkuwerkzeug-ram-abgleich.timer; do
+        systemctl stop "$u" >/dev/null 2>&1 || true
+    done
+    if [ "$1" = "remove" ]; then
+        for u in akkuwerkzeug.service akkuwerkzeug-hotspot.service akkuwerkzeug-usv.service akkuwerkzeug-ram-abgleich.timer; do
+            systemctl disable "$u" >/dev/null 2>&1 || true
+        done
+    fi
+fi
+exit 0

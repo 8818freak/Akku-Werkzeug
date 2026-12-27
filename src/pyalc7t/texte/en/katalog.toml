@@ -1,0 +1,489 @@
+# Mathias Akku-Werkzeug – gemeinsamer Textkatalog, Sprache Englisch (eine Quelle für Desktop, Webseite und Android-App)
+# Mathias Akku-Werkzeug – shared text catalogue, language English (one source for desktop, web page and Android app)
+#
+# Aufbau / layout:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern: {nummer}, {anzahl} … (gleich in Python, JavaScript und Java)
+#   placeholders in braces: {nummer}, {anzahl} … (same in Python, JavaScript and Java)
+# Weitere Dateien in diesem Ordner / further files in this folder:
+#   web.toml (nur Webseite / web page only), app.toml (nur Android-App / app only),
+#   uebersetzung_*.toml (nur Fremdsprachen: bestehende deutsche Desktop-/API-Texte → diese Sprache /
+#   foreign languages only: existing German texts → this language).
+# Je Sprache ein Ordner texte/<code>/ mit denselben Dateinamen und Schlüsseln; fehlende Schlüssel → Englisch, dann
+# Deutsch. Prüfen: werkzeuge/sprachen_pruefen.py. Neue Sprache: Vorlage texte/_vorlage/ (siehe Handbuch
+# „Einrichtung und Verwaltung“). / one folder per language with the same file names and keys; missing keys →
+# English, then German. Check: werkzeuge/sprachen_pruefen.py. New language: template texte/_vorlage/.
+# Ein Schlüssel darf nur in EINER Datei stehen (Test). / a key may appear in ONE file only (test).
+# Der Programmname bleibt in beiden Sprachen deutsch. / the program name stays German in both languages.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Begriffsverzeichnis: gleiche Wörter für gleiche Dinge in allen drei Oberflächen. Der Test prüft, daß jeder
+# Katalogtext, der den deutschen Begriff enthält, im Englischen den englischen Begriff benutzt.
+# Glossary: same words for the same things in all three interfaces. The test checks that every catalogue text that
+# contains the German term uses the English term in English.
+[begriffe]
+programmname = "Mathias Akku-Werkzeug"
+programmname_erklaert = "Mathias Akku-Werkzeug (Mathias' battery tool)"
+akku = "battery"
+akkus = "batteries"
+akkutyp = "battery type"
+chemie = "chemistry"
+kanal = "channel"
+ladegeraet = "charger"
+vorgang = "process"
+ladelotse = "charging pilot"
+ladeplan = "charging plan"
+etikett = "label"
+gastakku = "guest battery"
+erstaufnahme = "first check-in"
+erinnerung = "reminder"
+meldung = "notification"
+einsatzort = "place of use"
+einsatzgeraet = "appliance"
+nennkapazitaet = "nominal capacity"
+innenwiderstand = "internal resistance"
+zyklen = "cycles"
+zustand = "condition"
+auswertung = "analysis"
+uebersicht = "overview"
+einstellungen = "settings"
+konto = "account"
+benutzer = "user"
+recht = "permission"
+zugangsschluessel = "access token"
+koppeln = "pair"
+ausgemustert = "retired"
+faellig = "due"
+ueberfaellig = "overdue"
+bauform = "form factor"
+hersteller = "manufacturer"
+pruefprotokoll = "test report"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Gliederung (gleiche Reihenfolge in Webseite, App und – soweit möglich – Desktop)
+# structure (same order in web page, app and – where possible – desktop)
+[nav]
+uebersicht = "Overview"
+ladelotse = "Charging pilot"
+akkus = "Batteries"
+auswertung = "Analysis"
+meldungen = "Notifications"
+einstellungen = "Settings"
+konto = "Account"
+einstellungen_konto = "Settings/Account"
+hilfe = "Help"
+bedienfeld = "Control panel"
+akku_anlegen = "Create battery"
+typsuche = "Find battery type"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Knöpfe: gleiche Texte überall. Reihenfolge: Abbrechen links, Bestätigen rechts.
+# buttons: same texts everywhere. Order: cancel on the left, confirm on the right.
+[knopf]
+abbrechen = "Cancel"
+ok = "OK"
+speichern = "Save"
+schliessen = "Close"
+bearbeiten = "Edit"
+loeschen = "Delete"
+neu = "New"
+suchen = "Search"
+zuruecksetzen = "Reset"
+zurueck = "Back"
+weiter = "Next"
+aktualisieren = "Refresh"
+anmelden = "Sign in"
+abmelden = "Sign out"
+verbinden = "Connect"
+scannen = "Scan"
+start = "Start"
+stopp = "Stop"
+etikett_drucken = "Print label"
+etikett_nachdrucken = "Reprint label"
+pruefprotokoll = "Test report (PDF)"
+ladelotse = "Charging pilot"
+filter_zuruecksetzen = "Reset filters"
+mehr = "Load more"
+uebernehmen = "Apply"
+anzeigen = "Show"
+ja = "Yes"
+nein = "No"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Zustände von Kanälen (Statuscodes 0–6 der Schnittstelle) – Farben und Symbole in gestaltung.toml
+# channel states (status codes 0–6 of the interface) – colours and symbols in gestaltung.toml
+[zustand]
+s0 = "not connected"
+s1 = "ready"
+s2 = "charging"
+s3 = "discharging"
+s4 = "trickle/pause"
+s5 = "finished"
+s6 = "error"
+frei = "free"
+
+# Gesundheit (Bewertung eines Akkus, Stufen 0–3) / health (rating of a battery, levels 0–3)
+[gesundheit]
+titel = "Condition"
+g0 = "good"
+g1 = "good, with notes"
+g2 = "keep an eye on"
+g3 = "needs attention"
+keine_daten = "no data yet"
+unbekannt = "unknown"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Chemie (Akkutypen-Zahl der Ladegeräte) / chemistry (battery type number of the chargers)
+[chemie]
+nicd_nimh = "NiCd/NiMH"
+blei = "Lead"
+nicd = "NiCd"
+nimh = "NiMH"
+liion = "Li-ion"
+lipo = "LiPo"
+lifepo4 = "LiFePO4"
+li435 = "Li-4.35 V"
+nizn = "NiZn"
+agm = "AGM/CA"
+lto = "LTO"
+naion = "Na-ion"
+eneloop = "Eneloop"
+ram = "RAM"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Akkuliste: Spalten, Sortierung, Filter (gleiche Begriffe in allen drei Oberflächen; gerechnet im Mac-Dienst)
+# battery list: columns, sorting, filters (same terms in all three interfaces; computed in the Mac service)
+[liste]
+titel = "Batteries"
+nummer = "Number"
+name = "Name"
+akkutyp = "Battery type"
+chemie = "Chemistry"
+kapazitaet = "Nominal capacity"
+zustand = "Condition (% of nominal)"
+ri = "Internal resistance"
+zyklen = "Cycles"
+alter = "Age"
+letzter = "Last process"
+faellig = "Due date"
+einsatzort = "Place of use"
+sortieren = "Sort by"
+aufsteigend = "ascending"
+absteigend = "descending"
+filter = "Filter"
+suche = "Search (number, name, type, place of use …)"
+anzahl = "{anzahl} of {gesamt} batteries"
+leer = "No batteries found."
+alle = "all"
+f_chemie = "Chemistry"
+f_akkutyp = "Battery type"
+f_zustand = "Condition"
+f_faellig = "Due"
+f_faellig_ja = "due or overdue"
+f_ueberfaellig = "overdue only"
+f_bald = "due soon"
+f_im_geraet = "In a device"
+f_im_ladegeraet = "in a charger"
+f_im_einsatz = "in an appliance"
+f_frei = "not in use"
+f_herkunft = "Own/guest"
+f_eigen = "own only"
+f_gast = "guest batteries only"
+f_eigen_und_gast = "own and guest batteries"
+f_ausgemustert = "show retired"
+f_einsatzort = "Place of use"
+f_ohne_einsatzort = "without place of use"
+gemerkt = "Sorting and filters are remembered per user."
+jahre = "{jahre} y"
+monate = "{monate} mo"
+im_ladegeraet = "in charger: {ort}"
+im_einsatzgeraet = "in: {geraet}"
+gast = "Guest battery"
+ausgemustert = "retired"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Akku-Detailansicht / battery detail view
+[detail]
+titel = "Battery {nummer}"
+stammdaten = "Basic data"
+zustand = "Condition"
+vorgaenge = "Processes"
+erinnerungen = "Reminders and due dates"
+einsatz = "Use"
+kurve = "Curve of the last process"
+keine_kurve = "No measurement file for the last process."
+keine_vorgaenge = "No processes yet."
+keine_erinnerungen = "Nothing due."
+hersteller = "Manufacturer"
+akkutyp = "Battery type"
+chemie = "Chemistry"
+zellen = "Cells"
+nennspannung = "Nominal voltage"
+nennkapazitaet = "Nominal capacity"
+bauform = "Form factor"
+kaufdatum = "Purchase date"
+haendler = "Dealer"
+angelegt = "Created"
+herkunft = "Origin"
+notiz = "Note"
+besitzer = "Owner"
+einsatzort = "Place of use"
+einsatzgeraet = "Appliance"
+seit = "since {datum}"
+kapazitaet_gemessen = "Last measured capacity"
+prozent_nenn = "{prozent} % of nominal capacity"
+ri = "Internal resistance"
+ri_verlauf = "Internal resistance history"
+zyklen = "Cycles"
+alter = "Age"
+bewertung = "Rating"
+befunde = "Findings"
+empfehlung = "Recommendation"
+v_ende = "End"
+v_programm = "Program"
+v_kanal = "Channel"
+v_geladen = "Charged"
+v_entladen = "Discharged"
+v_ergebnis = "Result"
+bearbeiten_titel = "Edit battery {nummer}"
+gespeichert = "Saved."
+kein_recht = "Changing needs the permission “Create and edit batteries”."
+spannung = "Voltage"
+strom = "Current"
+zeit = "Time"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Einsatzort: wo steckt Akku X, was steckt in Gerät Y / place of use: where is battery X, what is in appliance Y
+[einsatzort]
+titel = "Place of use"
+beispiel = "e.g. remote control shutter 1 living room"
+vorschlaege = "Previous places of use"
+aendern = "Change place of use"
+entfernen = "Remove place of use"
+wo_ist = "Where is battery …?"
+was_steckt = "What is in …?"
+kein_ort = "No place of use entered."
+ort_von = "Battery {nummer} is in: {ort}"
+leer_ort = "There is no battery in “{ort}”."
+treffer = "{anzahl} battery(-ies) in “{ort}”."
+aufs_etikett = "Place of use on the label"
+geaendert = "Place of use saved."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Akkutyp-Suche nach Eigenschaften mit Rangfolge / battery type search by properties with ranking
+[typsuche]
+titel = "Find battery type by properties"
+erklaerung = "Exact matches come first, then descending by closeness. Empty fields are ignored."
+chemie = "Chemistry"
+spannung = "Nominal voltage (V)"
+zellen = "Number of cells"
+kapazitaet_von = "Capacity from (mAh)"
+kapazitaet_bis = "Capacity to (mAh)"
+bauform = "Form factor/size (AA, 18650 …)"
+laenge = "Length (mm)"
+durchmesser = "Diameter/width (mm)"
+gewicht = "Weight (g)"
+stecker = "Connector"
+hersteller = "Manufacturer"
+freitext = "Free text"
+quelle = "Search in"
+quelle_alle = "own battery types and catalogue"
+quelle_eigene = "own battery types only"
+quelle_katalog = "catalogue only"
+treffer = "{anzahl} matches"
+trefferquote = "Match"
+exakt = "exact"
+keine = "No matching battery types."
+eigen = "own battery type"
+katalog = "catalogue"
+abweichung = "{merkmal}: {abweichung} % off"
+passt = "{merkmal} matches"
+passt_nicht = "{merkmal} does not match"
+mindestens_ein = "Please enter at least one property."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Konto und Sprache / account and language
+[konto]
+sprache = "Language"
+sprache_de = "Deutsch (German)"
+sprache_en = "English"
+sprache_system = "same as the system"
+sprache_hinweis = "Applies to this interface and to notifications to you (MQTT, phone system, phone)."
+sprache_gespeichert = "Language saved."
+benutzer = "User"
+passwort = "Password"
+rechte = "Permissions"
+angemeldet_als = "Signed in as {benutzer}"
+zugangsschluessel = "Access token"
+mit_code = "Pair with code"
+
+# Rechte (eine Stelle, gleich benannt) / permissions (one place, same names)
+[recht]
+lesen = "View status, curves and batteries"
+steuern = "Start and stop channels"
+drucken = "Print labels"
+akkus = "Create and edit batteries"
+einstellungen = "Set up devices, interfaces, network and printers"
+aktualisieren = "Install program updates"
+benutzer = "Manage users"
+fehlt = "Permission “{recht}” missing"
+
+# Meldungsarten / notification kinds
+[meldungsart]
+fertig = "Process finished"
+fehler = "Process failed / error"
+warnung = "Warnings (temperature, deviation)"
+lotse = "Charging pilot: re-plug, next step"
+erinnerung = "Charging reminders"
+system = "System messages (storage, network drive, update)"
+
+# Meldungstexte (an Empfänger in deren Sprache) / notification texts (to recipients in their language)
+[meldungstext]
+kanal_titel = "{geraet} · channel {kanal}"
+fertig = "{titel}: finished"
+fehlgeschlagen = "{titel}: failed"
+akku = " – battery {nummer}"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Allgemeines / general
+[allgemein]
+laden = "Loading …"
+keine_verbindung = "No connection."
+fehler = "Error: {text}"
+stand = "As of {zeit}"
+version = "Version {version}"
+lizenz = "Licence (GNU GPL)"
+lizenz_text = "This program is free software under the GNU General Public License, version 2 or later."
+ueber = "About Mathias Akku-Werkzeug"
+ja = "yes"
+nein = "no"
+unbekannt = "unknown"
+tage = "{tage} days"
+seit_tagen = "{tage} days ago"
+heute = "today"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Mac-App 0.9.0 (0.9 Teil 3): Befunde, Empfehlungen und Erinnerungsgründe als Bausteine (texte.KText) – der deutsche
+# Wortlaut ist der bisherige aus gesundheit.py/erinnerung.py/lebenslauf.py/lsd.py; Zahlen und Daten kommen über
+# Platzhalter (je Sprache formatiert). / findings, recommendations and reminder reasons as building blocks; German
+# wording unchanged, numbers and dates via placeholders (formatted per language).
+[befund]
+keine_vorgaenge = "No charging or measuring processes recorded yet."
+strom_nicht_gehalten = "{datum}, channel {kanal}: discharge current not held – avg. {ist} A instead of {soll} A. The battery cannot deliver the current (high internal resistance, poor contact or almost empty)."
+einbruch = "{datum}, channel {kanal}: voltage collapses immediately under load ({wert} V/cell in {minuten} min, hardly any capacity)."
+ladespannung_schnell = "{datum}, channel {kanal}: charging voltage already at {wert} V/cell after {minuten} min – typical of high internal resistance."
+frueh_voll = "{datum}, channel {kanal}: detected as “full” after only {ah} Ah ({prozent} % of the nominal capacity) – premature cut-off, typical of aged cells or a loose contact."
+ladefaktor = "{datum}: charge factor {faktor} – a lot of charge is lost (heat/ageing)."
+kapazitaet = "Capacity {ah} Ah = {prozent} % of the nominal capacity (measured {datum})."
+kapazitaet_gesunken = "Capacity has dropped by {prozent} % since the first measurement."
+nie_gemessen = "No complete capacity measurement yet (run the program Discharge, Discharge/charge or Test)."
+ri_sehr_hoch = "Internal resistance very high: ≈ {ohm} Ω per cell (healthy: below 0.15 Ω; the value includes contacts and leads)."
+ri_erhoeht = "Internal resistance raised: ≈ {ohm} Ω per cell (healthy: below 0.15 Ω; the value includes contacts and leads)."
+ri_unauffaellig = "Internal resistance ≈ {ohm} Ω per cell – normal."
+ri_inkl_kontakte = "Internal resistance ≈ {ohm} Ω per cell (incl. contacts)."
+memory = "NiCd: not fully discharged {seit} – run “Discharge/charge” once against the memory effect."
+memory_ladungen = "for {anzahl} charges"
+memory_tage = "for {anzahl} days"
+memory_beginn = "since the start of the records"
+abgebrochen = "{anzahl} process(es) aborted (see log)."
+ri_einschalten = "when the current was switched on"
+ri_wechsel_laden = "when switching to charging"
+ri_wechsel_entladen = "when switching to discharging"
+# Gesundheitsseite (Desktop) / health page (desktop)
+html_titel = "Battery {nummer}:"
+html_empfehlung = "Recommendation:"
+html_kapazitaeten = "Capacity measurements"
+html_ri = "Internal resistance (estimated from the voltage step, incl. contacts)"
+html_kanal = "Channel {kanal}"
+html_grundlage = "Basis: {anzahl} recorded processes and their measurement files. The internal resistance is estimated from the voltage step when the current is switched on or reversed; poor contacts raise it – with values that need attention check the contacts first."
+
+[empfehlung]
+kontakte = "Clean the contacts of battery and charging cradle, seat the battery firmly and repeat on another channel."
+auffrischen = "If it stays like this: try the program “Refresh”, then “Discharge/charge” for a capacity measurement."
+verbraucht = "If that changes nothing either, the battery is worn out – sort it out (Edit → retired)."
+vergleichen = "At the next opportunity run “Discharge/charge” or “Test” and compare."
+
+[erinnerung]
+iv_nimh_voll = "NiMH loses about 20–30 % per month – recharge every 3 months"
+iv_lsd_voll = "Low self-discharge NiMH (LSD) loses only about 15 % per year – recharge once a year"
+iv_nicd_voll = "NiCd: Discharge/charge about every 6 months against the memory effect (may also be stored empty)"
+iv_blei_voll = "Lead-acid loses 3–5 % per month and must be stored full – recharge every 3 months"
+iv_nimh_leer = "NiMH is stored empty – charge after one month at the latest, otherwise deep discharge threatens"
+iv_nicd_leer = "NiCd may be stored empty – Discharge/charge about every 6 months against the memory effect"
+iv_blei_leer = "Lead-acid battery is stored empty – never store lead-acid batteries empty (sulphation), charge at once"
+iv_liion_voll = "Li-ion loses only 2–3 % per month – recharge to about 50–60 % every 6 months (storage charge, ≈ 3.8 V/cell); stored full it ages faster"
+iv_lipo_voll = "LiPo loses only 2–3 % per month – recharge to about 50–60 % every 6 months (storage charge, ≈ 3.8 V/cell); stored full it ages faster and swells"
+iv_lifepo4_voll = "LiFePO4 loses only little – recharge to about 50–60 % every 6 months (storage charge, ≈ 3.3 V/cell)"
+iv_liion_leer = "Lithium battery is stored empty – the protection circuit keeps discharging, below 2.5 V/cell permanent damage threatens: charge to storage voltage after one month at the latest"
+iv_lipo_leer = "LiPo is stored empty – below 3.0 V/cell permanent damage threatens: charge to storage voltage after one month at the latest"
+iv_lifepo4_leer = "LiFePO4 is stored empty – below 2.5 V/cell permanent damage threatens: charge to storage voltage after one month at the latest"
+iv_lto_voll = "LTO loses only little – recharge to about 50 % every 6 months (storage charge, ≈ 2.3 V/cell); no ALC device has an LTO charging method"
+iv_lto_leer = "LTO cell is stored empty – below 1.5 V/cell permanent damage threatens: charge to storage voltage after one month at the latest (with an LTO-capable charger)"
+iv_nizn_voll = "NiZn loses about 10–15 % per month and tolerates deep discharge badly – recharge every 3 months"
+iv_nizn_leer = "NiZn is stored empty – deep discharge harms NiZn cells: charge soon"
+st_ausgemustert = "retired"
+st_aus = "off"
+st_lsd_grund = "Do not charge during the LSD check (menu Batteries → LSD checks)"
+st_unbekannt = "unknown – no charge recorded yet"
+st_laeuft = "is being charged/measured right now"
+st_aus_iv_akku = "off (interval of the battery)"
+st_aus_iv_typ = "off (interval of the battery type)"
+eingestellt_chemie = "set for {chemie}: recharge or bring to storage voltage after {tage} days"
+eingestellt_leer = " – probably stored empty, therefore after {tage} days at the latest"
+eingestellt_monat = "set: every {monate} month"
+eingestellt_monate = "set: every {monate} months"
+vermutlich_leer = " (probably stored empty)"
+abstand_halbiert = "; health “{wort}” – interval halved"
+spaeter_bis = " (remind later until {datum})"
+empf_sofort = "charge at once"
+empf_lithium = "Charge to about 50–60 % (storage charge) – on devices without a storage program stop in time"
+empf_pflege = "Care: {titel}"
+faellig_seit = "due since {datum}"
+faellig_am = "due on {datum}"
+am = "on {datum}"
+datum = "{datum}"
+formierung_neu = "new battery without recorded processes – form it before use (several slow charge/discharge cycles)"
+formierung_wieder = "form again after {monate} months without use (long storage)"
+kaptest_alle = "Capacity test every {monate} months"
+kaptest_nie = "never fully measured yet"
+kaptest_keine = "no measurement yet – determine the capacity"
+pflege_nicd = "NiCd: discharge fully against the memory effect"
+pflege_allgemein = "fully discharging and charging keeps the cells in shape"
+pflege_monat = " – every {monate} month"
+pflege_monate = " – every {monate} months"
+lsd_messen = "{name}: measure the remaining capacity (due since {datum})"
+lsd_laeuft = "{name} runs until {datum}"
+w_selbstentladungstest = "Self-discharge test"
+w_lithium = "Lithium"
+w_nimh_lsd = "NiMH (LSD)"
+# /api/v1/erinnerungen
+api_selbstentladung = "Self-discharge check"
+api_wartezeit_vorbei = "Waiting time over – measure the remaining capacity"
+api_wartezeit_laeuft = "Waiting time running"
+api_alterung = "Ageing"
+api_ausmustern = "Consider retiring"
+api_fehler = "Tasks not readable: {fehler}"
+# Gesundheitsseite: Zeile „Ladeerinnerung“ (Desktop) / health page: line "charge reminder" (desktop)
+html_titel = "Charge reminder:"
+html_ausgeschaltet = "switched off altogether (menu Batteries)."
+html_naechste = "next charge on {datum}"
+html_zuletzt = " · last charged {datum}"
+html_leer = " · probably stored empty"
+html_empfehlung = " – recommendation: {text}"
+html_weitere = "Further tasks:"
+st_laedt_gerade = "charging now"
+
+# Ausmusterungs-Vorschlag (lebenslauf.py) / retirement suggestion
+[alterung]
+kapazitaet = "measured capacity only {prozent} % of the nominal capacity (threshold {schwelle} %)"
+ri_gestiegen = "internal resistance has risen by {prozent} % since the first measurement (threshold {schwelle} %)"
+alter = "{jahre} years old (guide value {gruppe}: {grenze} years)"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Mac-App 0.9.1: Schreibsperre ungeprüfter Treiber / write lock of unverified drivers
+[treiber]
+schreibsperre = "Writing locked until device test – reading works"
+schreibsperre_lang = "Driver “{name}”: writing locked until device test – reading works. This driver has not yet been checked on a real device (emulator and documents only). Unlock per device after the driver test: menu Device → “Ungeprüften Treiber freigeben …” (unlock unverified driver)."
+schreibsperre_start = "Start refused: {name} – writing locked until device test – reading works."

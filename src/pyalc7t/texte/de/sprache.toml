@@ -1,0 +1,13 @@
+# Mathias Akku-Werkzeug – Angaben zur Sprache (eine Datei je Sprachordner, Pflicht)
+# details of the language (one file per language folder, required)
+# name = Name der Sprache in ihr selbst (für die Auswahllisten) / name of the language in itself (for the lists)
+# name_de, name_en = Name auf Deutsch und Englisch / name in German and English
+# dezimal = Dezimalzeichen, datum = Datumsform (strftime) / decimal sign, date format (strftime)
+# rueckfall = Sprache für fehlende Texte (Vorgabe: en, dann de) / language for missing texts (default: en, then de)
+[sprache]
+code = "de"
+name = "Deutsch"
+name_de = "Deutsch"
+name_en = "German"
+dezimal = ","
+datum = "%d.%m.%Y"

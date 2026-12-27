@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "ausgeschaltete_anbieten": false,
+ "geraete": [
+  {
+   "id": "m6dbe0698",
+   "merken": null,
+   "modell": "alc7000",
+   "erstmals": "2026-12-27T02:05:07",
+   "port": "/dev/upgrade-test",
+   "zuletzt_verbunden": "2026-12-27T02:05:07",
+   "name": "Werkbank links",
+   "modellname": "ALC 7000 Expert",
+   "version": "1.6"
+  }
+ ]
+}

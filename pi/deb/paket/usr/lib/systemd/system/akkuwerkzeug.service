@@ -1,0 +1,39 @@
+# Mathias Akku-Werkzeug – Dienst ohne Bildschirm (headless service)
+# Startet nach dem Netz, als eigener Systembenutzer mit Zugriff auf USB-Seriell-Adapter (dialout).
+# Starts after the network, as its own system user with access to USB serial adapters (dialout).
+# --einrichtung: ohne Konfiguration nur die Einrichtungsseite im Heimnetz (zuerst eigenes Paßwort).
+# --einrichtung: without configuration only the setup page in the home network (own password first).
+[Unit]
+Description=Mathias Akku-Werkzeug (Dienst ohne Bildschirm)
+Documentation=file:///usr/share/doc/akkuwerkzeug/LIESMICH.md
+After=network-online.target avahi-daemon.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=akkuwerkzeug
+Group=akkuwerkzeug
+SupplementaryGroups=dialout
+WorkingDirectory=/var/lib/akkuwerkzeug
+Environment=HOME=/var/lib/akkuwerkzeug
+Environment=XDG_DATA_HOME=/var/lib/akkuwerkzeug/daten
+Environment=XDG_CONFIG_HOME=/var/lib/akkuwerkzeug/konfig
+Environment=XDG_STATE_HOME=/var/lib/akkuwerkzeug/zustand
+Environment=AKKUWERKZEUG_OHNE_QT=1
+Environment=PYTHONUTF8=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/akkuwerkzeug-dienst
+Restart=on-failure
+RestartSec=10
+# Härtung / hardening (nmcli und lpadmin laufen über D-Bus/polkit bzw. IPP, brauchen kein setuid)
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target

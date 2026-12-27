@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Erzeugt aus src/pyalc7t/gestaltung.toml durch werkzeuge/gemeinsam_erzeugen.py – nicht von Hand ändern. -->
+<!-- Generated from src/pyalc7t/gestaltung.toml by werkzeuge/gemeinsam_erzeugen.py – do not edit by hand. -->
+<resources>
+   <dimen name="abstand">8dp</dimen>
+   <dimen name="abstand_gross">16dp</dimen>
+   <dimen name="abstand_klein">4dp</dimen>
+   <dimen name="ecke">8dp</dimen>
+   <dimen name="knopf_hoehe">44dp</dimen>
+   <dimen name="schrift">15sp</dimen>
+   <dimen name="schrift_gross">18sp</dimen>
+   <dimen name="schrift_klein">12sp</dimen>
+   <dimen name="schrift_wert">22sp</dimen>
+   <dimen name="zeile_hoehe">48dp</dimen>
+</resources>

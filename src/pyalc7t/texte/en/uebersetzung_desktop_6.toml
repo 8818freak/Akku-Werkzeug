@@ -1,0 +1,6 @@
+# Mathias Akku-Werkzeug – Desktop-Texte DE → EN, Teil 6 (Nachtrag Mac-App 0.9.2; Teil von texte/, siehe katalog.toml)
+# Desktop texts DE → EN, part 6 (addendum Mac app 0.9.2; part of texte/, see katalog.toml)
+# Module / modules: treibertestdialog.py (Treibertest als Text kopieren / copy driver test as text)
+[uebersetzung]
+"Als Text kopieren" = "Copy as text"
+"In der Zwischenablage: Kurzfassung des Treibertests (ohne persönliche Daten)." = "On the clipboard: short version of the driver test (no personal data)."

@@ -1,0 +1,69 @@
+/* DE: Druck-Stylesheet für die Kurzbeschreibung (Chrome headless -> PDF), nach dem Muster des Diskettenretters.
+   EN: print stylesheet for the short description (headless Chrome -> PDF), modelled on Floppy Rescue. */
+@page { size: A4; margin: 13mm 14mm 13mm 14mm; }
+:root {
+  --ink: #1C2430; --soft: #52606D; --faint: #7C8791;
+  --blau: #4A6A80; --blau-dunkel: #344D5E; --rot: #C0452C;
+  --linie: #C9CFC7; --flaeche: #F3F5F2; --gelb: #fff3c4;
+}
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; color: var(--ink); font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+       font-size: 10pt; line-height: 1.42; }
+.kopf { display: block; height: 20mm; width: auto; margin: 0 0 6mm; }
+h1 { font-size: 22pt; line-height: 1.15; margin: 0 0 1mm; color: var(--blau-dunkel); }
+.untertitel { font-size: 12pt; color: var(--soft); margin: 0 0 6mm; }
+h2 { font-size: 14.5pt; color: var(--blau-dunkel); margin: 6mm 0 2.5mm; padding-bottom: 1.2mm;
+     border-bottom: 1.5px solid var(--blau); page-break-after: avoid; break-after: avoid; }
+h3 { font-size: 11.5pt; color: var(--blau-dunkel); margin: 5mm 0 1.5mm; page-break-after: avoid; break-after: avoid; }
+p { margin: 0 0 2.4mm; orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 2.6mm; padding-left: 6mm; }
+li { margin: 0 0 1mm; }
+a { color: var(--blau-dunkel); }
+code, .taste { font-family: Menlo, "SF Mono", Consolas, monospace; font-size: 9pt; background: var(--flaeche);
+       padding: 0 1mm; border-radius: 2px; }
+pre { font-family: Menlo, "SF Mono", Consolas, monospace; font-size: 8.2pt; line-height: 1.35; background: var(--flaeche);
+      border: 1px solid var(--linie); border-radius: 3px; padding: 2.5mm 3mm; white-space: pre; overflow: hidden;
+      page-break-inside: avoid; break-inside: avoid; }
+table { border-collapse: collapse; width: 100%; margin: 1mm 0 3.5mm; font-size: 9.4pt; page-break-inside: auto; }
+tr { page-break-inside: avoid; break-inside: avoid; }
+th { text-align: left; background: var(--flaeche); color: var(--blau-dunkel); font-weight: bold; }
+th, td { border: 1px solid var(--linie); padding: 1.3mm 2mm; vertical-align: top; }
+.abb { margin: 2mm 0 4mm; page-break-inside: avoid; break-inside: avoid; text-align: center; }
+.abb img { max-width: 100%; height: auto; border: 1px solid var(--linie); border-radius: 3px; }
+.abb .unter { font-size: 8.8pt; color: var(--soft); margin-top: 1mm; text-align: left; }
+.abb.schmal img { max-width: 62%; }
+.hinweis { border-left: 3px solid var(--blau); background: var(--flaeche); padding: 2mm 3mm; margin: 2mm 0 3.5mm;
+           page-break-inside: avoid; break-inside: avoid; }
+.hinweis.warnung { border-left-color: var(--rot); background: #F6E7E2; }
+.hinweis b.marke { display: block; font-size: 8pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--blau); }
+.hinweis.warnung b.marke { color: var(--rot); }
+.farbe { display: inline-block; width: 3.2mm; height: 3.2mm; border-radius: 1px; vertical-align: -0.4mm; margin-right: 1mm; }
+/* DE: Inhaltsverzeichnis. EN: table of contents. */
+.toc { border: 1px solid var(--linie); background: var(--flaeche); padding: 3mm 5mm; margin: 0 0 6mm;
+       page-break-inside: avoid; break-inside: avoid; }
+.toc b { color: var(--blau-dunkel); }
+.toc ol { margin: 1.5mm 0 0; padding-left: 6mm; columns: 2; column-gap: 8mm; }
+.toc li { margin: 0 0 0.6mm; }
+.toc a { text-decoration: none; }
+.neue-seite { page-break-before: always; break-before: page; }
+.fuss { margin-top: 8mm; padding-top: 2mm; border-top: 1px solid var(--linie); color: var(--faint); font-size: 8.5pt; }
+.zwei { display: flex; gap: 5mm; }
+.zwei > div { flex: 1; }
+/* DE: Prüfstand-Stufen (Farbe plus Wort, damit es auch schwarzweiß lesbar bleibt).
+   EN: test-status levels (colour plus word, so it stays readable in black and white). */
+.stufe { display: inline-block; padding: 0 1.4mm; border-radius: 2px; font-weight: bold; font-size: 8.8pt; white-space: nowrap; }
+.stufe.echt { background: #DCEFD9; color: #1F5A23; }
+.stufe.emu { background: var(--gelb); color: #6B5200; }
+.stufe.nicht { background: #F6E7E2; color: var(--rot); }
+.gesperrt { color: var(--rot); font-weight: bold; }
+.dank { border: 1.5px solid var(--blau); background: var(--flaeche); padding: 3mm 4mm; margin: 0 0 5mm;
+        page-break-inside: avoid; break-inside: avoid; }
+.dank h2 { margin-top: 0; }
+table.pruef td:first-child { width: 30%; }
+.bilder3 { display: flex; gap: 4mm; justify-content: center; margin: 2mm 0 4mm; page-break-inside: avoid; break-inside: avoid; }
+.bilder3 img { width: 20%; height: auto; border: 1px solid var(--linie); border-radius: 3px; }
+.abb.mittel img { max-width: 78%; }
+/* DE: Bildzeile: Programm und App nebeneinander. EN: picture row: program and app side by side. */
+.bildzeile { display: flex; gap: 3mm; align-items: flex-start; margin: 2mm 0 1mm; page-break-inside: avoid; break-inside: avoid; }
+.bildzeile img { height: 62mm; width: auto; border: 1px solid var(--linie); border-radius: 3px; }

@@ -1,0 +1,45 @@
+#!/bin/sh
+# postinst – Mathias Akku-Werkzeug
+# Legt den Systembenutzer an, gibt ihm die serielle Schnittstelle (dialout) und startet den Dienst.
+# Creates the system user, grants serial access (dialout) and starts the service.
+set -e
+
+BENUTZER=akkuwerkzeug
+DATEN=/var/lib/akkuwerkzeug
+
+if [ "$1" = "configure" ]; then
+    # Systembenutzer ohne Anmeldung / system user without login
+    if ! getent passwd "$BENUTZER" >/dev/null; then
+        adduser --system --group --home "$DATEN" --no-create-home \
+                --gecos "Mathias Akku-Werkzeug" "$BENUTZER"
+    fi
+    # Serielle Adapter (/dev/ttyUSB*, /dev/ttyACM*) gehören der Gruppe dialout
+    # serial adapters belong to group dialout
+    for g in dialout plugdev bluetooth lp lpadmin gpio i2c; do
+        if getent group "$g" >/dev/null; then
+            case "$g" in
+                lpadmin) ;;   # nur über akkuwerkzeug-drucker an / only via akkuwerkzeug-drucker an
+                *) adduser "$BENUTZER" "$g" >/dev/null 2>&1 || true ;;
+            esac
+        fi
+    done
+    mkdir -p "$DATEN"
+    chown "$BENUTZER:$BENUTZER" "$DATEN"
+    chmod 0750 "$DATEN"
+    # polkit neu einlesen (Regel für nmcli in der Browser-Einrichtung) / reload polkit rules
+    if command -v systemctl >/dev/null && systemctl is-active --quiet polkit 2>/dev/null; then
+        systemctl reload polkit 2>/dev/null || systemctl restart polkit 2>/dev/null || true
+    fi
+fi
+
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload >/dev/null 2>&1 || true
+    if [ "$1" = "configure" ]; then
+        # Nur der Hauptdienst ist an; Hotspot, USV, RAM-Abgleich bleiben aus (ab Werk aus)
+        # only the main service is enabled; hotspot, UPS, RAM sync stay off (off by default)
+        systemctl enable akkuwerkzeug.service >/dev/null 2>&1 || true
+        systemctl restart akkuwerkzeug.service >/dev/null 2>&1 || true
+    fi
+fi
+echo "Akku-Werkzeug: Einrichtung im Browser unter http://$(hostname).local:8657/ (nur Heimnetz)."
+exit 0

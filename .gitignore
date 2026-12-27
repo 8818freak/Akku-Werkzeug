@@ -1,0 +1,51 @@
+# Mathias Akku-Werkzeug – was nicht ins öffentliche Repo gehört
+# what does not belong in the public repository
+
+# Python / Python
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/
+.venv/
+
+# Bauergebnisse und Ablagen / build outputs and release folders
+build/
+dist/
+android/build/
+windows/Ergebnis/
+src/pyalc7t/Manual/**/*.pdf
+
+# Interne Unterlagen, Sicherungen, Fremdquellen / internal documents, backups, foreign sources
+Doku/
+Sicherungen/
+Fremdquellen/
+WUENSCHE.md
+LIESMICH.md
+LIESMICH.md.vor-*
+android/STAND.md
+pi/STAND.md
+pi/ZUGANG*.txt
+*.vor-*
+werkzeuge/isi_bericht.json
+
+# Schlüssel / keys
+*.jks
+*.keystore
+*.p12
+
+# macOS / Windows
+.DS_Store
+Thumbs.db
+
+# Pi-Bauausgaben / Pi build outputs
+pi/deb/ausgabe/
+# DE: pi/deb/paket/ ist Quelle (DEBIAN-Skripte, systemd, /etc) und gehört hinein. / EN: pi/deb/paket/ is source.
+pi/deb/paket/**/__pycache__/
+.pdfdruck_*
+
+# Interne Webseiten-Entwürfe / internal web page drafts
+veroeffentlichung/*_cms.html
+veroeffentlichung/NEUE_BILDER.txt
+# Bauschlüssel und Test-Schlüssel / build keys
+android/build/
+pi/KARTE_SCHREIBEN.md

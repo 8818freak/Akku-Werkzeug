@@ -1,0 +1,25 @@
+// Mac-App 0.8.9: Erzeuger von tests/daten/cp_accu.alc mit der echten Klasse aus ChargeProfessional 3.0.1.
+// generator of tests/daten/cp_accu.alc with the real class from ChargeProfessional 3.0.1.
+// Als Gen.java speichern / save as Gen.java: javac -cp ChargeProfessional-3.0.1.jar Gen.java && java -cp ChargeProfessional-3.0.1.jar:. Gen cp_accu.alc
+import Communication.AccuStatic;
+import java.io.*;
+public class Gen {
+  public static void main(String[] a) throws Exception {
+    AccuStatic[] db = new AccuStatic[40];
+    for (int i = 0; i < 40; i++) db[i] = new AccuStatic(i, i);
+    // (internalNr, alcNr, name, type, cells, discharge 0.1mA, charge 0.1mA, capacity 0.0001mAh, break, flags, loadFactor)
+    db[0] = new AccuStatic(0, 0, "Eneloop", 1, 4, 10000, 20000, 19000000, 5, 0, 250);
+    db[1] = new AccuStatic(1, 1, "Bleigel", 4, 6, 5000, 7000, 72000000, 10, 1, 140);
+    db[2] = new AccuStatic(2, 2, "LiIo 18650", 3, 2, 15000, 15000, 30000000, 0, 0, 250);
+    db[5] = new AccuStatic(5, 5, "Akku ßüö", 5, 4, 12000, 60000, 200000000, 60, 0, 250);
+    db[7] = new AccuStatic(7, 7, "NiCd-Pack", 0, 8, 3000, 12000, 6000000, 3, 0, 125);
+    db[39] = new AccuStatic(39, 39, "Letzter", 8, 6, 8000, 8000, 2000000000, 1, 0, 250);
+    db[10] = new AccuStatic(10, 10, "Eneloop", 1, 4, 10000, 20000, 19000000, 5, 0, 250);
+    db[11] = new AccuStatic(11, 11, "Ohne Strom", 1, 1, 0, 0, 25000005, 0, 0, 250);
+    db[12] = new AccuStatic(12, 12, "Fremdtyp", 9, 1, 1000, 1000, 10000000, 0, 0, 250);
+    db[13] = new AccuStatic(13, 13, "Krumm", 1, 0, 1239, 99999, 8009999, 0, 0, 250);
+    db[1].setUpdate(true);
+    ObjectOutputStream o = new ObjectOutputStream(new FileOutputStream(a[0]));
+    o.writeObject(db); o.flush(); o.close();
+  }
+}

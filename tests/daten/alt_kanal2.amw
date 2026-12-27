@@ -1,0 +1,41 @@
+# Messdatendatei des Programms pyalc7t angelegt 01-02-2025 10:00:00
+#
+# Konfiguration des Kanals
+#
+# Einstellungen beim Start der Aufzeichnung:
+# Kanal:              2         Programm:     Entl./Laden
+# Zellenzahl:         4         Akkutyp:      NiCd/NiMH
+# Nennspannung:    4.80 V     Ladestrom:    1.000 A
+# Nennkapazität:  2.000 Ah    Entladestrom: 0.500 A
+#
+# Messwerte
+# Zeit [Sek] Spannung [V] Strom [A]
+  000000        5.100      0.500
+  000060        5.050      0.500
+  000120        5.000      0.500
+  000180        4.950      0.500
+  000240        4.900      0.500
+  000300        4.850      0.500
+  000360        4.800      0.500
+  000420        4.750      0.500
+  000480        4.700      0.500
+  000540        4.650      0.500
+# 000600 Messwert beim Umschalten: 4.600 V 1.000 A
+# 000600 Umgeschaltet auf Laden - entladene Kapazität  0.075 Ah
+  000660        4.900      1.000
+  000720        4.950      1.000
+  000780        5.000      1.000
+  000840        5.050      1.000
+  000900        5.100      1.000
+  000960        5.150      1.000
+  001020        5.200      1.000
+  001080        5.250      1.000
+  001140        5.300      1.000
+  001200        5.350      1.000
+#
+# Programmende
+# Zuletzt geladen:      0.150 Ah
+# Zuletzt entladen:     0.075 Ah
+# Maximalspannung:      5.350 V 
+# Minimalspannung:      4.650 V 
+# Delta-Peak Spannung:  0.000 V 

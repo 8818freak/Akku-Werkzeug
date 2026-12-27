@@ -1,0 +1,1263 @@
+# -*- coding: utf-8 -*-
+# Mac-App 0.6.0: Einrichtungsseite und Kiosk-Ansicht des Dienstes (touchfreundlich, Hell/Dunkel nach System)
+# Mac app 0.6.0: setup page and kiosk view of the service (touch-friendly, light/dark follows the system)
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+#
+# Alle Seiten enthalten keine Daten und kein Paßwort; sie holen alles über /api/v1 mit dem Sitzungsschlüssel.
+# „Angemeldet bleiben“ legt den Schlüssel in localStorage dieses Browsers (widerrufbar unter /konto).
+# all pages hold no data; "stay signed in" keeps the session key in this browser's localStorage (revocable).
+#
+# Mac-App 0.8.10 (0.9 Teil 2, „wie aus einem Guß“):
+#  - alle Texte zweisprachig aus dem gemeinsamen Textkatalog (/texte.json, Schlüssel in data-t / t("…")); die
+#    deutschen Texte stehen weiter im HTML (Vorgabe, falls der Katalog nicht lädt);
+#  - gemeinsame Gestaltung aus gestaltung.toml (gestaltung.css(), beim Ausliefern eingesetzt), Programmsymbol in der
+#    Kopfleiste, Zustandssymbole aus gestaltung.toml (beim Ausliefern eingesetzt);
+#  - gleiche Gliederung auf jeder Seite: Übersicht – Ladelotse – Akkus – Auswertung – Meldungen – Einstellungen/Konto;
+#  - neue Seiten /akkus (Liste sortiert/gefiltert im Dienst, Einsatzort-Suche, Akkutyp-Suche), /akku?nr= (Detail),
+#    /meldungen.
+# 0.8.10 (0.9 part 2, "all of a piece"): all texts bilingual from the shared catalogue; shared design from
+# gestaltung.toml; same navigation on every page; new pages /akkus, /akku?nr=, /meldungen.
+
+import json
+
+# Platzhalter, die beim Ausliefern ersetzt werden (ausliefern()) / placeholders replaced on delivery
+STIL_LINK = '<link rel="stylesheet" href="/stil.css">'
+SYMBOLE_PLATZ = "/*SYMBOLE*/null"
+
+# Seitenspezifische Ergänzungen zu /stil.css (Farben nur über die Variablen aus gestaltung.toml)
+# page additions to /stil.css (colours only through the variables from gestaltung.toml)
+GRUNDSTIL = r"""
+:root{color-scheme:light dark}
+[hidden]{display:none!important}
+a{color:var(--primaer)}
+@media (prefers-color-scheme: dark){a{color:#8db8e0}}
+header.kopf a{color:var(--primaer-text)}
+header.kopf h1 img{width:28px;height:28px;border-radius:6px}
+header.kopf .stand{font-size:13px;opacity:.85;font-weight:normal}
+a.hilfe{display:inline-block;min-width:28px;height:28px;line-height:28px;border-radius:14px;background:var(--primaer);color:var(--primaer-text);text-align:center;font-size:16px;text-decoration:none;margin-left:6px}
+button{padding:6px 16px;border:1px solid var(--rand);background:var(--karte);color:var(--text);cursor:pointer}
+button.haupt{background:var(--primaer);color:var(--primaer-text);border-color:var(--primaer)}
+button.warn{background:var(--fehler);color:#fff;border-color:var(--fehler)}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{padding:6px 10px;border:1px solid var(--rand);background:var(--karte);color:var(--text);box-sizing:border-box;border-radius:var(--ecke);min-height:var(--knopf)}
+textarea{font:inherit;width:100%;min-height:88px}
+input[type=checkbox]{min-height:28px;width:28px;height:28px;vertical-align:middle}
+label{display:block;margin:10px 0 4px;min-height:32px}.zeile{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.zeile label{margin:0}
+.karte{margin:12px;padding:14px 16px}.karte h2{margin:0 0 8px;font-size:19px}
+.fehler{color:var(--fehler);font-weight:bold}.gut{color:var(--gut);font-weight:bold}
+table{border-collapse:collapse;width:100%}td,th{padding:8px 6px;border-bottom:1px solid var(--rand);text-align:left;vertical-align:middle}
+"""
+
+# Gliederung (verbindlich, gleiche Reihenfolge überall; Katalogschlüssel nav.*)
+# structure (binding, same order everywhere; catalogue keys nav.*)
+NAV = (("/", "nav.uebersicht", "Übersicht", "uebersicht"),
+       ("/lotse", "nav.ladelotse", "Ladelotse", "lotse"),
+       ("/akkus", "nav.akkus", "Akkus", "akkus"),
+       ("/auswertung", "nav.auswertung", "Auswertung", "auswertung"),
+       ("/meldungen", "nav.meldungen", "Meldungen", "meldungen"),
+       ("/konto", "nav.einstellungen_konto", "Einstellungen/Konto", "konto"))
+
+
+def _kopf_anfang(titel_k, titel_de, stand=True):
+   return ('<header class="kopf"><h1><img src="/favicon.png" alt=""><span data-t="%s">%s</span>%s</h1>'
+           % (titel_k, titel_de, ' <span id="stand" class="stand"></span>' if stand else ""))
+
+
+def kopf(aktiv, titel_k, titel_de, hilfe="/hilfe", extra=""):
+   """Kopfleiste mit Programmsymbol, voller Navigation, Hilfe „?“ und Sprachumschalter.
+   header with program icon, full navigation, help "?" and language switch."""
+   links = "".join('<a href="%s"%s data-t="%s">%s</a>' % (h, ' class="aktiv"' if n == aktiv else "", k, de)
+                   for h, k, de, n in NAV)
+   return (_kopf_anfang(titel_k, titel_de) + '<nav class="haupt">' + links +
+           '<a href="%s" target="_blank" title="Hilfe" data-tt="nav.hilfe">?</a>%s' % (hilfe, extra) +
+           '<button id="sprachknopf" onclick="spracheUmschalten()" title="Sprache / Language">EN</button></nav></header>')
+
+
+def kopf_schlank(titel_k, titel_de, links, extra=""):
+   """Schlanke Kopfleiste (Bedienfeld, Einrichtung): nur wenige Ziele und der Sprachknopf.
+   slim header (kiosk, setup): only a few links and the language button."""
+   a = "".join('<a href="%s" data-t="%s">%s</a>' % (h, k, de) for h, k, de in links)
+   return (_kopf_anfang(titel_k, titel_de) + '<nav class="haupt">' + a + extra +
+           '<button id="sprachknopf" onclick="spracheUmschalten()" title="Sprache / Language">EN</button></nav></header>')
+
+
+def seitenkopf(titel_de, mehr_stil=""):
+   """<head> mit Favicon, gemeinsamem Stil und Seitenstil. / <head> with favicon, shared and page style."""
+   return ('<!DOCTYPE html>\n<html lang="de"><head><meta charset="utf-8"><meta name="viewport" '
+           'content="width=device-width, initial-scale=1">\n<title>' + titel_de +
+           ' – Mathias Akku-Werkzeug</title><link rel="icon" href="/favicon.png">' + STIL_LINK +
+           '<style>' + GRUNDSTIL + mehr_stil + '</style></head>')
+
+
+def ausliefern(html):
+   """Seite zum Senden fertig machen: gemeinsames CSS aus gestaltung.toml und Zustandssymbole einsetzen (eine Quelle).
+   Das CSS wird eingebettet, weil die Content-Security-Policy des Dienstes nur eingebettete Stile erlaubt.
+   prepare a page for sending: insert the shared CSS and the state symbols from gestaltung.toml (one source). The CSS
+   is embedded because the service's content security policy allows inline styles only."""
+   from . import gestaltung
+   html = html.replace(SYMBOLE_PLATZ, json.dumps(gestaltung.android_symbole(), ensure_ascii=False))
+   html = html.replace(STIL_LINK, '<style id="stil">' + gestaltung.css() + "</style>")
+   return html.encode("utf-8")
+
+
+ANMELDEN_JS = r"""
+function schluessel(){ return localStorage.getItem("akkuschluessel") || sessionStorage.getItem("akkuschluessel") || sessionStorage.getItem("akkutoken") || ""; }
+function merken(s, dauerhaft){ sessionStorage.removeItem("akkuschluessel"); localStorage.removeItem("akkuschluessel");
+  (dauerhaft ? localStorage : sessionStorage).setItem("akkuschluessel", s); }
+function vergessen(){ localStorage.removeItem("akkuschluessel"); sessionStorage.removeItem("akkuschluessel"); sessionStorage.removeItem("akkutoken"); }
+// Mac-App 0.8.10: jeder API-Aufruf mit lang=<Sprache> / every API call with lang=<language>
+function mitSprache(p){ return p + (p.indexOf("?") >= 0 ? "&" : "?") + "lang=" + SPRACHE; }
+async function api(pfad, obj, roh){ const o = {headers: {"Authorization": "Bearer " + schluessel()}, cache: "no-store"};
+  if (obj !== undefined) { o.method = "POST"; if (roh) { o.body = obj; o.headers["Content-Type"] = "application/octet-stream"; } else { o.body = JSON.stringify(obj); o.headers["Content-Type"] = "application/json"; } }
+  const r = await fetch("/api/v1/" + mitSprache(pfad), o); let d = {}; try { d = await r.json(); } catch(e) {}
+  if (r.status === 401) { const x = new Error(d.meldung || t("web.bitte_anmelden")); x.anmelden = true; x.status = 401; throw x; }
+  if (!r.ok) { const x = new Error(d.meldung || d.fehler || ("HTTP " + r.status)); x.status = r.status; throw x; } return d; }
+function esc(t){ const d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; }
+// Mac-App 0.9.2: Quellen-Link „Datenblatt“ mit Archivkopie (archive.org) daneben / source link with archived copy
+// Mac-App 0.9.2: unklarer Zugang (tx, hw) nur als Text / unclear access (tx, hw) as text only
+function quellLinks(u, a, tx, hw){ if (!u) return tx ? esc(tx) + (hw ? " <i>(" + esc(hw) + ")</i>" : "") : ""; const h = x => esc(x).replace(/"/g, "&quot;"), ziel = '" target="_blank" rel="noopener noreferrer">';
+  return '<a href="' + h(u) + ziel + esc(t("quellen.datenblatt")) + "</a>" + (a ? ' · <a href="' + h(a) + ziel + esc(t("ueber.archiv")) + "</a>" : ""); }
+// Mac-App 0.9.2: Etikettendrucker – Vorwahl wie im Desktop (vom Dienst: etikettendrucker), sonst Standard; gemerkt
+// wird nur eine bewußte Umwahl (onchange), nie der beim Drucken vorgewählte Drucker.
+// 0.9.2: label printer – preselection as on the desktop, else default; only a deliberate change is remembered.
+function etDrucker(l){ const g = localStorage.getItem("etikettdrucker_gewaehlt") || "";
+  if (g && l.some(d => d.name === g)) return g; return ((l.find(d => d.etikettendrucker) || l.find(d => d.standard) || l[0] || {}).name) || ""; }
+function etDruckerMerken(s){ if (s && s.value) localStorage.setItem("etikettdrucker_gewaehlt", s.value); }
+function vollbild(){ if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{}); }
+async function anmeldenMit(p, b, name, ben){ let st = {}; try { st = await (await fetch("/api/v1/einrichtung/stand", {cache: "no-store"})).json(); } catch(e) {}
+  if (st.passwort_gesetzt) { const r = await fetch("/api/v1/" + mitSprache("anmelden"), {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({benutzer: ben || "", passwort: p, dauerhaft: b, name: name})});
+    const d = await r.json(); if (!r.ok) throw new Error(d.meldung || t("web.anmeldung_fehlgeschlagen")); merken(d.schluessel, b); }
+  else merken(p, b); }
+"""
+
+# Mac-App 0.8.10: Sprache, Textkatalog, Zahlen, Symbole – in jede Seite eingesetzt
+# 0.8.10: language, text catalogue, numbers, symbols – inserted into every page
+GEMEINSAM_JS = r"""
+let SPRACHE = "de", TX = {}, MIT_KONTO = false, KONTO_SPRACHE = "", SPRACHEN = [["de", "Deutsch"], ["en", "English"]], DEZ = ",";
+const SYM = """ + SYMBOLE_PLATZ + r""" || {};
+(function(){ const q = new URLSearchParams(location.hash.slice(1)); const tk = q.get("token");
+  if (tk) { sessionStorage.setItem("akkutoken", tk); history.replaceState(null, "", location.pathname + location.search); } })();
+function t(k, w){ let s = Object.prototype.hasOwnProperty.call(TX, k) ? TX[k] : k;
+  if (w) for (const n of Object.keys(w)) s = s.split("{" + n + "}").join(w[n] == null ? "" : String(w[n])); return s; }
+// wie t(), aber als HTML: Vorlage maskiert, Werte schon fertiges (maskiertes) HTML / like t() but HTML: template escaped, values ready HTML
+function th(k, w){ let s = esc(t(k)); if (w) for (const n of Object.keys(w)) s = s.split("{" + n + "}").join(w[n] == null ? "" : String(w[n])); return s; }
+function texteSetzen(w){ w = w || document;
+  w.querySelectorAll("[data-t]").forEach(e => { const k = e.getAttribute("data-t"); if (k in TX) e.textContent = TX[k]; });
+  w.querySelectorAll("[data-tp]").forEach(e => { const k = e.getAttribute("data-tp"); if (k in TX) e.placeholder = TX[k]; });
+  w.querySelectorAll("[data-tt]").forEach(e => { const k = e.getAttribute("data-tt"); if (k in TX) e.title = TX[k]; }); }
+// Sprache: Benutzerkonto (GET /api/v1/ich/sprache) > im Browser gemerkt > Browsersprache
+// language: user account > remembered in this browser > browser language
+async function spracheLaden(){ let s = ""; MIT_KONTO = false; KONTO_SPRACHE = "";
+  if (schluessel()) { try { const r = await fetch("/api/v1/ich/sprache", {headers: {"Authorization": "Bearer " + schluessel()}, cache: "no-store"});
+      if (r.ok) { MIT_KONTO = true; KONTO_SPRACHE = (await r.json()).sprache || ""; s = KONTO_SPRACHE; } } catch(e) {} }
+  if (!s) s = localStorage.getItem("akkusprache") || "";
+  // Mac-App 0.9.1: der Dienst wählt die passende vorhandene Sprache und liefert die Sprachliste mit
+  // 0.9.1: the service picks the matching available language and returns the language list
+  if (!s) s = (navigator.languages && navigator.languages.length ? navigator.languages.join(",") : (navigator.language || "de"));
+  try { const d = await (await fetch("/texte.json?sprache=" + encodeURIComponent(s.split(",")[0]), {cache: "no-store", headers: {"Accept-Language": s}})).json();
+    TX = d.texte || {}; SPRACHE = d.sprache || "de"; if (d.sprachen && d.sprachen.length) SPRACHEN = d.sprachen; DEZ = d.dezimal || (SPRACHE === "de" ? "," : ".");
+  } catch(e) { TX = {}; SPRACHE = "de"; }
+  document.documentElement.lang = SPRACHE;
+  const tk = document.body.getAttribute("data-titel"); if (tk && (tk in TX)) document.title = TX[tk] + " – " + t("begriffe.programmname");
+  texteSetzen();
+  const k = document.getElementById("sprachknopf"); if (k) k.textContent = naechsteSprache().toUpperCase();
+  // Mac-App 0.9.0: Hilfe-Verweise in der Seitensprache / help links in the page language
+  document.querySelectorAll('a[href^="/hilfe"]').forEach(a => { const h = a.getAttribute("href").replace(/[?]sprache=[a-z]+/, "");
+    const i = h.indexOf("#"); a.setAttribute("href", (i < 0 ? h : h.slice(0, i)) + "?sprache=" + SPRACHE + (i < 0 ? "" : h.slice(i))); }); }
+function naechsteSprache(){ const c = SPRACHEN.map(x => x[0]); const i = c.indexOf(SPRACHE); return c[(i + 1) % c.length] || "de"; }
+async function spracheSetzen(s){ s = SPRACHEN.some(x => x[0] === s) ? s : "";
+  if (s) localStorage.setItem("akkusprache", s); else localStorage.removeItem("akkusprache");
+  if (MIT_KONTO) { try { await api("ich/sprache", {sprache: s}); } catch(e) {} }
+  location.reload(); }
+function spracheUmschalten(){ spracheSetzen(naechsteSprache()); }
+function z(x, n){ if (x === null || x === undefined || x === "" || isNaN(Number(x))) return "–"; const s = Number(x).toFixed(n); return s.replace(".", DEZ); }
+function dauer(s){ if (s === null || s === undefined || s === "") return "–"; s = Math.round(s); return Math.floor(s/3600) + ":" + String(Math.floor(s%3600/60)).padStart(2,"0") + " h"; }
+function zeit(x){ return x ? String(x).replace("T", " ").slice(0, 16) : ""; }
+function datum(x){ return x ? String(x).slice(0, 10) : ""; }
+function zeige(id, an){ const e = document.getElementById(id); if (e) e.hidden = !an; }
+function zustandBadge(code, text){ return '<span class="st s' + Number(code || 0) + '">' + esc(SYM["s" + Number(code || 0)] || "") + " " + esc(text == null ? t("zustand." + "s" + Number(code || 0)) : text) + "</span>"; }
+function nrPfad(n){ return encodeURIComponent(n).replace(/%3A/gi, ":"); }
+async function gesperrt(knopf, f){ if (knopf && knopf.disabled) return; if (knopf) knopf.disabled = true;
+  try { await f(); } finally { if (knopf) knopf.disabled = false; } }
+"""
+
+# Gemeinsame Anmeldekarte (Benutzer + Paßwort bzw. nur Token) / shared sign-in card (user + password or token only)
+ANMELDEKARTE = r"""<div id="anmeldung" class="karte" hidden><h2 data-t="knopf.anmelden">Anmelden</h2>
+<p class="klein" data-t="web.anmelden_hinweis">Bitte Benutzername und Paßwort (Dienst mit Benutzerverwaltung) bzw. nur den Zugangsschlüssel (Token) aus den Schnittstellen-Einstellungen eingeben.</p>
+<label for="ben" data-t="web.benutzername_token">Benutzername (leer bei Token)</label><input id="ben" autocomplete="username" style="width:100%">
+<label for="pw" data-t="web.passwort_token">Paßwort bzw. Token</label><input id="pw" type="password" style="width:100%" onkeydown="if(event.key==='Enter')anmelden()">
+<label><input id="bleiben" type="checkbox" checked style="width:28px"> <span data-t="web.angemeldet_bleiben">auf diesem Gerät angemeldet bleiben</span></label>
+<p><button class="haupt" onclick="anmelden()" data-t="knopf.anmelden">Anmelden</button></p><p id="am" class="fehler"></p></div>
+"""
+
+ANMELDEKARTE_JS = r"""
+async function anmelden(){ try { await anmeldenMit(document.getElementById("pw").value, document.getElementById("bleiben").checked, SEITENNAME + " " + navigator.platform, document.getElementById("ben").value.trim());
+    zeige("anmeldung", false); await spracheLaden(); start(); } catch(e) { document.getElementById("am").textContent = e.message; } }
+function anmeldungZeigen(){ zeige("anmeldung", true); }
+"""
+
+
+def _skript(*teile):
+   return "<script>\n\"use strict\";\n" + ANMELDEN_JS + GEMEINSAM_JS + "".join(teile) + "</script></body></html>\n"
+
+
+# --------------------------------------------------------------------------- Einrichtung / setup (0.6.0)
+# Schlanke Kopfleiste: Die Einrichtung läuft vor dem ersten Benutzer bzw. vor dem Ende der Einrichtung; die übrigen
+# Seiten gehen dann noch nicht. / slim header: setup runs before the first user exists; other pages do not work yet.
+EINRICHTUNG = seitenkopf("Einrichtung", r"""
+.schritte{display:flex;gap:6px;flex-wrap:wrap;margin:12px}.schritte button{flex:1;min-width:120px}
+.schritte button.an{background:var(--primaer);color:var(--primaer-text)}main{max-width:900px;margin:0 auto}
+""") + r"""<body data-titel="w_einr.titel">
+""" + kopf_schlank("w_einr.titel", "Einrichtung", (("/", "nav.uebersicht", "Übersicht"), ("/kiosk", "nav.bedienfeld", "Bedienfeld"),
+                                                   ("/konto", "nav.einstellungen_konto", "Einstellungen/Konto")),
+                   '<a href="/hilfe" target="_blank" title="Hilfe" data-tt="nav.hilfe">?</a><button onclick="vollbild()" title="Vollbild" data-tt="web.vollbild">⛶</button>') + r"""
+<main>
+<div class="karte" id="k_pw" hidden><h2 data-t="w_einr.willkommen">Willkommen</h2>
+<p data-t="w_einr.willkommen_text">Bitte zuerst den ersten Benutzer (Verwalter) anlegen. Vorher läßt sich nichts anderes einstellen. Die Einrichtung ist nur aus dem Heimnetz erreichbar; der Dienst geht dabei nicht ins Internet. Weitere Benutzer mit eigenen Rechten lassen sich danach unter „Benutzer“ anlegen.</p>
+<label for="pw0" data-t="web.benutzername">Benutzername</label><input id="pw0" value="admin" autocomplete="username" style="width:100%">
+<label for="pw1" data-t="w_einr.neues_passwort">Neues Paßwort (mindestens 10 Zeichen)</label><input id="pw1" type="password" autocomplete="new-password" style="width:100%">
+<label for="pw2" data-t="w_einr.passwort_wiederholen">Paßwort wiederholen</label><input id="pw2" type="password" autocomplete="new-password" style="width:100%">
+<p><button class="haupt" onclick="pwSetzen()" data-t="w_einr.passwort_festlegen">Paßwort festlegen</button></p><p id="pw_m" class="fehler"></p></div>
+
+<div class="karte" id="k_an" hidden><h2 data-t="knopf.anmelden">Anmelden</h2>
+<label for="an_ben" data-t="web.benutzername">Benutzername</label><input id="an_ben" autocomplete="username" style="width:100%">
+<label for="an_pw" data-t="konto.passwort">Paßwort</label><input id="an_pw" type="password" autocomplete="current-password" style="width:100%" onkeydown="if(event.key==='Enter')anmelden()">
+<label><input id="an_bleiben" type="checkbox"> <span data-t="w_einr.bleiben_bedienfeld">auf diesem Gerät angemeldet bleiben (z. B. Bedienfeld; jederzeit widerrufbar)</span></label>
+<p><button class="haupt" onclick="anmelden()" data-t="knopf.anmelden">Anmelden</button></p><p id="an_m" class="fehler"></p></div>
+
+<div id="assistent" hidden>
+<div class="schritte" id="schritte"></div>
+<div class="karte" id="s_geraete" hidden><h2><span data-t="w_einr.s1">1. Ladegeräte</span> <a class="hilfe" href="/hilfe/einrichtung#anschluss" target="_blank" title="Hilfe" data-tt="nav.hilfe">?</a></h2>
+<p class="klein" data-t="w_einr.anschluesse">Gefundene Anschlüsse (nur aufgezählt, nichts wird geöffnet). Passende Modelle sind vorgewählt.</p>
+<table id="g_tab"><tr><th data-t="web.name">Name</th><th data-t="w_einr.modell">Modell</th><th data-t="w_einr.anschluss">Anschluß</th><th></th></tr></table>
+<p class="zeile"><button onclick="gZeile()" data-t="w_einr.geraet_dazu">Gerät hinzufügen</button><button onclick="suchen().then(gTabelle)" data-t="w_einr.neu_suchen">Neu suchen</button><button class="haupt" onclick="gSpeichern()" data-t="knopf.speichern">Speichern</button></p><p id="g_m"></p></div>
+
+<div class="karte" id="s_drucker" hidden><h2><span data-t="w_einr.s2">2. Drucker</span> <a class="hilfe" href="/hilfe/einrichtung#drucker" target="_blank" title="Hilfe" data-tt="nav.hilfe">?</a></h2><div id="d_liste"></div><p id="d_m"></p></div>
+
+<div class="karte" id="s_netz" hidden><h2 data-t="w_einr.s3">3. Netzwerk</h2><div id="n_info"></div>
+<div id="n_form" hidden>
+<p class="klein" data-t="w_einr.netz_hinweis">LAN mit Adresse vom Router (DHCP) braucht keine Einstellung. WLAN und feste Adresse sind freiwillig.</p>
+<h3 data-t="w_einr.wlan">WLAN</h3><div class="zeile"><input id="w_ssid" placeholder="WLAN-Name" data-tp="w_einr.wlan_name"><input id="w_pw" type="password" placeholder="WLAN-Paßwort" data-tp="w_einr.wlan_passwort"><button onclick="netz({art:'wlan',ssid:v('w_ssid'),passwort:document.getElementById('w_pw').value})" data-t="knopf.verbinden">Verbinden</button></div>
+<h3 data-t="w_einr.feste_adresse">Feste Adresse (LAN)</h3><div class="zeile"><input id="f_adr" placeholder="192.168.1.50/24"><input id="f_gw" placeholder="Gateway 192.168.1.1"><input id="f_dns" placeholder="DNS (leer = Gateway)" data-tp="w_einr.dns">
+<button onclick="netz({art:'fest',adresse:v('f_adr'),gateway:v('f_gw'),dns:v('f_dns')})" data-t="w_einr.setzen">Setzen</button><button onclick="netz({art:'dhcp'})" data-t="w_einr.wieder_dhcp">Wieder DHCP</button>
+<button onclick="api('einrichtung/netz/bestaetigen',{}).then(r=>meld('n_m',r.meldung,1))" data-t="w_einr.adresse_bestaetigen">Feste Adresse bestätigen</button></div>
+<p class="klein" data-t="w_einr.adresse_frist">Eine feste Adresse muß innerhalb von 2 Minuten unter der neuen Adresse bestätigt werden, sonst stellt der Dienst auf DHCP zurück.</p></div><p id="n_m"></p></div>
+
+<div class="karte" id="s_schnitt" hidden><h2><span data-t="w_einr.s4">4. Schnittstellen</span> <a class="hilfe" href="/hilfe/einrichtung#schnittstellen" target="_blank" title="Hilfe" data-tt="nav.hilfe">?</a></h2>
+<h3 data-t="w_einr.mqtt">MQTT (z. B. Home Assistant, AGFEO, IP-Symcon)</h3>
+<label><input type="checkbox" id="m_an"> <span data-t="w_einr.mqtt_an">MQTT einschalten</span></label>
+<div class="zeile"><input id="m_host" placeholder="Broker-Adresse" data-tp="w_einr.broker"><input id="m_port" type="number" placeholder="1883" style="width:110px"><input id="m_ben" placeholder="Benutzer" data-tp="konto.benutzer"><input id="m_pw" type="password" placeholder="Paßwort" data-tp="konto.passwort"></div>
+<label><input type="checkbox" id="m_ha"> <span data-t="w_einr.discovery">Home-Assistant-Erkennung (Discovery)</span></label><label><input type="checkbox" id="m_st"> <span data-t="w_einr.mqtt_steuern">Start/Stopp über MQTT erlauben</span></label>
+<h3 data-t="w_einr.agfeo">AGFEO SmartHome (HTTP)</h3><label><input type="checkbox" id="a_an"> <span data-t="w_einr.agfeo_an">AGFEO-HTTP einschalten</span></label>
+<div class="zeile"><input id="a_anl" placeholder="Adresse der Anlage" data-tp="w_einr.anlage"><input id="a_ben" placeholder="Benutzer" data-tp="konto.benutzer"><input id="a_pw" type="password" placeholder="Paßwort" data-tp="konto.passwort"></div>
+<h3 data-t="w_einr.rechte_web">Rechte der Webseite</h3><label><input type="checkbox" id="h_st"> <span data-t="w_einr.web_steuern">Start/Stopp über Webseite/HTTP erlauben</span></label><label><input type="checkbox" id="h_dr"> <span data-t="w_einr.web_drucken">Etiketten drucken erlauben</span></label>
+<p><button class="haupt" onclick="sSpeichern()" data-t="knopf.speichern">Speichern</button></p><p id="s_m"></p></div>
+
+<div class="karte" id="s_fertig" hidden><h2 data-t="w_einr.s5">5. Fertig</h2><p data-t="w_einr.fertig_text">Die Einstellungen werden übernommen; der Dienst lädt sie neu und fragt dann die Ladegeräte ab.</p>
+<p><button class="haupt" onclick="fertig()" data-t="w_einr.abschliessen">Einrichtung abschließen</button></p><p id="f_m"></p></div>
+
+<div class="karte" id="s_konto" hidden><h2><span data-t="w_einr.sicherheit_titel">Anmeldungen und Sicherheit</span> <a class="hilfe" href="/hilfe/einrichtung#benutzer" target="_blank" title="Hilfe" data-tt="nav.hilfe">?</a></h2>
+<p><a href="/konto" data-t="w_einr.zum_konto">Benutzer, Rechte, eigenes Profil und Paßwort →</a></p><div id="sitz"></div>
+<h3 data-t="w_einr.token_titel">Zugangsschlüssel für Programme (API-Token)</h3><p class="klein"><span data-t="w_einr.token_text">Für Home Assistant, Skripte und die Handy-App:</span> <code id="tok">–</code></p>
+<p><button onclick="api('abmelden',{}).then(()=>{vergessen();location.reload()})" data-t="web.hier_abmelden">Auf diesem Gerät abmelden</button></p><p id="k_m"></p></div>
+
+<div class="karte" id="s_akt" hidden><h2 data-t="w_einr.akt_titel">Aktualisierung ohne Internet</h2>
+<p class="klein" data-t="w_einr.akt_text">Eine signierte Datei .akkuupdate hochladen. Sie wird geprüft (Signatur des Herausgebers, Prüfsumme, neuere Fassung) und bereitgelegt.</p>
+<div class="zeile"><input type="file" id="akt_datei" accept=".akkuupdate"><button onclick="hochladen()" data-t="w_einr.pruefen_bereitlegen">Prüfen und bereitlegen</button></div><p id="akt_m"></p></div>
+</div></main>
+""" + _skript(r"""
+const SCHRITTE = [["s_geraete","w_einr.r_geraete"],["s_drucker","w_einr.r_drucker"],["s_netz","w_einr.r_netz"],["s_schnitt","w_einr.r_schnitt"],["s_fertig","w_einr.r_fertig"],["s_konto","w_einr.r_sicherheit"],["s_akt","w_einr.r_akt"]];
+let suche = null, konfig = null;
+function v(id){ return document.getElementById(id).value.trim(); }
+function meld(id, tx, gut){ const e = document.getElementById(id); e.textContent = tx; e.className = gut ? "gut" : "fehler"; }
+function zeigeSchritt(id){ for (const [s] of SCHRITTE) document.getElementById(s).hidden = (s !== id);
+  for (const b of document.querySelectorAll("#schritte button")) b.classList.toggle("an", b.dataset.s === id); }
+async function start(){ let st; try { st = await api("einrichtung/stand"); } catch(e) { document.body.textContent = t("allgemein.fehler", {text: e.message}); return; }
+  document.getElementById("stand").textContent = st.rechner + " · " + t("allgemein.version", {version: st.version});
+  if (!st.passwort_gesetzt) { document.getElementById("k_pw").hidden = false; return; }
+  try { konfig = await api("einrichtung/konfig"); } catch(e) { document.getElementById("k_an").hidden = false; return; }
+  document.getElementById("assistent").hidden = false;
+  const sch = document.getElementById("schritte"); sch.innerHTML = "";
+  for (const [s, k] of SCHRITTE) { const b = document.createElement("button"); b.textContent = t(k); b.dataset.s = s; b.onclick = () => { zeigeSchritt(s); laden(s); }; sch.appendChild(b); }
+  zeigeSchritt("s_geraete"); laden("s_geraete"); }
+async function pwSetzen(){ const a = document.getElementById("pw1").value, b = document.getElementById("pw2").value;
+  if (a !== b) return meld("pw_m", t("w_einr.verschieden"));
+  try { const r = await api("einrichtung/passwort", {benutzer: v("pw0"), passwort: a}); merken(r.schluessel, false); location.reload(); } catch(e) { meld("pw_m", e.message); } }
+async function anmelden(){ const b = document.getElementById("an_bleiben").checked;
+  try { await anmeldenMit(document.getElementById("an_pw").value, b, "Einrichtung " + navigator.platform, v("an_ben")); location.reload(); } catch(e) { meld("an_m", e.message); } }
+async function suchen(){ suche = await api("einrichtung/suche"); return suche; }
+async function laden(s){ try {
+  if (s === "s_geraete") { if (!suche) await suchen(); gTabelle(); }
+  if (s === "s_drucker") { await suchen(); dListe(); }
+  if (s === "s_netz") nInfo(await api("einrichtung/netz"));
+  if (s === "s_schnitt") sFuellen();
+  if (s === "s_konto") await kLaden();
+  } catch(e) { if (e.anmelden) { vergessen(); location.reload(); } } }
+function modellAuswahl(w, vorschlag){ return '<select>' + suche.modelle.map(m => '<option value="' + esc(m.schluessel) + '"' + ((m.schluessel === w || (!w && vorschlag && vorschlag[0] === m.schluessel)) ? ' selected' : '') + '>' + esc(m.name) + '</option>').join("") + '</select>'; }
+function portAuswahl(w){ const l = suche.schnittstellen.map(p => p.port).filter(Boolean); if (w && !l.includes(w)) l.unshift(w);
+  return '<input list="ports" value="' + esc(w || "") + '" style="width:100%"><datalist id="ports">' + l.map(p => '<option value="' + esc(p) + '">').join("") + '</datalist>'; }
+function gZeile(g){ g = g || {}; const tb = document.getElementById("g_tab"); const r = tb.insertRow(-1);
+  r.innerHTML = '<td><input value="' + esc(g.name || "") + '" placeholder="' + esc(t("web.name")) + '"></td><td>' + modellAuswahl(g.modell, g.vorschlag) + '</td><td>' + portAuswahl(g.port) + '</td><td><button title="' + esc(t("knopf.loeschen")) + '" onclick="this.closest(\'tr\').remove()">✕</button></td>'; }
+function gTabelle(){ const tb = document.getElementById("g_tab"); while (tb.rows.length > 1) tb.deleteRow(1);
+  if (konfig.geraete.length) for (const g of konfig.geraete) gZeile(g);
+  else for (const p of suche.schnittstellen.filter(p => p.vorschlag && p.vorschlag.length)) gZeile({port: p.port, vorschlag: p.vorschlag, name: p.beschreibung});
+  if (tb.rows.length === 1) gZeile(); }
+async function gSpeichern(){ const l = []; for (const r of [...document.getElementById("g_tab").rows].slice(1)) { const i = r.querySelectorAll("input,select");
+    if (i[2].value.trim()) l.push({name: i[0].value, modell: i[1].value, port: i[2].value.trim()}); }
+  try { const r = await api("einrichtung/geraete", {geraete: l}); meld("g_m", r.meldung, 1); konfig = await api("einrichtung/konfig"); } catch(e) { meld("g_m", e.message); } }
+function dListe(){ let h = suche.drucker.length ? "<p>" + esc(t("w_einr.eingerichtet")) + " " + suche.drucker.map(d => esc(d.name) + (d.dymo ? " (Dymo)" : "") + (d.standard ? " – " + esc(t("w_einr.standard")) : "")).join(", ") + "</p>" : "<p>" + esc(t("w_einr.kein_drucker")) + "</p>";
+  for (const a of suche.druckeranschluesse) h += '<p class="zeile">' + esc(a.name) + ' <button class="haupt" onclick="dEinrichten(\'' + encodeURIComponent(a.uri) + '\')">' + esc(t("w_einr.einrichten")) + '</button></p>';
+  if (!suche.druckeranschluesse.length) h += '<p class="klein">' + esc(t("w_einr.kein_usb_drucker")) + '</p>';
+  document.getElementById("d_liste").innerHTML = h + '<button onclick="laden(\'s_drucker\')">' + esc(t("w_einr.neu_suchen")) + '</button>'; }
+async function dEinrichten(u){ try { const r = await api("einrichtung/drucker", {uri: decodeURIComponent(u), name: "DYMO_LabelWriter_320"}); meld("d_m", r.meldung, 1); laden("s_drucker"); } catch(e) { meld("d_m", e.message); } }
+function nInfo(n){ document.getElementById("n_info").innerHTML = "<p>" + th("w_einr.rechner", {rechner: "<b>" + esc(n.rechner) + "</b>", lokal: "<code>" + esc(n.rechner) + ".local</code>"}) + "</p><p>" + n.adressen.map(a => esc(a.schnittstelle) + " " + esc(a.adresse) + (a.praefix ? "/" + a.praefix : "")).join("<br>") + "</p>";
+  document.getElementById("n_form").hidden = !n.nmcli; if (!n.nmcli) document.getElementById("n_info").innerHTML += '<p class="klein">' + esc(t("w_einr.netz_os")) + '</p>'; }
+async function netz(d){ try { const r = await api("einrichtung/netz", d); meld("n_m", r.meldung, r.ok); } catch(e) { meld("n_m", e.message); } }
+function sFuellen(){ const m = konfig.mqtt, a = konfig.agfeo_http, h = konfig.http;
+  document.getElementById("m_an").checked = m.an; document.getElementById("m_host").value = m.host; document.getElementById("m_port").value = m.port; document.getElementById("m_ben").value = m.benutzer; document.getElementById("m_pw").value = m.passwort;
+  document.getElementById("m_ha").checked = m.ha_discovery; document.getElementById("m_st").checked = m.steuern;
+  document.getElementById("a_an").checked = a.an; document.getElementById("a_anl").value = a.anlage; document.getElementById("a_ben").value = a.benutzer; document.getElementById("a_pw").value = a.passwort;
+  document.getElementById("h_st").checked = h.steuern; document.getElementById("h_dr").checked = h.drucken; }
+async function sSpeichern(){ const c = id => document.getElementById(id).checked;
+  const d = {mqtt: {an: c("m_an"), host: v("m_host"), port: Number(v("m_port") || 1883), benutzer: v("m_ben"), passwort: document.getElementById("m_pw").value, ha_discovery: c("m_ha"), steuern: c("m_st")},
+    agfeo_http: {an: c("a_an"), anlage: v("a_anl"), benutzer: v("a_ben"), passwort: document.getElementById("a_pw").value}, http: {steuern: c("h_st"), drucken: c("h_dr")}};
+  try { const r = await api("einrichtung/schnittstellen", d); meld("s_m", r.meldung, 1); konfig = await api("einrichtung/konfig"); } catch(e) { meld("s_m", e.message); } }
+async function fertig(){ try { const r = await api("einrichtung/fertig", {}); meld("f_m", r.meldung + " – " + t("w_einr.uebersicht_gleich"), 1); setTimeout(() => location.href = "/", 4000); } catch(e) { meld("f_m", e.message); } }
+function sitzTabelle(s, mitKopplung){ return "<table><tr><th>" + esc(t("web.geraet")) + "</th><th>" + esc(t("web.angemeldet")) + "</th><th>" + esc(t("web.zuletzt")) + "</th><th></th></tr>" + s.sitzungen.map(x => "<tr><td>" + esc(x.name) + (x.id === s.eigene ? " <b>(" + esc(t("web.dieses")) + ")</b>" : "") + (x.dauerhaft ? " · " + esc(t("web.bleibt_angemeldet")) : "") + "</td><td>" + esc(zeit(x.angelegt)) + "</td><td>" + esc(zeit(x.zuletzt)) + '</td><td><button class="warn" onclick="widerrufen(\'' + esc(x.id) + '\')">' + esc(t("knopf.abmelden")) + '</button></td></tr>').join("") + "</table>"; }
+async function kLaden(){ const s = await api("ich/sitzungen"); document.getElementById("tok").textContent = konfig.token;
+  document.getElementById("sitz").innerHTML = sitzTabelle(s); }
+async function widerrufen(id){ try { const r = await api("ich/widerrufen", {id: id}); meld("k_m", r.meldung, 1); await kLaden(); } catch(e) { if (e.anmelden) { vergessen(); location.reload(); } else meld("k_m", e.message); } }
+async function hochladen(){ const f = document.getElementById("akt_datei").files[0]; if (!f) return meld("akt_m", t("w_einr.datei_waehlen"));
+  meld("akt_m", t("w_einr.wird_geprueft"), 1); try { const r = await api("einrichtung/aktualisierung", f, true); meld("akt_m", r.meldung, 1); } catch(e) { meld("akt_m", e.message); } }
+spracheLaden().then(start);
+""")
+
+
+# --------------------------------------------------------------------------- Bedienfeld / kiosk (0.6.0)
+# Schlanke Kopfleiste: Das Bedienfeld läuft als feste Anzeige im Vollbild (Wand-/Tischgerät); volle Navigation würde
+# dort nur vom Überblick wegführen. / slim header: the kiosk is a fixed full-screen display.
+KIOSK = seitenkopf("Bedienfeld", r"""
+#raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;padding:14px}
+.kachel{background:var(--karte);border-radius:14px;box-shadow:0 1px 4px #0003;padding:14px 18px}
+.kachel h2{margin:0 0 4px;font-size:22px}.gross{font-size:44px;font-variant-numeric:tabular-nums;font-weight:600}
+.mittel{font-size:24px;font-variant-numeric:tabular-nums}.kachel .st{padding:4px 14px;border-radius:14px;font-size:18px}
+.kachel button{min-height:56px;font-size:20px;margin:8px 8px 0 0;padding:6px 22px}
+#anmeldung{max-width:520px;margin:40px auto}
+""") + r"""<body data-titel="nav.bedienfeld">
+""" + kopf_schlank("nav.bedienfeld", "Bedienfeld", (("/", "nav.uebersicht", "Übersicht"), ("/lotse", "nav.ladelotse", "Ladelotse")),
+                   '<button onclick="vollbild()" title="Vollbild" data-tt="web.vollbild">⛶</button>') + r"""
+<div id="anmeldung" class="karte" hidden><h2 data-t="knopf.anmelden">Anmelden</h2><p class="klein" data-t="w_kiosk.einmalig">Einmalig auf diesem Gerät. Mit „angemeldet bleiben“ braucht das Bedienfeld danach keine Tastatur mehr.</p>
+<label for="ben" data-t="web.benutzername_token">Benutzername (leer bei Token)</label><input id="ben" autocomplete="username" style="width:100%">
+<label for="pw" data-t="web.passwort_token">Paßwort bzw. Token</label><input id="pw" type="password" style="width:100%" onkeydown="if(event.key==='Enter')anmelden()">
+<label><input id="bleiben" type="checkbox" checked> <span data-t="w_kiosk.bleiben">auf diesem Gerät angemeldet bleiben (widerrufbar unter Einstellungen/Konto)</span></label>
+<p><button class="haupt" onclick="anmelden()" data-t="knopf.anmelden">Anmelden</button></p><p id="am" class="fehler"></p></div>
+<div id="raster"></div>
+""" + _skript(r"""
+const SEITENNAME = "Bedienfeld";
+""", ANMELDEKARTE_JS, r"""
+async function steuern(g, k, a){ if (!confirm(t(a === "start" ? "w_kiosk.starten_frage" : "w_kiosk.stoppen_frage", {kanal: k}))) return;
+  try { const r = await api(g + "/k" + k + "/" + a, {}); alert(r.meldung); } catch(e) { alert(e.message); } laden(); }
+function start(){ laden(); }
+async function laden(){ if (!schluessel()) { zeige("anmeldung", true); return; }
+  let d; try { d = await api("status"); } catch(e) { if (e.anmelden) { vergessen(); zeige("anmeldung", true); } else document.getElementById("stand").textContent = t("allgemein.keine_verbindung"); return; }
+  document.getElementById("stand").textContent = zeit(d.zeit);
+  let h = "";
+  for (const g of d.geraete) for (const k of g.kanaele) {
+    const kn = (d.steuern && g.schreiben_freigegeben) ? '<div><button class="haupt" onclick="steuern(\'' + g.id + '\',' + k.nr + ',\'start\')">' + esc(t("knopf.start")) + '</button><button class="warn" onclick="steuern(\'' + g.id + '\',' + k.nr + ',\'stopp\')">' + esc(t("knopf.stopp")) + '</button></div>' : (g.schreibsperre ? '<div class="klein fehler">\u26a0 ' + esc(g.schreibsperre) + '</div>' : "");
+    /* Mac-App 0.9.2: eigener Name (kurz) und Kanalname / own name (short) and channel name */
+    h += '<div class="kachel"><h2>' + esc(g.anzeige || g.name) + ' · ' + esc(k.kanal_anzeige || ('K' + k.nr)) + '</h2>' + zustandBadge(k.statuscode, k.status) +
+      '<div class="klein">' + (k.akku ? '<a href="/akku?nr=' + encodeURIComponent(k.akku) + '">' + esc(t("detail.titel", {nummer: k.akku})) + '</a> · ' : '') + esc(k.programm) + ' · ' + esc(k.akkutyp) + ' · ' + z(k.kapazitaet_nenn_ah, 2) + ' Ah</div>' +
+      '<div class="gross">' + z(k.spannung_v, 3) + ' V</div><div class="mittel">' + z(k.strom_a, 3) + ' A · ' + z(k.kapazitaet_mah, 0) + ' mAh</div>' +
+      '<div class="klein">' + esc(t("w_start.dauer_rest", {dauer: dauer(k.dauer_s), rest: dauer(k.restzeit_s)})) + (k.temperatur_c !== null ? ' · ' + z(k.temperatur_c, 1) + ' °C' : '') + '</div>' + kn + '</div>';
+  }
+  document.getElementById("raster").innerHTML = h || '<p class="karte">' + esc(t("w_start.keine_geraete")) + '</p>'; }
+spracheLaden().then(() => { laden(); setInterval(laden, 5000); });
+""")
+
+
+# --------------------------------------------------------------------------- Konto / account (Mac-App 0.6.0)
+# Mac-App 0.8.10: Sprache je Benutzerkonto (beim Token nur in diesem Browser) / language per account (token: browser)
+KONTO = seitenkopf("Konto", r"""
+main{max-width:900px;margin:0 auto}td,th{padding:4px 6px;text-align:left}.rechte label{display:inline-block;margin-right:10px}
+""") + r"""<body data-titel="nav.einstellungen_konto">
+""" + kopf("konto", "nav.einstellungen_konto", "Einstellungen/Konto", "/hilfe/einrichtung#benutzer") + r"""
+<main>
+<div class="karte" id="k_sprache"><h2 data-t="konto.sprache">Sprache</h2>
+<div class="zeile"><select id="sp_wahl"><option value="" data-t="w_konto.sprache_browser">wie der Browser</option></select>
+<button class="haupt" onclick="spracheSpeichern(this)" data-t="knopf.speichern">Speichern</button></div>
+<p class="klein" data-t="konto.sprache_hinweis">Gilt für diese Oberfläche und für Meldungen an Dich (MQTT, Telefonanlage, Handy).</p>
+<p class="klein" id="sp_lokal" hidden data-t="w_konto.sprache_lokal">Zugang mit Zugangsschlüssel ohne Benutzerkonto: Die Sprache wird nur in diesem Browser gemerkt.</p><p id="sp_m"></p></div>
+
+<div class="karte" id="k_an" hidden><h2 data-t="knopf.anmelden">Anmelden</h2>
+<label for="an_ben" data-t="web.benutzername">Benutzername</label><input id="an_ben" autocomplete="username" style="width:100%">
+<label for="an_pw" data-t="konto.passwort">Paßwort</label><input id="an_pw" type="password" autocomplete="current-password" style="width:100%" onkeydown="if(event.key==='Enter')anmelden()">
+<label><input id="an_bleiben" type="checkbox"> <span data-t="web.angemeldet_bleiben">auf diesem Gerät angemeldet bleiben</span></label>
+<p><button class="haupt" onclick="anmelden()" data-t="knopf.anmelden">Anmelden</button></p><p id="an_m" class="fehler"></p></div>
+
+<div id="inhalt" hidden>
+<div class="karte"><h2><span data-t="w_konto.profil">Mein Profil</span> <a class="hilfe" href="/hilfe#konto" target="_blank" title="Hilfe" data-tt="nav.hilfe">?</a></h2><p id="p_rolle" class="klein"></p>
+<label for="p_tel" data-t="w_konto.systemtelefon">Mein Systemtelefon (Nebenstelle der Telefonanlage, mehrere mit Komma)</label><input id="p_tel" style="width:100%" placeholder="z. B. 21, 22" data-tp="w_konto.bsp_tel">
+<p class="klein" data-t="w_konto.systemtelefon_text">Dorthin gehen die Meldungen der Vorgänge, die Du startest (Zustellung über AGFEO bzw. MQTT, ab Werk aus). Beim Start kannst Du je Vorgang „Meldung an“ ändern.</p>
+<h3 data-t="w_konto.welche_meldungen">Welche Meldungen möchtest Du bekommen?</h3><div id="p_meld" class="rechte"></div>
+<label for="p_nur" data-t="w_konto.nur_zu">Nur Meldungen zu</label><select id="p_nur"></select>
+<label for="p_ger" data-t="w_konto.nur_geraete">nur diese Geräte (IDs mit Komma, leer = alle)</label><input id="p_ger" style="width:100%" placeholder="z. B. g1, g2" data-tp="w_konto.bsp_geraete">
+<label for="p_ruhe" data-t="w_konto.ruhezeit">Ruhezeit (dann klingelt das Systemtelefon nicht, Handys melden still)</label><input id="p_ruhe" placeholder="22:00-07:00">
+<p class="klein" data-t="w_konto.verwalter_immer">Verwalter bekommen Fehler- und Systemmeldungen immer.</p>
+<p><button onclick="profil()" data-t="w_konto.profil_speichern">Profil speichern</button></p><p id="p_m"></p>
+<h3 data-t="w_konto.meine_handys">Meine Handys</h3><div id="p_handys" class="klein"></div><p id="h_m"></p>
+<p><button onclick="koppeln('ich/kopplung', {})" data-t="w_konto.handy_code">Handy per Code verbinden</button> <span class="klein" data-t="w_konto.handy_code_text">Android-App → Verbindung → „Mit Code verbinden“; der Code gilt 10 Minuten und nur einmal.</span></p>
+<div id="kopplung" hidden style="text-align:center"><div id="k_bild"></div><p id="k_text" class="klein"></p><p><button onclick="kZu()" data-t="knopf.schliessen">Schließen</button></p></div>
+<h3 data-t="w_konto.passwort_aendern">Paßwort ändern</h3><div class="zeile"><input id="pa" type="password" placeholder="bisheriges" data-tp="w_konto.bisheriges" autocomplete="current-password"><input id="pn" type="password" placeholder="neues (≥ 10)" data-tp="w_konto.neues" autocomplete="new-password"><button onclick="pwAendern()" data-t="w_konto.aendern">Ändern</button></div>
+<h3 data-t="w_konto.meine_anmeldungen">Meine Anmeldungen</h3><div id="sitz"></div>
+<p><button class="warn" onclick="ueberall()" data-t="w_konto.ueberall_abmelden">Überall abmelden</button> <button onclick="api('abmelden',{}).then(()=>{vergessen();location.reload()})" data-t="web.hier_abmelden">Auf diesem Gerät abmelden</button></p><p id="s_m"></p></div>
+
+<div class="karte" id="verw" hidden><h2><span data-t="w_konto.verwalten">Benutzer verwalten</span> <a class="hilfe" href="/hilfe/einrichtung#benutzer" target="_blank" title="Hilfe" data-tt="nav.hilfe">?</a></h2><div id="b_liste"></div>
+<h3 data-t="w_konto.neuer_benutzer">Neuer Benutzer</h3><div class="zeile"><input id="n_name" placeholder="Name" data-tp="web.name"><input id="n_pw" type="password" placeholder="Paßwort (≥ 10)" data-tp="w_konto.passwort_min" autocomplete="new-password"><select id="n_rolle"></select><button onclick="anlegen()" data-t="w_konto.anlegen">Anlegen</button></div>
+<p class="klein" data-t="w_konto.rollen_text">Rollen: Betrachter (nur ansehen), Bediener (starten, stoppen, drucken, Akkus pflegen), Verwalter (alles). Einzelrechte lassen sich je Benutzer zusätzlich geben oder entziehen.</p>
+<h3 data-t="w_konto.gekoppelte_handys">Per Code gekoppelte Handys</h3><div id="b_handys" class="klein"></div>
+<p><button class="warn" onclick="alleAbmelden()" data-t="w_konto.alle_abmelden">Alle Benutzer überall abmelden</button></p><p id="b_m"></p></div>
+</div>
+<div class="karte"><p><a href="/einrichtung" data-t="w_konto.zur_einrichtung">Einrichtung (Ladegeräte, Drucker, Netzwerk, Schnittstellen) →</a> · <a href="/kiosk" data-t="nav.bedienfeld">Bedienfeld</a></p>
+<p class="klein"><span data-t="allgemein.lizenz_text">Dieses Programm ist freie Software unter der GNU General Public License, Version 2 oder später.</span> <a href="/lizenz" target="_blank" data-t="allgemein.lizenz">Lizenz (GNU GPL)</a></p></div>
+<div class="karte" id="ueber_karte"><h2 data-t="allgemein.ueber">Über Mathias Akku-Werkzeug</h2><div id="ueber"></div></div>
+</main>
+""" + _skript(r"""
+// Mac-App 0.9.2: Über-Inhalt (Dank und Ursprung mit Links, Beta, Prüfstand) aus GET /api/v1/ueber – gleicher
+// Wortlaut wie im Programm und in der App. / about content from GET /api/v1/ueber – same wording as program and app.
+async function ueberLaden(){ let d; try { d = await api("ueber"); } catch(e) { return; }
+  const pr = d.pruefstand || [];
+  const echt = pr.filter(p => p.stufe === "echt").map(p => esc(p.name)).join(", ");
+  const rest = pr.filter(p => p.stufe !== "echt").map(p => esc(p.name)).join(", ");
+  document.getElementById("ueber").innerHTML = "<p>" + esc(d.name) + " " + esc(d.version) + " – " + esc(d.kurz) + "</p>"
+    + "<h3>" + esc(d.dank_titel) + "</h3><p>" + esc(d.dank) + "</p><p>"
+    + (d.links || []).map(l => '<a href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">' + esc(l.text) + "</a>"
+        + (l.archiv ? ' (<a href="' + esc(l.archiv) + '" target="_blank" rel="noopener noreferrer">' + esc(d.archiv_text || "Archiv") + "</a>)" : "")).join(" · ")
+    + "</p><p class=\"klein\">" + esc(d.lizenz) + "</p>"
+    + "<h3>" + esc(d.beta_titel) + "</h3><p>" + esc(d.beta) + "</p>"
+    + "<h3>" + esc(d.pruefstand_titel) + "</h3><p class=\"klein\"><b>" + esc(pr.length ? (pr.find(p => p.stufe === "echt") || {}).text || "" : "") + ":</b> " + echt
+    + "<br><b>" + esc((pr.find(p => p.stufe !== "echt") || {}).text || "") + ":</b> " + rest + "</p><p>" + esc(d.rueckmeldung) + "</p>"; }
+setTimeout(ueberLaden, 300);
+let ich = null, verw = null;
+function v(id){ return document.getElementById(id).value.trim(); }
+function meld(id, tx, gut){ const e = document.getElementById(id); e.textContent = tx; e.className = gut ? "gut" : "fehler"; }
+function spracheZeigen(){ const w = document.getElementById("sp_wahl");
+  // Mac-App 0.9.1: Sprachliste aus den vorhandenen Sprachdateien / language list from the available language files
+  if (w.options.length < 2) for (const [c, n] of SPRACHEN) { const o = document.createElement("option"); o.value = c; o.textContent = n; w.insertBefore(o, w.options[w.options.length - 1]); }
+  w.value = MIT_KONTO ? KONTO_SPRACHE : (localStorage.getItem("akkusprache") || ""); zeige("sp_lokal", !MIT_KONTO); }
+async function spracheSpeichern(k){ await gesperrt(k, async () => { const s = document.getElementById("sp_wahl").value;
+  if (s) localStorage.setItem("akkusprache", s); else localStorage.removeItem("akkusprache");
+  if (MIT_KONTO) { try { await api("ich/sprache", {sprache: s}); } catch(e) { meld("sp_m", e.message); return; } }
+  meld("sp_m", t("konto.sprache_gespeichert"), 1); setTimeout(() => location.reload(), 600); }); }
+async function start(){ spracheZeigen(); if (!schluessel()) { zeige("k_an", true); return; }
+  try { ich = await api("ich"); } catch(e) { if (e.anmelden) { zeige("k_an", true); } else zeige("sp_lokal", true); return; }
+  zeige("k_an", false); document.getElementById("inhalt").hidden = false;
+  document.getElementById("stand").textContent = ich.name + " · " + ich.rolle_text;
+  document.getElementById("p_rolle").textContent = t("w_konto.rolle_rechte", {rolle: ich.rolle_text, rechte: ich.rechte.map(r => ich.rechte_texte[r]).join(", ")});
+  document.getElementById("p_tel").value = ich.telefone.join(", ");
+  document.getElementById("p_meld").innerHTML = Object.entries(ich.meldungsarten).map(([k, tx]) => '<label><input type="checkbox" data-m="' + esc(k) + '"' + (ich.meldungen[k] ? " checked" : "") + "> " + esc(tx) + "</label>").join("");
+  document.getElementById("p_nur").innerHTML = Object.entries(ich.filter_arten || {}).map(([k, tx]) => '<option value="' + esc(k) + '"' + ((ich.filter || {}).nur === k ? " selected" : "") + ">" + esc(tx) + "</option>").join("");
+  document.getElementById("p_ger").value = ((ich.filter || {}).geraete || []).join(", ");
+  document.getElementById("p_ruhe").value = ich.ruhe || "";
+  await hLaden();
+  await sLaden();
+  if (ich.rechte.includes("benutzer")) { document.getElementById("verw").hidden = false; await bLaden(); await bHandys(); } }
+async function anmelden(){ try { await anmeldenMit(document.getElementById("an_pw").value, document.getElementById("an_bleiben").checked, "Konto " + navigator.platform, v("an_ben")); location.reload(); } catch(e) { meld("an_m", e.message); } }
+async function profil(){ const m = {}; for (const c of document.querySelectorAll("#p_meld input")) m[c.dataset.m] = c.checked;
+  try { await api("ich/profil", {telefone: v("p_tel").split(/[,;]/).map(x => x.trim()).filter(x => x), meldungen: m,
+    filter: {nur: v("p_nur") || "alle", geraete: v("p_ger").split(/[,;]/).map(x => x.trim()).filter(x => x)}, ruhe: v("p_ruhe")}); meld("p_m", t("detail.gespeichert"), 1); } catch(e) { meld("p_m", e.message); } }
+async function hLaden(){ try { const g = await api("ich/geraete");
+  document.getElementById("p_handys").innerHTML = g.geraete.length ? "<table><tr><th>" + esc(t("w_konto.handy")) + "</th><th>" + esc(t("w_konto.arten")) + "</th><th>" + esc(t("w_konto.ruhe")) + "</th><th></th></tr>" + g.geraete.map(x => "<tr><td>" + esc(x.name) + "</td><td>" + Object.entries(x.arten).filter(([k, a]) => a).map(([k]) => esc((g.arten || {})[k] || k)).join(", ") + "</td><td>" + esc(x.ruhe || "–") + '</td><td><button class="warn" onclick="hWeg(\'' + esc(x.id) + '\')">' + esc(t("knopf.loeschen")) + '</button></td></tr>').join("") + "</table>" : esc(t("w_konto.kein_handy")); } catch(e) {} }
+async function hWeg(id){ try { const r = await api("ich/geraet_entfernen", {id: id}); meld("h_m", r.meldung, 1); await hLaden(); } catch(e) { meld("h_m", e.message); } }
+async function pwAendern(){ try { const r = await api("ich/passwort", {alt: document.getElementById("pa").value, neu: document.getElementById("pn").value}); meld("s_m", r.meldung, 1); vergessen(); setTimeout(() => location.reload(), 2500); } catch(e) { meld("s_m", e.message); } }
+async function sLaden(){ const s = await api("ich/sitzungen");
+  document.getElementById("sitz").innerHTML = "<table><tr><th>" + esc(t("web.geraet")) + "</th><th>" + esc(t("web.angemeldet")) + "</th><th>" + esc(t("web.zuletzt")) + "</th><th></th></tr>" + s.sitzungen.map(x => "<tr><td>" + esc(x.name) + (x.id === s.eigene ? " <b>(" + esc(t("web.dieses")) + ")</b>" : "") + (x.dauerhaft ? " · " + esc(t("web.bleibt_angemeldet")) : "") + (x.gekoppelt ? " · " + esc(t("w_konto.per_code")) : "") + "</td><td>" + esc(zeit(x.angelegt)) + "</td><td>" + esc(zeit(x.zuletzt)) + '</td><td><button class="warn" onclick="widerrufen(\'' + esc(x.id) + '\')">' + esc(t("knopf.abmelden")) + '</button></td></tr>').join("") + "</table>"; }
+async function widerrufen(id){ try { const r = await api("ich/widerrufen", {id: id}); meld("s_m", r.meldung, 1); await sLaden(); } catch(e) { if (e.anmelden) location.reload(); else meld("s_m", e.message); } }
+async function ueberall(){ if (!confirm(t("w_konto.ueberall_frage"))) return; try { await api("ich/abmelden_alle", {}); } catch(e) {} vergessen(); location.reload(); }
+async function bLaden(){ verw = await api("benutzer");
+  document.getElementById("n_rolle").innerHTML = Object.entries(verw.rollen).map(([k, tx]) => '<option value="' + esc(k) + '"' + (k === "bediener" ? " selected" : "") + ">" + esc(tx) + "</option>").join("");
+  document.getElementById("b_liste").innerHTML = "<table><tr><th>" + esc(t("web.name")) + "</th><th>" + esc(t("w_konto.rolle")) + "</th><th>" + esc(t("konto.rechte")) + "</th><th>" + esc(t("w_konto.aktiv")) + "</th><th></th></tr>" + verw.benutzer.map(b =>
+    "<tr><td>" + esc(b.name) + "</td><td><select onchange=\"aendern('" + esc(b.name) + "',{rolle:this.value})\">" + Object.entries(verw.rollen).map(([k, tx]) => '<option value="' + esc(k) + '"' + (k === b.rolle ? " selected" : "") + ">" + esc(tx) + "</option>").join("") + "</select></td><td class=\"rechte\">" +
+    Object.entries(verw.rechte).map(([r, tx]) => '<label title="' + esc(t("recht." + r) !== "recht." + r ? t("recht." + r) : tx) + '"><input type="checkbox"' + (b.rechte.includes(r) ? " checked" : "") + " onchange=\"recht('" + esc(b.name) + "','" + esc(r) + "',this.checked)\"> " + esc(r) + "</label>").join("") +
+    "</td><td><input type=\"checkbox\"" + (b.aktiv ? " checked" : "") + " onchange=\"aendern('" + esc(b.name) + "',{aktiv:this.checked})\"></td><td><button onclick=\"neuesPw('" + esc(b.name) + "')\">" + esc(t("konto.passwort")) + "</button> <button onclick=\"koppeln('benutzer/kopplung',{name:'" + esc(b.name) + "'})\">" + esc(t("w_konto.handy_koppeln")) + "</button> <button onclick=\"abmelden('" + esc(b.name) + "')\">" + esc(t("knopf.abmelden")) + "</button> <button class=\"warn\" onclick=\"loeschen('" + esc(b.name) + "')\">" + esc(t("knopf.loeschen")) + "</button></td></tr>").join("") + "</table>"; }
+let kUhr = null;
+async function koppeln(pfad, d){ try { const r = await api(pfad, d); const el = document.getElementById("kopplung"); el.hidden = false;
+  document.getElementById("k_bild").innerHTML = r.svg; let rest = r.gueltig_s;
+  const zeigen = () => { document.getElementById("k_text").textContent = (r.benutzer ? t("w_konto.fuer", {benutzer: r.benutzer}) + " " : "") + r.hinweis + " " + t("w_konto.noch", {zeit: Math.floor(rest / 60) + ":" + String(rest % 60).padStart(2, "0")}) + " " + t("w_konto.adressen", {adressen: r.adressen.join(", "), port: r.port}); };
+  zeigen(); clearInterval(kUhr); kUhr = setInterval(() => { rest--; if (rest <= 0) { kZu(); meld("h_m", t("w_konto.code_abgelaufen")); } else zeigen(); }, 1000);
+  el.scrollIntoView(); } catch(e) { meld(pfad.startsWith("ich") ? "h_m" : "b_m", e.message); } }
+function kZu(){ clearInterval(kUhr); document.getElementById("kopplung").hidden = true; document.getElementById("k_bild").innerHTML = ""; sLaden().catch(() => {}); if (verw) bLaden().catch(() => {}); }
+async function bHandys(){ try { const s = await api("benutzer/sitzungen"); const g = s.sitzungen.filter(x => x.gekoppelt);
+  document.getElementById("b_handys").innerHTML = g.length ? "<table><tr><th>" + esc(t("konto.benutzer")) + "</th><th>" + esc(t("w_konto.handy")) + "</th><th>" + esc(t("w_konto.gekoppelt")) + "</th><th>" + esc(t("web.zuletzt")) + "</th><th></th></tr>" + g.map(x => "<tr><td>" + esc(x.benutzer) + "</td><td>" + esc(x.name) + "</td><td>" + esc(zeit(x.angelegt)) + "</td><td>" + esc(zeit(x.zuletzt)) + '</td><td><button class="warn" onclick="bWiderrufen(\'' + esc(x.id) + '\')">' + esc(t("w_konto.widerrufen")) + '</button></td></tr>').join("") + "</table>" : esc(t("w_konto.keine")); } catch(e) {} }
+async function bWiderrufen(id){ if (!confirm(t("w_konto.kopplung_frage"))) return; try { await api("benutzer/widerrufen", {id: id}); meld("b_m", t("w_konto.widerrufen_ok"), 1); } catch(e) { meld("b_m", e.message); } await bHandys(); }
+async function aendern(name, d){ try { d.name = name; await api("benutzer/aendern", d); meld("b_m", t("w_konto.geaendert"), 1); } catch(e) { meld("b_m", e.message); } await bLaden(); }
+async function recht(name, r, an){ const b = verw.benutzer.find(x => x.name === name); const e = Object.assign({}, b.einzel);
+  const rolle = verw.rollenrechte[b.rolle].includes(r); if (an === rolle) delete e[r]; else e[r] = an; await aendern(name, {rechte: e}); }
+async function anlegen(){ try { await api("benutzer/anlegen", {name: v("n_name"), passwort: document.getElementById("n_pw").value, rolle: v("n_rolle")}); meld("b_m", t("w_konto.angelegt"), 1); document.getElementById("n_pw").value = ""; } catch(e) { meld("b_m", e.message); } await bLaden(); }
+async function neuesPw(name){ const p = prompt(t("w_konto.neues_passwort_fuer", {benutzer: name})); if (p) await aendern(name, {passwort: p}); }
+async function abmelden(name){ try { const r = await api("benutzer/abmelden", {name: name}); meld("b_m", r.meldung, 1); } catch(e) { meld("b_m", e.message); } }
+async function loeschen(name){ if (!confirm(t("w_konto.loeschen_frage", {benutzer: name}))) return; try { await api("benutzer/loeschen", {name: name}); meld("b_m", t("w_konto.geloescht"), 1); } catch(e) { meld("b_m", e.message); } await bLaden(); }
+async function alleAbmelden(){ if (!confirm(t("w_konto.alle_frage"))) return; try { await api("benutzer/abmelden", {name: ""}); } catch(e) {} vergessen(); location.reload(); }
+spracheLaden().then(start);
+""")
+
+
+# --------------------------------------------------------------------------- Ladelotse / charging pilot (0.7.0)
+# Mac-App 0.7.0: touchfreundliche Seite /lotse – Akku eingeben/scannen, zwei große Knöpfe, Vorschläge, Kanal mit
+# Begründung, warten oder nächstbester, Ströme überstimmen, „Liegt drin – prüfen“, „Leg los“ nur mit Bestätigung,
+# Meldungen; dazu Gastakkus (Liste, anlegen) und die Etikett-Warteschlange. Gestartet wird NIE von selbst.
+# 0.7.0: touch-friendly page /lotse; nothing ever starts by itself.
+LOTSE = seitenkopf("Ladelotse", r"""
+main{max-width:900px;margin:0 auto}
+.gross{font-size:24px;min-height:72px;padding:10px 26px;font-weight:600;flex:1}
+.vorschlag{display:block;width:100%;text-align:left;margin:6px 0}
+#akku{flex:1;min-width:180px}.meld{font-size:15px;border-bottom:1px solid var(--rand);padding:6px 0}
+.warnbox{border:2px solid var(--fehler);background:#fdecea;color:#222;padding:8px;border-radius:8px}
+#video{width:100%;max-width:420px;display:none;border-radius:6px}
+""") + r"""<body data-titel="nav.ladelotse">
+""" + kopf("lotse", "nav.ladelotse", "Ladelotse", "/hilfe#lotse", '<button onclick="vollbild()" title="Vollbild" data-tt="web.vollbild">⛶</button>') + r"""
+<main>
+""" + ANMELDEKARTE + r"""
+<div id="aus" class="karte" hidden><p class="fehler" data-t="w_lotse.aus">Der Ladelotse ist ausgeschaltet (im Programm unter Akkus → Ladelotse einschaltbar).</p></div>
+<div class="karte" id="k_akku"><div class="zeile"><input id="akku" placeholder="Akkunummer oder Scan (z. B. AW:12)" data-tp="w_lotse.akku_eingabe" autocomplete="off" onkeydown="if(event.key==='Enter')akkuLaden()">
+<button class="haupt" onclick="akkuLaden()" data-t="knopf.uebernehmen">Übernehmen</button><button id="kamera" hidden onclick="kameraStart()" data-t="web.kamera">Kamera</button></div>
+<video id="video" playsinline muted></video><p id="akkutext"></p>
+<div class="zeile" id="schnell" hidden><button class="gross haupt" onclick="zweck('voll')" data-t="w_lotse.voll">Voll machen</button><button class="gross" onclick="zweck('leer_voll')" data-t="w_lotse.leer_voll">Leer und voll</button></div>
+<div id="vorschlaege"></div></div>
+<div class="karte" id="k_kanal" hidden><h2 id="zweckname"></h2><p id="kanaltext"></p>
+<div class="zeile" id="belegtknoepfe" hidden><button id="k_warten" onclick="warten(this)" data-t="w_lotse.warten_frei">Warten, Meldung wenn frei</button><button onclick="naechster()" data-t="w_lotse.naechstbester">Nächstbesten nehmen</button></div>
+<div class="zeile" id="verbknoepfe" hidden><button id="k_wartenv" onclick="wartenVerbunden(this)" data-t="w_lotse.warten_verbunden">Warten, Meldung wenn verbunden</button><button id="naechst2" onclick="naechster()" data-t="w_lotse.naechstbester_verbunden">Nächstbesten verbundenen nehmen</button></div>
+<label for="andere" data-t="w_lotse.anderer_kanal">Anderer Kanal</label><select id="andere" onchange="andererKanal()" style="width:100%"></select>
+<div class="zeile"><label><span data-t="w_lotse.laden_a">Laden (A)</span> <input id="ilad" type="number" step="0.01" min="0" style="width:120px" oninput="geaendert()"></label>
+<label><span data-t="w_lotse.entladen_a">Entladen (A)</span> <input id="ientl" type="number" step="0.01" min="0" style="width:120px" oninput="geaendert()"></label></div>
+<p><button id="liegt" class="haupt" onclick="pruefen()" data-t="w_lotse.liegt_drin">Liegt drin – Spannung prüfen</button></p><p id="prueftext"></p>
+<p><button id="los" class="gross warn" disabled onclick="legLos()" data-t="w_lotse.leg_los">Leg los</button></p></div>
+<div class="karte"><h2 data-t="w_lotse.plaene">Laufende und wartende Pläne</h2><div id="plaene" class="klein"></div></div>
+<div class="karte"><h2 data-t="w_lotse.letzte_meldungen">Letzte Meldungen</h2><div id="meldungen" class="klein"></div></div>
+<div class="karte" id="k_gast"><h2 data-t="w_lotse.gastakkus">Gastakkus</h2><div id="gaeste" class="klein"></div>
+<details><summary style="min-height:44px;line-height:44px" data-t="w_lotse.gast_anlegen">Gastakku anlegen</summary>
+<label for="g_vorlage" data-t="w_lotse.akkutyp_vorlage">Akkutyp (Vorlage)</label><select id="g_vorlage" style="width:100%"></select>
+<p class="klein" data-t="w_lotse.ohne_vorlage">oder ohne Vorlage:</p><div class="zeile"><select id="g_typ"></select>
+<label><span data-t="detail.zellen">Zellen</span> <input id="g_zellen" type="number" min="1" max="40" value="1" style="width:90px"></label>
+<label>Ah <input id="g_cnenn" type="number" min="0.01" step="0.01" value="2" style="width:110px"></label></div>
+<label for="g_besitzer" data-t="w_lotse.besitzer_optional">Besitzer (optional)</label><input id="g_besitzer" style="width:100%">
+<p><button class="haupt" onclick="gastAnlegen()" data-t="w_konto.anlegen">Anlegen</button></p><p id="g_m"></p></details></div>
+<div class="karte" id="k_ws" hidden><h2 data-t="w_lotse.warteschlange">Etikett-Warteschlange</h2><p id="ws_text"></p>
+<div class="zeile"><select id="ws_drucker" onchange="etDruckerMerken(this)"></select><button class="haupt" onclick="wsDrucken()" data-t="w_lotse.jetzt_drucken">Jetzt drucken</button><button onclick="wsLeeren()" data-t="w_lotse.leeren">Leeren</button></div></div>
+</main>
+""" + _skript(r"""
+const SEITENNAME = "Ladelotse";
+""", ANMELDEKARTE_JS, r"""
+let A = null, Z = null, E = null, W = null, X = null, U = null, ZWECKE = {};
+async function start(){ if (!schluessel()) { zeige("anmeldung", true); return; }
+  try { const e = await api("lotse/einstellungen"); ZWECKE = e.zwecke || {}; document.querySelector("header.kopf h1 span").textContent = e.name; zeige("aus", !e.an); zeige("k_akku", e.an); }
+  catch(x) { if (x.anmelden) { vergessen(); zeige("anmeldung", true); } return; }
+  const n = new URLSearchParams(location.search).get("akku"); if (n) { document.getElementById("akku").value = n; akkuLaden(); }
+  meldungen(); gaeste(); warteschlange(); plaene(); }
+async function akkuLaden(){ const tx = document.getElementById("akku").value.trim(); if (!tx) return;
+  zeige("k_kanal", false); zeige("schnell", false); document.getElementById("vorschlaege").innerHTML = "";
+  try { const s = await api("scan?text=" + encodeURIComponent(tx)); if (s.art !== "akku") { document.getElementById("akkutext").textContent = s.meldung || t("w_lotse.nicht_erfasst"); A = null; return; }
+    A = s.nummer; const v = await api("lotse/vorschlag?akku=" + encodeURIComponent(A) + "&zweck=voll");
+    document.getElementById("akkutext").innerHTML = '<a href="/akku?nr=' + encodeURIComponent(A) + '"><b>' + esc(t("detail.titel", {nummer: A})) + "</b></a>" + (A.startsWith("G-") ? " (" + esc(t("liste.gast")) + ")" : "") + (s.akku ? " – " + esc(s.akku.bezeichnung || s.akku.vorlage || "") : "");
+    zeige("schnell", true);
+    document.getElementById("vorschlaege").innerHTML = (v.vorschlaege || []).map(x => '<button class="vorschlag" onclick="zweck(\'' + x.zweck + '\')">' + esc(x.name) + ' – ' + esc(x.grund) + '</button>').join("");
+  } catch(x) { document.getElementById("akkutext").textContent = x.message; A = null; } }
+async function zweck(zw){ if (!A) return;
+  try { const v = await api("lotse/vorschlag?akku=" + encodeURIComponent(A) + "&zweck=" + zw);
+    if (v.bestaetigen && !confirm(v.hinweis)) return;
+    Z = zw; E = v; W = v.vorschlag; kanalZeigen();
+  } catch(x) { alert(x.message); } }
+function kanalZeigen(){ zeige("k_kanal", true); document.getElementById("zweckname").textContent = ZWECKE[Z] || Z;
+  const h = [], nv = E.nicht_verbunden_besser;
+  if (nv) h.push('<span class="warnbox" style="display:block">' + th("w_lotse.nv_besser", {titel: "<b>" + esc(nv.titel) + "</b>", programm: esc(nv.programm_name), dauer: esc(dauer(nv.dauer_s))}) + "<br><b>" + esc(E.aufforderung || nv.aufforderung) + "</b></span>");
+  if (E.belegt_besser) h.push(th(E.belegt_besser.restzeit_s ? "w_lotse.belegt_besser_rest" : "w_lotse.belegt_besser", {titel: "<b>" + esc(E.belegt_besser.titel) + "</b>", dauer: esc(dauer(E.belegt_besser.restzeit_s))}));
+  if (!W && nv) h.push(esc(t("w_lotse.kein_verbundener")));
+  else if (!W) h.push((E.alle && E.alle.length) ? esc(t("w_lotse.kein_frei")) : esc(t("w_lotse.kein_passt", {gruende: (E.ungeeignet || []).slice(0, 6).map(u => u.titel + ": " + u.grund).join("; ")})));
+  else { h.push(th("w_lotse.mit", {titel: "<b>" + esc(W.titel) + "</b>", programm: esc(W.programm_name), dauer: esc(dauer(W.dauer_s))}));
+    if (W.gruende_schlechter && W.gruende_schlechter.length) h.push(esc(t("w_lotse.schlechter", {gruende: W.gruende_schlechter.join(", ")})));
+    if (W.hinweise && W.hinweise.length) h.push(esc(t("w_lotse.hinweis", {text: W.hinweise.join("; ")})));
+    document.getElementById("ilad").value = W.ilad; document.getElementById("ientl").value = W.ientl;
+    document.getElementById("liegt").textContent = t("w_lotse.liegt_in", {titel: W.titel}); }
+  document.getElementById("kanaltext").innerHTML = h.join("<br>");
+  zeige("belegtknoepfe", !!E.belegt_besser); zeige("liegt", !!W); zeige("verbknoepfe", !!nv); zeige("naechst2", !!(nv && W));
+  document.getElementById("andere").innerHTML = '<option value="">' + esc(t("w_lotse.waehlen")) + '</option>' + (E.alle || []).map((x, i) => '<option value="' + i + '">' + esc(x.titel) + ' – ' + esc(x.programm_name) + (x.belegt ? ' (' + esc(t("w_lotse.belegt")) + ')' : '') + '</option>').join("");
+  X = null; document.getElementById("los").disabled = true; document.getElementById("prueftext").textContent = ""; }
+function geaendert(){ X = null; document.getElementById("los").disabled = true; document.getElementById("prueftext").textContent = t("w_lotse.stroeme_geaendert"); }
+function naechster(){ E = Object.assign({}, E, {belegt_besser: null, nicht_verbunden_besser: null}); kanalZeigen(); }
+// Mac-App 0.8.7: Doppeltipp-Schutz (gesperrt()) – Knopf bis zur Antwort gesperrt; 409 (Plan gibt es schon) als Hinweis
+// 0.8.7: double-tap guard – button disabled until the answer; 409 (plan exists) shown as a note
+async function wartenVerbunden(knopf){ const b = E.nicht_verbunden_besser; await gesperrt(knopf, async () => { try { await api("lotse/warten", {akku: A, zweck: Z, geraet: b.gid, kanal: b.kanal, verbindung: true}); alert(t("w_lotse.meldung_verbunden", {titel: b.geraet_name || b.titel})); } catch(x) { alert(x.message); } meldungen(); plaene(); }); }
+function andererKanal(){ const i = document.getElementById("andere").value; if (i === "") return; const x = E.alle[Number(i)];
+  if (x.belegt) { alert(t("w_lotse.ist_belegt", {titel: x.titel})); return; } W = x; E = Object.assign({}, E, {belegt_besser: null, nicht_verbunden_besser: null}); kanalZeigen(); }
+async function warten(knopf){ const b = E.belegt_besser; await gesperrt(knopf, async () => { try { await api("lotse/warten", {akku: A, zweck: Z, geraet: b.gid, kanal: b.kanal}); alert(t("w_lotse.meldung_frei", {titel: b.titel})); } catch(x) { alert(x.message); } meldungen(); plaene(); }); }
+async function pruefen(){ if (!W) return; const p = document.getElementById("prueftext");
+  try { const r = await api("lotse/pruefen", {akku: A, zweck: Z, geraet: W.gid, kanal: W.kanal, ilad: document.getElementById("ilad").value, ientl: document.getElementById("ientl").value});
+    X = r.ok ? r.kanal : null; U = r.spannung;
+    p.innerHTML = (r.kanal ? "" : '<span class="fehler">' + esc(t("w_lotse.nicht_moeglich", {text: r.fehler})) + '</span> ') + (r.spannung_text ? (r.spannung_stufe === "ok" ? "✔ " : r.spannung_stufe === "warnung" ? "⚠ " : "✖ ") + esc(r.spannung_text) : "");
+    document.getElementById("los").disabled = !r.ok;
+  } catch(x) { p.textContent = x.message; } }
+let startLaeuft = false;
+async function legLos(){ if (!X || startLaeuft) return;
+  if (!confirm(t("w_lotse.jetzt_starten", {akku: A, zweck: ZWECKE[Z] || Z, titel: X.titel, programm: X.programm_name, ilad: z(X.ilad, 3), ientl: z(X.ientl, 3)}))) return;
+  document.getElementById("los").disabled = true; startLaeuft = true;
+  try { const r = await api("lotse/start", {akku: A, zweck: Z, geraet: X.gid, kanal: X.kanal, ilad: X.ilad, ientl: X.ientl, bestaetigt: true});
+    document.getElementById("prueftext").textContent = r.meldung; } catch(x) { document.getElementById("prueftext").textContent = x.message; }
+  finally { startLaeuft = false; }
+  X = null; meldungen(); plaene(); }
+async function meldungen(){ try { const m = (await api("lotse/meldungen?n=12")).meldungen || [];
+  document.getElementById("meldungen").innerHTML = m.reverse().map(x => '<div class="meld">' + esc((x.zeit || "").slice(11, 16)) + " " + esc(x.text) + '</div>').join("") || esc(t("w_konto.keine")); } catch(x) {} }
+async function gaeste(){ try { const g = await api("gast/liste");
+  document.getElementById("gaeste").innerHTML = (g.gaeste || []).map(x => '<div class="meld"><button onclick="document.getElementById(\'akku\').value=\'' + esc(x.nummer) + '\';akkuLaden();scrollTo(0,0)">' + esc(x.nummer) + '</button> ' + esc(x.besitzer) + ' · ' + esc(x.vname) + ' · ' + esc(t("w_lotse.zuletzt_am", {datum: x.zuletzt || x.gast_seit})) + '</div>').join("") || esc(t("w_lotse.keine_gaeste"));
+  if ((g.nachfrage || []).length) document.getElementById("gaeste").innerHTML += '<p class="warnbox">' + esc(t("w_lotse.lange_nicht", {nummern: g.nachfrage.map(x => x.nummer).join(", ")})) + '</p>';
+  const ty = await api("gast/typen"); document.getElementById("g_vorlage").innerHTML = '<option value="">' + esc(t("w_lotse.keine_vorlage")) + '</option>' + (ty.vorlagen || []).map(v => '<option value="' + v.id + '">' + esc(v.name) + '</option>').join("");
+  document.getElementById("g_typ").innerHTML = Object.entries(ty.akkutypen || {}).map(([k, v]) => '<option value="' + k + '">' + esc(v) + '</option>').join("");
+  } catch(x) { zeige("k_gast", false); } }
+async function gastAnlegen(){ const v = document.getElementById("g_vorlage").value, m = document.getElementById("g_m");
+  const d = {besitzer: document.getElementById("g_besitzer").value};
+  if (v) d.vorlage_id = Number(v); else { d.akkutyp = Number(document.getElementById("g_typ").value); d.zellen = Number(document.getElementById("g_zellen").value); d.cnenn = document.getElementById("g_cnenn").value; }
+  try { const r = await api("gast/anlegen", d); m.innerHTML = '<span class="gut">' + esc(t("w_lotse.angelegt_nr", {nummer: r.nummer})) + '</span>'; gaeste(); } catch(x) { m.innerHTML = '<span class="fehler">' + esc(x.message) + '</span>'; } }
+async function warteschlange(){ try { const w = await api("etikett/warteschlange"); zeige("k_ws", w.anzahl > 0);
+  document.getElementById("ws_text").textContent = t("w_lotse.gesammelt", {anzahl: w.anzahl, nummern: w.eintraege.map(e => e.nummer).join(", ")});
+  const d = (await api("drucker")).drucker || []; const g = etDrucker(d);
+  document.getElementById("ws_drucker").innerHTML = d.map(x => '<option' + (x.name === g ? ' selected' : '') + '>' + esc(x.name) + '</option>').join("");
+  } catch(x) { zeige("k_ws", false); } }
+async function wsDrucken(){ const s = document.getElementById("ws_drucker").value; if (!s) return;
+  try { const r = await api("etikett/warteschlange/drucken", {drucker: s}); alert(r.meldung); } catch(x) { alert(x.message); } warteschlange(); }
+async function wsLeeren(){ if (!confirm(t("w_lotse.verwerfen_frage"))) return; try { await api("etikett/warteschlange/leeren", {}); } catch(x) { alert(x.message); } warteschlange(); }
+let strom = null;
+if (("BarcodeDetector" in window) && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) zeige("kamera", true);
+async function kameraStart(){ const v = document.getElementById("video");
+  if (strom) { strom.getTracks().forEach(x => x.stop()); strom = null; v.style.display = "none"; return; }
+  try { strom = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment"}}); } catch(x) { alert(t("web.kamera_fehlt", {text: x.message})); return; }
+  v.srcObject = strom; v.style.display = "block"; await v.play(); const d = new BarcodeDetector();
+  const runde = async () => { if (!strom) return; try { const c = await d.detect(v); if (c.length) { document.getElementById("akku").value = c[0].rawValue; kameraStart(); akkuLaden(); return; } } catch(x) {} setTimeout(runde, 250); };
+  runde(); }
+// Mac-App 0.8.7: Zustand als Satz vom Dienst (status_text, z. B. „wartet, bis ALC 7000 Expert · Kanal 1 frei ist“)
+// 0.8.7: state as a sentence from the service (status_text)
+// Mac-App 0.9.2: Schritt am Ladegerät (am_geraet) fett mit Symbol, Text aus dem Katalog (Schlüssel + Werte vom Dienst)
+// Mac app 0.9.2: step at the charger (am_geraet) bold with a symbol, text from the catalogue (key + values from service)
+function amGeraet(p){ if (!p.am_geraet) return "";
+  const s = (p.am_geraet_schluessel && Object.prototype.hasOwnProperty.call(TX, p.am_geraet_schluessel)) ? t(p.am_geraet_schluessel, p.am_geraet_werte || {}) : (p.am_geraet_text || "");
+  return '<br><b class="amgeraet" style="color:var(--warnung)" title="' + esc(t("lotse_geraet.hinweis")) + '">\u270b ' + esc(s) + '</b>'; }
+async function plaene(){ try { const l = (await api("lotse/plaene")).plaene || [];
+  document.getElementById("plaene").innerHTML = l.map((p, i) => '<div class="meld"><b>' + esc(t("detail.titel", {nummer: p.nummer})) + '</b> · ' + esc(p.zweck_name || ZWECKE[p.zweck] || p.zweck) + '<br>' + esc(p.status_text || p.zustand) + amGeraet(p) + ' <button onclick="abbrechen(this, \'' + esc(p.nummer) + '\', \'' + esc(p.zustand) + '\')">' + esc(t("knopf.abbrechen")) + ' …</button></div>').join("") || esc(t("w_konto.keine")); } catch(x) {} }
+async function abbrechen(knopf, nr, zustand){ if (knopf.disabled) return;
+  let stoppen = false;
+  if (zustand === "laeuft") { if (!confirm(t("w_lotse.abbrechen_stoppen", {akku: nr}))) { if (!confirm(t("w_lotse.nur_plan"))) return; } else stoppen = true; }
+  else if (!confirm(t("w_lotse.plan_beenden", {akku: nr}))) return;
+  knopf.disabled = true;
+  try { const r = await api("lotse/abbrechen", {akku: nr, stoppen: stoppen}); alert(r.meldung); } catch(x) { alert(x.message); }
+  plaene(); meldungen(); }
+spracheLaden().then(() => { start(); setInterval(() => { if (schluessel()) { meldungen(); plaene(); } }, 5000); });
+""")
+
+
+# Mac-App 0.8.0: Auswertung im Browser – Läufe eines Akkus übereinander (SVG), Statistik mit Grenzwerten, CSV je Lauf,
+# Kapazitätstrend mit Prognose, Temperaturfühler. Nur lesen.
+# 0.8.0: analysis in the browser – overlay runs (SVG), statistics with limits, CSV per run, capacity trend, sensors.
+# Mac-App 0.8.9: berechnete Kurven (Leistung, Energie, Ri) und CSV mit berechneten Spalten.
+# 0.8.9: computed curves (power, energy, Ri) and CSV with computed columns.
+AUSWERTUNG = seitenkopf("Auswertung", r"""
+main{max-width:1000px;margin:0 auto}svg{width:100%;height:auto;background:var(--karte);border:1px solid var(--rand);border-radius:6px}
+svg text{fill:var(--text)}.lauf{display:block;margin:3px 0}.stat td{padding:2px 8px}
+""") + r"""<body data-titel="nav.auswertung">
+""" + kopf("auswertung", "nav.auswertung", "Auswertung", "/hilfe#auswertung") + r"""
+<main>
+""" + ANMELDEKARTE + r"""
+<div class="karte" id="k_wahl"><div class="zeile"><input id="akku" placeholder="Akkunummer" data-tp="w_ausw.akkunummer" onkeydown="if(event.key==='Enter')laeufe()">
+<label><input id="gleiche" type="checkbox"> <span data-t="w_ausw.gleiche">auch gleiche Akkus</span></label><button class="haupt" onclick="laeufe()" data-t="w_ausw.laeufe_zeigen">Läufe zeigen</button></div>
+<div class="zeile"><select id="x"><option value="zeit" data-t="w_ausw.x_zeit">x: Zeit (Minuten)</option><option value="ladung" data-t="w_ausw.x_ladung">x: Ladung (mAh)</option></select>
+<select id="y"><option value="u" data-t="w_ausw.y_u">Spannung (V)</option><option value="i" data-t="w_ausw.y_i">Strom (A)</option><option value="c" data-t="w_ausw.y_c">Ladung (mAh)</option><option value="t" data-t="w_ausw.y_t">Temperatur (°C)</option><option value="p" data-t="w_ausw.y_p">Leistung (W, berechnet)</option><option value="e" data-t="w_ausw.y_e">Energie (Wh, berechnet)</option><option value="ri" data-t="w_ausw.y_ri">Innenwiderstand (mΩ, geschätzt)</option></select>
+<label><input id="jz" type="checkbox"> <span data-t="w_ausw.je_zelle">je Zelle</span></label><button onclick="zeichnen()" data-t="w_ausw.zeichnen">Zeichnen</button></div>
+<div id="liste"></div><p id="w_m" class="fehler"></p></div>
+<div class="karte"><h2 data-t="w_ausw.diagramm">Diagramm</h2><div id="bild"></div><div id="stat"></div></div>
+<div class="karte"><h2 data-t="w_ausw.trend_titel">Kapazitätsverlauf und Trend</h2><div id="trend"></div></div>
+<div class="karte" id="k_fu" hidden><h2 data-t="w_ausw.fuehler">Temperaturfühler</h2><div id="fuehler"></div></div>
+</main>
+""" + _skript(r"""
+const SEITENNAME = "Auswertung";
+""", ANMELDEKARTE_JS, r"""
+const FARBEN = ["#1f5fbf", "#d2691e", "#2e8b3d", "#8b1fbf", "#c0392b", "#008b8b", "#b8860b", "#555555"];
+async function start(){ if (!schluessel()) { zeige("anmeldung", true); return; }
+  try { const f = await api("fuehler"); if (f.fuehler.length) { zeige("k_fu", true);
+    document.getElementById("fuehler").innerHTML = "<table>" + f.fuehler.map(x => "<tr><td>" + esc(x.id) + "</td><td><b>" + esc(z(x.temperatur_c, 1)) + " °C</b></td><td>" + esc(x.kanal || "") + "</td><td class='klein'>" + esc(zeit(x.zeit)) + "</td></tr>").join("") + "</table>"; } }
+  catch(e) { if (e.anmelden) { vergessen(); zeige("anmeldung", true); } }
+  const a = new URLSearchParams(location.search).get("akku"); if (a) { document.getElementById("akku").value = a; laeufe(); } }
+async function laeufe(){ const a = document.getElementById("akku").value.trim(); if (!a) return;
+  try { const d = await api("auswertung/laeufe?akku=" + encodeURIComponent(a) + (document.getElementById("gleiche").checked ? "&gleiche=1" : ""));
+    document.getElementById("liste").innerHTML = d.laeufe.length ? d.laeufe.slice().reverse().map((l, n) => '<label class="lauf"><input type="checkbox" data-v="' + l.vorgang + '"' + (n === 0 ? " checked" : "") + "> " + esc(zeit(l.ende)) + " · " + esc(l.programm) + (l.akku !== d.akku ? " · " + esc(t("detail.titel", {nummer: l.akku})) : "") + ' · <a href="/api/v1/auswertung/csv?vorgang=' + l.vorgang + "&token=" + encodeURIComponent(schluessel()) + '" download>CSV</a> · <a href="/api/v1/auswertung/csv?berechnet=1&vorgang=' + l.vorgang + "&token=" + encodeURIComponent(schluessel()) + '" download>' + esc(t("w_ausw.csv_berechnet")) + '</a></label>').join("") : esc(t("w_ausw.keine_laeufe"));
+    document.getElementById("w_m").textContent = ""; zeichnen(); trend(d.akku); }
+  catch(e) { document.getElementById("w_m").textContent = e.message; } }
+async function zeichnen(){ const ids = [...document.querySelectorAll("#liste input:checked")].map(c => c.dataset.v);
+  const x = document.getElementById("x").value, y = document.getElementById("y").value, jz = document.getElementById("jz").checked ? "&je_zelle=1" : "";
+  const reihen = []; let stat = "";
+  for (const id of ids) { const d = await api("auswertung/lauf?vorgang=" + id + "&x=" + x + "&y=" + y + jz); reihen.push(d);
+    const s = d.statistik; if (s) stat += "<tr><td>" + esc(d.programm) + "</td><td>" + z(s.dauer_s / 3600, 2) + " h</td><td>" + z(s.u_min, 3) + "–" + z(s.u_max, 3) + " V</td><td>" + z(s.i_max, 3) + " A</td><td>" + z(s.lade_mah, 0) + " / " + z(s.entl_mah, 0) + " mAh</td><td>" + z(s.e_wh, 2) + " Wh</td><td>" + (s.t_max == null ? "–" : z(s.t_max, 1) + " °C") + "</td></tr>"; }
+  document.getElementById("bild").innerHTML = svg(reihen.map(r => r.reihe));
+  document.getElementById("stat").innerHTML = stat ? "<table class='stat'><tr><th>" + esc(t("w_ausw.lauf")) + "</th><th>" + esc(t("w_ausw.dauer")) + "</th><th>" + esc(t("detail.spannung")) + "</th><th>" + esc(t("w_ausw.strom_max")) + "</th><th>" + esc(t("w_ausw.geladen_entladen")) + "</th><th>" + esc(t("w_ausw.energie")) + "</th><th>" + esc(t("w_ausw.temp_max")) + "</th></tr>" + stat + "</table>" : ""; }
+function svg(reihen, punkte){ const B = 900, H = 340, R = 46; let xs = [], ys = [];
+  reihen.forEach(r => r.forEach(p => { xs.push(p[0]); ys.push(p[1]); }));
+  if (!xs.length) return "<p class='klein'>" + esc(t("w_ausw.keine_werte")) + "</p>";
+  const x0 = Math.min(...xs), x1 = Math.max(...xs, x0 + 1), y0 = Math.min(...ys), y1 = Math.max(...ys, y0 + 0.01);
+  const fx = v => R + (v - x0) / (x1 - x0) * (B - R - 10), fy = v => H - 24 - (v - y0) / (y1 - y0) * (H - 40);
+  let s = '<svg viewBox="0 0 ' + B + " " + H + '">';
+  for (let k = 0; k <= 4; k++) { const v = y0 + (y1 - y0) * k / 4; s += '<line x1="' + R + '" x2="' + (B - 10) + '" y1="' + fy(v) + '" y2="' + fy(v) + '" style="stroke:var(--rand)"/><text x="2" y="' + (fy(v) + 4) + '" font-size="11">' + z(v, 2) + "</text>"; }
+  for (let k = 0; k <= 5; k++) { const v = x0 + (x1 - x0) * k / 5; s += '<text x="' + fx(v) + '" y="' + (H - 6) + '" font-size="11" text-anchor="middle">' + v.toFixed(0) + "</text>"; }
+  reihen.forEach((r, n) => { s += '<polyline fill="none" stroke-width="2" stroke="' + FARBEN[n % FARBEN.length] + '" points="' + r.map(p => fx(p[0]).toFixed(1) + "," + fy(p[1]).toFixed(1)).join(" ") + '"/>'; });
+  return s + "</svg>"; }
+async function trend(akku){ try { const d = await api("auswertung/trend?akku=" + encodeURIComponent(akku));
+  if (!d.kapazitaeten.length) { document.getElementById("trend").innerHTML = "<p class='klein'>" + esc(t("w_ausw.keine_messungen")) + "</p>"; return; }
+  const t0 = new Date(d.kapazitaeten[0].zeit).getTime();
+  let txt = t("w_ausw.messungen", {anzahl: d.kapazitaeten.length});
+  if (d.trend) { txt = t("w_ausw.trend", {steigung: z(d.trend.steigung_ah_jahr, 3), anzahl: d.trend.punkte_genutzt}) + (d.trend.ausreisser.length ? " " + t("w_ausw.ausreisser", {anzahl: d.trend.ausreisser.length}) : "")
+    + (d.trend.prognose ? " " + t("w_ausw.prognose", {schwelle: z(d.trend.schwelle_ah, 2), monat: d.trend.prognose.slice(0, 7)}) : ""); }
+  document.getElementById("trend").innerHTML = svg([d.kapazitaeten.map(k => [(new Date(k.zeit).getTime() - t0) / 864e5, k.ah])]) + "<p>" + esc(txt) + " <span class='klein'>" + esc(t("w_ausw.trend_hinweis")) + "</span></p>"; }
+  catch(e) { document.getElementById("trend").textContent = e.message; } }
+spracheLaden().then(start);
+""")
+
+
+# Mac-App 0.8.8: Akkutyp und Akku anlegen – touchfreundlich, danach „Etikett drucken?“ (auch Sammeln bei 11353)
+# 0.8.8: create battery type and battery – touch-friendly, then "print label?" (also collecting on 11353)
+AKKU_NEU = seitenkopf("Akku anlegen", r"""
+main{max-width:760px;margin:0 auto}main input,main select{width:100%}.gross{font-size:21px;min-height:64px;flex:1}
+.halb{flex:1;min-width:140px}main input[type=checkbox]{width:28px}
+""") + r"""<body data-titel="nav.akku_anlegen">
+""" + kopf("akkus", "nav.akku_anlegen", "Akku anlegen", "/hilfe#akkuneu") + r"""
+<main>
+""" + ANMELDEKARTE + r"""
+<div id="kein_recht" class="karte" hidden><p class="fehler" id="kr_text"></p></div>
+<div class="karte" id="k_typ" hidden><h2 data-t="w_neu.s1">1. Akkutyp</h2>
+<label for="typ" data-t="w_neu.typ_waehlen">Vorhandenen Akkutyp wählen</label><select id="typ"></select>
+<details id="neu_typ"><summary style="min-height:44px;line-height:44px" data-t="w_neu.typ_neu">… oder neuen Akkutyp anlegen</summary>
+<fieldset id="sv_feld"><legend data-t="schnellvorlage.titel">Akkutyp schnell anlegen</legend>
+<div class="zeile"><div class="halb"><label for="sv_suche" data-t="schnellvorlage.suchen">Suchen</label><input id="sv_suche" oninput="svListe()" autocomplete="off"></div>
+<div class="halb"><label for="sv_gruppe" data-t="schnellvorlage.alle_gruppen">alle Gruppen</label><select id="sv_gruppe" onchange="svListe()"></select></div></div>
+<label for="sv_wahl" data-t="schnellvorlage.waehlen">Vorlage wählen</label><select id="sv_wahl" onchange="svWahl()"></select>
+<p class="klein" id="sv_info" data-t="schnellvorlage.hinweis_allgemein">Vorsichtige Richtwerte.</p></fieldset>
+<label for="t_name" data-t="web.name">Name</label><input id="t_name" placeholder="z. B. eneloop pro AA" data-tp="w_neu.bsp_name">
+<label for="t_akkutyp" data-t="detail.chemie">Chemie</label><select id="t_akkutyp"></select>
+<div class="zeile"><div class="halb"><label for="t_zellen" data-t="detail.zellen">Zellen</label><input id="t_zellen" type="number" min="1" max="40" value="1" inputmode="numeric"></div>
+<div class="halb"><label for="t_cnenn" data-t="w_neu.kapazitaet_ah">Kapazität (Ah)</label><input id="t_cnenn" type="number" min="0.01" step="0.01" value="2" inputmode="decimal"></div></div>
+<div class="zeile"><div class="halb"><label for="t_hersteller" data-t="detail.hersteller">Hersteller</label><input id="t_hersteller"></div>
+<div class="halb"><label for="t_typbez" data-t="w_neu.typbez">Typbezeichnung</label><input id="t_typbez"></div></div>
+<label for="t_bauform" data-t="detail.bauform">Bauform</label><input id="t_bauform" list="bauformen"><datalist id="bauformen"></datalist>
+<label for="t_profil" data-t="w_neu.ladeprofil">Ladeprofil</label><select id="t_profil"></select>
+<div class="zeile"><div class="halb"><label for="t_ilad" data-t="schnellvorlage.ilad">Ladestrom (A)</label><input id="t_ilad" type="number" min="0.001" step="0.001" inputmode="decimal"></div>
+<div class="halb"><label for="t_ientl" data-t="schnellvorlage.ientl">Entladestrom (A)</label><input id="t_ientl" type="number" min="0.001" step="0.001" inputmode="decimal"></div></div>
+<p><button class="haupt" id="t_knopf" onclick="typAnlegen(this)" data-t="w_neu.typ_anlegen">Akkutyp anlegen</button></p><p id="t_m"></p></details></div>
+<div class="karte" id="k_akku" hidden><h2 data-t="w_neu.s2">2. Akku</h2>
+<label for="nummer" data-t="w_neu.nummer">Nummer (leer = niedrigste freie)</label><input id="nummer" autocomplete="off">
+<label for="bez" data-t="w_neu.bez">Bezeichnung (optional)</label><input id="bez">
+<div class="zeile"><div class="halb"><label for="herkunft" data-t="w_neu.herkunft">Herkunft/Händler (optional)</label><input id="herkunft"></div>
+<div class="halb"><label for="kauf" data-t="w_neu.kauf">Kaufdatum (optional)</label><input id="kauf" type="date"></div></div>
+<p><button class="gross haupt" id="a_knopf" onclick="akkuAnlegen(this)" data-t="nav.akku_anlegen">Akku anlegen</button></p><p id="a_m"></p></div>
+<div class="karte" id="k_etikett" hidden><h2 data-t="w_neu.s3">3. Etikett drucken?</h2><p id="e_text"></p>
+<label for="drucker" data-t="web.drucker">Drucker</label><select id="drucker"></select>
+<label for="ungerade" data-t="w_neu.ungerade">Bei 2 Etiketten je Seite (Dymo 11353) und nur einem Akku</label>
+<select id="ungerade"><option value="doppelt" data-t="w_neu.u_doppelt">zweites Etikett mit derselben Nummer</option><option value="sammeln" data-t="w_neu.u_sammeln">sammeln, bis die Seite voll ist</option><option value="leer" data-t="w_neu.u_leer">freie Hälfte leer lassen</option></select>
+<div class="zeile"><button class="gross haupt" id="e_knopf" onclick="drucken(this)" data-t="knopf.etikett_drucken">Etikett drucken</button><button class="gross" onclick="fertig()" data-t="w_neu.nicht_drucken">Nicht drucken</button></div><p id="e_m"></p></div>
+</main>
+""" + _skript(r"""
+const SEITENNAME = "Akku anlegen";
+""", ANMELDEKARTE_JS, r"""
+let AUS = null, NR = null, SV = null;
+// Mac-App 0.9.2: Vorlagen „schnell anlegen“ – Suche, Gruppe, Auswahl füllt das Formular (alles änderbar)
+// 0.9.2: quick templates – search, group, choosing fills the form (everything editable)
+function svListe(){ const sv = (AUS && AUS.schnellvorlagen) || {vorlagen: [], gruppen: []};
+  const w = document.getElementById("sv_suche").value.toLowerCase().replace(/,/g, ".").split(/\s+/).filter(x => x);
+  const g = document.getElementById("sv_gruppe").value;
+  const l = sv.vorlagen.filter(v => (!g || v.gruppe === g) && w.every(x => v.suchtext.replace(/,/g, ".").includes(x)));
+  let h = opt("", t("schnellvorlage.keine_wahl")), alt = null;
+  for (const v of l) { if (v.gruppe !== alt) { if (alt !== null) h += "</optgroup>"; h += '<optgroup label="' + esc(v.gruppe_text) + '">'; alt = v.gruppe; }
+    h += '<option value="' + esc(v.id) + '"' + (v.gesperrt ? " disabled" : "") + ">" + esc(v.name + (v.gesperrt ? " – " + t("schnellvorlage.gesperrt") : "")) + "</option>"; }
+  document.getElementById("sv_wahl").innerHTML = h + (alt !== null ? "</optgroup>" : "");
+  document.getElementById("sv_info").textContent = t("schnellvorlage.treffer", {anzahl: l.length}) + " · " + t("schnellvorlage.hinweis_allgemein"); }
+function svWahl(){ const id = document.getElementById("sv_wahl").value; SV = null;
+  const v = ((AUS && AUS.schnellvorlagen) || {vorlagen: []}).vorlagen.find(x => x.id === id); const info = document.getElementById("sv_info");
+  if (!v) { info.textContent = t("schnellvorlage.hinweis_allgemein"); return; }
+  if (v.gesperrt) { info.textContent = v.sperrgrund + (v.hinweise.length ? " " + v.hinweise.join(" ") : ""); return; }
+  SV = v; const f = (k, x) => { document.getElementById(k).value = x; };
+  f("t_name", v.name); f("t_akkutyp", String(v.akkutyp)); f("t_zellen", v.zellen); f("t_cnenn", v.cnenn);
+  f("t_bauform", v.bauform); f("t_ilad", v.ilad); f("t_ientl", v.ientl); f("t_profil", "fest");
+  info.textContent = [t("schnellvorlage.hinweis_allgemein")].concat(v.hinweise).join(" "); }
+function opt(v, tx, sel){ return '<option value="' + esc(v) + '"' + (sel ? " selected" : "") + ">" + esc(tx) + "</option>"; }
+async function start(waehle){ if (!schluessel()) { zeige("anmeldung", true); return; }
+  try { AUS = await api("akkus/auswahl"); } catch(x) { if (x.anmelden) { vergessen(); zeige("anmeldung", true); } return; }
+  if (!AUS.darf_anlegen) { document.getElementById("kr_text").textContent = t("w_neu.kein_recht"); zeige("kein_recht", true); return; }
+  document.getElementById("typ").innerHTML = opt("", t("w_neu.typ_bitte")) + AUS.typen.map(ty => opt(ty.id, ty.name + " (" + ty.akkutyp_name + ", " + ty.zellen + " × " + z(ty.cnenn, 2) + " Ah)", String(ty.id) === String(waehle))).join("");
+  document.getElementById("t_akkutyp").innerHTML = Object.entries(AUS.akkutypen).map(([k, v]) => opt(k, v)).join("");
+  document.getElementById("t_profil").innerHTML = opt("", t("w_neu.profil_vorgabe")) + Object.entries(AUS.profile).map(([k, v]) => opt(k, v)).join("");
+  document.getElementById("bauformen").innerHTML = AUS.bauformen.map(b => opt(b, b)).join("");
+  const svg = ((AUS.schnellvorlagen || {}).gruppen || []);
+  document.getElementById("sv_gruppe").innerHTML = opt("", t("schnellvorlage.alle_gruppen")) + svg.map(g => opt(g.id, g.text)).join(""); svListe();
+  document.getElementById("nummer").placeholder = t("w_neu.bsp_nummer", {nummer: AUS.naechste_nummer});
+  document.getElementById("ungerade").value = AUS.etikett.ungerade || "doppelt";
+  zeige("k_typ", true); zeige("k_akku", true); }
+async function typAnlegen(k){ await gesperrt(k, async () => { const m = document.getElementById("t_m"); m.className = ""; m.textContent = "";
+  try { const d = await api("akkus/typ", {name: document.getElementById("t_name").value, akkutyp: document.getElementById("t_akkutyp").value,
+      zellen: document.getElementById("t_zellen").value, cnenn: document.getElementById("t_cnenn").value, hersteller: document.getElementById("t_hersteller").value,
+      typbez: document.getElementById("t_typbez").value, bauform: document.getElementById("t_bauform").value, profil: document.getElementById("t_profil").value,
+      ilad: document.getElementById("t_ilad").value, ientl: document.getElementById("t_ientl").value, schnellvorlage: SV ? SV.id : "",
+      chemie: SV ? SV.chemie : "", lsd: SV ? SV.lsd : false, notiz: SV ? [t("schnellvorlage.notiz")].concat(SV.hinweise).join(" ").slice(0, 400) : ""});
+    await start(d.typ.id); document.getElementById("neu_typ").open = false; m.className = "gut"; m.textContent = t("w_neu.typ_angelegt", {name: d.typ.name});
+    document.getElementById("a_m").className = "gut"; document.getElementById("a_m").textContent = t("w_neu.typ_gewaehlt", {name: d.typ.name});
+  } catch(x) { m.className = "fehler"; m.textContent = x.message; } }); }
+async function akkuAnlegen(k){ await gesperrt(k, async () => { const m = document.getElementById("a_m"); m.className = ""; m.textContent = "";
+  const vid = document.getElementById("typ").value; if (!vid) { m.className = "fehler"; m.textContent = t("w_neu.zuerst_typ"); return; }
+  try { const d = await api("akkus/neu", {vorlage_id: vid, nummer: document.getElementById("nummer").value.trim(), bezeichnung: document.getElementById("bez").value,
+      herkunft: document.getElementById("herkunft").value, kaufdatum: document.getElementById("kauf").value});
+    NR = d.nummer; m.className = "gut"; m.innerHTML = esc(d.meldung + (d.vorlage ? " (" + d.vorlage + ")" : "") + ".") + ' <a href="/akku?nr=' + encodeURIComponent(NR) + '">' + esc(t("w_start.akku_oeffnen")) + '</a>';
+    document.getElementById("nummer").value = ""; etikettFrage(d.etikett);
+  } catch(x) { m.className = "fehler"; m.textContent = x.message; } }); }
+async function etikettFrage(e){ if (!e || e.frage === "nie") return;
+  if (!e.moeglich) { document.getElementById("e_text").textContent = t("w_neu.drucken_geht_nicht", {nummer: NR, grund: e.grund}); zeige("k_etikett", true); zeige("e_knopf", false); return; }
+  zeige("e_knopf", true);
+  try { const d = await api("drucker"), l = d.drucker || [], g = etDrucker(l); const s = document.getElementById("drucker"); s.innerHTML = l.map(x => opt(x.name, x.name + (x.dymo ? " (Dymo)" : ""), x.name === g)).join(""); s.onchange = () => etDruckerMerken(s); } catch(x) {}
+  document.getElementById("e_text").textContent = t("w_neu.drucken_frage", {nummer: NR}) + (e.warteschlange ? " " + t("w_neu.in_warteschlange", {anzahl: e.warteschlange}) : "");
+  zeige("k_etikett", true); if (e.frage === "immer") drucken(document.getElementById("e_knopf")); }
+async function drucken(k){ await gesperrt(k, async () => { const m = document.getElementById("e_m"); m.className = ""; m.textContent = "";
+  try { const d = await api("etikett", {akkus: [NR], drucker: document.getElementById("drucker").value, ungerade: document.getElementById("ungerade").value});
+    m.className = d.ok ? "gut" : "fehler"; m.textContent = d.meldung || t(d.ok ? "w_neu.gedruckt" : "w_neu.nicht_gedruckt");
+  } catch(x) { m.className = "fehler"; m.textContent = x.message; } }); }
+function fertig(){ zeige("k_etikett", false); document.getElementById("e_m").textContent = ""; }
+spracheLaden().then(() => start());
+""")
+
+
+# --------------------------------------------------------------------------- Meldungen / notifications (0.8.10)
+# Mac-App 0.8.10: eigene Seite für die Gliederung – Meldungseingang (in der Sprache des Aufrufers), neueste oben.
+# 0.8.10: own page for the structure – notification inbox (in the caller's language), newest first.
+MELDUNGEN = seitenkopf("Meldungen", r"""
+main{max-width:900px;margin:0 auto}.meld{border-bottom:1px solid var(--rand);padding:8px 0;min-height:32px}
+.meld .art{display:inline-block;min-width:8em}
+""") + r"""<body data-titel="nav.meldungen">
+""" + kopf("meldungen", "nav.meldungen", "Meldungen", "/hilfe#meldungen") + r"""
+<main>
+""" + ANMELDEKARTE + r"""
+<div class="karte" id="k_meld" hidden><div class="zeile"><select id="art"><option value="" data-t="liste.alle">alle</option></select>
+<button onclick="laden()" data-t="knopf.aktualisieren">Aktualisieren</button></div><div id="liste"></div>
+<p class="klein" data-t="w_meld.hinweis">Hier stehen die Meldungen, die auch an Handys und Telefonanlage gehen. Welche Du bekommst, stellst Du unter Einstellungen/Konto ein.</p></div>
+</main>
+""" + _skript(r"""
+const SEITENNAME = "Meldungen";
+""", ANMELDEKARTE_JS, r"""
+let ALLE = [], ARTEN = {};
+async function start(){ if (!schluessel()) { zeige("anmeldung", true); return; } await laden(); }
+async function laden(){ let d; try { d = await api("meldungen?seit=0"); } catch(e) { if (e.anmelden) { vergessen(); zeige("anmeldung", true); } else document.getElementById("stand").textContent = e.message; return; }
+  zeige("k_meld", true); ALLE = (d.meldungen || []).slice().reverse(); ARTEN = d.arten || ARTEN;
+  const s = document.getElementById("art"), w = s.value; const arten = {};
+  for (const m of ALLE) arten[m.art] = m.art_text || ARTEN[m.art] || m.art;
+  s.innerHTML = '<option value="">' + esc(t("liste.alle")) + '</option>' + Object.entries(arten).map(([k, v]) => '<option value="' + esc(k) + '"' + (k === w ? " selected" : "") + '>' + esc(v) + '</option>').join("");
+  s.onchange = zeigen; zeigen(); }
+function zeigen(){ const w = document.getElementById("art").value; const l = ALLE.filter(m => !w || m.art === w);
+  document.getElementById("liste").innerHTML = l.map(m => '<div class="meld"><span class="klein">' + esc(zeit(m.zeit)) + '</span> <b class="art">' + esc(m.art_text || "") + '</b> ' + esc(m.text) +
+    (m.akku ? ' · <a href="/akku?nr=' + encodeURIComponent(m.akku) + '">' + esc(t("detail.titel", {nummer: m.akku})) + '</a>' : '') + '</div>').join("") || '<p class="klein">' + esc(t("w_meld.keine")) + '</p>'; }
+spracheLaden().then(() => { start(); setInterval(() => { if (schluessel() && !document.getElementById("k_meld").hidden) laden(); }, 15000); });
+""")
+
+
+# --------------------------------------------------------------------------- Akkus / batteries (0.8.10)
+# Mac-App 0.8.10: Akkuliste – Sortieren und Filtern rechnet der Dienst (gleiches Ergebnis in Desktop, Webseite, App),
+# letzte Ansicht je Benutzer gemerkt (merken=1/ansicht=1); dazu „Wo steckt …?“ und die Akkutyp-Suche mit Rangfolge.
+# 0.8.10: battery list – the service sorts and filters (same result everywhere), last view remembered per user;
+# plus "where is …?" and the battery type search with ranking.
+AKKUS = seitenkopf("Akkus", r"""
+main{max-width:1300px;margin:0 auto}
+.filter{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 12px;align-items:end}
+.filter label{margin:0 0 2px;min-height:0;font-size:13px;color:var(--leise)}.filter select,.filter input{width:100%}
+.tabwrap{overflow-x:auto}table.liste td{white-space:nowrap}table.liste td.n{white-space:normal;min-width:7em}
+/* Mac-App 0.9.2: Kopf und Akkutyp umbrechen, Vorgang zweizeilig – die Tabelle paßt in 1300 px (vorher Einsatzort
+   abgeschnitten); schmaler bleibt sie waagerecht rollbar. / 0.9.2: wrap header and type, two-line last process – fits
+   into 1300 px (before: place of use clipped); narrower it stays horizontally scrollable. */
+table.liste th{white-space:normal;vertical-align:bottom}table.liste td.l .klein{display:block}
+table.liste tbody tr{cursor:pointer}table.liste th.an{text-decoration:underline}
+.marke{display:inline-block;font-size:12px;border:1px solid var(--rand);border-radius:8px;padding:0 6px;margin-left:4px;color:var(--leise)}
+.balken{height:10px;background:var(--rand);border-radius:5px;overflow:hidden;min-width:120px}.balken i{display:block;height:100%;background:var(--gut)}
+.treffer{border-bottom:1px solid var(--rand);padding:8px 0}.treffer.exakt{border-left:4px solid var(--gut);padding-left:8px}
+.ts{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 12px}.ts label{margin:0;min-height:0;font-size:13px;color:var(--leise)}.ts input,.ts select{width:100%}
+@media (max-width:760px){.filter,.ts{grid-template-columns:1fr 1fr}main .karte{margin:8px;padding:10px}
+ table.liste thead{display:none}table.liste,table.liste tbody{display:block;width:100%}table.liste tr{display:block;border-bottom:2px solid var(--rand);padding:6px 0}
+ table.liste td{display:flex;justify-content:space-between;gap:10px;border:0;padding:3px 6px;white-space:normal;min-width:0}
+ table.liste td::before{content:attr(data-l);color:var(--leise);font-size:13px;flex:none}table.liste td>span.w{text-align:right;overflow-wrap:anywhere;min-width:0}
+ table.liste td:empty,table.liste td.leer{display:none}}
+""") + r"""<body data-titel="nav.akkus">
+""" + kopf("akkus", "nav.akkus", "Akkus", "/hilfe#akkus") + r"""
+<main>
+""" + ANMELDEKARTE + r"""
+<div id="inhalt" hidden>
+<div class="karte"><div class="zeile"><input id="f_suche" type="search" style="flex:1;min-width:220px" placeholder="Suchen (Nummer, Bezeichnung, Typ, Einsatzort …)" data-tp="liste.suche" onkeydown="if(event.key==='Enter')neu()">
+<button class="haupt" onclick="neu()" data-t="knopf.suchen">Suchen</button><a href="/akku-neu"><button data-t="nav.akku_anlegen">Akku anlegen</button></a>
+<a href="#typsuche"><button data-t="nav.typsuche">Akkutyp suchen</button></a><a href="#wo"><button data-t="einsatzort.titel">Einsatzort</button></a></div>
+<div class="filter" style="margin-top:10px">
+<div><label for="sort" data-t="liste.sortieren">Sortieren nach</label><select id="sort" onchange="neu()"></select></div>
+<div><label for="richtung">&nbsp;</label><select id="richtung" onchange="neu()"><option value="auf" data-t="liste.aufsteigend">aufsteigend</option><option value="ab" data-t="liste.absteigend">absteigend</option></select></div>
+<div><label for="f_chemie" data-t="liste.f_chemie">Chemie</label><select id="f_chemie" onchange="neu()"></select></div>
+<div><label for="f_akkutyp" data-t="liste.f_akkutyp">Akkutyp</label><select id="f_akkutyp" onchange="neu()"></select></div>
+<div><label for="f_zustand" data-t="liste.f_zustand">Zustand</label><select id="f_zustand" onchange="neu()"></select></div>
+<div><label for="f_faellig" data-t="liste.f_faellig">Fälligkeit</label><select id="f_faellig" onchange="neu()"></select></div>
+<div><label for="f_im_geraet" data-t="liste.f_im_geraet">Im Gerät</label><select id="f_im_geraet" onchange="neu()"></select></div>
+<div><label for="f_herkunft" data-t="liste.f_herkunft">Eigen/Gast</label><select id="f_herkunft" onchange="neu()"></select></div>
+<div><label for="f_einsatzort" data-t="liste.f_einsatzort">Einsatzort</label><input id="f_einsatzort" list="orte" onchange="neu()"><datalist id="orte"></datalist></div>
+<div><label><input id="f_ausgemustert" type="checkbox" onchange="neu()"> <span data-t="liste.f_ausgemustert">ausgemusterte zeigen</span></label></div>
+<div><button onclick="zuruecksetzen()" data-t="knopf.filter_zuruecksetzen" style="width:100%">Filter zurücksetzen</button></div>
+</div>
+<p class="klein"><span id="anzahl"></span> · <span data-t="liste.gemerkt">Sortierung und Filter werden je Benutzer gemerkt.</span></p></div>
+<div class="karte"><div class="tabwrap"><table class="liste" id="tab"><thead><tr id="kopfzeile"></tr></thead><tbody id="zeilen"></tbody></table></div>
+<p id="leer" class="klein" hidden data-t="liste.leer">Keine Akkus gefunden.</p><p><button id="mehr" hidden onclick="laden(false)" data-t="knopf.mehr">Mehr laden</button></p><p id="l_m" class="fehler"></p></div>
+
+<div class="karte" id="wo"><h2 data-t="einsatzort.titel">Einsatzort</h2>
+<div class="zeile"><input id="wo_text" style="flex:1;min-width:220px" list="orte" placeholder="z. B. Fernbedienung Rolladen 1 Wohnzimmer" data-tp="einsatzort.beispiel" onkeydown="if(event.key==='Enter')wo()">
+<button class="haupt" onclick="wo()" data-t="knopf.suchen">Suchen</button></div>
+<p class="klein"><span data-t="einsatzort.wo_ist">Wo steckt Akku …?</span> · <span data-t="einsatzort.was_steckt">Was steckt in …?</span></p><div id="wo_erg"></div></div>
+
+<div class="karte" id="typsuche"><h2 data-t="typsuche.titel">Akkutyp nach Eigenschaften suchen</h2>
+<p class="klein" data-t="typsuche.erklaerung">Exakte Treffer stehen oben, danach absteigend nach Nähe. Leere Felder zählen nicht.</p>
+<div class="ts">
+<div><label for="ts_chemie" data-t="typsuche.chemie">Chemie</label><select id="ts_chemie"></select></div>
+<div><label for="ts_spannung" data-t="typsuche.spannung">Nennspannung (V)</label><input id="ts_spannung" type="number" step="0.01" min="0" inputmode="decimal"></div>
+<div><label for="ts_zellen" data-t="typsuche.zellen">Zellenzahl</label><input id="ts_zellen" type="number" min="1" max="40" inputmode="numeric"></div>
+<div><label for="ts_kapazitaet_von" data-t="typsuche.kapazitaet_von">Kapazität von (mAh)</label><input id="ts_kapazitaet_von" type="number" min="0" inputmode="numeric"></div>
+<div><label for="ts_kapazitaet_bis" data-t="typsuche.kapazitaet_bis">Kapazität bis (mAh)</label><input id="ts_kapazitaet_bis" type="number" min="0" inputmode="numeric"></div>
+<div><label for="ts_bauform" data-t="typsuche.bauform">Bauform/Größe (AA, 18650 …)</label><input id="ts_bauform" list="bauformen"><datalist id="bauformen"><option value="AA"><option value="AAA"><option value="C"><option value="D"><option value="9V"><option value="18650"><option value="21700"><option value="14500"><option value="CR123A"></datalist></div>
+<div><label for="ts_laenge" data-t="typsuche.laenge">Länge (mm)</label><input id="ts_laenge" type="number" step="0.1" min="0" inputmode="decimal"></div>
+<div><label for="ts_durchmesser" data-t="typsuche.durchmesser">Durchmesser/Breite (mm)</label><input id="ts_durchmesser" type="number" step="0.1" min="0" inputmode="decimal"></div>
+<div><label for="ts_gewicht" data-t="typsuche.gewicht">Gewicht (g)</label><input id="ts_gewicht" type="number" step="0.1" min="0" inputmode="decimal"></div>
+<div><label for="ts_stecker" data-t="typsuche.stecker">Stecker/Anschluß</label><input id="ts_stecker"></div>
+<div><label for="ts_hersteller" data-t="typsuche.hersteller">Hersteller</label><input id="ts_hersteller"></div>
+<div><label for="ts_freitext" data-t="typsuche.freitext">Freitext</label><input id="ts_freitext" onkeydown="if(event.key==='Enter')typSuchen()"></div>
+<div><label for="ts_quelle" data-t="typsuche.quelle">Suchen in</label><select id="ts_quelle"><option value="alle" data-t="typsuche.quelle_alle">eigene Akkutypen und Katalog</option><option value="eigene" data-t="typsuche.quelle_eigene">nur eigene Akkutypen</option><option value="katalog" data-t="typsuche.quelle_katalog">nur Katalog</option></select></div>
+</div>
+<p class="zeile"><button onclick="typLeeren()" data-t="knopf.zuruecksetzen">Zurücksetzen</button><button class="haupt" onclick="typSuchen(this)" data-t="knopf.suchen">Suchen</button></p>
+<div id="ts_erg"></div></div>
+</div>
+</main>
+""" + _skript(r"""
+const SEITENNAME = "Akkus";
+const SPALTEN = [["nummer","liste.nummer"],["name","liste.name"],["akkutyp","liste.akkutyp"],["chemie","liste.chemie"],["kapazitaet","liste.kapazitaet"],["zustand","liste.zustand"],["ri","liste.ri"],["zyklen","liste.zyklen"],["alter","liste.alter"],["letzter","liste.letzter"],["faellig","liste.faellig"],["einsatzort","liste.einsatzort"]];
+const FILTER = ["chemie","akkutyp","zustand","faellig","im_geraet","herkunft","einsatzort","suche","ausgemustert"];
+let L = {sort: "nummer", richtung: "auf"}, GELADEN = 0, GESAMT = 0, AUSWAHL = null, ERST = true;
+""", ANMELDEKARTE_JS, r"""
+function opt(v, tx, sel){ return '<option value="' + esc(v) + '"' + (sel ? " selected" : "") + ">" + esc(tx) + "</option>"; }
+function feste(){ document.getElementById("sort").innerHTML = SPALTEN.map(([k, tk]) => opt(k, t(tk))).join("");
+  document.getElementById("f_zustand").innerHTML = opt("", t("liste.alle")) + ["g0","g1","g2","g3"].map(g => opt(g, (SYM[g] || "") + " " + t("gesundheit." + g))).join("") + opt("keine", t("gesundheit.keine_daten"));
+  document.getElementById("f_faellig").innerHTML = opt("", t("liste.alle")) + opt("ja", t("liste.f_faellig_ja")) + opt("ueberfaellig", t("liste.f_ueberfaellig")) + opt("bald", t("liste.f_bald"));
+  document.getElementById("f_im_geraet").innerHTML = opt("", t("liste.alle")) + opt("ja", t("w_akkus.in_benutzung")) + opt("ladegeraet", t("liste.f_im_ladegeraet")) + opt("einsatz", t("liste.f_im_einsatz")) + opt("frei", t("liste.f_frei"));
+  document.getElementById("f_herkunft").innerHTML = opt("eigen", t("liste.f_eigen")) + opt("gast", t("liste.f_gast")) + opt("alle", t("liste.f_eigen_und_gast"));
+  document.getElementById("kopfzeile").innerHTML = SPALTEN.map(([k, tk]) => '<th data-s="' + k + '" onclick="spalte(\'' + k + '\')">' + esc(t(tk)) + '<span class="pfeil"></span></th>').join(""); }
+function auswahlSetzen(a){ if (!a) return; AUSWAHL = a;
+  const c = document.getElementById("f_chemie"), w = c.value; c.innerHTML = opt("", t("liste.alle")) + (a.chemie || []).map(x => opt(x.code, x.name)).join(""); c.value = w;
+  const ty = document.getElementById("f_akkutyp"), wt = ty.value; ty.innerHTML = opt("", t("liste.alle")) + (a.akkutypen || []).map(x => opt(x.id, x.name)).join(""); ty.value = wt;
+  document.getElementById("orte").innerHTML = opt("-", t("liste.f_ohne_einsatzort")) + (a.einsatzorte || []).map(o => opt(o, o)).join("");
+  const tc = document.getElementById("ts_chemie"), wc = tc.value; tc.innerHTML = opt("", "–") + (a.chemie || []).map(x => opt(x.code, x.name)).join(""); tc.value = wc; }
+function formSetzen(d){ L.sort = d.sort || "nummer"; L.richtung = d.richtung || "auf"; const f = d.filter || {};
+  document.getElementById("sort").value = L.sort; document.getElementById("richtung").value = L.richtung;
+  for (const k of FILTER) { const e = document.getElementById("f_" + k); if (!e) continue;
+    if (e.type === "checkbox") e.checked = String(f[k] || "") === "1"; else e.value = f[k] == null ? (k === "herkunft" ? "eigen" : "") : String(f[k]); } }
+function formLesen(){ const f = {}; for (const k of FILTER) { const e = document.getElementById("f_" + k); if (!e) continue;
+    const v = e.type === "checkbox" ? (e.checked ? "1" : "") : e.value.trim(); if (v) f[k] = v; } return f; }
+function pfeile(){ for (const th of document.querySelectorAll("#kopfzeile th")) { const an = th.dataset.s === L.sort; th.classList.toggle("an", an); th.querySelector(".pfeil").textContent = an ? (L.richtung === "ab" ? "\u00a0▼" : "\u00a0▲") : ""; } }
+function spalte(k){ if (L.sort === k) L.richtung = L.richtung === "ab" ? "auf" : "ab"; else { L.sort = k; L.richtung = "auf"; }
+  document.getElementById("sort").value = L.sort; document.getElementById("richtung").value = L.richtung; laden(true, true); }
+function neu(){ L.sort = document.getElementById("sort").value; L.richtung = document.getElementById("richtung").value; laden(true, true); }
+function zuruecksetzen(){ formSetzen({sort: L.sort, richtung: L.richtung, filter: {}}); laden(true, true); }
+function alter(j){ if (j === null || j === undefined) return "–"; return j < 1 ? t("liste.monate", {monate: Math.max(0, Math.round(j * 12))}) : t("liste.jahre", {jahre: z(j, 1)}); }
+function imGeraet(g){ if (!g) return ""; if (g.art === "ladegeraet") return zustandBadge(g.statuscode, t("liste.im_ladegeraet", {ort: g.geraet + " K" + g.kanal}));
+  return '<span class="marke">' + esc(t("liste.im_einsatzgeraet", {geraet: g.geraet + (g.standort ? " (" + g.standort + ")" : "")})) + '</span>'; }
+function zustandZelle(a){ const g = a.gesundheit || {}; const k = g.klasse || "gx";
+  if (a.zustand_prozent === null || a.zustand_prozent === undefined) return '<span class="gx" title="' + esc(g.wort || "") + '">' + esc(SYM[k] || "") + ' –</span>';
+  return '<span class="' + esc(k) + '" title="' + esc(g.wort || "") + '">' + esc(SYM[k] || "") + " " + a.zustand_prozent + " %</span>"; }
+function faelligZelle(f){ return f ? '<span class="' + esc(f.art) + '" title="' + esc(f.text || f.aufgabe || "") + '">' + esc(datum(f.datum)) + " " + esc(t(f.art === "ueberfaellig" ? "begriffe.ueberfaellig" : (f.art === "bald" ? "liste.f_bald" : "begriffe.faellig"))) + "</span>" : ""; }
+function zeile(a){ const nr = esc(a.nummer), url = "/akku?nr=" + encodeURIComponent(a.nummer);
+  const name = esc(a.bezeichnung || "") + (a.gast ? '<span class="marke">' + esc(t("liste.gast")) + (a.besitzer ? ": " + esc(a.besitzer) : "") + '</span>' : "") + (a.ausgemustert ? '<span class="marke">' + esc(t("liste.ausgemustert")) + '</span>' : "") + (a.im_geraet ? " " + imGeraet(a.im_geraet) : "");
+  const zellen = [["nummer", '<a href="' + url + '"><b>' + nr + '</b></a>'], ["name", name], ["akkutyp", esc(a.vorlage || "")], ["chemie", esc(a.chemie || a.akkutyp_name || "")],
+    ["kapazitaet", a.cnenn_ah ? z(a.cnenn_ah, 2) + " Ah" : "–"], ["zustand", zustandZelle(a)], ["ri", a.ri_mohm ? z(a.ri_mohm, 0) + " mΩ" : "–"], ["zyklen", a.zyklen == null ? "–" : esc(a.zyklen)],
+    ["alter", esc(alter(a.alter_jahre))], ["letzter", esc(datum(a.letzte_nutzung)) + (a.letztes_programm ? ' <span class="klein">' + esc(a.letztes_programm) + '</span>' : "")], ["faellig", faelligZelle(a.faellig)],
+    ["einsatzort", esc(a.einsatzort || a.einsatzgeraet || "")]];
+  const tk = {}; for (const [k, tx] of SPALTEN) tk[k] = t(tx);
+  return '<tr onclick="if(event.target.tagName!==\'A\')location.href=\'' + url + '\'">' + zellen.map(([k, h]) => '<td data-l="' + esc(tk[k]) + '" class="' + (k === "name" || k === "einsatzort" || k === "akkutyp" ? "n" : (k === "letzter" ? "l" : "")) + (h === "" || h === "–" ? " leer" : "") + '"><span class="w">' + h + '</span></td>').join("") + '</tr>'; }
+async function laden(vonVorn, merke){ const m = document.getElementById("l_m"); m.textContent = "";
+  if (vonVorn) GELADEN = 0;
+  let q = "akkus?grenze=100&ab=" + GELADEN;
+  if (ERST) q += "&ansicht=1";
+  else { q += "&sort=" + encodeURIComponent(L.sort) + "&richtung=" + encodeURIComponent(L.richtung); const f = formLesen();
+    for (const k of Object.keys(f)) q += "&" + k + "=" + encodeURIComponent(f[k]); if (merke) q += "&merken=1"; }
+  let d; try { d = await api(q); } catch(e) { if (e.anmelden) { vergessen(); zeige("inhalt", false); zeige("anmeldung", true); } else m.textContent = e.message; return; }
+  if (ERST) { ERST = false; auswahlSetzen(d.auswahl); formSetzen(d); } else auswahlSetzen(d.auswahl);
+  pfeile();
+  const tb = document.getElementById("zeilen"); const h = (d.akkus || []).map(zeile).join("");
+  if (vonVorn) tb.innerHTML = h; else tb.insertAdjacentHTML("beforeend", h);
+  GELADEN += (d.akkus || []).length; GESAMT = d.gesamt || 0;
+  document.getElementById("anzahl").textContent = t("liste.anzahl", {anzahl: GESAMT, gesamt: d.alle == null ? GESAMT : d.alle});
+  zeige("leer", GELADEN === 0); zeige("mehr", GELADEN < GESAMT); }
+async function wo(){ const tx = document.getElementById("wo_text").value.trim(), e = document.getElementById("wo_erg"); if (!tx) return;
+  try { const d = await api("wo?text=" + encodeURIComponent(tx)); let h = "";
+    if (d.akku) { const a = d.akku, ort = a.einsatzort || a.einsatzgeraet || "";
+      h += "<p>" + (ort ? th("einsatzort.ort_von", {nummer: '<a href="/akku?nr=' + encodeURIComponent(a.nummer) + '"><b>' + esc(a.nummer) + '</b></a>', ort: "<b>" + esc(ort) + "</b>"}) : '<a href="/akku?nr=' + encodeURIComponent(a.nummer) + '"><b>' + esc(t("detail.titel", {nummer: a.nummer})) + '</b></a> – ' + esc(t("einsatzort.kein_ort"))) + (a.im_geraet ? " " + imGeraet(a.im_geraet) : "") + "</p>"; }
+    for (const o of d.orte || []) h += "<p>" + esc(t("einsatzort.treffer", {ort: o.ort, anzahl: o.akkus.length})) + "<br>" + o.akkus.map(a => '<a href="/akku?nr=' + encodeURIComponent(a.nummer) + '">' + esc(a.nummer) + "</a>" + (a.bezeichnung ? " " + esc(a.bezeichnung) : "")).join(" · ") + "</p>";
+    if (!h) h = "<p>" + esc(t("einsatzort.leer_ort", {ort: tx})) + "</p>";
+    e.innerHTML = h; } catch(x) { e.innerHTML = '<p class="fehler">' + esc(x.message) + "</p>"; } }
+const TS = ["chemie","spannung","zellen","kapazitaet_von","kapazitaet_bis","bauform","laenge","durchmesser","gewicht","stecker","hersteller","freitext"];
+function typLeeren(){ for (const k of TS) document.getElementById("ts_" + k).value = ""; document.getElementById("ts_erg").innerHTML = ""; }
+function merkmalText(m){ if (m.abweichung !== null && m.abweichung !== undefined && m.punkte < 1) return t("typsuche.abweichung", {merkmal: m.name, abweichung: z(m.abweichung, 0)});
+  return t(m.punkte >= 1 ? "typsuche.passt" : "typsuche.passt_nicht", {merkmal: m.name}); }
+async function typSuchen(k){ await gesperrt(k, async () => { const e = document.getElementById("ts_erg"); let q = "akkutypen/suche?quelle=" + encodeURIComponent(document.getElementById("ts_quelle").value);
+  for (const n of TS) { const v = document.getElementById("ts_" + n).value.trim(); if (v) q += "&" + n + "=" + encodeURIComponent(v); }
+  try { const d = await api(q);
+    if (d.fehlt) { e.innerHTML = '<p class="fehler">' + esc(d.meldung || t("typsuche.mindestens_ein")) + "</p>"; return; }
+    if (!d.treffer.length) { e.innerHTML = "<p>" + esc(t("typsuche.keine")) + "</p>"; return; }
+    e.innerHTML = "<p><b>" + esc(t("typsuche.treffer", {anzahl: d.anzahl == null ? d.treffer.length : d.anzahl})) + "</b></p>" + d.treffer.map(x =>
+      '<div class="treffer' + (x.exakt ? " exakt" : "") + '"><div class="zeile"><b>' + esc(x.name) + "</b>" + (x.hersteller ? " · " + esc(x.hersteller) : "") +
+      '<span class="marke">' + esc(t(x.quelle === "eigen" ? "typsuche.eigen" : "typsuche.katalog")) + "</span>" + (x.exakt ? '<span class="marke gut">✓ ' + esc(t("typsuche.exakt")) + "</span>" : "") + "</div>" +
+      '<div class="zeile"><div class="balken" style="flex:1;max-width:320px" title="' + esc(t("typsuche.trefferquote")) + '"><i style="width:' + Math.max(0, Math.min(100, Number(x.quote) || 0)) + '%"></i></div><b>' + z(x.quote, 0) + " %</b> <span class=\"klein\">" + esc(t("typsuche.trefferquote")) + "</span></div>" +
+      '<div class="klein">' + [x.chemie_name || x.chemie, x.zellen ? x.zellen + " × " : "", x.spannung_v ? z(x.spannung_v, 2) + " V" : "", x.kapazitaet_mah ? z(x.kapazitaet_mah, 0) + " mAh" : "", x.bauform, x.gewicht_g ? z(x.gewicht_g, 1) + " g" : ""].filter(s => s).map(esc).join(" · ") + "</div>" +
+      ((x.quelle_url || x.quelle_text) ? '<div class="klein">' + quellLinks(x.quelle_url, x.quelle_archiv, x.quelle_text, x.quelle_hinweis) + "</div>" : "") +
+      '<div class="klein">' + (x.merkmale || []).map(m => '<span class="' + (m.punkte >= 1 ? "g0" : (m.punkte > 0 ? "g2" : "g3")) + '">' + esc(merkmalText(m)) + "</span>").join(" · ") + "</div></div>").join("");
+  } catch(x) { e.innerHTML = '<p class="fehler">' + esc(x.message) + "</p>"; } }); }
+// Vorbelegung über die Adresse (z. B. /akkus?ts_bauform=AA&ts_chemie=3 oder /akkus?wo=Küche) / prefill via the URL
+function vorbelegen(){ const q = new URLSearchParams(location.search); let ts = false;
+  for (const k of TS) { const v = q.get("ts_" + k); if (v) { document.getElementById("ts_" + k).value = v; ts = true; } }
+  if (q.get("ts_quelle")) document.getElementById("ts_quelle").value = q.get("ts_quelle");
+  if (ts) typSuchen();
+  if (q.get("wo")) { document.getElementById("wo_text").value = q.get("wo"); wo(); } }
+async function start(){ if (!schluessel()) { zeige("anmeldung", true); return; }
+  zeige("inhalt", true); feste(); ERST = true; await laden(true, false); vorbelegen(); }
+spracheLaden().then(start);
+""")
+
+
+# --------------------------------------------------------------------------- Akku-Detail / battery detail (0.8.10)
+# Mac-App 0.8.10: alles zu einem Akku wie in der Desktop-Akkuverwaltung: Stammdaten, Zustand mit kleinen Verläufen,
+# Vorgänge, Kurve (Spannung/Strom in den Kurvenfarben), Erinnerungen, Einsatz; Etikett, Prüfprotokoll, Bearbeiten.
+# 0.8.10: everything about one battery like the desktop battery management.
+AKKU = seitenkopf("Akku", r"""
+main{max-width:1100px;margin:0 auto}
+.raster{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:0}
+dl.felder{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}dl.felder dt{color:var(--leise)}dl.felder dd{margin:0}
+.gross{font-size:26px;font-weight:600}.marke{display:inline-block;font-size:12px;border:1px solid var(--rand);border-radius:8px;padding:0 6px;margin-left:4px;color:var(--leise)}
+svg.kurve{width:100%;height:auto;background:var(--karte);border:1px solid var(--rand);border-radius:6px}svg text{fill:var(--leise)}
+svg.mini{width:100%;height:70px;background:var(--karte);border:1px solid var(--rand);border-radius:4px}
+.knoepfe{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.knoepfe a{text-decoration:none}
+.legende span{margin-right:12px}.legende i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:4px}
+#vorg td{white-space:nowrap}#vorg tr.wahl td{background:#0001}
+""") + r"""<body data-titel="nav.akkus">
+""" + kopf("akkus", "nav.akkus", "Akkus", "/hilfe#akkus") + r"""
+<main>
+""" + ANMELDEKARTE + r"""
+<div id="nicht" class="karte" hidden><p class="fehler" id="nicht_text"></p><p><a href="/akkus" data-t="w_akku.zur_liste">← zur Akkuliste</a></p></div>
+<div id="inhalt" hidden>
+<div class="karte"><p class="klein"><a href="/akkus" data-t="w_akku.zur_liste">← zur Akkuliste</a></p>
+<h2 id="titel" class="gross"></h2><p id="untertitel"></p>
+<div class="knoepfe"><a id="l_lotse" href="/lotse"><button class="haupt" data-t="knopf.ladelotse">Ladelotse</button></a>
+<a id="l_ausw" href="/auswertung"><button data-t="nav.auswertung">Auswertung</button></a>
+<button onclick="bericht(this)" data-t="knopf.pruefprotokoll">Prüfprotokoll (PDF)</button>
+<span id="k_druck" hidden class="knoepfe"><select id="druckerwahl" onchange="etDruckerMerken(this)"></select><button onclick="etikett(this)" data-t="knopf.etikett_nachdrucken">Etikett nachdrucken</button></span>
+<button id="k_bearb" hidden onclick="bearbeitenZeigen()" data-t="knopf.bearbeiten">Bearbeiten</button></div><p id="k_m"></p></div>
+
+<div class="karte" id="bearb" hidden><h2 id="bearb_titel"></h2>
+<label for="e_bez" data-t="liste.name">Bezeichnung</label><input id="e_bez" style="width:100%">
+<label for="e_ort" data-t="detail.einsatzort">Einsatzort</label><input id="e_ort" list="orte" style="width:100%" placeholder="z. B. Fernbedienung Rolladen 1 Wohnzimmer" data-tp="einsatzort.beispiel">
+<div class="zeile"><div style="flex:1;min-width:160px"><label for="e_herkunft" data-t="detail.herkunft">Herkunft</label><input id="e_herkunft" style="width:100%"></div>
+<div style="flex:1;min-width:160px"><label for="e_haendler" data-t="detail.haendler">Händler</label><input id="e_haendler" style="width:100%"></div></div>
+<div class="zeile"><div style="flex:1;min-width:160px"><label for="e_kauf" data-t="detail.kaufdatum">Kaufdatum</label><input id="e_kauf" type="date" style="width:100%"></div>
+<div style="flex:1;min-width:160px"><label for="e_preis" data-t="w_akku.preis">Preis</label><input id="e_preis" inputmode="decimal" style="width:100%"></div></div>
+<label for="e_notiz" data-t="detail.notiz">Notiz</label><textarea id="e_notiz"></textarea>
+<p class="zeile"><button onclick="zeige('bearb', false)" data-t="knopf.abbrechen">Abbrechen</button><button class="haupt" onclick="speichern(this)" data-t="knopf.speichern">Speichern</button></p><p id="e_m"></p></div>
+
+<div class="raster">
+<div class="karte"><h2 data-t="detail.zustand">Zustand</h2><div id="zustand"></div></div>
+<div class="karte"><h2 data-t="detail.stammdaten">Stammdaten</h2><dl class="felder" id="stamm"></dl></div>
+</div>
+<div class="karte"><h2 data-t="detail.kurve">Kurve des letzten Vorgangs</h2><div id="kurve"></div></div>
+<div class="raster">
+<div class="karte"><h2 data-t="detail.erinnerungen">Erinnerungen und Fälligkeiten</h2><div id="erinn"></div></div>
+<div class="karte"><h2 data-t="detail.einsatz">Einsatz</h2><div id="einsatz"></div>
+<div id="ort_form" hidden><label for="ort_neu" data-t="einsatzort.aendern">Einsatzort ändern</label>
+<div class="zeile"><input id="ort_neu" list="orte" style="flex:1;min-width:200px" placeholder="z. B. Fernbedienung Rolladen 1 Wohnzimmer" data-tp="einsatzort.beispiel"><datalist id="orte"></datalist>
+<button onclick="ortSetzen(this, '')" data-t="einsatzort.entfernen">Einsatzort entfernen</button><button class="haupt" onclick="ortSetzen(this)" data-t="knopf.speichern">Speichern</button></div>
+<p class="klein" data-t="einsatzort.vorschlaege">Bisherige Einsatzorte</p><p id="o_m"></p></div></div>
+</div>
+<div class="karte"><h2 data-t="detail.vorgaenge">Vorgänge</h2><div class="tabwrap" style="overflow-x:auto"><table id="vorg"></table></div></div>
+</div>
+</main>
+""" + _skript(r"""
+const SEITENNAME = "Akku";
+let NR = new URLSearchParams(location.search).get("nr") || "", D = null, KV = null;
+""", ANMELDEKARTE_JS, r"""
+function feld(k, w){ return (w === null || w === undefined || w === "") ? "" : "<dt>" + esc(t(k)) + "</dt><dd>" + w + "</dd>"; }
+function alter(j){ if (j === null || j === undefined) return ""; return j < 1 ? t("liste.monate", {monate: Math.max(0, Math.round(j * 12))}) : t("liste.jahre", {jahre: z(j, 1)}); }
+function mini(werte, einheit, n){ if (!werte.length) return ""; const B = 300, H = 70; const ys = werte.map(w => w[1]);
+  let lo = Math.min(...ys), hi = Math.max(...ys); if (hi - lo < 1e-6) { hi += 0.5 * (Math.abs(hi) || 1) * 0.1; lo -= 0.5 * (Math.abs(lo) || 1) * 0.1; }
+  const fx = i => werte.length < 2 ? B / 2 : 6 + i / (werte.length - 1) * (B - 12), fy = v => H - 8 - (v - lo) / (hi - lo) * (H - 22);
+  const pts = werte.map((w, i) => fx(i).toFixed(1) + "," + fy(w[1]).toFixed(1)).join(" ");
+  return '<svg class="mini" viewBox="0 0 ' + B + ' ' + H + '" preserveAspectRatio="none"><polyline fill="none" stroke-width="2" style="stroke:var(--k-u)" points="' + pts + '"/>' +
+    werte.map((w, i) => '<circle r="2.5" cx="' + fx(i).toFixed(1) + '" cy="' + fy(w[1]).toFixed(1) + '" style="fill:var(--k-u)"><title>' + esc(datum(w[0])) + ": " + esc(z(w[1], n)) + " " + einheit + "</title></circle>").join("") +
+    '<text x="4" y="11" font-size="10">' + esc(z(hi, n)) + " " + einheit + '</text><text x="4" y="' + (H - 1) + '" font-size="10">' + esc(z(lo, n)) + " " + einheit + "</text></svg>"; }
+function zeichnen(){ const s = D.stamm, zu = D.zustand || {}, g = zu.gesundheit || {};
+  NR = s.nummer || NR; document.getElementById("titel").textContent = t("detail.titel", {nummer: NR}) + (s.bezeichnung ? " · " + s.bezeichnung : "");
+  document.title = t("detail.titel", {nummer: NR}) + " – " + t("begriffe.programmname");
+  const gk = g.keine_daten ? "gx" : "g" + Number(g.stufe || 0);
+  let u = '<span class="' + gk + '"><b>' + esc(SYM[gk] || "") + " " + esc(g.wort || (g.keine_daten ? t("gesundheit.keine_daten") : "")) + "</b></span>";
+  if (s.gast) u += '<span class="marke">' + esc(t("liste.gast")) + (s.besitzer ? ": " + esc(s.besitzer) : "") + "</span>";
+  if (s.ausgemustert) u += '<span class="marke">' + esc(t("liste.ausgemustert")) + (s.ausgemustert_seit ? " " + esc(t("detail.seit", {datum: datum(s.ausgemustert_seit)})) : "") + (s.ausgemustert_grund ? " – " + esc(s.ausgemustert_grund) : "") + "</span>";
+  const ig = D.im_geraet; if (ig) u += " " + (ig.art === "ladegeraet" ? zustandBadge(ig.statuscode, t("liste.im_ladegeraet", {ort: ig.geraet + " K" + ig.kanal})) : '<span class="marke">' + esc(t("liste.im_einsatzgeraet", {geraet: ig.geraet})) + "</span>");
+  if (D.faellig) u += ' <span class="' + esc(D.faellig.art) + '">' + esc(datum(D.faellig.datum)) + " " + esc(D.faellig.text || "") + "</span>";
+  document.getElementById("untertitel").innerHTML = u;
+  document.getElementById("l_lotse").href = "/lotse?akku=" + encodeURIComponent(NR);
+  document.getElementById("l_ausw").href = "/auswertung?akku=" + encodeURIComponent(NR);
+  zeige("k_bearb", !!D.darf_aendern); zeige("k_druck", !!D.darf_drucken); zeige("ort_form", !!D.darf_aendern);
+  document.getElementById("orte").innerHTML = (D.einsatzorte || []).map(o => '<option value="' + esc(o) + '">').join("");
+  // Stammdaten / basic data
+  document.getElementById("stamm").innerHTML = feld("detail.akkutyp", esc(s.akkutyp)) + feld("detail.hersteller", esc([s.hersteller, s.typbez].filter(x => x).join(" "))) + feld("detail.chemie", esc(s.chemie)) +
+    feld("detail.zellen", esc(s.zellen)) + feld("detail.nennspannung", s.nennspannung_v ? esc(z(s.nennspannung_v, 2)) + " V" : "") + feld("detail.nennkapazitaet", s.cnenn_ah ? esc(z(s.cnenn_ah, 3)) + " Ah" : "") +
+    feld("w_akku.stroeme", (s.ilad_a || s.ientl_a) ? esc(t("w_akku.laden_entladen", {laden: z(s.ilad_a, 3), entladen: z(s.ientl_a, 3)})) : "") + feld("detail.bauform", esc(s.bauform)) +
+    feld("detail.kaufdatum", esc(s.kaufdatum)) + feld("detail.haendler", esc(s.haendler)) + feld("w_akku.preis", s.preis ? esc(z(s.preis, 2)) : "") + feld("detail.herkunft", esc(s.herkunft)) +
+    feld("quellen.datenblatt", quellLinks(s.quelle_url, s.quelle_archiv, s.quelle_text, s.quelle_hinweis)) +
+    feld("detail.angelegt", esc(datum(s.angelegt))) + feld("detail.besitzer", esc(s.besitzer)) + feld("detail.notiz", esc(s.notiz).replace(/\n/g, "<br>"));
+  // Zustand / condition
+  let h = '<dl class="felder">' + feld("detail.kapazitaet_gemessen", zu.kapazitaet_gemessen_ah ? "<b>" + esc(z(zu.kapazitaet_gemessen_ah, 3)) + " Ah</b>" + (zu.zustand_prozent != null ? " · " + '<span class="' + gk + '">' + esc(t("detail.prozent_nenn", {prozent: zu.zustand_prozent})) + "</span>" : "") : "–") +
+    feld("detail.ri", zu.ri_mohm ? esc(z(zu.ri_mohm, 0)) + " mΩ" : "–") + feld("detail.zyklen", zu.zyklen == null ? "–" : esc(zu.zyklen)) + feld("detail.alter", esc(alter(zu.alter_jahre)) || "–") +
+    feld("detail.bewertung", '<span class="' + gk + '">' + esc(SYM[gk] || "") + " " + esc(g.wort || t("gesundheit.keine_daten")) + "</span>") + "</dl>";
+  if ((g.befunde || []).length) h += "<h3>" + esc(t("detail.befunde")) + "</h3><ul>" + g.befunde.map(b => '<li class="g' + Number(b.stufe || 0) + '">' + esc(b.text) + "</li>").join("") + "</ul>";
+  if ((g.empfehlung || []).length) h += "<h3>" + esc(t("detail.empfehlung")) + "</h3><ul>" + g.empfehlung.map(e => "<li>" + esc(e) + "</li>").join("") + "</ul>";
+  if ((g.kapazitaeten || []).length) h += '<p class="klein">' + esc(t("w_akku.kapazitaet_verlauf")) + "</p>" + mini(g.kapazitaeten.map(k => [k.datum, k.ah]), "Ah", 2);
+  if ((g.ri || []).length) h += '<p class="klein">' + esc(t("detail.ri_verlauf")) + "</p>" + mini(g.ri.map(k => [k.datum, k.mohm]), "mΩ", 0);
+  document.getElementById("zustand").innerHTML = h;
+  // Erinnerungen / reminders – Mac-App 0.9.1: Datum nur, wenn der Text es nicht schon nennt / date only if the text lacks it
+  const er = D.erinnerungen || [];
+  document.getElementById("erinn").innerHTML = er.length ? "<table>" + er.map(e => '<tr><td class="' + esc(e.art) + '"><b>' + esc(e.name || e.aufgabe) + "</b></td><td>" + (e.text ? "" : esc(zeit(e.faellig))) + '</td><td class="klein">' + esc(e.text || "") + (e.grund ? " – " + esc(e.grund) : "") + "</td></tr>").join("") + "</table>" : '<p class="klein">' + esc(t("detail.keine_erinnerungen")) + "</p>";
+  // Einsatz / use
+  let ei = '<dl class="felder">' + feld("detail.einsatzort", s.einsatzort ? "<b>" + esc(s.einsatzort) + "</b>" : '<span class="klein">' + esc(t("einsatzort.kein_ort")) + "</span>") + feld("detail.einsatzgeraet", esc(D.einsatzgeraet || "")) + "</dl>";
+  if ((D.einsatz || []).length) ei += "<table><tr><th>" + esc(t("detail.einsatzgeraet")) + "</th><th>" + esc(t("w_akku.standort")) + "</th><th>" + esc(t("w_akku.von")) + "</th><th>" + esc(t("w_akku.bis")) + "</th></tr>" + D.einsatz.map(e => "<tr><td>" + esc(e.geraet) + "</td><td>" + esc(e.standort) + "</td><td>" + esc(datum(e.von)) + "</td><td>" + esc(datum(e.bis) || "–") + "</td></tr>").join("") + "</table>";
+  document.getElementById("einsatz").innerHTML = ei; document.getElementById("ort_neu").value = s.einsatzort || "";
+  // Vorgänge / processes – Mac-App 0.9.1: mit Hinweis „vorzeitig voll – Innenwiderstand hoch“ / with early-full hint
+  const vg = D.vorgaenge || [];
+  document.getElementById("vorg").innerHTML = vg.length ? "<tr><th>" + esc(t("detail.v_ende")) + "</th><th>" + esc(t("detail.v_programm")) + "</th><th>" + esc(t("detail.v_kanal")) + "</th><th>" + esc(t("detail.v_geladen")) + "</th><th>" + esc(t("detail.v_entladen")) + "</th><th>" + esc(t("detail.v_ergebnis")) + "</th><th></th></tr>" +
+    vg.map(v => '<tr id="v' + v.id + '"><td>' + esc(zeit(v.ende || v.start)) + "</td><td>" + esc(v.programm) + "</td><td>" + esc(v.kanal == null ? "" : v.kanal) + "</td><td>" + (v.geladen_ah ? esc(z(v.geladen_ah, 3)) + " Ah" : "–") + "</td><td>" + (v.entladen_ah ? esc(z(v.entladen_ah, 3)) + " Ah" : "–") + "</td><td>" + esc(v.ergebnis) + (v.hinweis ? '<br><span class="klein g2">' + esc(v.hinweis) + "</span>" : "") + "</td><td>" + (v.kurve ? '<button onclick="kurve(' + v.id + ')" data-t="w_akku.kurve_zeigen">' + esc(t("w_akku.kurve_zeigen")) + "</button>" : "") + "</td></tr>").join("") : '<tr><td class="klein">' + esc(t("detail.keine_vorgaenge")) + "</td></tr>"; }
+async function kurve(vid){ const e = document.getElementById("kurve");
+  for (const r of document.querySelectorAll("#vorg tr")) r.classList.toggle("wahl", r.id === "v" + vid);
+  let d; try { d = await api("akkus/" + nrPfad(NR) + "/kurve" + (vid ? "?vorgang=" + vid : "")); } catch(x) { e.innerHTML = '<p class="fehler">' + esc(x.message) + "</p>"; return; }
+  const p = d.punkte || []; if (!d.vorhanden || p.length < 2) { e.innerHTML = '<p class="klein">' + esc(t("detail.keine_kurve")) + "</p>"; return; }
+  const v = (D.vorgaenge || []).find(x => String(x.id) === String(d.vorgang));
+  const B = 900, H = 300, L0 = 52, R0 = 52, O = 12, U0 = 28;
+  const t1 = Math.max(p[p.length - 1][0], 1), us = p.map(x => x[1]), is = p.map(x => x[2]);
+  // Mac-App 0.9.1: Spannungsachse aus der API (ohne Leerlauf-/Abklemmspitzen), Werte außerhalb an den Rand
+  // geklemmt / voltage axis from the API (without no-load spikes), values outside clamped to the edge
+  const A = d.achse || null;
+  let u0 = A ? A.u_min : Math.min(...us), u1 = A ? A.u_max : Math.max(...us); if (u1 - u0 < 0.01) { u1 += 0.05; u0 -= 0.05; }
+  let i0 = Math.min(0, ...is), i1 = Math.max(0, ...is); if (i1 - i0 < 0.01) { i1 += 0.05; i0 -= 0.05; }
+  const fx = s => L0 + s / t1 * (B - L0 - R0), fu = x => H - U0 - (Math.min(u1, Math.max(u0, x)) - u0) / (u1 - u0) * (H - U0 - O), fi = x => H - U0 - (x - i0) / (i1 - i0) * (H - U0 - O);
+  let s = '<svg class="kurve" viewBox="0 0 ' + B + " " + H + '">';
+  for (let k = 0; k <= 4; k++) { const y = O + (H - U0 - O) * k / 4; s += '<line x1="' + L0 + '" x2="' + (B - R0) + '" y1="' + y + '" y2="' + y + '" style="stroke:var(--rand)"/>';
+    s += '<text x="' + (L0 - 4) + '" y="' + (y + 4) + '" font-size="11" text-anchor="end" style="fill:var(--k-u)">' + z(u1 - (u1 - u0) * k / 4, 2) + "</text>";
+    s += '<text x="' + (B - R0 + 4) + '" y="' + (y + 4) + '" font-size="11" style="fill:var(--k-i)">' + z(i1 - (i1 - i0) * k / 4, 2) + "</text>"; }
+  const inMin = t1 < 7200;
+  for (let k = 0; k <= 6; k++) { const sx = t1 * k / 6; s += '<text x="' + fx(sx) + '" y="' + (H - 8) + '" font-size="11" text-anchor="middle">' + (inMin ? Math.round(sx / 60) + " min" : z(sx / 3600, 1) + " h") + "</text>"; }
+  s += '<polyline fill="none" stroke-width="2" style="stroke:var(--k-i)" points="' + p.map(x => fx(x[0]).toFixed(1) + "," + fi(x[2]).toFixed(1)).join(" ") + '"/>';
+  s += '<polyline fill="none" stroke-width="2" style="stroke:var(--k-u)" points="' + p.map(x => fx(x[0]).toFixed(1) + "," + fu(x[1]).toFixed(1)).join(" ") + '"/></svg>';
+  e.innerHTML = s + '<p class="legende klein"><span><i style="background:var(--k-u)"></i>' + esc(t("detail.spannung")) + " (V)</span><span><i style=\"background:var(--k-i)\"></i>" + esc(t("detail.strom")) + " (A)</span><span>" + esc(t("detail.zeit")) + (inMin ? " (min)" : " (h)") + "</span>" + (v ? " · " + esc(zeit(v.ende || v.start)) + " · " + esc(v.programm) : "") + (A && A.n_last ? " · Umax " + esc(z(A.umax, 3)) + " V" : "") + "</p>"; }
+async function bericht(k){ await gesperrt(k, async () => { const m = document.getElementById("k_m"); m.className = "klein"; m.textContent = t("allgemein.laden");
+  try { const r = await fetch("/api/v1/" + mitSprache("akkus/" + nrPfad(NR) + "/bericht"), {headers: {"Authorization": "Bearer " + schluessel()}, cache: "no-store"});
+    if (!r.ok) { let d = {}; try { d = await r.json(); } catch(e) {} throw new Error(d.meldung || d.fehler || ("HTTP " + r.status)); }
+    const b = await r.blob(); const u = URL.createObjectURL(b); m.textContent = "";
+    const w = window.open(u, "_blank"); if (!w) { m.innerHTML = '<a href="' + u + '" download="' + esc(t("w_akku.bericht_datei", {nummer: NR})) + '.pdf">' + esc(t("knopf.pruefprotokoll")) + "</a>"; }
+  } catch(x) { m.className = "fehler"; m.textContent = x.message; } }); }
+async function druckerLaden(){ try { const l = (await api("drucker")).drucker || []; const g = etDrucker(l);
+  if (!l.length) { document.getElementById("k_druck").innerHTML = '<span class="klein">' + esc(t("w_start.kein_drucker")) + "</span>"; return; }
+  document.getElementById("druckerwahl").innerHTML = l.map(d => '<option value="' + esc(d.name) + '"' + (d.name === g ? " selected" : "") + ">" + esc(d.name) + (d.dymo ? " (Dymo)" : "") + "</option>").join(""); } catch(e) { zeige("k_druck", false); } }
+async function etikett(k){ await gesperrt(k, async () => { const s = document.getElementById("druckerwahl").value, m = document.getElementById("k_m"); if (!s) return;
+  try { const r = await api("etikett", {akkus: [NR], drucker: s}); m.className = r.ok === false ? "fehler" : "gut"; m.textContent = r.meldung || ""; } catch(x) { m.className = "fehler"; m.textContent = x.message; } }); }
+function bearbeitenZeigen(){ const s = D.stamm; document.getElementById("bearb_titel").textContent = t("detail.bearbeiten_titel", {nummer: NR});
+  document.getElementById("e_bez").value = s.bezeichnung || ""; document.getElementById("e_ort").value = s.einsatzort || ""; document.getElementById("e_herkunft").value = s.herkunft || "";
+  document.getElementById("e_haendler").value = s.haendler || ""; document.getElementById("e_kauf").value = (s.kaufdatum || "").slice(0, 10); document.getElementById("e_preis").value = s.preis == null ? "" : z(s.preis, 2);
+  document.getElementById("e_notiz").value = s.notiz || ""; document.getElementById("e_m").textContent = ""; zeige("bearb", true); document.getElementById("bearb").scrollIntoView(); }
+async function speichern(k){ await gesperrt(k, async () => { const m = document.getElementById("e_m");
+  try { const r = await api("akkus/" + nrPfad(NR) + "/bearbeiten", {bezeichnung: document.getElementById("e_bez").value, einsatzort: document.getElementById("e_ort").value, herkunft: document.getElementById("e_herkunft").value,
+      haendler: document.getElementById("e_haendler").value, kaufdatum: document.getElementById("e_kauf").value, preis: document.getElementById("e_preis").value, notiz: document.getElementById("e_notiz").value});
+    m.className = "gut"; m.textContent = r.meldung || t("detail.gespeichert"); await neuLaden(); setTimeout(() => zeige("bearb", false), 900);
+  } catch(x) { m.className = "fehler"; m.textContent = x.message; } }); }
+async function ortSetzen(k, wert){ await gesperrt(k, async () => { const m = document.getElementById("o_m"); const ort = wert === undefined ? document.getElementById("ort_neu").value.trim() : wert;
+  try { const r = await api("akkus/" + nrPfad(NR) + "/einsatzort", {einsatzort: ort}); m.className = "gut"; m.textContent = r.meldung || t("einsatzort.geaendert"); await neuLaden(); }
+  catch(x) { m.className = "fehler"; m.textContent = x.message; } }); }
+async function neuLaden(){ D = await api("akkus/" + nrPfad(NR)); zeichnen(); }
+async function start(){ if (!schluessel()) { zeige("anmeldung", true); return; }
+  if (!NR) { document.getElementById("nicht_text").textContent = t("w_akku.keine_nummer"); zeige("nicht", true); return; }
+  try { D = await api("akkus/" + nrPfad(NR)); } catch(e) { if (e.anmelden) { vergessen(); zeige("anmeldung", true); } else { document.getElementById("nicht_text").textContent = e.status === 404 ? t("w_akku.unbekannt", {nummer: NR}) : e.message; zeige("nicht", true); } return; }
+  zeige("inhalt", true); zeichnen(); kurve(D.letzter_vorgang); if (D.darf_drucken) druckerLaden(); }
+spracheLaden().then(start);
+""")
+
+
+# --------------------------------------------------------------------------- Ladegeräte / chargers (0.9.2)
+# Mac-App 0.9.2: Ladegeräte mit eigenem Namen, Aufstellort und Kanalnamen (Zeile 1 eigener Name · Aufstellort,
+# Zeile 2 Hersteller · Typ · Firmware); Umbenennen mit Recht „steuern“ über POST /api/v1/geraete/<g>/name,
+# Aufstellort mit Vorschlägen aus den bisherigen Orten (wie der Einsatzort der Akkus).
+# Mac app 0.9.2: chargers with own name, location and channel names; renaming with the right "steuern" via
+# POST /api/v1/geraete/<g>/name, location with suggestions from previous locations (like the batteries' place of use).
+GERAETE = seitenkopf("Ladegeräte", r"""
+main{max-width:900px;margin:0 auto}.gz2{color:var(--grau,#777)}
+""") + r"""<body data-titel="geraetename.seite_titel">
+""" + kopf("uebersicht", "geraetename.seite_titel", "Ladegeräte", "/hilfe") + r"""
+<main>
+""" + ANMELDEKARTE + r"""
+<div class="karte" id="k_ger" hidden><p class="klein" data-t="geraetename.seite_text">Eigene Namen und Aufstellorte der Ladegeräte. Ändern braucht das Recht „Kanäle steuern“.</p><div id="liste"></div></div>
+<div class="karte" id="k_bearb" hidden><h2 data-t="geraetename.titel">Ladegerät umbenennen</h2><p class="klein" id="b_kopf"></p>
+<label for="b_name" data-t="geraetename.eigener_name">Eigener Name</label><input id="b_name" maxlength="40" style="width:100%" data-tp="geraetename.eigener_name_bsp">
+<label for="b_ort" data-t="geraetename.aufstellort">Aufstellort</label><input id="b_ort" maxlength="40" list="orte" style="width:100%" data-tp="geraetename.aufstellort_bsp"><datalist id="orte"></datalist>
+<div id="b_kanaele"></div><p class="klein" id="b_hinweis"></p>
+<p><button class="haupt" id="b_ok" onclick="speichern(this)" data-t="knopf.speichern">Speichern</button> <button onclick="zeige('k_bearb', false)" data-t="knopf.abbrechen">Abbrechen</button></p><p id="b_m"></p></div>
+</main>
+""" + _skript(r"""
+const SEITENNAME = "Ladegeräte";
+""", ANMELDEKARTE_JS, r"""
+let D = null, G = null;
+// Mac-App 0.9.2: Firmware-Hinweis (nur Hinweis + Herstellerlinks, nie ein Update) / firmware notice (never an update)
+function fwHinweis(h){ if (!h || !h.text) return "";
+  const lk = e => { if (!e) return ""; let s = esc(e.name || ""); if (e.link) s += ' – <a href="' + esc(e.link).replace(/"/g, "&quot;") + '" target="_blank" rel="noopener">' + esc(e.link) + '</a>';
+    if (e.hinweis) s += " – " + esc(e.hinweis); return s; };
+  const z = [esc(h.text)];
+  if (h.art !== "neuer") [h.aenderungen, h.empfehlung, h.treiber_text].forEach(x => { if (x) z.push(esc(x)); });
+  z.push(esc(h.update_text || ""));
+  [["bezug", h.bezug], ["werkzeug", h.werkzeug], ["anleitung", h.anleitung]].forEach(([k, e]) => { if (e) z.push(esc(t("firmware_hinweis." + k)) + ": " + lk(e)); });
+  if ((h.warnungen || []).length) z.push(esc(t("firmware_hinweis.warnungen")) + ": " + h.warnungen.map(esc).join(" · "));
+  if (h.rat) z.push(esc(h.rat));
+  return '<details class="klein"><summary>' + esc(t("firmware_hinweis.titel")) + " " + esc(h.zusatz || "") + '</summary>' + z.join("<br>") + '</details>'; }
+// Mac-App 0.9.2: Unterlagen und Artikel je Gerät – erst beim Aufklappen vom eigenen Server geholt; die Links öffnen
+// sich erst beim Anklicken. / documents and articles per device – fetched from the own server on expanding only.
+function unterlagenKasten(g){ if (!g.treiber) return "";
+  return '<details class="klein" ontoggle="unterlagenLaden(this)" data-treiber="' + esc(g.treiber).replace(/"/g, "&quot;") + '"><summary>' + esc(t("unterlagen.titel")) + '</summary><div>…</div></details>'; }
+async function unterlagenLaden(el){ if (!el.open || el.dataset.geladen) return; el.dataset.geladen = "1"; const ziel = el.querySelector("div");
+  try { const d = await api("unterlagen?treiber=" + encodeURIComponent(el.dataset.treiber));
+    const eintrag = x => '<li><b>' + esc(x.titel) + '</b>' + (x.zusatz ? ' <span class="gz2">(' + esc(x.zusatz) + ')</span>' : '') +
+      ((x.links || []).length ? '<br>' + x.links.map(l => '<a href="' + esc(l.url).replace(/"/g, "&quot;") + '" target="_blank" rel="noopener noreferrer">' + esc(l.text) + '</a>').join(" · ")
+        : (x.hinweis ? '<br><i>' + esc(x.hinweis) + '</i>' : '')) + '</li>';
+    let h = '<p>' + esc(d.erklaerung || "") + '</p>';
+    if (!(d.dokumente || []).length && !(d.artikel || []).length) h += '<p><i>' + esc(d.keine || "") + '</i></p>';
+    if ((d.dokumente || []).length) h += '<b>' + esc(d.dokumente_titel) + '</b><ul>' + d.dokumente.map(eintrag).join("") + '</ul>';
+    if ((d.artikel || []).length) h += '<b>' + esc(d.artikel_titel) + '</b><ul>' + d.artikel.map(eintrag).join("") + '</ul>';
+    ziel.innerHTML = h;
+  } catch(e) { ziel.textContent = e.message; delete el.dataset.geladen; } }
+async function start(){ if (!schluessel()) { zeige("anmeldung", true); return; } await laden(); }
+async function laden(){ try { D = await api("geraete"); } catch(e) { if (e.anmelden) { vergessen(); zeige("anmeldung", true); } else document.getElementById("stand").textContent = e.message; return; }
+  zeige("k_ger", true); const l = D.geraete || [];
+  document.getElementById("orte").innerHTML = (D.orte || []).map(o => '<option value="' + esc(o).replace(/"/g, "&quot;") + '">').join("");
+  document.getElementById("liste").innerHTML = l.map((g, i) => '<div class="karte" id="' + esc(g.id || g.merk_id || "") + '"><h2>' + esc(g.anzeige_zeile1 || g.name || g.modell) + '</h2>' +
+    '<div class="klein gz2">' + esc(g.anzeige_zeile2 || g.modell || "") + '</div>' + fwHinweis(g.firmware_hinweis) + unterlagenKasten(g) +
+    (Object.keys(g.kanalnamen || {}).length ? '<div class="klein">' + Object.entries(g.kanalnamen).map(([k, v]) => esc(t("geraetename.kanal_mit_name", {nr: k, name: v}))).join(" · ") + '</div>' : '') +
+    (D.umbenennen ? '<p><button onclick="bearbeiten(' + i + ')">' + esc(t("geraetename.umbenennen")) + '</button></p>' : '') + '</div>').join("") || '<p class="klein">' + esc(t("geraetename.keine")) + '</p>';
+  if (!D.umbenennen && l.length) document.getElementById("liste").insertAdjacentHTML("beforeend", '<p class="klein">' + esc(t("geraetename.recht_fehlt")) + '</p>');
+  if (location.hash) { const e = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (e) e.scrollIntoView(); } }
+function bearbeiten(i){ G = D.geraete[i]; document.getElementById("b_kopf").textContent = (G.anzeige_zeile1 || G.name || "") + (G.anzeige_zeile2 ? " – " + G.anzeige_zeile2 : "");
+  document.getElementById("b_name").value = G.anzeigename || ""; document.getElementById("b_ort").value = G.ort || "";
+  const n = Math.max(Number(G.kanaele) || 0, ...Object.keys(G.kanalnamen || {}).map(Number)); let h = n ? '<label>' + esc(t("geraetename.kanalnamen")) + '</label>' : "";
+  for (let k = 1; k <= n; k++) h += '<div class="zeile"><span style="min-width:7em">' + esc(t("geraetename.kanal", {nr: k})) + '</span><input class="b_kn" data-k="' + k + '" maxlength="40" value="' + esc((G.kanalnamen || {})[String(k)] || "").replace(/"/g, "&quot;") + '" placeholder="' + esc(t("geraetename.kanal_bsp")) + '"></div>';
+  document.getElementById("b_kanaele").innerHTML = h; document.getElementById("b_hinweis").textContent = t("geraetename.hinweis", {max: D.max_laenge || 40});
+  document.getElementById("b_m").textContent = ""; zeige("k_bearb", true); document.getElementById("k_bearb").scrollIntoView(); }
+async function speichern(k){ await gesperrt(k, async () => { const m = document.getElementById("b_m"); const kn = {};
+  document.querySelectorAll("input.b_kn").forEach(e => { kn[e.getAttribute("data-k")] = e.value; });
+  try { const r = await api("geraete/" + encodeURIComponent(G.merk_id || G.id) + "/name", {anzeigename: document.getElementById("b_name").value, ort: document.getElementById("b_ort").value, kanalnamen: kn});
+    m.className = "gut"; m.textContent = r.meldung || t("geraetename.gespeichert"); await laden(); setTimeout(() => zeige("k_bearb", false), 900);
+  } catch(x) { m.className = "fehler"; m.textContent = x.message; } }); }
+spracheLaden().then(start);
+""")

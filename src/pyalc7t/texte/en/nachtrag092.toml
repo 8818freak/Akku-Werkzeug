@@ -1,0 +1,80 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.2: Über-Fenster (Dank und Ursprung, Prüfstand), Updateprüfung – Englisch
+# Mathias Akku-Werkzeug – supplement 0.9.2: about window (thanks and origin, test status), update check – English
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({fassung} …), gleich in allen Sprachen.
+# Ein Schlüssel darf nur in EINER Datei stehen; das Begriffsverzeichnis gilt auch hier.
+# A key may appear in ONE file only; the glossary applies here too.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Über-Fenster in Programm, Webseite und App (gleicher Wortlaut) / about window in program, web page and app
+[ueber]
+kurz = "Control, data logger and battery management for chargers – program, web page and Android app."
+beta_titel = "Beta version"
+beta = "Version 0.9 is a beta. So far only the ELV ALC 7000 Expert (firmware 1.6, with NiMH and NiCd batteries: reading; charge, discharge, discharge/charge, test and refresh started from the program; stopping at the device is detected) and the Dymo LabelWriter 320 with label 11353 have been checked on real hardware. All other chargers have been checked with the built-in emulator and many documents – writing to them stays locked until a device test, reading works."
+rueckmeldung = "Feedback is very welcome, ideally with the result of the driver test (menu Device → Driver test …). It contains no personal data."
+dank_titel = "Thanks and origin"
+dank = "This program grew out of pyALC7T by Joachim Siebold (2017), which is based on ALC7t by Frank Steinberg (2006, data logger for the ALC 7000 under DOS). The two of them were the reason for everything that followed – many thanks!"
+steinberg = "Frank Steinberg – ALC7t"
+siebold = "Joachim Siebold – pyALC7T"
+lizenz = "Free software under the GNU General Public License, version 2 or later – like the original."
+pruefstand_titel = "Test status of the chargers"
+stufe_echt = "checked on the real device"
+stufe_emulator = "checked with emulator and documents only – writing locked until a device test"
+stufe_ungeprueft = "unchecked"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Updateprüfung (ab Werk aus, nur mit Einwilligung) / update check (off by default, only with consent)
+archiv = "archived copy"
+
+[aktualisierung]
+menue = "Check for updates …"
+titel = "Updates"
+erklaerung = "The program can look up on GitHub whether a newer version exists. This is switched off by default. Findings are only reported; downloading happens only after you confirm, and nothing is ever installed automatically."
+einwilligung_titel = "Consent"
+einwilligung_text = "For the check the program sends one single request to GitHub (api.github.com) and only asks for the list of published versions. No data about your computer, your batteries or your chargers is sent; as with any web page, GitHub sees your IP address. Do you allow this?"
+einwilligung_ja = "Yes, allow"
+einwilligung_zuruecknehmen = "Withdraw consent"
+einwilligung_seit = "Consent given on {datum}."
+einwilligung_keine = "No consent – the program never contacts GitHub."
+automatisch = "Check regularly (at program start, at most once a day)"
+was = "What to look for"
+jetzt = "Check now"
+laden = "Download selected …"
+seite = "Open release page"
+ordner_waehlen = "Choose a folder for the downloads"
+letzte = "Last checked: {zeit}"
+nie = "Never checked yet."
+aktuell = "You have the newest version ({fassung})."
+neu = "New version {fassung} available."
+neu_vorab = "New version {fassung} available (pre-release)."
+nichts_gewaehlt = "Nothing new for the selected parts."
+fehler = "Check failed: {text}"
+geladen = "Downloaded: {pfad}"
+laden_fehler = "Download failed: {text}"
+hinweis_installation = "To install, open the downloaded file yourself. The Android app gets the notice via the Mac; it is installed there only after confirming on the phone."
+meldung_neu = "New version {fassung} of Mathias Akku-Werkzeug available (Help → Check for updates …)."
+app_neu = "New app version {fassung} available."
+app_laden = "Download and install …"
+app_am_mac = "The new app version can be downloaded on the Mac (Help → Check for updates …); after that it can be installed here."
+app_bestaetigen = "Android now asks whether to install the app. If needed, first allow “Install unknown apps” for this app."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Rückfrage vor dem ersten Start mit einem nicht am echten Gerät erprobten Treiber / question before the first start
+[erststart]
+titel = "First start with an unchecked driver"
+werte = "battery type {akkutyp}, {zellen} cell(s), nominal capacity {kapazitaet} Ah, charge current {laden} A, discharge current {entladen} A"
+text = "{geraet}, channel {kanal}: this driver has not been tried on a real device yet. Please check the values that will now be written to the charger:\n\n{werte}\n\nDo not leave the battery unattended the first time and keep an eye on the device. Program and start now?"
+api_nur_programm = "First start with this unchecked driver only in the program on the computer (question with the values)."
+
+# Mac-App 0.9.2: Bildschirmleser-Zusatz für gewählte Reiterknöpfe / screen reader suffix for selected tab buttons
+[allgemein_app]
+gewaehlt = "selected"
+
+# Mac-App 0.9.2: Quellen-Links der Akkuvorlagen (Typsuche, Akku-Detail) mit Archivkopie (ueber.archiv)
+# source links of the battery templates (type search, battery detail) with archived copy
+[quellen]
+datenblatt = "datasheet"
