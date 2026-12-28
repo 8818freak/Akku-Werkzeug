@@ -1,0 +1,13 @@
+# Mathias Akku-Werkzeug 0.9.3: Aktualisierungshelfer (root). Prüft Signatur und Prüfsumme selbst, sichert Daten und
+# Einstellungen, spielt das Paket ein und stellt bei einem Fehler die vorige Fassung wieder her.
+# update helper (root): verifies signature and checksum itself, backs up, installs, rolls back on failure.
+[Unit]
+Description=Mathias Akku-Werkzeug: Aktualisierung einspielen (install update)
+Documentation=file:///usr/share/doc/akkuwerkzeug/README
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/akkuwerkzeug/aktualisieren
+TimeoutStartSec=30min
+Environment=PYTHONUTF8=1
+Environment=PYTHONDONTWRITEBYTECODE=1

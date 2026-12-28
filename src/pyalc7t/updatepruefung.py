@@ -236,9 +236,14 @@ def _auswerten(releases, eigene, teile):
          if not teile.get(k):
             continue
          if k == "programm":
-            # DE: Programmpaket passend zum System: Mac → .dmg, Windows → Win.zip, sonst Quelltext-Seite.
-            # EN: program package matching the OS: Mac → .dmg, Windows → Win.zip, otherwise the release page.
+            # DE: Programmpaket passend zum System: Mac → .dmg, Windows → Win.zip, Raspberry-Pi-Paket (mit
+            #     Aktualisierungshelfer, Mac-App 0.9.3) → „… Pi.akkuupdate“, sonst Quelltext-Seite.
+            # EN: program package matching the OS: Mac → .dmg, Windows → Win.zip, Raspberry Pi package (with the
+            #     update helper, 0.9.3) → "… Pi.akkuupdate", otherwise the release page.
+            from . import piaktualisierung
             muster = r"Mac\.dmg$" if plattform.ist_mac() else (r"Win\.zip$" if plattform.ist_windows() else None)
+            if piaktualisierung.helfer_da():
+               muster = piaktualisierung.ASSET_MUSTER
             if muster is None:
                gefunden.append({"teil": k, "name": "", "url": bestes.get("html_url") or SEITE_URL, "groesse": 0})
                continue

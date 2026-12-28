@@ -111,3 +111,25 @@ schrift_gross = 18
 schrift_wert = 22
 knopf_hoehe = 44
 zeile_hoehe = 48
+
+# Mac-App 0.9.3: Rahmen mit Titel (wie die QGroupBox im Programm), Kacheln und Knöpfe – Webseite und Desktop-Kacheln.
+# Die Android-App liest diesen Abschnitt nicht (colors.xml/dimens.xml bleiben gleich).
+# 0.9.3: titled frames (like the program's QGroupBox), tiles and buttons – web page and desktop tiles. The Android app
+# does not read this section (colors.xml/dimens.xml stay the same).
+[rahmen]
+gruppe = "#eceef1"            # Fläche einer Gruppe (Programm: QGroupBox) / group area
+gruppe_rand = "#d3d7dc"
+gruppe_titel = "#33383e"
+gruppe_dunkel = "#26292d"
+gruppe_rand_dunkel = "#44484e"
+gruppe_titel_dunkel = "#d2d5d9"
+knopf_rand = "#c3c8ce"        # Rand normaler Knöpfe / border of normal buttons
+knopf_rand_dunkel = "#55595f"
+abweichung = "#fff1c2"        # von der Rolle abweichendes Recht / right differing from the role
+abweichung_dunkel = "#4a3f17"
+kachel_rand = 3               # wie die Desktop-Kachel (px) / like the desktop tile (px)
+kachel_ecke = 10
+band_ecke = 6
+kachel_breite = 300           # Mindestbreite einer Kachel im Raster (px) / minimum tile width in the grid
+seite_breite = 1000           # größte Breite des Seiteninhalts (px) / maximum content width
+knopf_breite = 128            # einheitliche Breite der Zeilen-Knöpfe (px) / uniform width of row buttons

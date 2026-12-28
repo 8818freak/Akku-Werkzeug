@@ -53,7 +53,9 @@ def auswahl(sprache=None, treiber=None):
       typen.append(dict(id=v["id"], kennung=v["kennung"] if "kennung" in v.keys() else "", name=v["name"],
                         akkutyp=v["akkutyp"], akkutyp_name=dict_akku_typ.get(v["akkutyp"], "?"), zellen=v["zellen"],
                         cnenn=v["cnenn"], hersteller=v["hersteller"] or "", typbez=v["typbez"] or "",
-                        bauform=v["bauform"] or ""))
+                        bauform=v["bauform"] or "",
+                        # Mac-App 0.9.3: Merkmal Flachkopf des Typs (der Akku erbt es) / flat-top attribute of the type
+                        flachkopf=bool(v["flachkopf"]) if "flachkopf" in v.keys() else False))
    return dict(typen=typen,
                akkutypen={str(k): dict_akku_typ_lang.get(k, n) for k, n in dict_akku_typ.items()},
                # Mac-App 0.9.2: „feste Werte“ jetzt auch hier (Formulare haben Stromfelder, Vorlagen „schnell anlegen“)
@@ -117,10 +119,19 @@ def typ_anlegen(d):
                          "chemie,profil) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", werte)
          vid = cur.lastrowid
          c.execute("UPDATE vorlagen SET lsd=? WHERE id=?", (1 if d.get("lsd") else 0, vid))
+         # Mac-App 0.9.3: Flachkopf (ohne Pluspol-Nippel), z. B. aus der Schnellvorlage „… Flachkopf“
+         # 0.9.3: flat top (no positive nub), e.g. from the quick template "… flat top"
+         c.execute("UPDATE vorlagen SET flachkopf=? WHERE id=?", (_flachkopf_typ(d.get("flachkopf")), vid))
          r = c.execute("SELECT kennung FROM vorlagen WHERE id=?", (vid,)).fetchone()
    except sqlite3.IntegrityError:
       raise ValueError("Einen Akkutyp „%s“ gibt es schon" % name)
    return dict(id=vid, kennung=(r[0] if r else "") or "", name=name)
+
+
+def _flachkopf_typ(x):
+   """Mac-App 0.9.3: Flachkopf-Wert für den Akkutyp (0/1; leer = 0). / flat-top value for the type (0/1)."""
+   from . import flachkopf as FK
+   return FK.eingabe(x) or 0
 
 
 def _vorlage_id(d):
@@ -164,17 +175,20 @@ def akku_anlegen(d, wer=""):
       if x and not _DATUM.match(x):
          raise ValueError("Datum bitte als JJJJ-MM-TT")
    preis = _zahl(d.get("preis"))
+   from . import flachkopf as FK
+   fk = FK.eingabe(d.get("flachkopf"))        # Mac-App 0.9.3: None = wie Akkutyp / None = like the type
    try:
       with _db() as c:
          c.execute("INSERT INTO akkus(nummer,bezeichnung,vorlage_id,herkunft,notiz,datum) VALUES(?,?,?,?,?,?)",
                    (nr, _text(d, "bezeichnung", 80), vid, _text(d, "herkunft", 80), _text(d, "notiz", 400), datum))
          c.execute("UPDATE akkus SET kaufdatum=?, haendler=?, preis=? WHERE nummer=?",
                    (kauf, _text(d, "haendler", 80), preis, nr))
+         c.execute("UPDATE akkus SET flachkopf=? WHERE nummer=?", (fk, nr))
    except sqlite3.IntegrityError:
       raise ValueError("Die Nummer %s gibt es schon" % nr)
    ereignis(nr, None, "info", "Akku angelegt%s" % ((" (über %s)" % wer) if wer else ""))
    a = akku(nr)
-   return dict(nummer=nr, vorlage=a["vname"] if a else "")
+   return dict(nummer=nr, vorlage=a["vname"] if a else "", flachkopf=FK.von_zeile(a) if a else False)
 
 
 def etikett_info(darf_drucken, drucken_an):

@@ -20,6 +20,15 @@ def mitteilung(titel, text, art="info"):
    art: fertig | fehler | erinnerung | info (je Art abschaltbar, hinweise.py).
    Notification (non-blocking): Mac Notification Center, Windows/Linux tray or notify-send (plattform.py)."""
    from . import plattform
+   # DE: Mac-App 0.9.3 (zwölfter Windows-Test): Titel und Text in die Programmsprache (Katalog; Zahlen im Englischen
+   #     mit Dezimalpunkt). Schon übersetzte Texte bleiben, wie sie sind.
+   # EN: 0.9.3 (twelfth Windows test): title and text into the program language (catalogue; numbers with a decimal
+   #     point in English). Already translated texts stay as they are.
+   try:
+      from . import texte as _T
+      titel, text = _T.uebersetzen(titel), _T.uebersetzen(text)
+   except Exception:
+      pass
    plattform.mitteilung(titel, text, art)
 
 
@@ -601,6 +610,21 @@ class Kachel(QtWidgets.QFrame):
          k.do_start(fertig, soll_progr=prog)
 
    # --- Anzeige
+   @staticmethod
+   def _flachkopf_hinweis(k, verbunden, aktiv, ak, abgel):
+      """Mac-App 0.9.3: Kontakt-Hinweis, wenn der Kanal „kein Akku“ meldet bzw. abgelehnt hat und der Akku als
+      Flachkopf markiert ist; sonst "". / 0.9.3: contact hint for "no battery" with a flat-top battery, else ""."""
+      fk = getattr(k, "flachkopf_hinweis", "") or ""
+      if fk:
+         return fk
+      if not verbunden or not (abgel or (aktiv and ak == AKSTAT_KEIN_AKKU)):
+         return ""
+      try:
+         from . import flachkopf as FK
+         return FK.kanal_hinweis(getattr(k, "akku_nr", "") or getattr(k, "akku_anzeige", ""), True)
+      except Exception:
+         return ""
+
    def _setze_farbe(self, art):
       """Kachelfarbe nach Zustand setzen, nur bei Änderung (Stylesheets sind teuer).
       sets the tile colour by state, only on change (style sheets are costly)."""
@@ -609,10 +633,14 @@ class Kachel(QtWidgets.QFrame):
       self._art = art
       bg, rand = FARBEN[art]
       text = "#000" if art in ("voll", "laden", "entladen") else "#fff"
+      # Mac-App 0.9.3: Randstärke und Ecken aus gestaltung.toml [rahmen] (dieselben Werte wie die Web-Kacheln)
+      # 0.9.3: border width and corners from gestaltung.toml [rahmen] (same values as the web tiles)
+      r = _GESTALTUNG.werte().get("rahmen", {})
       self.setStyleSheet(
-         "QFrame#kachel { border: 3px solid %s; border-radius: 10px; }"
-         "QFrame#kopfband { background: %s; border-radius: 6px; }"
-         "QFrame#kopfband QLabel { color: %s; background: transparent; }" % (rand, rand, text))
+         "QFrame#kachel { border: %dpx solid %s; border-radius: %dpx; }"
+         "QFrame#kopfband { background: %s; border-radius: %dpx; }"
+         "QFrame#kopfband QLabel { color: %s; background: transparent; }"
+         % (r.get("kachel_rand", 3), rand, r.get("kachel_ecke", 10), rand, r.get("band_ecke", 6), text))
 
    def refresh(self):
       """Anzeige auffrischen; ein noch nicht fertiger Kanal wird still übergangen.
@@ -664,6 +692,15 @@ class Kachel(QtWidgets.QFrame):
          art, text = "laden", "aktiv"
       else:
          art, text = "aus", "bereit"
+         # Mac-App 0.9.3: Ergebnis des letzten Vorgangs (auch nach Neustart), bis Akku entnommen / neuer Vorgang
+         # 0.9.3: result of the last run (also after a restart) until the battery is removed / a new run starts
+         try:
+            from . import letztes_ergebnis as _LE
+            a = _LE.anzeige(_LE.kanal_schluessel(getattr(k.alc7t, "nr", 1), k.kanalnummer), k.KanStatus, ak)
+            if a:
+               art, text = a[1], a[3]
+         except Exception:
+            pass
       if k.busy:
          text = "arbeitet …"
       self._setze_farbe(art)
@@ -685,6 +722,12 @@ class Kachel(QtWidgets.QFrame):
          self.warnung.setText("<span style='color:gray'>am Gerät gestartet – Einstellungen vom Gerät gelesen</span>")
       if not warn and verbunden and aktiv and (ak == AKSTAT_KEIN_AKKU or getattr(k, "akku_vermutet", False)):
          self.warnung.setText("<span style='color:#c60'>Gerät meldet „kein Akku“, der Kanal läuft aber. Kontakt prüfen?</span>")
+      # Mac-App 0.9.3: Flachkopf-Akku und „kein Akku“ → Kontakt-Hinweis (Magnet/Messing-Aufsatz); sonst wie bisher
+      # 0.9.3: flat-top battery and "no battery" → contact hint (magnet/brass cap); otherwise unchanged
+      fk = self._flachkopf_hinweis(k, verbunden, aktiv, ak, abgel)
+      if not warn and fk:
+         self.warnung.setText("<span style='color:#c60'>%s</span>" % _T().t("flachkopf.hinweis_kurz"))
+         self.warnung.setToolTip(abgel if abgel and fk in abgel else "\n\n".join(x for x in (abgel, fk) if x))
       # Kanal 1 und 2 teilen sich eine Endstufe (Relais RE 200): das Gerät bedient sie nacheinander
       # Mac-App 3.0: welches Kanalpaar sich eine Endstufe teilt, weiß der Treiber (nur ALC 7000)
       paar = getattr(k.alc7t.commobject, "endstufen_paar", lambda x: None)(k.kanalnummer) if verbunden else None

@@ -306,9 +306,12 @@ mindestens_ein = "Bitte mindestens ein Merkmal angeben."
 # ---------------------------------------------------------------------------------------------------------------------
 # Konto und Sprache / account and language
 [konto]
-sprache = "Sprache"
+# Mac-App 0.9.3: zweisprachig, damit man es in jeder Oberfläche findet / bilingual so it is found in any UI
+sprache = "Sprache / Language"
+# eigenes Wort für „Sprache“ (wird bei weiteren Sprachen angehängt, bei de/en nicht) / own word for "language" (appended for further languages, not for de/en)
+sprache_eigen = "Sprache"
 sprache_de = "Deutsch"
-sprache_en = "Englisch"
+sprache_en = "English"
 sprache_system = "wie das System"
 sprache_hinweis = "Gilt für diese Oberfläche und für Meldungen an Dich (MQTT, Telefonanlage, Handy)."
 sprache_gespeichert = "Sprache gespeichert."

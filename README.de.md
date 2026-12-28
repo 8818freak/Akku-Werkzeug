@@ -4,12 +4,14 @@
 
 Stand: 27.12.2026
 
+**Herunterladen:** [github.com/8818freak/Akku-Werkzeug/releases](https://github.com/8818freak/Akku-Werkzeug/releases)
+
 Steuerung, Datenlogger und Akkuverwaltung für Ladegeräte – Programm für macOS, Windows und Linux, eine Webseite,
 die das Programm selbst bereitstellt, eine Android-App und ein Dienst ohne Bildschirm für den Raspberry Pi.
 
 Für Telefonsammler besonders nützlich: Pufferakkus aus Telefonanlagen und alten Telefonen, DECT-Akkupacks und Notstromakkus lassen sich mit fertigen Vorlagen anlegen, schonend prüfen, auffrischen und beschriften – damit Speicher- und Notstromversorgung nicht unbemerkt ausfallen und kein auslaufender Akku eine Platine zerfrißt.
 
-Fassung **0.9.2 ist eine Beta** (Vorabversion). Bitte vor dem Anschließen eines Ladegeräts den
+Fassung **0.9.3 ist eine Beta** (Vorabversion). Bitte vor dem Anschließen eines Ladegeräts den
 [Prüfstand](#prüfstand-was-wie-weit-geprüft-ist) lesen.
 
 ## Dank und Ursprung
@@ -58,13 +60,18 @@ Hinweise und Treibertest-Ergebnisse.
   freigegeben), Schnellstart je Kanal, Restzeit, Sicherheitsprüfung vor jedem Start (z. B. höchstens 1 C).
 - **Akkuverwaltung:** jeder Akku mit Nummer und Etikett (DataMatrix/QR, Etikettendruck), Lebenslauf, Kapazität und
   Innenwiderstand über alle Vorgänge, Zustandsbewertung mit Befunden und Empfehlungen, Erinnerungen (Lagerladung,
-  Pflege, Kapazitätstest), Einsatzort, Gastakkus, Akkutyp-Suche nach Eigenschaften mit Rangfolge.
+  Pflege, Kapazitätstest), Einsatzort, Gastakkus, Akkutyp-Suche nach Eigenschaften mit Rangfolge, Merkmal
+  „Flachkopf“ (ohne Pluspol-Nippel) mit Kontakt-Hinweis bei „kein Akku“ und „FT“ auf dem Etikett.
 - **Ladelotse:** Akkunummer scannen oder eingeben, Zweck wählen („Voll machen“, „Leer und voll“ …) – das Programm
   schlägt Programm und Ströme vor und wartet auf einen freien Kanal.
 - **Auswertung:** Läufe übereinander, Statistik, Kapazitätstrend mit Prognose, Ausgabe als CSV/PNG/PDF,
   Prüfprotokoll als PDF.
 - **Webseite und Dienst:** dieselben Ansichten im Browser (Übersicht, Ladelotse, Akkus, Auswertung, Meldungen,
-  Einstellungen/Konto) mit Benutzerkonten und Rechten; läuft auch ohne Bildschirm als Dienst.
+  Einstellungen/Konto) mit Benutzerkonten und Rechten (Rollen Betrachter, Einfach, Bediener, Verwalter; einstellbare
+  Paßwortregeln, ab Werk nur als Empfehlung; „Zugänge und Handys“ zeigt und entzieht jeden Zugang); läuft auch ohne
+  Bildschirm als Dienst.
+- **Rolle „Einfach“:** stark vereinfachte Oberfläche auf Webseite und App für Gelegenheitsnutzer – Akku scannen,
+  einlegen, Start mit dem Vorschlag des Ladelotsen, Ampelkacheln, „Akku herausgenommen“, Etikett.
 - **Android-App:** Übersicht, Ladelotse, Akkuliste und -Detail, Meldungen – spricht nur mit dem eigenen Rechner im
   Heimnetz (keine Google-Dienste, kein Internet).
 - **Eigene Namen und Aufstellort** je Ladegerät und Kanal; angezeigt mit Hersteller · Typ · Firmware darunter.
@@ -72,7 +79,8 @@ Hinweise und Treibertest-Ergebnisse.
   (Archivkopie und Herstelleradresse), Update-Werkzeug und Warnhinweise – eingespielt wird nie etwas.
 - **Vorsicht eingebaut:** Schreiben bei nicht am Gerät geprüften Treibern gesperrt, bis man es je Gerät freigibt; vor
   dem ersten Start mit einem solchen Treiber zeigt das Programm die Werte und fragt einmal nach.
-- **Raspberry Pi:** Debian-Paket und Testabbild für den Dienst ohne Bildschirm.
+- **Raspberry Pi:** Debian-Paket und Testabbild für den Dienst ohne Bildschirm; ab Paket 0.9.3 Aktualisierung über die
+  Einrichtungsseite ohne neue SD-Karte, mit Sicherung vorher und selbsttätigem Rückweg (Updatesuche ab Werk aus).
 - **Anbindungen (ab Werk aus):** MQTT, Home Assistant, IP-Symcon, AGFEO, Webhook; Temperaturfühler.
 - Deutsch und Englisch; weitere Sprachen lassen sich als einfache Textdateien ergänzen.
 
@@ -195,17 +203,19 @@ Treibertest am Gerät bestanden ist. Ladende Akkus nie unbeaufsichtigt lassen.
 
 ## Herunterladen
 
-Bei den [GitHub-Releases](https://github.com/8818freak/Akku-Werkzeug/releases) (Fassung 0.9.2, Vorabversion):
+Bei den [GitHub-Releases](https://github.com/8818freak/Akku-Werkzeug/releases) (Fassung 0.9.3, Vorabversion):
 
 | Datei | Inhalt |
 |---|---|
-| `Mathias Akku-Werkzeug Ver. 0.9.2 Mac.dmg` | Programm für macOS 11 oder neuer |
-| `Mathias Akku-Werkzeug Ver. 0.9.2 Win.zip` | Programm für Windows 10/11 (64 Bit) |
-| `Akku-Werkzeug-0.9.2.apk` | Android-App |
+| `Mathias Akku-Werkzeug Ver. 0.9.3 Mac.dmg` | Programm für macOS 11 oder neuer |
+| `Mathias Akku-Werkzeug Ver. 0.9.3 Win.zip` | Programm für Windows 10/11 (64 Bit) |
+| `Akku-Werkzeug-0.9.3.apk` | Android-App |
 | `…Bedienungsanleitung-DE/EN.pdf` | Bedienungsanleitung (Programm, Webseite, App), deutsch / englisch |
 | `…Einrichtung-und-Verwaltung-DE/EN.pdf` | Einrichtung und Verwaltung, deutsch / englisch |
 | `…Schnittstellen-und-Treiber-DE/EN.pdf` | Schnittstellen und Treiber, mit Prüfstand je Gerät, deutsch / englisch |
 | `…Kurzbeschreibung-DE/EN.pdf` | Kurzbeschreibung, deutsch / englisch |
+| `…Ladelexikon-DE/EN.pdf` | Ladelexikon (Begriffe rund ums Laden), deutsch / englisch |
+| `Mathias Akku-Werkzeug Ver. 0.9.3 Pi.akkuupdate` | Aktualisierung für den Dienst auf dem Raspberry Pi (ab Pi-Paket 0.9.3 über die Einrichtungsseite) |
 
 Auf telefonanleitungen.de gibt es die [Programmseite](https://www.telefonanleitungen.de/akku-werkzeug) (Programm nach Anmeldung) und die Handbücher als PDF
 (frei) bei den GitHub-Releases und im [Downloadbereich `Verschiedenes/Mathias Akku-Werkzeug`](https://www.telefonanleitungen.de/downloads/Verschiedenes/Mathias%20Akku-Werkzeug). Linux und das Raspberry-Pi-Paket entstehen aus dem Quelltext (siehe
@@ -270,6 +280,8 @@ Freie Software unter der [GNU General Public License, Version 2 oder später](sr
 © 2026 Mathias Herbers (8818freak), [Telefonanleitungen.de](https://www.telefonanleitungen.de) ·
 Teile aus dem Original © Joachim Siebold (pyALC7T) und Frank Steinberg (ALC7t).
 PySide6/Qt stehen unter der LGPL-3.0, pyserial, hidapi und bleak unter ihren eigenen freien Lizenzen.
+Der Text des Ladelexikons (`src/pyalc7t/Manual/lexikon/`: lexikon.toml und die daraus erzeugten Seiten und PDFs)
+steht unter [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.de), © 2026 Mathias Herbers (8818freak).
 
 Fragen und Fehlermeldungen bitte als [Issue auf GitHub](https://github.com/8818freak/Akku-Werkzeug/issues), am besten
 mit dem Bericht aus dem Treibertest.

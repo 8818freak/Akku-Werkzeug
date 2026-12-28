@@ -320,8 +320,9 @@ class DesktopAnmeldung(Basis):
       cfg["http"]["benutzer"] = False                                  # wieder aus: nur Token / off again
       v.starten()
       self.assertIsNone(v.http.einrichtung)
+      # Mac-App 0.9.3: klare Ablehnung (403, Kennung) statt „Token falsch“ (401) / clear refusal instead of 401
       self.assertEqual(self.hole(v.http, "/api/v1/anmelden", dict(benutzer="mathias", passwort="geheim-geheim"),
-                                 schl=None)[0], 401)
+                                 schl=None)[0], 403)
 
    def test_dialog_offscreen(self):
       from pyalc7t import schnittstellendialog as SD

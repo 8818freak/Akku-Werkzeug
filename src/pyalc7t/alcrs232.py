@@ -39,6 +39,53 @@ import time
 MAX_TIMEOUT_RETRY=6
 TIMEOUT=2
 
+# DE: Mac-App 0.9.3 (elfter Windows-Test): Lebenszeichen der Schnittstelle je Faden – jeder zurückgekehrte Lese-
+#     oder Schreibaufruf (auch ein Timeout) setzt die Zeit. Hängt ein Aufruf (angehaltenes Gegenüber, Treiber), bleibt
+#     sie stehen; die Wache in geraet.py meldet dann den Verbindungsverlust. Schreiben hat zusätzlich eine Frist
+#     (write_timeout), damit es nie endlos blockiert.
+# EN: 0.9.3 (eleventh Windows test): sign of life of the port per thread – every returned read or write call (even a
+#     timeout) sets the time. If a call hangs (stopped peer, driver) it stands still; the watchdog in geraet.py then
+#     reports the lost connection. Writing also has a deadline (write_timeout) so it never blocks endlessly.
+WRITE_TIMEOUT=2
+LEBEN= {}
+
+
+def _leben():
+   """Lebenszeichen des aufrufenden Fadens setzen. / set the sign of life of the calling thread."""
+   LEBEN[_threading_ident()]= time.monotonic()
+
+
+def lebenszeichen(ident):
+   """Zeitpunkt (monotonic) des letzten zurückgekehrten Schnittstellenaufrufs im Faden ident, sonst 0.
+   time (monotonic) of the last returned port call in thread ident, else 0."""
+   return LEBEN.get(ident, 0.0)
+
+
+def io_beobachten(ser):
+   """read/write eines pyserial-Objekts so umhüllen, daß jeder zurückgekehrte Aufruf das Lebenszeichen setzt
+   (für Treiber ohne _Mitschnitt: ALC 8xxx, ALM). Liefert das Objekt.
+   wraps read/write of a pyserial object so every returned call sets the sign of life (for drivers without
+   _Mitschnitt: ALC 8xxx, ALM). Returns the object."""
+   les, schr= ser.read, ser.write
+   def read(*a, **k):
+      try:
+         return les(*a, **k)
+      finally:
+         _leben()
+   def write(*a, **k):
+      try:
+         return schr(*a, **k)
+      finally:
+         _leben()
+   ser.read, ser.write= read, write
+   return ser
+
+
+def _threading_ident():
+   """Kennung des laufenden Fadens. / id of the running thread."""
+   import threading
+   return threading.get_ident()
+
 class Rs232Error(Exception):
    """Fehler der seriellen Verbindung (Text in value). / error of the serial connection (text in value)."""
    def __init__(self,value):
@@ -55,11 +102,19 @@ class _Mitschnitt(object):
       self.ser= ser
       self.tx= bytearray(); self.rx= bytearray()
    def write(self, b):
+      """Schreibt b und merkt es im Mitschnitt; setzt danach das Lebenszeichen (Mac-App 0.9.3).
+      writes b and keeps it in the capture; sets the sign of life afterwards (0.9.3)."""
       self.tx+= bytes(b)
-      return self.ser.write(b)
+      try:
+         return self.ser.write(b)
+      finally:
+         _leben()
    def read(self, n=1):
       """Liest n Bytes und merkt sie im Mitschnitt. / reads n bytes and keeps them in the capture."""
-      r= self.ser.read(n)
+      try:
+         r= self.ser.read(n)
+      finally:
+         _leben()
       self.rx+= r
       return r
    def __getattr__(self, name):
@@ -130,7 +185,7 @@ class cls_rs232(object):
       """Öffnet die Schnittstelle (9600 Bd, gerade Parität, ohne Handshake); 0,5 s Pause, bis das Gerät bereit ist.
       opens the port (9600 baud, even parity, no handshake); 0.5 s pause until the device is ready."""
       try:
-         self.__ser__= _Mitschnitt(serial.Serial(port=self.__device__,baudrate=9600,parity=serial.PARITY_EVEN,timeout=TIMEOUT,rtscts=False,dsrdtr=False))
+         self.__ser__= _Mitschnitt(serial.Serial(port=self.__device__,baudrate=9600,parity=serial.PARITY_EVEN,timeout=TIMEOUT,write_timeout=WRITE_TIMEOUT,rtscts=False,dsrdtr=False))
          self.__isOpen__= True
          time.sleep(0.5)
       except:

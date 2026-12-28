@@ -1,0 +1,74 @@
+Mathias Akku-Werkzeug – Dienst für den Raspberry Pi (Paket „akkuwerkzeug“)
+==========================================================================
+
+Was ist das?
+  Das Paket macht aus einem Raspberry Pi (oder einem anderen Debian-Rechner) einen kleinen Dienst ohne
+  Bildschirm, der Ladegeräte (ELV ALC 7000/8500, ALM, SkyRC MC3000 u. a.) über USB-Seriell-Adapter steuert
+  und protokolliert. Bedient wird im Browser im Heimnetz. Es gibt keine Netzzugriffe nach außen; alle
+  Zusatzfunktionen sind ab Werk aus.
+
+Webseite
+  http://akkuwerkzeug.local:8657
+  (Geht der Name nicht, die Adresse des Pi nehmen, z. B. http://192.168.x.y:8657.) Wird HTTPS in der
+  Einrichtung eingeschaltet, kommt die verschlüsselte Seite dazu (Vorgabe Port 8658).
+
+Ersteinrichtung
+  Beim ersten Aufruf der Webseite zeigt der Dienst die Einrichtungsseite: zuerst ein eigenes Paßwort
+  festlegen, danach Geräte, Benutzer und Zusatzfunktionen einstellen. Bis dahin ist nur die Einrichtung
+  erreichbar, und nur aus dem Heimnetz.
+
+Aktualisieren
+  - Über die Einrichtungsseite: eine signierte Aktualisierungsdatei (*.akkuupdate) hochladen. Der Pi prüft
+    die Signatur, legt vorher eine Sicherung an und kehrt bei Problemen von selbst zur vorigen Fassung
+    zurück.
+  - Oder mit apt: sudo apt install ./akkuwerkzeug_<Fassung>_all.deb
+
+Daten
+  Alle Daten liegen in /var/lib/akkuwerkzeug (Einstellungen, Datenbank, Protokolle). Die HTTPS-Zertifikate
+  samt privatem Schlüssel der eigenen Zertifizierungsstelle liegen in /var/lib/akkuwerkzeug/zertifikate auf
+  der SD-Karte; sie werden nie auf eine Netzablage oder in den RAM-Puffer kopiert.
+  Einstellungen des Pi selbst: /etc/akkuwerkzeug/pi.conf.
+
+Handbücher und Quelltext
+  Ausführlich beschrieben in den Handbüchern „Bedienung“, „Einrichtung und Verwaltung“ sowie
+  „Schnittstellen und Treiber“ (PDF, bei jeder Fassung dabei) und unter
+  https://github.com/8818freak/Akku-Werkzeug
+
+Lizenz: GPL v2 oder später (siehe copyright).
+
+
+Mathias Akku-Werkzeug – service for the Raspberry Pi (package "akkuwerkzeug")
+==============================================================================
+
+What is it?
+  The package turns a Raspberry Pi (or another Debian computer) into a small headless service that controls
+  and logs battery chargers (ELV ALC 7000/8500, ALM, SkyRC MC3000 and others) via USB serial adapters. It is
+  operated in the browser on the home network. There is no outbound network access; all optional functions
+  are off by default.
+
+Web page
+  http://akkuwerkzeug.local:8657
+  (If the name does not work, use the Pi's address, e.g. http://192.168.x.y:8657.) When HTTPS is switched on
+  in the setup, the encrypted page is added (default port 8658).
+
+First setup
+  On first access the service shows the setup page: first set your own password, then configure chargers,
+  users and optional functions. Until then only the setup is reachable, and only from the home network.
+
+Updating
+  - Via the setup page: upload a signed update file (*.akkuupdate). The Pi verifies the signature, makes a
+    backup first and returns to the previous version by itself if anything goes wrong.
+  - Or with apt: sudo apt install ./akkuwerkzeug_<version>_all.deb
+
+Data
+  All data lives in /var/lib/akkuwerkzeug (settings, database, logs). The HTTPS certificates including the
+  private key of the own certificate authority stay in /var/lib/akkuwerkzeug/zertifikate on the SD card; they
+  are never copied to a network share or into the RAM buffer.
+  Settings of the Pi itself: /etc/akkuwerkzeug/pi.conf.
+
+Manuals and source code
+  Described in detail in the manuals "User manual", "Setup and Administration" and "Interfaces and drivers"
+  (PDF, included with every version) and at
+  https://github.com/8818freak/Akku-Werkzeug
+
+Licence: GPL v2 or later (see copyright).

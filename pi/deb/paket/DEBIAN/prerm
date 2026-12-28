@@ -6,6 +6,9 @@ if [ -d /run/systemd/system ]; then
         systemctl stop "$u" >/dev/null 2>&1 || true
     done
     if [ "$1" = "remove" ]; then
+        # 0.9.3: Pfadeinheit nur beim Entfernen anhalten – beim Update läuft der Helfer gerade selbst
+        # 0.9.3: stop the path unit only on removal – during an upgrade the helper itself is running
+        systemctl disable --now akkuwerkzeug-aktualisieren.path >/dev/null 2>&1 || true
         for u in akkuwerkzeug.service akkuwerkzeug-hotspot.service akkuwerkzeug-usv.service akkuwerkzeug-ram-abgleich.timer; do
             systemctl disable "$u" >/dev/null 2>&1 || true
         done

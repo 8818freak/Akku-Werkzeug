@@ -315,6 +315,13 @@ def melden(art, text, akku="", geraet="", kanal=None, gast=None, starter=None, t
    """Meldung von außen (Lotse, Fühler, Erinnerungen, System) an alle laufenden Zustellungen. Ohne laufende
    Zustellung (ab Werk) passiert nichts. text_en (Mac-App 0.9.1): fertige englische Fassung, sonst übersetzt.
    note from outside to all running deliveries; nothing if off. text_en: ready English version, else translated."""
+   # Mac-App 0.9.3: auch an die Ereignisse für Browser-Mitteilungen (bleibt im Programm, unabhängig vom Schalter)
+   # 0.9.3: also to the events for browser notifications (stays inside the program, independent of the switch)
+   try:
+      from . import ereignisse
+      ereignisse.aufnehmen(art, text, text_en, akku, geraet, kanal, "melden")
+   except Exception:
+      pass
    for z in list(_AKTIV):
       try:
          m = dict(art=art, text=text, akku=akku, geraet=geraet, kanal=kanal, gast=gast, starter=starter)

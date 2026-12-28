@@ -22,6 +22,9 @@ from .alcconfig import ALCCONFIG
 from . import empfehlung as EMP
 from . import gesundheit as GES
 from . import texte as _T          # Mac-App 0.8.10: gemeinsamer Textkatalog / shared text catalogue
+# Mac-App 0.9.3: zweiter Name, weil einige Methoden _T lokal neu importieren (sonst UnboundLocalError)
+# 0.9.3: second name because some methods re-import _T locally (otherwise UnboundLocalError)
+_TX = _T
 
 # Mac-App: Mac ~/Library/Application Support/pyalc7t, Windows %APPDATA%\pyalc7t, Linux ~/.local/share/pyalc7t
 # Mac app: per-OS data folder (plattform.daten_ordner)
@@ -87,7 +90,10 @@ _SPALTEN = {
                 # Mac-App 3.3: Akkuvorlagen-Katalog (akkukatalog.py) und stabile Text-Kennung
                 # catalogue link and stable text id
                 "katalog_id": "TEXT DEFAULT ''", "katalog_version": "INTEGER DEFAULT 0",
-                "kennung": "TEXT DEFAULT ''"},
+                "kennung": "TEXT DEFAULT ''",
+                # Mac-App 0.9.3: Flachkopf (ohne Pluspol-Nippel), 0/1 – Akkus erben das Merkmal (flachkopf.py)
+                # 0.9.3: flat top (no positive nub), 0/1 – batteries inherit it
+                "flachkopf": "INTEGER DEFAULT 0"},
    "akkus": {
              # Mac-App 3.3: Verweis auf den Akkutyp über dessen Text-Kennung (stabil über Sicherung/Import);
              # vorlage_id bleibt als schneller Schlüssel und wird daraus abgeleitet
@@ -108,7 +114,10 @@ _SPALTEN = {
              "erstaufnahme": "TEXT DEFAULT ''",
              # Mac-App 0.7.0: Gastakkus (Fremdakkus, Nummernkreis G-001) – nicht in eigenen Statistiken/Fälligkeiten
              # guest batteries (numbers G-001 …) – not in own statistics/due lists
-             "gast": "INTEGER DEFAULT 0", "besitzer": "TEXT DEFAULT ''", "gast_seit": "TEXT DEFAULT ''"},
+             "gast": "INTEGER DEFAULT 0", "besitzer": "TEXT DEFAULT ''", "gast_seit": "TEXT DEFAULT ''",
+             # Mac-App 0.9.3: Flachkopf am Akku: NULL = wie der Akkutyp, 0 = nein, 1 = ja (flachkopf.py)
+             # 0.9.3: flat top on the battery: NULL = like the type, 0 = no, 1 = yes
+             "flachkopf": "INTEGER"},
    # Mehrgeräte: Gerätenummer (1-basiert); Energie (Wh) und höchste Akkutemperatur je Vorgang
    # multi-device: device number (1-based); energy (Wh) and max. battery temperature per run
    "vorgaenge": {"geraet": "INTEGER DEFAULT 1", "energie_wh": "REAL", "energie_entl_wh": "REAL",
@@ -309,7 +318,8 @@ def akku(nummer):
    with db() as c:
       return c.execute("""SELECT a.*, v.name AS vname, v.akkutyp, v.zellen, v.cnenn, v.ilad, v.ientl,
                                  v.hersteller, v.typbez, v.bauform, v.chemie, v.profil, v.lsd,
-                                 v.intervalle AS vintervalle, v.katalog_id, v.kennung AS vkennung
+                                 v.intervalle AS vintervalle, v.katalog_id, v.kennung AS vkennung,
+                                 v.flachkopf AS vflachkopf
                           FROM akkus a LEFT JOIN vorlagen v ON v.id=a.vorlage_id
                           WHERE a.nummer=?""", (nummer,)).fetchone()
 
@@ -706,8 +716,12 @@ def akku_zeile(r):
 def akku_vervollstaendiger(feld):
    """Vorschläge beim Tippen der Akkunummer (sucht in Nummer, Bezeichnung, Typ, Hersteller).
    suggestions while typing the battery number (searches number, name, type, maker)."""
-   modell = QtCore.QStringListModel()
-   comp = QtWidgets.QCompleter(modell, feld)
+   # DE: Mac-App 0.9.3 (B1): das Modell gehört dem Vorschlagsobjekt (vorher ohne Eltern – lebte unabhängig von
+   #     Vorschlagsliste und Feld weiter; beim Schließen fragte die Liste ihr Modell ab, Absturz unter Windows)
+   # EN: 0.9.3 (B1): the model belongs to the completer (before without parent – lived on independently)
+   comp = QtWidgets.QCompleter(feld)
+   modell = QtCore.QStringListModel(comp)
+   comp.setModel(modell)
    comp.setCaseSensitivity(QtCore.Qt.CaseInsensitive)
    comp.setFilterMode(QtCore.Qt.MatchContains)
    comp.setMaxVisibleItems(15)
@@ -897,6 +911,10 @@ def akku_kurzinfo(nummer):
       teile.append("%s · %d Zelle(n) · %.3f Ah" % (a["vname"], a["zellen"], a["cnenn"]))
    else:
       teile.append("<span style='color:#c33'>kein Akkutyp zugeordnet</span>")
+   # Mac-App 0.9.3: Flachkopf beim Einlegen sichtbar machen / show flat top when inserting
+   from . import flachkopf as FK
+   if FK.von_zeile(a):
+      teile.append("<span style='color:#36c'>%s</span>" % _TX.t("flachkopf.merkmal"))
    g, am = gemessene_kapazitaet(nummer)
    if g and a["cnenn"]:
       teile.append("Gesundheit %d %% (%.2f Ah gemessen)" % (round(100 * g / a["cnenn"]), g))
@@ -1011,6 +1029,11 @@ class VorlagenDialog(QtWidgets.QDialog):
       self.lsd = QtWidgets.QCheckBox("geringe Selbstentladung (LSD: z. B. eneloop, „ready to use“, maxE)")
       self.lsd.setToolTip("Steht selten auf dem Akku – im Datenblatt nachsehen. Wirkt auf die Ladeerinnerung (12 statt 3 Monate).")
       form.addRow("", self.lsd)
+      # Mac-App 0.9.3: Flachkopf (ohne Pluspol-Nippel) – Akkus dieses Typs erben das Merkmal
+      # 0.9.3: flat top (no positive nub) – batteries of this type inherit the attribute
+      self.flachkopf = QtWidgets.QCheckBox(_T.t("flachkopf.merkmal"))
+      self.flachkopf.setToolTip(_T.t("flachkopf.typ_tip"))
+      form.addRow("", self.flachkopf)
       form.addRow("Ladeverfahren (Gerät):", self.typ)
       form.addRow("Zellenzahl:", self.zellen)
       form.addRow("Nennspannung:", self.uinfo)
@@ -1136,7 +1159,8 @@ class VorlagenDialog(QtWidgets.QDialog):
       self.liste.clear()
       self.daten = list(vorlagen())
       for v in self.daten:
-         zus = " · ".join(x for x in (v["hersteller"], v["bauform"]) if x)
+         # Mac-App 0.9.3: Bauform ist ein fester Listenwert → in der Oberflächensprache / form factor in UI language
+         zus = " · ".join(x for x in (v["hersteller"], _T.uebersetzen(v["bauform"]) if v["bauform"] else "") if x)
          self.liste.addItem(v["name"] + (("  –  " + zus) if zus else ""))
       self.liste.blockSignals(False)
       self._vfiltern()
@@ -1163,16 +1187,21 @@ class VorlagenDialog(QtWidgets.QDialog):
       self.ilad.setEnabled(fest); self.ientl.setEnabled(fest)
       v = self._vwerte()
       z = []
+      from .texte import uebersetzen as _ue
       for schl, titel in kanal_auswahl():
          try:
             e = EMP.empfehlen(v, schl)
          except Exception:
             continue
-         z.append("%s: Laden <b>%s A</b>, Entladen <b>%s A</b>" % (titel, EMP._z(e["ilad"]), EMP._z(e["ientl"]))
-                  + ((" <span style='color:gray'>(%s)</span>" % "; ".join(e["hinweise"])) if e["hinweise"] else ""))
+         # DE: Mac-App 0.9.3: Zeile für Zeile in der Programmsprache (unter Englisch blieb die Zusammenfassung deutsch)
+         # EN: 0.9.3: line by line in the program language (the summary stayed German in English)
+         z.append(_ue("%s: Laden <b>%s A</b>, Entladen <b>%s A</b>" % (titel, EMP._z(e["ilad"]), EMP._z(e["ientl"])))
+                  + ((" <span style='color:gray'>(%s)</span>" % "; ".join(_ue(x) for x in e["hinweise"]))
+                     if e["hinweise"] else ""))
       e = EMP.empfehlen(v, KANAL3, profil=None)
-      z.append("<span style='color:gray'>%s. Kanal 3+4 teilen sich 1 A: läuft der Nachbarkanal, "
-               "wird beim Start automatisch auf den Rest gekürzt.</span>" % e["grund"])
+      z.append("<span style='color:gray'>%s</span>" % _ue(
+         "%s. Kanal 3+4 teilen sich 1 A: läuft der Nachbarkanal, wird beim Start automatisch auf den Rest gekürzt."
+         % e["grund"]))
       self.empf.setText("<br>".join(z))
 
    def zeige(self, i):
@@ -1190,6 +1219,7 @@ class VorlagenDialog(QtWidgets.QDialog):
       self.bauform.setCurrentText(v["bauform"] or ""); self.chemie.setCurrentText(v["chemie"] or "")
       self.profil.setCurrentIndex(max(0, self.profil.findData(v["profil"] or "normal"))); self._empf()
       self.lsd.setChecked(bool(v["lsd"]) if "lsd" in v.keys() else False)
+      self.flachkopf.setChecked(bool(v["flachkopf"]) if "flachkopf" in v.keys() else False)
       try:
          self.katalog.setText(self._katalog_text(v))
       except Exception:
@@ -1205,6 +1235,7 @@ class VorlagenDialog(QtWidgets.QDialog):
       self.hersteller.setText(""); self.typbez.setText(""); self.bauform.setCurrentText(""); self.chemie.setCurrentText("")
       self.profil.setCurrentIndex(self.profil.findData("normal")); self._empf()
       self.lsd.setChecked(False)
+      self.flachkopf.setChecked(False)
       self.katalog.setText("– (eigener Akkutyp)")
 
    def speichern(self):
@@ -1228,8 +1259,12 @@ class VorlagenDialog(QtWidgets.QDialog):
                c.execute("UPDATE vorlagen SET name=?,akkutyp=?,zellen=?,cnenn=?,ilad=?,ientl=?,notiz=?,hersteller=?,typbez=?,bauform=?,chemie=?,profil=? WHERE id=?",
                          werte + (self.aktuell,))
             c.execute("UPDATE vorlagen SET lsd=? WHERE id=?", (1 if self.lsd.isChecked() else 0, self.aktuell))
+            c.execute("UPDATE vorlagen SET flachkopf=? WHERE id=?",
+                      (1 if self.flachkopf.isChecked() else 0, self.aktuell))
       except sqlite3.IntegrityError:
          QtWidgets.QMessageBox.warning(self, "Akkutyp", "Diesen Namen gibt es schon."); return
+      from . import flachkopf as FK
+      FK.vergessen()                     # Mac-App 0.9.3: Merkmal kann sich geändert haben / attribute may have changed
       self.laden(self.aktuell)
 
    def loeschen(self):
@@ -1307,6 +1342,16 @@ class AkkuBearbeiten(QtWidgets.QDialog):
       except Exception:
          pass
       form.addRow("Einsatzort:", self.einsatzort)
+      # Mac-App 0.9.3: Flachkopf – wie Akkutyp (Vorgabe) oder abweichend ja/nein
+      # 0.9.3: flat top – like the battery type (default) or differently yes/no
+      self.flachkopf = QtWidgets.QComboBox()
+      self.flachkopf.addItem("", None)
+      self.flachkopf.addItem(_TX.t("flachkopf.ja"), 1)
+      self.flachkopf.addItem(_TX.t("flachkopf.nein"), 0)
+      self.flachkopf.setToolTip(_TX.t("flachkopf.akku_tip"))
+      self.vorlage.currentIndexChanged.connect(self._flachkopf_erben_text)
+      self._flachkopf_erben_text()
+      form.addRow(_TX.t("flachkopf.feld") + ":", self.flachkopf)
       form.addRow("", self.aus)
       form.addRow("Ausgemustert:", self._zeile(self.aus_an, self.aus_seit))
       form.addRow("Grund:", self.aus_grund)
@@ -1358,6 +1403,8 @@ class AkkuBearbeiten(QtWidgets.QDialog):
          self._datum_setzen(self.kauf_an, self.kaufdatum, a["kaufdatum"] or "")
          self.haendler.setText(a["haendler"] or ""); self.preis.setValue(a["preis"] or 0)
          self.einsatzort.setText(a["einsatzort"] or "")
+         fk = a["flachkopf"] if "flachkopf" in a.keys() else None
+         self.flachkopf.setCurrentIndex(max(0, self.flachkopf.findData(None if fk is None or fk == "" else int(fk))))
          from . import erinnerung as ERI
          art, monate = ERI.einstellung_lesen(a["erinnerung"])
          self.eri_art.setCurrentIndex(self.eri_art.findData(art))
@@ -1369,6 +1416,20 @@ class AkkuBearbeiten(QtWidgets.QDialog):
          from . import texte as _T
          self.eri_info.setText(("Zur Zeit: %s. %s" % (_T.uebersetzen(s["text"]), _T.uebersetzen(s["grund"]))).strip()
                                if s["text"] else "")
+
+   def _flachkopf_erben_text(self, *a):
+      """Mac-App 0.9.3: Eintrag „wie Akkutyp (ja/nein)“ nach dem gewählten Typ beschriften.
+      0.9.3: label the entry "like battery type (yes/no)" after the chosen type."""
+      vid = self.vorlage.currentData()
+      wert = False
+      if vid is not None:
+         try:
+            with db() as c:
+               r = c.execute("SELECT flachkopf FROM vorlagen WHERE id=?", (vid,)).fetchone()
+            wert = bool(r and r[0])
+         except Exception:
+            wert = False
+      self.flachkopf.setItemText(0, _T.t("flachkopf.erben", wert=_T.t("flachkopf.ja" if wert else "flachkopf.nein")))
 
    def _intervalle(self):
       """Öffnet die Pflege-Intervalle dieses Akkus. / opens the care intervals of this battery."""
@@ -1407,6 +1468,7 @@ class AkkuBearbeiten(QtWidgets.QDialog):
          self.vorlage.addItem(v["name"], v["id"])
       self.vorlage.setCurrentIndex(max(0, self.vorlage.findData(gewaehlt)))
       self.vorlage.blockSignals(False)
+      self._flachkopf_erben_text()          # Mac-App 0.9.3: Typ kann sich geändert haben / type may have changed
 
    def _pruefe_nummer(self, *a):
       """Warnt beim Tippen, wenn die Nummer schon vergeben ist, und nennt die nächste freie.
@@ -1489,6 +1551,11 @@ class AkkuBearbeiten(QtWidgets.QDialog):
                c.execute("UPDATE einsatz SET nummer=? WHERE nummer=?", (nr, self.alt))
       except sqlite3.IntegrityError:
          QtWidgets.QMessageBox.warning(self, "Akku", "Die Nummer %s gibt es schon." % nr); return
+      try:
+         from . import flachkopf as FK
+         FK.akku_setzen(nr, self.flachkopf.currentData(), "Programm")   # 0.9.3, mit Logbuch / with log entry
+      except Exception:
+         pass
       if aus and not (vorher and vorher["ausgemustert"]):
          ereignis(nr, None, "notiz", "Ausgemustert%s%s" % (
             (" seit " + _datum(werte[7] + " 00:00").split(" ")[0]) if werte[7] else "",
@@ -1701,9 +1768,17 @@ class AkkusDialog(QtWidgets.QDialog):
          if r["ausgemustert"]:
             status = "ausgemustert" + ((" seit " + _tag(r["ausgemustert_seit"])) if r["ausgemustert_seit"] else "")
          gst, gwort, gfarbe, _ = GES.kurzbewertung(r["nummer"])
-         for j, w in enumerate((r["nummer"], r["bezeichnung"] or "", r["hersteller"] or "", r["vname"] or "–",
+         # Mac-App 0.9.3: Flachkopf dezent als „· FT“ hinter dem Akkutyp / flat top subtly as "· FT" after the type
+         fk = bool(((self._zusatz or {}).get(r["nummer"]) or {}).get("flachkopf"))
+         for j, w in enumerate((r["nummer"], r["bezeichnung"] or "", r["hersteller"] or "",
+                                (r["vname"] or "–") + (("  · " + _TX.t("flachkopf.marke")) if fk else ""),
                                 _tag(r["datum"]), status, _datum(r["ende"]), r["prog"] or "", kap, gwort)):
             it = _NrItem(w) if j == 0 else QtWidgets.QTableWidgetItem(w)
+            # Mac-App 0.9.3: Volltext als Tooltip (falls eine Spalte doch gekürzt ist) / full text as tooltip
+            if w:
+               it.setToolTip(_T.uebersetzen(w))
+            if j == 3 and fk:
+               it.setToolTip(_TX.t("flachkopf.marke_tip"))
             if j == 9:
                it.setForeground(QtGui.QColor(gfarbe))
             if r["ausgemustert"]:
@@ -1717,7 +1792,8 @@ class AkkusDialog(QtWidgets.QDialog):
                  "lsd": "LSD-Prüfung"}.get(
                es["art"], ERI._tag(es["faellig"]))
             # Mac-App 0.9.0: Anzeige in der Programmsprache (sortiert wird über UserRole) / display language
-            from . import texte as _T
+            # (0.9.3: _T kommt aus dem Modulkopf – ein lokaler Import machte _T in ganz laden() lokal)
+            # (0.9.3: _T comes from the module head – a local import made _T local in all of laden())
             it.setText(_T.uebersetzen(w))
             it.setData(QtCore.Qt.UserRole, es["faellig"].strftime("%Y%m%d%H%M") if es["faellig"] else "99999999")
             it.setToolTip(" – ".join(_T.uebersetzen(x) for x in (es["text"], es["grund"], es["empfehlung"]) if x))
@@ -1746,7 +1822,46 @@ class AkkusDialog(QtWidgets.QDialog):
             self.tab.setItem(i, 11 + j, it)
       self.tab.setSortingEnabled(True)
       self.tab.resizeColumnsToContents()
+      self._spalten_mindestens()
       self.verlauf_laden()
+
+   # DE: Mac-App 0.9.3: höchste Breite einer Spalte beim Verbreitern (lange Bezeichnungen rollen sonst zu weit).
+   # EN: Mac app 0.9.3: largest width of a column when widening (long names would scroll too far otherwise).
+   SPALTE_MAX = 420
+
+   def _spalten_mindestens(self):
+      """Mac-App 0.9.3: Spalten mindestens so breit wie ihr Inhalt (bis SPALTE_MAX) – auch nach dem Wiederherstellen
+      gemerkter Spaltenbreiten (die stammten oft von einer leeren Liste: Status „in …“, Gesundheit „noch keine …“).
+      0.9.3: columns at least as wide as their content (up to SPALTE_MAX) – also after stored column widths were
+      restored (those often came from an empty list: status "in …", health "noch keine …")."""
+      try:
+         t, kopf = self.tab, self.tab.horizontalHeader()
+         reserve = self._spalten_reserve()
+         for c in range(t.columnCount()):
+            if t.isColumnHidden(c):
+               continue
+            noetig = min(max(t.sizeHintForColumn(c) + reserve, kopf.sectionSizeHint(c)), self.SPALTE_MAX)
+            if t.columnWidth(c) < noetig:
+               t.setColumnWidth(c, noetig)
+      except RuntimeError:
+         pass
+
+   def _spalten_reserve(self):
+      """Mac-App 0.9.3 (B3, Windows-Test): Zuschlag je Spalte zur Inhaltsbreite. Der Windows-11-Stil zeichnet in
+      jeder Zelle der gewählten Zeile links einen farbigen Randstrich mit Innenabstand, den sizeHintForColumn nicht
+      mitrechnet – Status „in …“, Gesundheit „noch keine …“. Zwei Zeichenbreiten „M“ (mindestens 16 Pixel) reichen
+      in allen Stilen. / 0.9.3 (B3, Windows test): allowance per column on top of the content width. The Windows 11
+      style draws a coloured bar with padding at the left of each cell of the selected row, which sizeHintForColumn
+      does not include. Two "M" widths (at least 16 px) suffice in all styles."""
+      return max(16, 2 * self.tab.fontMetrics().horizontalAdvance("M"))
+
+   def showEvent(self, ev):
+      """Mac-App 0.9.3: nach dem Wiederherstellen der gemerkten Spaltenbreiten (läuft per Zeitgeber nach dem Zeigen)
+      die Spalten auf ihren Inhalt verbreitern. / after the stored column widths were restored (timer after showing)
+      widen the columns to their content."""
+      super().showEvent(ev)
+      QtCore.QTimer.singleShot(0, self._spalten_mindestens)
+      QtCore.QTimer.singleShot(300, self._spalten_mindestens)
 
    # ------------------------------------------------------------------ Mac-App 0.8.10: Filter / filters
    _FILTER_FELDER = ("chemie", "zustand", "faellig", "im_geraet", "einsatzort")
@@ -2044,7 +2159,7 @@ class AkkusDialog(QtWidgets.QDialog):
          except Exception:
             pass
       self.ges.setHtml(oben + GES.html(nr, PFL.html(nr) + ERI.html(nr) + LSD.html(nr) + teil(VER) + teil(SOI) + teil(LL) + teil(EIN))
-                       if nr else "<p style='color:gray'>Bitte oben einen Akku wählen.</p>")
+                       if nr else "<p style='color:gray'>%s</p>" % _T.uebersetzen("Bitte oben einen Akku wählen."))
       self.erst_los.setEnabled(bool(nr))
       self.ausw_los.setEnabled(bool(nr))
       self.pflege_los.setEnabled(bool(nr))
@@ -2446,7 +2561,8 @@ class KurveDialog(QtWidgets.QDialog):
          serie.attachAxis(ax); serie.attachAxis(ay)
          if werte:
             ys = [w[spalte] for w in werte]; rand = (max(ys) - min(ys)) * 0.05 or 0.1
-            ax.setRange(werte[0][0], max(werte[-1][0], werte[0][0] + 1)); ay.setRange(min(ys) - rand, max(ys) + rand)
+            from .diagramm import x_achse_setzen       # Mac-App 0.9.3: keine doppelten Minuten / no duplicate minutes
+            x_achse_setzen(ax, werte[0][0], max(werte[-1][0], werte[0][0] + 1)); ay.setRange(min(ys) - rand, max(ys) + rand)
             if spalte == 1:
                # Mac-App 0.9.1: Spannungsachse ohne Leerlauf-/Abklemmspitzen (Strom ≈ 0) / axis without no-load spikes
                from . import kurvenachse as KA

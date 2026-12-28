@@ -14,6 +14,7 @@
 # calibration values – calibration is only possible in the device's own calibration menu.
 #
 import datetime
+import re
 import html as _html
 import os
 import time
@@ -195,6 +196,12 @@ def protokoll_html(kopf, ergebnisse, sprache=None):
          if isinstance(w, datetime.datetime):
             w = "%s %s" % (_T().Datum(w).text(sp), w.strftime("%H:%M"))
          elif k in ("geraet", "firmware"):
+            # DE: Mac-App 0.9.3: die Firmwarezeile mancher Treiber enthält „, Serien-Nr. …“ – steht die Seriennummer
+            #     schon in ihrer eigenen Zeile, fällt der Zusatz weg (im englischen Protokoll stand sie doppelt).
+            # EN: 0.9.3: some drivers append ", Serien-Nr. …" to the firmware line – dropped when the serial number
+            #     has its own row (the English record showed it twice).
+            if k == "firmware" and kopf.get("seriennummer"):
+               w = re.sub(r",?\s*Serien-Nr\.\s*\S*\s*$", "", str(w)) or w
             w = _geraetetext(w, sp)
          z.append("<tr><td><b>%s</b></td><td>%s</td></tr>" % (e_(u(t)), e_(w)))
    g = gesamtergebnis(ergebnisse)
@@ -267,6 +274,12 @@ def _dialog_klasse():
          lay = QtWidgets.QVBoxLayout(self)
          self.kopf = QtWidgets.QLabel(); self.kopf.setWordWrap(True); lay.addWidget(self.kopf)
          self.text = QtWidgets.QLabel(); self.text.setWordWrap(True); self.text.setMinimumHeight(90)
+         # DE: Mac-App 0.9.3 (N2): immer als HTML anzeigen – die Texte sind maskiert (html.escape); ohne Tag hielt Qt
+         #     sie für Klartext und zeigte „device&#x27;s“ im Schlußfenster.
+         # EN: Mac app 0.9.3 (N2): always show as HTML – the texts are escaped (html.escape); without a tag Qt took
+         #     them for plain text and showed "device&#x27;s" on the final page.
+         for _l in (self.kopf, self.text):
+            _l.setTextFormat(QtCore.Qt.RichText)
          lay.addWidget(self.text)
          # Seite 0: Referenzmeßgerät / page 0: reference meter
          self.form = QtWidgets.QFormLayout()

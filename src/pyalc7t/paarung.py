@@ -179,7 +179,10 @@ def satz_uebernehmen(name, nummern, typ="", standort=""):
 
 # --------------------------------------------------------------------------- Dialog
 def _zahl(x, st=3):
-   return ("%.*f" % (st, x)).replace(".", ",")
+   """Zahl mit dem Dezimalzeichen der Programmsprache (Mac-App 0.9.3, B6: unter Englisch Punkt statt Komma).
+   number with the decimal separator of the program language (0.9.3, B6: point instead of comma in English)."""
+   from . import texte as T
+   return T.Zahl(x, st).text(T.sprache())
 
 
 class PaarungDialog(QtWidgets.QDialog):
@@ -265,9 +268,12 @@ class PaarungDialog(QtWidgets.QDialog):
             self.tab.setItem(i, j, QtWidgets.QTableWidgetItem(w))
       self.tab.resizeColumnsToContents()
       ohne_ri = sum(1 for a in daten if a["ri"] is None)
-      t = "%d Akkus mit gemessener Kapazität, %d Gruppe(n) gefunden." % (len(daten), len(self.ergebnis))
+      # Mac-App 0.9.3: beide Sätze einzeln übersetzen (zusammengesetzt fand der Katalog sie nicht)
+      # 0.9.3: translate both sentences separately (joined, the catalogue did not find them)
+      from . import texte as _T
+      t = _T.uebersetzen("%d Akkus mit gemessener Kapazität, %d Gruppe(n) gefunden.") % (len(daten), len(self.ergebnis))
       if self.mit_ri.isChecked() and ohne_ri:
-         t += " %d Akku(s) ohne Innenwiderstands-Schätzung wurden übergangen." % ohne_ri
+         t += " " + _T.uebersetzen("%d Akku(s) ohne Innenwiderstands-Schätzung wurden übergangen.") % ohne_ri
       self.status.setText(t)
       if self.ergebnis:
          self.tab.selectRow(0)

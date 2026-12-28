@@ -9,7 +9,17 @@ import datetime
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from . import schnittstellen as S, zustand as Z, mqttdienst as M
+from . import schnittstellen as S, zustand as Z, mqttdienst as M, texte as T
+
+
+def _lebt(obj):
+   """Mac-App 0.9.3 (B4): True, solange das Qt-Objekt hinter obj noch besteht (shiboken6.isValid).
+   0.9.3 (B4): True while the Qt object behind obj still exists (shiboken6.isValid)."""
+   try:
+      import shiboken6
+      return obj is not None and shiboken6.isValid(obj)
+   except Exception:
+      return False
 
 
 class _Bote(QtCore.QObject):
@@ -168,8 +178,7 @@ class SchnittstellenDialog(QtWidgets.QDialog):
                                          "(Token; angemeldete Benutzer brauchen das Recht „Akkus“)")
       self.h_akkus.setChecked(bool(h.get("akkus", False)))
       oeffnen = QtWidgets.QPushButton("Webseite im Browser öffnen")
-      oeffnen.clicked.connect(lambda: QtGui.QDesktopServices.openUrl(QtCore.QUrl(
-         "http://127.0.0.1:%d/#token=%s" % (self.h_port.value(), self.h_token.text().strip()))))
+      oeffnen.clicked.connect(lambda: QtGui.QDesktopServices.openUrl(QtCore.QUrl(self._lokale_url())))
       # Mac-App 0.8.5: Benutzeranmeldung (Benutzer und Paßwort, z. B. für die Android-App), ab Werk aus
       # 0.8.5: user sign-in (user and password, e.g. for the Android app), off by default
       self.h_benutzer = QtWidgets.QCheckBox("Benutzeranmeldung (Benutzer und Paßwort, z. B. für die Android-App; "
@@ -184,9 +193,22 @@ class SchnittstellenDialog(QtWidgets.QDialog):
       kz = QtWidgets.QHBoxLayout()
       kk = QtWidgets.QPushButton("Handy per Code verbinden …"); kk.setObjectName("k_koppeln")
       kk.clicked.connect(lambda: kopplung_zeigen(self, ""))
-      kg = QtWidgets.QPushButton("Gekoppelte Handys …"); kg.clicked.connect(lambda: GekoppelteHandys(self).exec())
+      # Mac-App 0.9.3: „Zugänge und Handys …“ zeigt alle Zugänge (bisher nur per Code gekoppelte)
+      # 0.9.3: "accesses and phones …" shows all accesses (so far only phones paired by code)
+      kg = QtWidgets.QPushButton(T.t("zugang.knopf")); kg.setObjectName("k_zugaenge")
+      kg.setToolTip(T.t("zugang.einleitung")); kg.clicked.connect(lambda: GekoppelteHandys(self).exec())
       kz.addWidget(kk); kz.addWidget(kg); kz.addStretch()
-      f.addRow(self.h_web); f.addRow(self.h_steuern); f.addRow(self.h_drucken); f.addRow(self.h_akkus); f.addRow(bzeile); f.addRow(kz); f.addRow(oeffnen)
+      # Mac-App 0.9.3: Hinweis, daß der Schalter erst nach „Speichern“ wirkt / switch applies only after "Save"
+      bhinweis = QtWidgets.QLabel(T.t("zugang.schalter_hinweis")); bhinweis.setObjectName("h_benutzer_hinweis")
+      bhinweis.setWordWrap(True); bhinweis.setStyleSheet("color: palette(placeholder-text);")
+      f.addRow(self.h_web); f.addRow(self.h_steuern); f.addRow(self.h_drucken); f.addRow(self.h_akkus); f.addRow(bzeile)
+      f.addRow(bhinweis); f.addRow(kz); f.addRow(oeffnen)
+      self._https_gruppe(f, h)                # Mac-App 0.9.3: HTTPS mit eigenem Zertifikat / HTTPS, own certificate
+      # Mac-App 0.9.3: eigene Webadressen mit „kopieren“ und „im Browser öffnen“ / own web addresses
+      self.adr_gruppe = QtWidgets.QGroupBox(T.t("webadr.titel")); self.adr_gruppe.setObjectName("h_adressen")
+      self._adressen_bauen()
+      f.addRow(self.adr_gruppe)
+      self._adressen_zeigen()
       tabs.addTab(w, "HTTP / Webseite")
 
       # --- MQTT
@@ -319,6 +341,201 @@ class SchnittstellenDialog(QtWidgets.QDialog):
    def _status(self):
       self.status.setText("Zustand: %s" % self.alc.schnittstellen.text())
 
+   # ------------------------------------------------------------------ Mac-App 0.9.3: HTTPS
+   def _lokale_url(self):
+      """Adresse für „Webseite im Browser öffnen“: bei „nur https“ die https-Adresse. / local URL (https only → https)."""
+      if self.h_https.isChecked() and self.h_https_modus.currentData() == "nur":
+         return "https://127.0.0.1:%d/#token=%s" % (self.h_https_port.value(), self.h_token.text().strip())
+      return "http://127.0.0.1:%d/#token=%s" % (self.h_port.value(), self.h_token.text().strip())
+
+   def _https_gruppe(self, f, h):
+      """Gruppe „HTTPS“: Schalter, Port, Verbindungsart, Fingerabdruck, Zertifikat erzeugen/neu, CA sichern, Anleitung.
+      Nichts wird am System installiert; „Zertifikat sichern …“ schreibt nur die öffentliche CA-Datei.
+      "HTTPS" group: switch, port, connection type, fingerprint, create/renew, save CA, guide. Nothing is installed
+      into the system; "save certificate" only writes the public CA file."""
+      g = QtWidgets.QGroupBox(T.t("https.titel")); g.setObjectName("h_https")
+      v = QtWidgets.QFormLayout(g)
+      self.h_https = QtWidgets.QCheckBox(T.t("https.schalter")); self.h_https.setObjectName("h_https_an")
+      self.h_https.setChecked(bool(h.get("https")))
+      hilfe = QtWidgets.QPushButton("?"); hilfe.setObjectName("h_https_hilfe"); hilfe.setFixedWidth(32)
+      hilfe.setToolTip(T.t("https.anleitung_knopf")); hilfe.clicked.connect(self._https_anleitung)
+      z = QtWidgets.QHBoxLayout(); z.addWidget(self.h_https); z.addWidget(hilfe); z.addStretch()
+      v.addRow(z)
+      self.h_https_port = QtWidgets.QSpinBox(); self.h_https_port.setRange(1024, 65535)
+      self.h_https_port.setValue(int(h.get("https_port") or 8658))
+      self.h_https_modus = QtWidgets.QComboBox()
+      self.h_https_modus.addItem(T.t("https.modus_beides"), "beides"); self.h_https_modus.addItem(T.t("https.modus_nur"), "nur")
+      self.h_https_modus.setCurrentIndex(1 if h.get("nur_https") else 0)
+      v.addRow(T.t("https.port"), self.h_https_port); v.addRow(T.t("https.modus"), self.h_https_modus)
+      self.h_https_info = QtWidgets.QLabel(); self.h_https_info.setObjectName("h_https_info"); self.h_https_info.setWordWrap(True)
+      self.h_https_info.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
+      v.addRow(self.h_https_info)
+      kz = QtWidgets.QHBoxLayout()
+      self.h_https_erzeugen = QtWidgets.QPushButton(); self.h_https_erzeugen.setObjectName("h_https_erzeugen")
+      self.h_https_erzeugen.clicked.connect(lambda: self._https_erzeugen(False))
+      self.h_https_ca_neu = QtWidgets.QPushButton(T.t("https.ca_neu")); self.h_https_ca_neu.setObjectName("h_https_ca_neu")
+      self.h_https_ca_neu.clicked.connect(lambda: self._https_erzeugen(True))
+      self.h_https_sichern = QtWidgets.QPushButton(T.t("https.ca_sichern")); self.h_https_sichern.setObjectName("h_https_sichern")
+      # Mac-App 0.9.3: ohne das Häkchen-Argument von clicked/triggered (sonst landet False im ersten Parameter)
+      # 0.9.3: without the checked argument of clicked/triggered (otherwise False ends up in the first parameter)
+      self.h_https_sichern.clicked.connect(lambda *_: self._https_sichern())
+      for k in (self.h_https_erzeugen, self.h_https_ca_neu, self.h_https_sichern):
+         kz.addWidget(k)
+      kz.addStretch(); v.addRow(kz)
+      f.addRow(g)
+      self._https_zeigen()
+
+   def _https_zeigen(self):
+      """Fingerabdruck und Laufzeiten anzeigen. / show fingerprint and validity."""
+      from . import zertifikat
+      d = zertifikat.zustand()
+      if d["vorhanden"]:
+         t = [T.t("https.ca_name", name=d["ca_name"], bis=d["ca_bis"][:10]), T.t("https.fingerabdruck"),
+              d["fingerabdruck"], "%s %s" % (T.t("https.fingerabdruck_sha1"), d["fingerabdruck_sha1"]),
+              T.t("https.vergleichen")]
+         if d["server_bis"]:
+            t.append(T.t("https.server_bis", bis=d["server_bis"][:10], namen=", ".join(d["namen"] + d["ips"])))
+      else:
+         t = [T.t("https.kein_zertifikat")]
+      self.h_https_info.setText("\n".join(t))
+      self.h_https_erzeugen.setText(T.t("https.neu_erzeugen" if d["vorhanden"] else "https.erzeugen"))
+      self.h_https_ca_neu.setEnabled(d["vorhanden"]); self.h_https_sichern.setEnabled(d["vorhanden"])
+
+   def _https_erzeugen(self, alles, frage=True):
+      """Serverzertifikat (bzw. mit alles=True auch die CA, nach Rückfrage) neu erzeugen; läuft HTTPS, gilt das neue
+      Zertifikat nach dem Neustart der Schnittstelle (Speichern). / create a new server certificate (or CA)."""
+      from . import zertifikat
+      if alles and frage and QtWidgets.QMessageBox.question(self, T.t("https.titel"), T.t("https.ca_neu_frage")) \
+            != QtWidgets.QMessageBox.Yes:
+         return False
+      if alles:
+         zertifikat.neu_erzeugen_alles()
+      else:
+         zertifikat.sicherstellen(erzwingen=zertifikat.vorhanden())
+      self._https_zeigen()
+      self.status.setText(T.t("https.ca_neu_fertig" if alles else "https.neu_erzeugt"))
+      return True
+
+   def _https_sichern(self, pfad=None):
+      """CA-Zertifikat (öffentlich) als Datei sichern, zum Weitergeben an andere Geräte. / save the public CA file."""
+      from . import zertifikat
+      pem = zertifikat.ca_pem()
+      if not pem:
+         return ""
+      if pfad is None:
+         import os
+         pfad, _ = QtWidgets.QFileDialog.getSaveFileName(self, T.t("https.ca_sichern"),
+                                                         os.path.expanduser("~/Akku-Werkzeug-CA.crt"),
+                                                         "Zertifikat (*.crt *.pem)")
+      if not pfad:
+         return ""
+      with open(pfad, "w", encoding="ascii", newline="\n") as d:
+         d.write(pem)
+      self.status.setText(T.t("https.gesichert", pfad=pfad))
+      return pfad
+
+   def _https_anleitung(self):
+      """Anleitung zum Vertrauen (nur Text, nichts wird ausgeführt). / guide to trust (text only, nothing is run)."""
+      text = "\n\n".join([T.t("https.einleitung")] + [T.t("https." + k) for k in
+                           ("anl_mac", "anl_windows", "anl_android", "anl_ios", "anl_firefox", "anl_danach")])
+      d = QtWidgets.QDialog(self); d.setObjectName("https_anleitung"); d.setWindowTitle(T.t("https.anleitung_titel"))
+      lay = QtWidgets.QVBoxLayout(d)
+      tx = QtWidgets.QPlainTextEdit(text); tx.setReadOnly(True); tx.setMinimumSize(560, 420); lay.addWidget(tx)
+      bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close); bb.rejected.connect(d.reject); lay.addWidget(bb)
+      d.setAttribute(QtCore.Qt.WA_DeleteOnClose)
+      d.show()
+      self._anleitung = d
+      return d
+
+   def _adressen_bauen(self):
+      """Mac-App 0.9.3 (B4): feste Anordnung der Adreßgruppe, einmal gebaut. Beim Aktualisieren werden nur Texte gesetzt
+      und Zeilen ein-/ausgeblendet – nie Widgets gelöscht oder umgehängt (kein setParent(None)/deleteLater, keine
+      Lambdas mit self je Zeile). Fehlen Zeilen, kommen welche dazu; sie bleiben bis zum Schließen des Fensters.
+      0.9.3 (B4): fixed layout of the address group, built once. Updates only set texts and show/hide rows – widgets
+      are never deleted or re-parented (no setParent(None)/deleteLater, no per-row lambdas holding self). Missing
+      rows are added and stay until the window closes."""
+      v = QtWidgets.QVBoxLayout(self.adr_gruppe)
+      self.adr_aus = QtWidgets.QLabel(T.t("webadr.aus")); self.adr_aus.setWordWrap(True)
+      self.adr_aus.setObjectName("adr_aus"); v.addWidget(self.adr_aus)
+      self.adr_lay = QtWidgets.QGridLayout(); v.addLayout(self.adr_lay)
+      self.adr_hinweis = QtWidgets.QLabel(); self.adr_hinweis.setWordWrap(True)
+      self.adr_hinweis.setObjectName("adr_hinweis"); v.addWidget(self.adr_hinweis)
+      self.adr_fuss = QtWidgets.QLabel(); self.adr_fuss.setWordWrap(True); self.adr_fuss.setObjectName("adr_fuss")
+      self.adr_fuss.setStyleSheet("color: palette(placeholder-text);"); v.addWidget(self.adr_fuss)
+      self._adr_zeilen = []                   # [(Beschriftung, kopieren, öffnen)] / [(label, copy, open)]
+      self.adressen = []
+
+   def _adr_zeile(self, i):
+      """Zeile i der Adreßtabelle (bei Bedarf neu angelegt, nie gelöscht). Die Knöpfe rufen gebundene Methoden mit
+      der Zeilennummer; die Adresse wird erst beim Klick aus self.adressen gelesen.
+      row i of the address table (created when needed, never deleted). The buttons call bound methods with the row
+      number; the address is read from self.adressen only when clicked."""
+      import functools
+      while len(self._adr_zeilen) <= i:
+         n = len(self._adr_zeilen)
+         l = QtWidgets.QLabel(); l.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse); l.setObjectName("adr_url")
+         k = QtWidgets.QPushButton(T.t("webadr.kopieren")); k.setObjectName("adr_kopieren")
+         k.clicked.connect(functools.partial(self._adr_kopieren_nr, n))
+         o = QtWidgets.QPushButton(T.t("webadr.oeffnen")); o.setObjectName("adr_oeffnen")
+         o.clicked.connect(functools.partial(self._adr_oeffnen_nr, n))
+         self.adr_lay.addWidget(l, n, 0); self.adr_lay.addWidget(k, n, 1); self.adr_lay.addWidget(o, n, 2)
+         self._adr_zeilen.append((l, k, o))
+      return self._adr_zeilen[i]
+
+   def _adr_url(self, nr):
+      """Adresse der Zeile nr oder "". / address of row nr or ""."""
+      return self.adressen[nr] if 0 <= nr < len(self.adressen) else ""
+
+   def _adr_kopieren_nr(self, nr, *_a):
+      """Knopf „kopieren“ der Zeile nr. / "copy" button of row nr."""
+      u = self._adr_url(nr)
+      if u:
+         self._adresse_kopieren(u)
+
+   def _adr_oeffnen_nr(self, nr, *_a):
+      """Knopf „im Browser öffnen“ der Zeile nr (öffnet nur auf Knopfdruck). / "open in browser" of row nr."""
+      u = self._adr_url(nr)
+      if u:
+         QtGui.QDesktopServices.openUrl(QtCore.QUrl(u))
+
+   def adressknoepfe(self, art):
+      """Sichtbare Knöpfe einer Art („adr_kopieren“/„adr_oeffnen“) in Zeilenfolge – für Tests und Bedienhilfen.
+      visible buttons of one kind in row order – for tests and accessibility helpers."""
+      j = 1 if art == "adr_kopieren" else 2
+      return [z[j] for z in self._adr_zeilen[:len(self.adressen)]]
+
+   def _adressen_zeigen(self, adr=None):
+      """Mac-App 0.9.3: Adressen der Webseite nach den GESPEICHERTEN Einstellungen (gemeinsame Funktion
+      kopplung.webadressen); je Adresse „kopieren“ und „im Browser öffnen“ (öffnet nur auf Knopfdruck). Setzt nur
+      Texte in der festen Anordnung (B4).
+      0.9.3: web page addresses after the SAVED settings (shared function); per address "copy" and "open in browser"
+      (opens only when the button is pressed). Only sets texts in the fixed layout (B4)."""
+      from . import kopplung
+      h = self.cfg["http"]
+      wa = kopplung.webadressen(h, adr)
+      self.adressen = list(wa["adressen"])
+      self.adr_aus.setVisible(not h.get("an"))
+      for i, url in enumerate(self.adressen):
+         l, k, o = self._adr_zeile(i)
+         l.setText(url)
+         for w_ in (l, k, o):
+            w_.setVisible(True)
+      for l, k, o in self._adr_zeilen[len(self.adressen):]:
+         l.setText("")
+         for w_ in (l, k, o):
+            w_.setVisible(False)
+      if wa["nur_lokal"]:
+         self.adr_hinweis.setText(T.t("webadr.nur_lokal")); self.adr_hinweis.setVisible(True)
+      elif len(wa["adressen"]) <= 1:
+         self.adr_hinweis.setText(T.t("webadr.keine")); self.adr_hinweis.setVisible(True)
+      else:
+         self.adr_hinweis.setText(""); self.adr_hinweis.setVisible(False)
+      self.adr_fuss.setText(T.t("webadr.gespeichert_gilt", port=wa["port"]))
+
+   def _adresse_kopieren(self, url):
+      QtWidgets.QApplication.clipboard().setText(url)
+      self.status.setText(T.t("webadr.kopiert", adresse=url))
+
    def _agfeo_tabelle(self):
       """Zeigt die MQTT-Topic-Tabelle für die AGFEO-Einrichtung mit den aktuellen Geräten.
          Shows the MQTT topic table for the AGFEO setup with the current devices."""
@@ -336,7 +553,10 @@ class SchnittstellenDialog(QtWidgets.QDialog):
       c["http"].update(an=self.h_an.isChecked(), heimnetz=self.h_heim.isChecked(), port=self.h_port.value(),
                        token=self.h_token.text().strip(), webseite=self.h_web.isChecked(), steuern=self.h_steuern.isChecked(),
                        drucken=self.h_drucken.isChecked(), benutzer=self.h_benutzer.isChecked(),
-                       akkus=self.h_akkus.isChecked())
+                       akkus=self.h_akkus.isChecked(),
+                       # Mac-App 0.9.3: HTTPS / HTTPS
+                       https=self.h_https.isChecked(), https_port=self.h_https_port.value(),
+                       nur_https=self.h_https_modus.currentData() == "nur")
       c["mqtt"].update(an=self.m_an.isChecked(), host=self.m_host.text().strip(), port=self.m_port.value(),
                        benutzer=self.m_user.text(), passwort=self.m_pw.text(), tls=self.m_tls.isChecked(),
                        praefix=self.m_praefix.text().strip(), ha_discovery=self.m_ha.isChecked(),
@@ -376,17 +596,72 @@ class SchnittstellenDialog(QtWidgets.QDialog):
                "erreichbar (mit Token, unverschlüsselt). Nur in einem vertrauenswürdigen Netz verwenden.\n\nFortfahren?") \
                != QtWidgets.QMessageBox.Yes:
             return
+      # Mac-App 0.9.3: „nur https“ neu → Rückfrage (Adressen ändern sich, ältere App-Fassungen verbinden nicht)
+      # 0.9.3: newly "https only" → question (addresses change, older app versions do not connect)
+      if c["http"]["an"] and c["http"].get("https") and c["http"].get("nur_https") and not (
+            self.cfg["http"].get("https") and self.cfg["http"].get("nur_https")):
+         if QtWidgets.QMessageBox.question(self, T.t("https.titel"), T.t("https.nur_https_frage",
+                                           port=c["http"]["https_port"])) != QtWidgets.QMessageBox.Yes:
+            return
       if c["http"]["an"] and c["http"].get("benutzer") and not self.cfg["http"].get("benutzer"):
          from . import konto as K
          if not K.Konto(K.app_konto_pfad()).hat_passwort():
             QtWidgets.QMessageBox.information(self, "Benutzeranmeldung", "Es gibt noch keinen Benutzer. Bitte mit "
                                               "„Benutzer …“ den ersten Verwalter anlegen – bis dahin gilt nur das Token.")
+      # Mac-App 0.9.3: Benutzeranmeldung ausgeschaltet → Paßwort-Sitzungen beenden (Gekoppelte ruhen)
+      # 0.9.3: user sign-in switched off → end password sessions (paired phones stay dormant)
+      beendet = 0
+      if self.cfg["http"].get("benutzer") and not c["http"].get("benutzer"):
+         import os
+         from . import konto as K
+         ko = getattr(getattr(self.alc.schnittstellen, "verwaltung", None), "konto_obj", None)
+         if ko is None and os.path.isfile(K.app_konto_pfad()):
+            ko = K.Konto(K.app_konto_pfad())
+         beendet = S.benutzeranmeldung_umstellen(self.cfg["http"], c["http"], ko)
       S.speichern(c)
       self.cfg = c
       m = self.alc.schnittstellen.starten(c)
+      if beendet:
+         m = list(m) + [T.t("zugang.sitzungen_beendet", n=beendet)]
       self._status()
+      self._adressen_zeigen()
+      self._https_zeigen()                     # Mac-App 0.9.3: Zertifikat entsteht beim Start / created at start
       if m:
-         QtWidgets.QMessageBox.information(self, "Schnittstellen", "\n".join(m))
+         self._meldung_zeigen("\n".join(m))
+
+   def _meldung_zeigen(self, text):
+      """Mac-App 0.9.3 (B4): Ergebnis des (Neu-)Starts als nicht blockierendes Meldungsfenster (Kind dieses Fensters,
+      wird mit ihm abgebaut) – keine verschachtelte Ereignisschleife direkt nach dem Start des Webservers.
+      0.9.3 (B4): result of the (re)start as a non-blocking message box (child of this window, destroyed with it) –
+      no nested event loop right after the web server started."""
+      alt = getattr(self, "_meldung", None)
+      if alt is not None and _lebt(alt):
+         alt.close()
+      b = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Information, "Schnittstellen", text,
+                                QtWidgets.QMessageBox.Ok, self)
+      b.setObjectName("schnittstellen_meldung")
+      b.setAttribute(QtCore.Qt.WA_DeleteOnClose, True)
+      self._meldung = b
+      b.open()
+
+   def done(self, r):
+      """Mac-App 0.9.3 (B4): beim Schließen Meldungsfenster schließen und die Signale der Adreßknöpfe trennen, damit
+      nach dem Schließen nichts mehr in dieses Fenster zurückruft; dann wie gewohnt schließen.
+      0.9.3 (B4): on close, close the message box and disconnect the address buttons, so nothing calls back into this
+      window after it closed; then close as usual."""
+      self._zu = True
+      m = getattr(self, "_meldung", None)
+      if m is not None and _lebt(m):
+         m.close()
+      self._meldung = None
+      for z in getattr(self, "_adr_zeilen", []):
+         for knopf in z[1:]:
+            try:
+               if _lebt(knopf):
+                  knopf.clicked.disconnect()
+            except (RuntimeError, TypeError):
+               pass
+      super().done(r)
 
 
 class BenutzerDialog(QtWidgets.QDialog):
@@ -412,10 +687,14 @@ class BenutzerDialog(QtWidgets.QDialog):
       self.konto = self.live or K.Konto(K.app_konto_pfad())
       self.setWindowTitle("Benutzer der Anmeldung")
       v = QtWidgets.QVBoxLayout(self)
-      v.addWidget(QtWidgets.QLabel("Benutzer für die Anmeldung an Webseite und Android-App. Der erste Benutzer ist "
-                                   "Verwalter. Rollen: Betrachter (nur ansehen), Bediener (starten, drucken, Akkus), "
-                                   "Verwalter (alles, auch Benutzer)."))
+      # Mac-App 0.9.3: mit der Rolle „Einfach“ (Text aus dem Katalog) / with the role "Simple" (catalogue text)
+      v.addWidget(QtWidgets.QLabel(T.t("einfach.rollen_desktop")))
       v.itemAt(0).widget().setWordWrap(True)
+      # Mac-App 0.9.3: sagen, was sofort wirkt und was erst nach „Speichern“ / say what applies at once and what later
+      h = QtWidgets.QLabel(T.t("zugang.benutzer_hinweis")); h.setObjectName("b_hinweis"); h.setWordWrap(True)
+      v.addWidget(h)
+      self.regeln = QtWidgets.QLabel(""); self.regeln.setObjectName("b_regeln"); self.regeln.setWordWrap(True)
+      v.addWidget(self.regeln)
       self.liste = QtWidgets.QListWidget(); v.addWidget(self.liste)
       z = QtWidgets.QHBoxLayout()
       for text, fn in (("Anlegen …", self.anlegen), ("Paßwort …", self.passwort), ("Rolle …", self.rolle),
@@ -426,7 +705,12 @@ class BenutzerDialog(QtWidgets.QDialog):
       z2 = QtWidgets.QHBoxLayout()
       b = QtWidgets.QPushButton("Handy per Code koppeln …"); b.setObjectName("b_koppeln"); b.clicked.connect(self.koppeln)
       z2.addWidget(b)
-      b = QtWidgets.QPushButton("Gekoppelte Handys …"); b.clicked.connect(lambda: GekoppelteHandys(self, self.konto).exec())
+      # Mac-App 0.9.3: „Zugänge und Handys …“ (bisher „Gekoppelte Handys …“) und Paßwortregeln
+      # 0.9.3: "accesses and phones …" (formerly "paired phones …") and password rules
+      b = QtWidgets.QPushButton(T.t("zugang.knopf")); b.setObjectName("b_zugaenge")
+      b.clicked.connect(lambda: GekoppelteHandys(self, self.konto).exec())
+      z2.addWidget(b)
+      b = QtWidgets.QPushButton(T.t("pw.regeln_knopf")); b.setObjectName("b_pwregeln"); b.clicked.connect(self.pwregeln)
       z2.addWidget(b); z2.addStretch(); v.addLayout(z2)
       bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close); bb.rejected.connect(self.reject)
       v.addWidget(bb)
@@ -437,8 +721,9 @@ class BenutzerDialog(QtWidgets.QDialog):
          Refill the user list (without a running interface the file is read fresh)."""
       if self.live is None:
          self.konto = self.K.Konto(self.K.app_konto_pfad())  # frisch lesen / read fresh
+      self.regeln.setText(self.K.regeln_text(self.konto.richtlinie(), T.sprache()))
       self.liste.clear()
-      for b in self.konto.benutzer_liste():
+      for b in self.konto.benutzer_liste(T.sprache()):           # Mac-App 0.9.3: Rollenname übersetzt / translated
          it = QtWidgets.QListWidgetItem("%s – %s%s" % (b["name"], b["rolle_text"], "" if b["aktiv"] else " (gesperrt)"))
          it.setData(QtCore.Qt.UserRole, b["name"])
          self.liste.addItem(it)
@@ -452,26 +737,28 @@ class BenutzerDialog(QtWidgets.QDialog):
 
    def _rolle_waehlen(self, vorgabe="bediener"):
       """Rolle per Auswahlliste; liefert den Schlüssel oder None. / role via a choice list; returns the key or None."""
-      namen = [(k, v[0]) for k, v in self.K.ROLLEN.items()]
+      # Mac-App 0.9.3: „Einfach“ mit Erklärtext unter der Frage / "Simple" with an explanation under the question
+      # Mac-App 0.9.3: alle Rollennamen aus dem Katalog (englische Oberfläche englisch) / all role names translated
+      namen = list(self.K.rollen_namen(T.sprache()).items())
       texte = [t for _, t in namen]
       i = next((n for n, (k, _) in enumerate(namen) if k == vorgabe), 0)
-      t, ok = QtWidgets.QInputDialog.getItem(self, "Rolle", "Rolle:", texte, i, False)
+      t, ok = QtWidgets.QInputDialog.getItem(self, "Rolle", T.t("einfach.rolle_waehlen") + "\n\n" +
+                                             T.t("einfach.rolle_erklaerung"), texte, i, False)
       return next((k for k, tt in namen if tt == t), None) if ok else None
 
    def _pw_fragen(self, titel):
-      """Paßwort zweimal abfragen; None bei Abbruch oder Abweichung. / ask for the password twice; None on cancel
-         or mismatch."""
-      pw, ok = QtWidgets.QInputDialog.getText(self, titel, "Paßwort (mindestens %d Zeichen):" % self.K.MIN_LAENGE,
-                                              QtWidgets.QLineEdit.Password)
-      if not ok:
-         return None
-      pw2, ok = QtWidgets.QInputDialog.getText(self, titel, "Paßwort wiederholen:", QtWidgets.QLineEdit.Password)
-      if not ok:
-         return None
-      if pw != pw2:
-         self._fehler("Die Paßwörter stimmen nicht überein.")
-         return None
-      return pw
+      """Paßwort zweimal abfragen → (paßwort, trotzdem) oder None bei Abbruch. Mac-App 0.9.3: Regeln stehen vor der
+         Eingabe, Live-Hinweis, Ablehnung mit Grund bei offenem Fenster, Empfehlung nur mit Rückfrage.
+         Ask for the password twice → (password, anyway) or None on cancel. 0.9.3: rules shown before input, live
+         hint, refusal with reason while the window stays open, recommendation only with a question."""
+      from . import passwortdialog
+      return passwortdialog.fragen(self, titel, self.konto.richtlinie())
+
+   def pwregeln(self):
+      """Mac-App 0.9.3: Paßwortregeln einstellen (gilt sofort für neue Paßwörter). / set the password rules."""
+      from . import passwortdialog
+      if passwortdialog.richtlinie_einstellen(self, self.konto) is not None:
+         self.laden()
 
    def anlegen(self):
       """Benutzer anlegen; der erste wird immer Verwalter und schließt die Einrichtung ab.
@@ -483,11 +770,12 @@ class BenutzerDialog(QtWidgets.QDialog):
       rolle = "verwalter" if erst else self._rolle_waehlen()
       if rolle is None:
          return
-      pw = self._pw_fragen("Benutzer anlegen")
-      if pw is None:
+      erg = self._pw_fragen("Benutzer anlegen")
+      if erg is None:
          return
+      pw, trotzdem = erg
       try:
-         self.konto.benutzer_anlegen(name.strip(), pw, rolle)
+         self.konto.benutzer_anlegen(name.strip(), pw, rolle, trotzdem=trotzdem)
          if erst:
             self.konto.einrichtung_abschliessen()
       except ValueError as x:
@@ -510,11 +798,12 @@ class BenutzerDialog(QtWidgets.QDialog):
       n = self._gewaehlt()
       if not n:
          return
-      pw = self._pw_fragen("Paßwort für %s" % n)
-      if pw is None:
+      erg = self._pw_fragen("Paßwort für %s" % n)
+      if erg is None:
          return
+      pw, trotzdem = erg
       try:
-         self.konto.benutzer_aendern(n, None, None, None, pw)
+         self.konto.benutzer_aendern(n, None, None, None, pw, trotzdem=trotzdem)
       except ValueError as x:
          return self._fehler(x)
       self.laden()
@@ -587,7 +876,9 @@ def _http_laeuft(w):
    port = http.port() if http is not None else 0
    if not port:
       return 0, "Die HTTP-Schnittstelle läuft gerade nicht – bitte Einstellungen speichern (Schnittstellen einschalten)."
-   return port, ""
+   # Mac-App 0.9.3: (http-Port, https-Port, Pin) statt nur des Ports / ports and pin instead of the port only
+   from . import httpdienst
+   return httpdienst.kopplung_angaben(http), ""
 
 
 class KopplungAnzeige(QtWidgets.QDialog):
@@ -617,7 +908,8 @@ class KopplungAnzeige(QtWidgets.QDialog):
       wer = ("für Benutzer „%s“" % k["benutzer"]) if k["benutzer"] else "Zugang wie mit dem Token"
       t = QtWidgets.QLabel("In der Android-App unter „Verbindung“ → „Mit Code verbinden“ scannen (%s).\n"
                            "Der Code gilt 10 Minuten und nur einmal; das Token steht nicht darin.\n"
-                           "Adressen: %s, Port %d" % (wer, ", ".join(k["adressen"]) or "–", k["port"]))
+                           "Adressen: %s, Port %d" % (wer, ", ".join(k["adressen"]) or "–", k["port"]) +
+                           ((" (HTTPS: Port %d)" % k["https_port"]) if k.get("https_port") else ""))
       t.setWordWrap(True); v.addWidget(t)
       self.rest = QtWidgets.QLabel(); v.addWidget(self.rest)
       bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close); bb.rejected.connect(self.reject)
@@ -643,54 +935,86 @@ class KopplungAnzeige(QtWidgets.QDialog):
 def kopplung_zeigen(w, benutzer):
    """Code erzeugen und anzeigen (benutzer "" = Zugang wie das Token). / create and show a code."""
    from . import kopplung
-   port, grund = _http_laeuft(w)
-   if not port:
+   angaben, grund = _http_laeuft(w)
+   if not angaben:
       QtWidgets.QMessageBox.information(w, "Handy per Code verbinden", grund)
       return None
-   d = KopplungAnzeige(kopplung.code_neu(port, benutzer, "Programm"), w)
+   d = KopplungAnzeige(kopplung.code_neu(angaben[0], benutzer, "Programm", https_port=angaben[1], pin=angaben[2]), w)
    d.setAttribute(QtCore.Qt.WA_DeleteOnClose)
    d.show()
    return d
 
 
 class GekoppelteHandys(QtWidgets.QDialog):
-   """Per Code gekoppelte Handys ansehen und widerrufen. / view and revoke phones paired by code."""
+   """Mac-App 0.9.3: „Zugänge und Handys“ (bisher „Gekoppelte Handys“, nur per Code gekoppelte): ALLE Zugänge –
+   Code-Kopplungen, Konto-Sitzungen und Zugriffe mit dem Token – mit Entziehen/Abmelden bzw. „Token neu erzeugen“.
+   0.9.3: "accesses and phones" (formerly only phones paired by code): ALL accesses with revoke / new token."""
 
    def __init__(self, parent=None, konto_obj=None):
-      """Tabelle der Kopplungen (Token- und Benutzer-Kopplungen) mit Widerrufen-Knopf.
-         Table of pairings (token and user pairings) with a revoke button."""
+      """Tabelle aller Zugänge mit Knöpfen „Entziehen / abmelden …“ und „Token neu erzeugen …“.
+         Table of all accesses with buttons "revoke / sign out …" and "create new token …"."""
       super().__init__(parent)
       self.setObjectName("gekoppelte_handys")
-      self.setWindowTitle("Gekoppelte Handys")
+      self.setWindowTitle(T.t("zugang.titel"))
       self.konto = konto_obj
+      self.anbindung = self._anbindung()
       if self.konto is None:
-         anb = getattr(getattr(parent, "alc", None), "schnittstellen", None)
-         self.konto = getattr(getattr(anb, "verwaltung", None), "konto_obj", None)
+         self.konto = getattr(getattr(self.anbindung, "verwaltung", None), "konto_obj", None)
+      if self.konto is None:
+         import os
+         from . import konto as K
+         if os.path.isfile(K.app_konto_pfad()):
+            self.konto = K.Konto(K.app_konto_pfad())
       v = QtWidgets.QVBoxLayout(self)
-      self.tab = QtWidgets.QTableWidget(0, 4)
-      self.tab.setHorizontalHeaderLabels(["Handy", "Zugang", "gekoppelt", "zuletzt"])
+      t = QtWidgets.QLabel(T.t("zugang.einleitung")); t.setWordWrap(True); v.addWidget(t)
+      self.tab = QtWidgets.QTableWidget(0, 5)
+      self.tab.setHorizontalHeaderLabels([T.t("zugang.sp_name"), T.t("zugang.sp_art"), T.t("zugang.sp_adresse"),
+                                          T.t("zugang.sp_angelegt"), T.t("zugang.sp_zuletzt")])
       self.tab.horizontalHeader().setStretchLastSection(True)
       self.tab.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
       self.tab.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
       v.addWidget(self.tab)
+      from . import zugriffe
+      h = QtWidgets.QLabel(T.t("zugang.token_hinweis", n=zugriffe.MAX)); h.setWordWrap(True)
+      h.setStyleSheet("color: palette(placeholder-text);"); v.addWidget(h)
       z = QtWidgets.QHBoxLayout()
-      b = QtWidgets.QPushButton("Widerrufen …"); b.setObjectName("k_widerrufen"); b.clicked.connect(self.widerrufen)
+      # Mac-App 0.9.3: ohne das Häkchen-Argument von clicked/triggered (sonst landet False im ersten Parameter)
+      # 0.9.3: without the checked argument of clicked/triggered (otherwise False ends up in the first parameter)
+      b = QtWidgets.QPushButton(T.t("zugang.entziehen")); b.setObjectName("k_widerrufen"); b.clicked.connect(lambda *_: self.widerrufen())
+      z.addWidget(b)
+      b = QtWidgets.QPushButton(T.t("zugang.token_neu_knopf")); b.setObjectName("k_token_neu")
+      b.clicked.connect(lambda: self.token_neu())
       z.addWidget(b); z.addStretch(); v.addLayout(z)
       bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close); bb.rejected.connect(self.reject)
       v.addWidget(bb)
-      self.resize(620, 300)
+      self.resize(820, 360)
       self.laden()
 
+   def _anbindung(self):
+      p = self.parent()
+      while p is not None and getattr(p, "alc", None) is None:
+         p = p.parent()
+      return getattr(getattr(p, "alc", None), "schnittstellen", None)
+
+   def _benutzeranmeldung_an(self):
+      """Wirkt die Benutzeranmeldung gerade (laufender Dienst mit Konto)? / is user sign-in in effect right now?"""
+      http = getattr(getattr(self.anbindung, "verwaltung", None), "http", None)
+      if http is not None:
+         return getattr(http, "einrichtung", None) is not None
+      return bool(S.laden()["http"].get("benutzer")) and self.konto is not None and self.konto.hat_passwort()
+
    def eintraege(self):
-      """Alle gekoppelten Handys: Token-Geräte und per Code gekoppelte Benutzersitzungen.
-         All paired phones: token devices and user sessions paired by code."""
-      from . import kopplung
-      e = [dict(art="token", id=g["id"], name=g["name"], zugang="wie Token", angelegt=g["angelegt"],
-                zuletzt=g.get("zuletzt", "")) for g in kopplung.geraete()]
-      if self.konto is not None:
-         e += [dict(art="benutzer", id=s["id"], name=s["name"], zugang="Benutzer " + s.get("benutzer", ""),
-                    angelegt=s["angelegt"], zuletzt=s.get("zuletzt", ""))
-               for s in self.konto.sitzungen() if s.get("gekoppelt")]
+      """Alle Zugänge (zugriffe.alle) mit Anzeigetext „zugang“. / all accesses with display text."""
+      from . import zugriffe
+      e = zugriffe.alle(self.konto, self._benutzeranmeldung_an())
+      for x in e:
+         if x["art"] == "kopplung":
+            x["zugang"] = T.t("zugang.art_kopplung")
+         elif x["art"] == "sitzung":
+            x["zugang"] = T.t("zugang.art_kopplung_benutzer" if x["gekoppelt"] else "zugang.art_sitzung",
+                              benutzer=x["benutzer"]) + (" – " + T.t("zugang.ruht") if x["ruht"] else "")
+         else:
+            x["zugang"] = T.t("zugang.art_token")
       return e
 
    def laden(self):
@@ -698,22 +1022,42 @@ class GekoppelteHandys(QtWidgets.QDialog):
       self.liste = self.eintraege()
       self.tab.setRowCount(len(self.liste))
       for i, x in enumerate(self.liste):
-         for j, t in enumerate((x["name"], x["zugang"], x["angelegt"].replace("T", " "), x["zuletzt"].replace("T", " "))):
+         for j, t in enumerate((x["name"], x["zugang"], x.get("adresse", ""), x["angelegt"].replace("T", " "),
+                                x["zuletzt"].replace("T", " "))):
             self.tab.setItem(i, j, QtWidgets.QTableWidgetItem(t))
 
    def widerrufen(self, frage=True):
-      """Gewählte Kopplung (nach Rückfrage) widerrufen; das Handy muß sich neu verbinden.
-         Revoke the selected pairing (after confirmation); the phone has to connect again."""
-      from . import kopplung
+      """Gewählten Zugang (nach Rückfrage) entziehen; Token-Zeile → „Token neu erzeugen“ (immer mit Rückfrage,
+         außer frage=False). / revoke the selected access; a token row → create a new token."""
+      from . import zugriffe
       i = self.tab.currentRow()
       if i < 0 or i >= len(self.liste):
          return
       x = self.liste[i]
-      if frage and QtWidgets.QMessageBox.question(self, "Gekoppelte Handys", "Kopplung von „%s“ widerrufen? Das Handy "
-                                                  "muß sich danach neu verbinden." % x["name"]) != QtWidgets.QMessageBox.Yes:
-         return
       if x["art"] == "token":
-         kopplung.widerrufen(x["id"])
-      elif self.konto is not None:
-         self.konto.widerrufen(x["id"])
+         return self.token_neu(frage)
+      if frage and QtWidgets.QMessageBox.question(self, T.t("zugang.titel"), T.t("zugang.frage_entziehen", name=x["name"])) \
+            != QtWidgets.QMessageBox.Yes:
+         return
+      zugriffe.entziehen(x["art"], x["id"], self.konto)
       self.laden()
+
+   def token_neu(self, frage=True):
+      """Es gibt nur ein Token: nach Rückfrage ein neues erzeugen, speichern, im laufenden Dienst sofort gültig;
+         ein offenes Schnittstellen-Fenster bekommt es ins Feld. / there is only one token: create a new one."""
+      from . import zugriffe
+      if frage and QtWidgets.QMessageBox.question(self, T.t("zugang.titel"), T.t("zugang.frage_token")) \
+            != QtWidgets.QMessageBox.Yes:
+         return None
+      http = getattr(getattr(self.anbindung, "verwaltung", None), "http", None)
+      neu = zugriffe.token_neu(getattr(http, "cfg", None))
+      p = self.parent()
+      while p is not None and not hasattr(p, "h_token"):
+         p = p.parent()
+      if p is not None:
+         p.h_token.setText(neu)
+         p.cfg["http"]["token"] = neu
+      if frage:
+         QtWidgets.QMessageBox.information(self, T.t("zugang.titel"), T.t("zugang.token_neu_ok"))
+      self.laden()
+      return neu

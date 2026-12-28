@@ -4,13 +4,15 @@
 
 As of: 27.12.2026
 
+**Download:** [github.com/8818freak/Akku-Werkzeug/releases](https://github.com/8818freak/Akku-Werkzeug/releases)
+
 Control, data logger and battery management for chargers – desktop program for macOS, Windows and Linux, a web
 page served by the program itself, an Android app and a headless service for the Raspberry Pi.
 The name stays German in English texts as well.
 
 Especially useful for telephone collectors: backup batteries from PBXs and vintage telephones, DECT battery packs and emergency-power batteries can be added from ready-made templates, tested gently, reconditioned and labelled – so memory and emergency power never fail unnoticed and no leaking cell eats away a circuit board.
 
-Version **0.9.2 is a beta** (pre-release). Please read the [test status](#test-status-what-has-been-checked-and-how)
+Version **0.9.3 is a beta** (pre-release). Please read the [test status](#test-status-what-has-been-checked-and-how)
 before connecting a charger.
 
 ## Thanks and origin
@@ -58,13 +60,18 @@ results.
 - **Battery management:** every battery with number and label (DataMatrix/QR, label printing), life history,
   capacity and internal resistance over all processes, health rating with findings and recommendations,
   reminders (storage charge, care, capacity test), place of use, guest batteries, battery type search by
-  properties with ranking.
+  properties with ranking, attribute “flat top” (no positive nub) with a contact hint on “no battery” and “FT” on the
+  label.
 - **Charging pilot:** scan or type the battery number, choose a purpose (“fill up”, “discharge, then charge” …)
   – the program suggests program and currents and waits for a free channel.
 - **Analysis:** runs on top of each other, statistics, capacity trend with forecast, export as CSV/PNG/PDF,
   test report as PDF.
 - **Web page and service:** the same views in the browser (overview, charging pilot, batteries, analysis,
-  notifications, settings/account) with user accounts and rights; runs without a screen as a service.
+  notifications, settings/account) with user accounts and rights (roles viewer, simple, operator, administrator;
+  configurable password rules, by default only a recommendation; “Accesses and phones” lists and revokes every
+  access); runs without a screen as a service.
+- **Role “Simple” (Einfach):** strongly simplified interface on the web page and in the app for occasional users –
+  scan the battery, insert it, start with the charging pilot's suggestion, traffic-light tiles, “battery removed”, label.
 - **Android app:** overview, charging pilot, battery list and details, notifications – talks only to your own
   computer in the home network (no Google services, no internet).
 - **Own names and location** per charger and channel; shown with manufacturer · type · firmware below.
@@ -72,7 +79,8 @@ results.
   (archived copy and manufacturer address), the update tool and warnings – nothing is ever installed.
 - **Caution built in:** writing with drivers not checked on a device is locked until unlocked per device; before the
   first start with such a driver the program shows the values and asks once.
-- **Raspberry Pi:** Debian package and test image for the service without a screen.
+- **Raspberry Pi:** Debian package and test image for the service without a screen; from package 0.9.3 on, updates via
+  the setup page without a new SD card, with a backup first and automatic roll-back (update search off by default).
 - **Connections (off by default):** MQTT, Home Assistant, IP-Symcon, AGFEO, webhook; temperature sensors.
 - German and English; more languages can be added as plain text files.
 
@@ -192,17 +200,19 @@ device has been passed. Never leave charging batteries unattended.
 
 ## Download
 
-From the [GitHub releases](https://github.com/8818freak/Akku-Werkzeug/releases) (version 0.9.2, pre-release):
+From the [GitHub releases](https://github.com/8818freak/Akku-Werkzeug/releases) (version 0.9.3, pre-release):
 
 | File | Content |
 |---|---|
-| `Mathias Akku-Werkzeug Ver. 0.9.2 Mac.dmg` | program for macOS 11 or later |
-| `Mathias Akku-Werkzeug Ver. 0.9.2 Win.zip` | program for Windows 10/11 (64 bit) |
-| `Akku-Werkzeug-0.9.2.apk` | Android app |
+| `Mathias Akku-Werkzeug Ver. 0.9.3 Mac.dmg` | program for macOS 11 or later |
+| `Mathias Akku-Werkzeug Ver. 0.9.3 Win.zip` | program for Windows 10/11 (64 bit) |
+| `Akku-Werkzeug-0.9.3.apk` | Android app |
 | `…Bedienungsanleitung-DE/EN.pdf` | user manual (program, web page, app), German / English |
 | `…Einrichtung-und-Verwaltung-DE/EN.pdf` | setup and administration, German / English |
 | `…Schnittstellen-und-Treiber-DE/EN.pdf` | interfaces and drivers, incl. test status per device, German / English |
 | `…Kurzbeschreibung-DE/EN.pdf` | short description, German / English |
+| `…Ladelexikon-DE/EN.pdf` | charging lexicon (terms around charging), German / English |
+| `Mathias Akku-Werkzeug Ver. 0.9.3 Pi.akkuupdate` | update for the service on the Raspberry Pi (from Pi package 0.9.3 via the setup page) |
 
 On telefonanleitungen.de there is the [program page](https://www.telefonanleitungen.de/akku-werkzeug) (program after logging in) and the manuals as PDF
 (freely) in the GitHub releases and in the [download area `Verschiedenes/Mathias Akku-Werkzeug`](https://www.telefonanleitungen.de/downloads/Verschiedenes/Mathias%20Akku-Werkzeug). Linux and the Raspberry Pi package are built from source (see
@@ -264,6 +274,8 @@ Free software under the [GNU General Public License, version 2 or later](src/LIC
 © 2026 Mathias Herbers (8818freak), [Telefonanleitungen.de](https://www.telefonanleitungen.de) ·
 original parts © Joachim Siebold (pyALC7T) and Frank Steinberg (ALC7t).
 PySide6/Qt are licensed under the LGPL-3.0, pyserial, hidapi and bleak under their own free licences.
+The text of the charging lexicon (`src/pyalc7t/Manual/lexikon/`: lexikon.toml and the pages and PDFs built from it)
+is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), © 2026 Mathias Herbers (8818freak).
 
 Questions and bug reports: please as a [GitHub issue](https://github.com/8818freak/Akku-Werkzeug/issues), ideally
 with the driver test report.

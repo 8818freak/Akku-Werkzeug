@@ -31,13 +31,47 @@ def _u(text):
    return text if w is None else w
 
 
+def _titel(text):
+   """Mac-App 0.9.3 (siebter Windows-Test): Fenstertitel übersetzen und vorn groß schreiben. Manche Begriffe stehen im
+   Katalog klein (Fachwortliste: „Ladelotse“ → „charging pilot“) – als Titel heißt es „Charging pilot“, auch hinter
+   „Programmname – “.
+   0.9.3 (seventh Windows test): translate a window title and capitalise its start. Some terms are lower case in the
+   catalogue (glossary) – as a title it reads "Charging pilot", also after "program name – "."""
+   w = _u(text)
+   if not isinstance(w, str) or not w or w == text:
+      return w
+   kopf = T.PROGRAMMNAME + " – "
+   i = len(kopf) if w.startswith(kopf) else 0
+   if i < len(w) and w[i].islower():
+      w = w[:i] + w[i].upper() + w[i + 1:]
+   return w
+
+
+def _filter(text):
+   """Mac-App 0.9.3: Dateifilter „Name (*.x);;Name (*.y)“ übersetzen – als Ganzes, sonst je Teil nur den Namen.
+   0.9.3: translate a file filter – as a whole, otherwise only the name of each part."""
+   if not isinstance(text, str) or not text:
+      return text
+   w = _u(text)
+   if w != text:
+      return w
+   import re
+   teile = []
+   for t in text.split(";;"):
+      m = re.match(r"^(.*\S)\s+(\(.*\))$", t)
+      teile.append(_u(m.group(1)) + " " + m.group(2) if m else _u(t))
+   return ";;".join(teile)
+
+
 def aktiv():
    return _AKTIV[0]
 
 
-def _huelle(klasse, name, *positionen):
-   """Methode so umhüllen, daß die Zeichenketten-Argumente an den Positionen übersetzt werden.
-   wrap a method so the string arguments at the given positions are translated."""
+def _huelle(klasse, name, *positionen, wandler=None):
+   """Methode so umhüllen, daß die Zeichenketten-Argumente an den Positionen übersetzt werden (wandler: eigene
+   Übersetzung je Position, z. B. Fenstertitel).
+   wrap a method so the string arguments at the given positions are translated (wandler: own function per position)."""
+   wandler = wandler or {}
    alt = getattr(klasse, name, None)
    if alt is None or getattr(alt, "_uebersetzt", False):
       return
@@ -48,7 +82,7 @@ def _huelle(klasse, name, *positionen):
          a = list(a)
          for p in positionen:
             if p < len(a) and isinstance(a[p], str):
-               a[p] = _u(a[p])
+               a[p] = wandler.get(p, _u)(a[p])
       return alt(self, *a, **k)
    neu._uebersetzt = True
    neu.__doc__ = getattr(alt, "__doc__", None)
@@ -72,9 +106,12 @@ def _huelle_liste(klasse, name):
    setattr(klasse, name, neu)
 
 
-def _huelle_statisch(klasse, name, *positionen):
-   """Statische QMessageBox-/QInputDialog-Funktionen (parent, title, text, …) umhüllen.
-   Wraps the static helpers of QMessageBox/QInputDialog (parent, title, text, …)."""
+def _huelle_statisch(klasse, name, *positionen, wandler=None, namen=None):
+   """Statische QMessageBox-/QInputDialog-/QFileDialog-Funktionen (parent, title, text, …) umhüllen; wandler: eigene
+   Übersetzung je Position, namen: Schlüsselwort-Argument → Position.
+   Wraps the static helpers (parent, title, text, …); wandler: own function per position, namen: keyword → position."""
+   wandler = wandler or {}
+   namen = namen or {}
    alt = getattr(klasse, name, None)
    if alt is None or getattr(alt, "_uebersetzt", False):
       return
@@ -84,7 +121,10 @@ def _huelle_statisch(klasse, name, *positionen):
       a = list(a)
       for p in positionen:
          if p < len(a) and isinstance(a[p], str):
-            a[p] = _u(a[p])
+            a[p] = wandler.get(p, _u)(a[p])
+      for kn, p in namen.items():
+         if isinstance(k.get(kn), str):
+            k[kn] = wandler.get(p, _u)(k[kn])
       return alt(*a, **k)
    neu._uebersetzt = True
    setattr(klasse, name, staticmethod(neu))
@@ -456,7 +496,7 @@ def einrichten(app=None, sprache=None):
    if s != "en" or _AKTIV[0]:
       return _AKTIV[0]
    W, G = QtWidgets, QtGui
-   _huelle(W.QWidget, "setWindowTitle", 0)
+   _huelle(W.QWidget, "setWindowTitle", 0, wandler={0: _titel})
    _huelle(W.QWidget, "setToolTip", 0)
    _huelle(W.QWidget, "setStatusTip", 0)
    _huelle(W.QWidget, "setWhatsThis", 0)
@@ -482,12 +522,19 @@ def einrichten(app=None, sprache=None):
    _huelle(G.QAction, "setStatusTip", 0)
    _huelle_liste(W.QTableWidget, "setHorizontalHeaderLabels")
    _huelle_liste(W.QTreeWidget, "setHeaderLabels")
+   _huelle_liste(W.QFileDialog, "setNameFilters")      # Mac-App 0.9.3: Dateifilter / file filters
    _huelle(W.QSpinBox, "setSuffix", 0)
    _huelle(W.QSpinBox, "setPrefix", 0)
    _huelle(W.QSpinBox, "setSpecialValueText", 0)
    _huelle(W.QDoubleSpinBox, "setSuffix", 0)
    _huelle(W.QDoubleSpinBox, "setPrefix", 0)
    _huelle(W.QDoubleSpinBox, "setSpecialValueText", 0)
+   # DE: Mac-App 0.9.3 (B2): QMessageBox hat ein eigenes setWindowTitle (an QWidget vorbei) – Titel wie „Neues
+   #     Ladegerät“ blieben deutsch; ebenso QInputDialog.setLabelText.
+   # EN: 0.9.3 (B2): QMessageBox has its own setWindowTitle (bypassing QWidget) – titles stayed German; same for
+   #     QInputDialog.setLabelText.
+   _huelle(W.QMessageBox, "setWindowTitle", 0, wandler={0: _titel})
+   _huelle(W.QInputDialog, "setLabelText", 0)
    _huelle(W.QMessageBox, "setText", 0)
    _huelle(W.QMessageBox, "setInformativeText", 0)
    _huelle(W.QMessageBox, "setDetailedText", 0)
@@ -496,14 +543,32 @@ def einrichten(app=None, sprache=None):
    _huelle(W.QStatusBar, "showMessage", 0)
    _huelle(W.QDialogButtonBox, "addButton", 0)
    _huelle(W.QFileDialog, "setLabelText", 1)
+   # Mac-App 0.9.3 (siebter Windows-Test): Dateifilter / file filters
+   _huelle(W.QFileDialog, "setNameFilter", 0, wandler={0: _filter})
+   _huelle(W.QFileDialog, "selectNameFilter", 0, wandler={0: _filter})
+   # DE: Mac-App 0.9.3 (B5, Windows-Test): Spaltenköpfe in Modellen (Meßwerttabelle) und Diagrammtitel/Achsen
+   #     (QtCharts) blieben deutsch – „Zeit/Spannung/Strom“, „Spannung (V)“, „Minuten“.
+   # EN: 0.9.3 (B5): column heads in item models and chart titles/axes (QtCharts) stayed German.
+   _huelle(G.QStandardItemModel, "setHeaderData", 2)
+   _huelle_liste(G.QStandardItemModel, "setHorizontalHeaderLabels")
+   try:
+      from PySide6 import QtCharts as C
+      _huelle(C.QChart, "setTitle", 0)
+      _huelle(C.QAbstractAxis, "setTitleText", 0)
+      _huelle(C.QAbstractSeries, "setName", 0)
+   except Exception:                       # ohne QtCharts / without QtCharts
+      pass
    _form_addrow(W.QFormLayout, "addRow")
    _form_addrow(W.QFormLayout, "insertRow")
    for n in ("information", "warning", "question", "critical", "about"):
-      _huelle_statisch(W.QMessageBox, n, 1, 2)
+      _huelle_statisch(W.QMessageBox, n, 1, 2, wandler={1: _titel})
    for n in ("getText", "getInt", "getDouble", "getItem", "getMultiLineText"):
-      _huelle_statisch(W.QInputDialog, n, 1, 2)
+      _huelle_statisch(W.QInputDialog, n, 1, 2, wandler={1: _titel})
    for n in ("getOpenFileName", "getSaveFileName", "getExistingDirectory", "getOpenFileNames"):
-      _huelle_statisch(W.QFileDialog, n, 1)
+      # Mac-App 0.9.3 (siebter Windows-Test): Titel groß, Filter übersetzt (Position 3 bzw. „filter“)
+      # 0.9.3 (seventh Windows test): title capitalised, filter translated (position 3 or "filter")
+      _huelle_statisch(W.QFileDialog, n, 1, 3, wandler={1: _titel, 3: _filter},
+                       namen={"caption": 1, "filter": 3})
    # Mac-App 0.9.1: fertige Aktionen/Untermenüs beim Einhängen übersetzen / translate ready actions on insert
    for _k, _n in ((W.QMenu, "addAction"), (W.QMenu, "insertAction"), (W.QMenu, "addMenu"), (W.QMenu, "insertMenu"),
                   (W.QMenuBar, "addAction"), (W.QMenuBar, "insertAction"), (W.QMenuBar, "addMenu"),
@@ -518,3 +583,22 @@ def einrichten(app=None, sprache=None):
       _FILTER.append(f)
    _AKTIV[0] = True
    return True
+
+
+def zahlformat_setzen(sprache=None):
+   """Mac-App 0.9.3 (vierter Windows-Test): Zahlenformat der Eingabefelder (QDoubleSpinBox …) nach der Sprache der
+   Oberfläche statt nach dem System – Englisch mit Dezimalpunkt, Deutsch mit Komma; ohne Tausendertrennzeichen.
+   Gilt für alle danach angelegten Widgets; liefert das gesetzte QLocale.
+   0.9.3 (fourth Windows test): number format of input fields after the UI language instead of the system –
+   English with a decimal point, German with a comma; no group separator. Applies to all widgets created
+   afterwards; returns the QLocale set."""
+   s = sprache or T.sprache()
+   if s == "de":
+      loc = QtCore.QLocale(QtCore.QLocale.German, QtCore.QLocale.Germany)
+   elif s == "en":
+      loc = QtCore.QLocale(QtCore.QLocale.English, QtCore.QLocale.UnitedStates)
+   else:
+      loc = QtCore.QLocale(s)
+   loc.setNumberOptions(QtCore.QLocale.OmitGroupSeparator | QtCore.QLocale.RejectGroupSeparator)
+   QtCore.QLocale.setDefault(loc)
+   return loc

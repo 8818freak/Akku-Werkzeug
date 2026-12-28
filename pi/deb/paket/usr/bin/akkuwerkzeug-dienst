@@ -5,6 +5,10 @@
 #   akkuwerkzeug-dienst --pruefen       Konfiguration prüfen / check configuration
 : "${XDG_DATA_HOME:=/var/lib/akkuwerkzeug/daten}"
 export XDG_DATA_HOME
+# 0.9.3: Zertifikate (privater CA-Schlüssel) nur lokal auf der SD-Karte, nicht im RAM-Puffer/auf der Netzablage
+# 0.9.3: certificates (private CA key) only locally on the SD card, not in the RAM buffer / on the share
+: "${AKKUWERKZEUG_ZERTIFIKATE_ORDNER:=/var/lib/akkuwerkzeug/zertifikate}"
+export AKKUWERKZEUG_ZERTIFIKATE_ORDNER
 export AKKUWERKZEUG_OHNE_QT=1
 # RAM-Puffer an: Daten liegen in /run/akkuwerkzeug (siehe akkuwerkzeug-sd-schonen)
 # RAM buffer on: data lives in /run/akkuwerkzeug

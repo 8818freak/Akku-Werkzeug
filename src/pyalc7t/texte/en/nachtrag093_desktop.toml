@@ -1,0 +1,29 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3: Desktop-Kleinigkeiten aus dem Windows-Test 0.9.2-3 – Englisch
+# Mathias Akku-Werkzeug – supplement 0.9.3: desktop details from the Windows test 0.9.2-3 – English
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter: {titel} = Kurztitel einer Parametergruppe aus der Treiberdatei (z. B. „Lagerspannung“).
+#   placeholder: {titel} = short title of a parameter group from the driver file (e.g. "Lagerspannung").
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Menü des Ladegeräts (nur Programm) / charger menu (program only)
+[desktop093]
+menue_datenbank = "Battery database in the device …"
+menue_parameter = "Battery type parameters and settings …"
+menue_freischalten = "{titel}: check and unlock …"
+lagerspannung = "Storage voltage"
+menue_logger_lesen = "Read data logger …"
+menue_logger_loeschen = "Clear data logger …"
+menue_sichern = "Back up device settings …"
+menue_zurueck = "Restore device settings …"
+menue_info = "Device info and temperatures …"
+menue_firmware = "Firmware – notes …"
+menue_uhr = "Device clock …"
+menue_transponder = "Transponder and active battery …"
+# Zusatz in der Protokollquelle der Treiberdateien („ChargeProfessional 3.0.1 (nur gelesen)“)
+# addition in the protocol source of the driver files
+nur_gelesen = "(read only, not run)"

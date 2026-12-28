@@ -56,8 +56,46 @@ def laden(pfad=None, neu=False):
          if roh.get("format") == FORMAT else []
    except (OSError, ValueError):
       liste = []
+   liste = mit_flachkopf(liste)
    _CACHE[pfad] = liste
    return liste
+
+
+# Mac-App 0.9.3: Flachkopf-Varianten (ohne Pluspol-Nippel) nur für die gängigen Zellen – je eine AA- und AAA-NiMH-
+# Rundzelle (die verbreiteten LSD-Größen 2000 bzw. 750 mAh) und, falls die Datei eine hat, eine Li-Ion-18650-Zelle;
+# dieselben Werte, nur das Merkmal ist gesetzt. Andere Zellen markiert man am Akkutyp selbst. Die Datei bleibt
+# unverändert (keine doppelte Pflege). (Vorher vierzehn Varianten – zu unübersichtlich.)
+# 0.9.3: flat-top variants (no positive nub) only for the common cells – one AA and one AAA NiMH round cell (the
+# widespread LSD sizes 2000 and 750 mAh) and, if the file has one, one Li-ion 18650 cell; same values, only the
+# attribute is set. Other cells are marked on the battery type itself. The file stays unchanged. (Previously
+# fourteen variants – too cluttered.)
+FLACHKOPF_FORMEN = ("aa", "aaa", "18650")
+FLACHKOPF_VORLAGEN = ("rund-aa-nimh-1z-2000", "rund-aaa-nimh-1z-750")
+
+
+def _flachkopf_grund(liste):
+   """ids der Vorlagen, die eine Flachkopf-Variante bekommen: die festen AA/AAA-NiMH-Vorlagen und die erste
+   ladbare Li-Ion-18650-Einzelzelle (falls vorhanden).
+   ids of the templates that get a flat-top variant: the fixed AA/AAA NiMH ones and the first chargeable Li-ion
+   18650 single cell (if any)."""
+   ids = {v["id"] for v in liste if v.get("id") in FLACHKOPF_VORLAGEN}
+   li = next((v for v in liste if v.get("gruppe") == "rund" and v.get("form") == "18650"
+              and v.get("akkutyp") == "lipo" and int(v.get("zellen", 1)) == 1 and v.get("laden", True)), None)
+   if li is not None:
+      ids.add(li["id"])
+   return ids
+
+
+def mit_flachkopf(liste):
+   """Liste um die Flachkopf-Varianten ergänzen (direkt hinter der jeweiligen Vorlage; id + „-flachkopf“).
+   add the flat-top variants to the list (right after each template; id + "-flachkopf")."""
+   grund = _flachkopf_grund(liste)
+   erg = []
+   for v in liste:
+      erg.append(v)
+      if v.get("id") in grund and not v.get("flachkopf"):
+         erg.append(dict(v, id=v["id"] + "-flachkopf", flachkopf=True))
+   return erg
 
 
 def vorlage(vid):
@@ -111,7 +149,7 @@ def kapazitaet_text(mah, sprache_=None):
    return "%d mAh" % mah
 
 
-def name(v, sprache_=None):
+def _name_grund(v, sprache_=None):
    """Anzeigename aus den Katalogtexten, z. B. „9-V-Block NiMH 8,4 V (7 Zellen) 200 mAh“.
    display name from the catalogue texts, e.g. "9 V block NiMH 8.4 V (7 cells) 200 mAh"."""
    from . import texte as T
@@ -128,6 +166,16 @@ def name(v, sprache_=None):
       return T.t("schnellvorlage.name_einzel", sprache_, form=form, chemie=chemie, kapazitaet=kap)
    return T.t("schnellvorlage.name_mehr", sprache_, form=form, chemie=chemie, zellen=int(v["zellen"]),
               spannung=_zahl(float(v["u_nenn_v"]), sprache_), kapazitaet=kap)
+
+
+def name(v, sprache_=None):
+   """Anzeigename; Mac-App 0.9.3: bei Flachkopf-Varianten mit „… Flachkopf“ am Ende.
+   display name; 0.9.3: flat-top variants end with "… flat top"."""
+   n = _name_grund(v, sprache_)
+   if v.get("flachkopf"):
+      from . import flachkopf as FK
+      n = FK.name_schnellvorlage(n, sprache_)
+   return n
 
 
 def familien_der_treiber(treiber):
@@ -209,7 +257,10 @@ def eintrag(v, sprache_=None, treiber=None, familien=None):
                cnenn=round(float(v.get("kap_mah", 0)) / 1000.0, 4), ilad=float(v.get("ilad_a", 0)),
                ientl=float(v.get("ientl_a", 0)), bauform=BAUFORM_DB.get(v["form"], ""), chemie=chemie,
                lsd=bool(v.get("lsd")), hinweise=hinweise, gesperrt=bool(sg), sperrgrund=sg,
-               suchtext=" ".join([n, g, v["akkutyp"], "%g V" % float(v.get("u_nenn_v", 0))]).lower())
+               # Mac-App 0.9.3: Merkmal Flachkopf (wird beim Anlegen des Akkutyps übernommen) / flat-top attribute
+               flachkopf=bool(v.get("flachkopf")),
+               suchtext=" ".join([n, g, v["akkutyp"], "%g V" % float(v.get("u_nenn_v", 0))]
+                                 + (["ft flachkopf flat top"] if v.get("flachkopf") else [])).lower())
 
 
 def liste(sprache_=None, treiber=None):
@@ -239,13 +290,14 @@ def filtern(eintraege, text="", gruppe="", familie=""):
 def formular(e, sprache_=None):
    """Werte für akku_anlegen.typ_anlegen (name, akkutyp, zellen, cnenn, ilad, ientl, bauform, chemie, lsd, notiz,
    profil = "fest", damit die vorsichtigen Ströme gelten).
-   values for akku_anlegen.typ_anlegen. A locked template raises ValueError."""
+   values for akku_anlegen.typ_anlegen; 0.9.3 also flachkopf. A locked template raises ValueError."""
    if e.get("gesperrt"):
       raise ValueError(e.get("sperrgrund") or "gesperrt")
    from . import texte as T
    notiz = T.t("schnellvorlage.notiz", sprache_) + (" " + " ".join(e["hinweise"]) if e.get("hinweise") else "")
    return dict(name=e["name"][:80], akkutyp=e["akkutyp"], zellen=e["zellen"], cnenn=e["cnenn"], ilad=e["ilad"],
-               ientl=e["ientl"], bauform=e["bauform"], chemie=e["chemie"], lsd=e["lsd"], notiz=notiz[:400], profil="fest")
+               ientl=e["ientl"], bauform=e["bauform"], chemie=e["chemie"], lsd=e["lsd"], notiz=notiz[:400], profil="fest",
+               flachkopf=bool(e.get("flachkopf")))
 
 
 def bekannte_treiber(bild_geraete=None, alc=None):

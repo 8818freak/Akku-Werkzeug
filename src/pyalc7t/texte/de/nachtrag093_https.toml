@@ -1,0 +1,71 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3: HTTPS mit eigenem Zertifikat, Mitteilungen im Browser – Deutsch
+# Mathias Akku-Werkzeug – supplement 0.9.3: HTTPS with own certificate, browser notifications – German
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({port}, {name}, {bis}, {namen}, {pfad}, {fingerabdruck}, {art}, {adresse}).
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# HTTPS (Programm, Webseite, App) / HTTPS
+[https]
+titel = "HTTPS (verschlüsselte Verbindung)"
+einleitung = "Mit HTTPS ist die Verbindung zur Webseite verschlüsselt (Paßwörter und Token gehen nicht im Klartext durchs Heimnetz), und Browser erlauben Systemmitteilungen. Das Programm erzeugt dafür eine eigene kleine Zertifizierungsstelle (CA). Jedem Gerät muß man sie einmal als vertrauenswürdig eintragen – sonst warnt der Browser. Das Programm verändert dabei nichts von selbst an Deinem System."
+schalter = "HTTPS einschalten (eigenes Zertifikat)"
+port = "HTTPS-Port:"
+modus = "Verbindungsart:"
+modus_beides = "http und https (zwei Ports)"
+modus_nur = "nur https"
+aus = "HTTPS ist aus."
+an = "HTTPS ist an (Port {port})."
+fingerabdruck = "Fingerabdruck der Zertifizierungsstelle (SHA-256):"
+fingerabdruck_sha1 = "SHA-1 (zum Vergleich unter Windows):"
+vergleichen = "Vor dem Vertrauen vergleichen: Der Fingerabdruck, den das Gerät beim Eintragen zeigt, muß mit diesem übereinstimmen."
+ca_name = "Zertifizierungsstelle „{name}“, gültig bis {bis}"
+server_bis = "Serverzertifikat gültig bis {bis} für: {namen}"
+kein_zertifikat = "Noch kein Zertifikat – es entsteht beim ersten Start mit HTTPS (oder mit „Zertifikat erzeugen“)."
+erzeugen = "Zertifikat erzeugen"
+neu_erzeugen = "Serverzertifikat neu erzeugen"
+neu_erzeugt = "Serverzertifikat neu erzeugt."
+ca_neu = "Neue Zertifizierungsstelle …"
+ca_neu_frage = "Wirklich eine NEUE Zertifizierungsstelle erzeugen? Allen Geräten muß danach erneut vertraut werden, und per Code mit HTTPS gekoppelte Handys müssen neu gekoppelt werden."
+ca_neu_fertig = "Neue Zertifizierungsstelle erzeugt – bitte auf allen Geräten neu vertrauen."
+ca_sichern = "Zertifikat sichern …"
+ca_laden = "CA-Zertifikat herunterladen (Akku-Werkzeug-CA.crt)"
+gesichert = "Gespeichert: {pfad}"
+anleitung_knopf = "Anleitung: Zertifikat vertrauen"
+anleitung_titel = "Dem Zertifikat einmalig vertrauen"
+anl_mac = "Mac (Safari, Chrome, Edge): Datei „Akku-Werkzeug-CA.crt“ doppelklicken – die Schlüsselbundverwaltung öffnet sich und legt das Zertifikat im Schlüsselbund „Anmeldung“ ab. Den Eintrag „Akku-Werkzeug CA …“ doppelklicken, „Vertrauen“ aufklappen, bei „Bei Verwendung dieses Zertifikats“ „Immer vertrauen“ wählen, Fenster schließen und mit dem Mac-Paßwort bestätigen. Den SHA-256-Fingerabdruck unten im selben Fenster vorher vergleichen."
+anl_windows = "Windows (Edge, Chrome): Datei „Akku-Werkzeug-CA.crt“ doppelklicken → „Zertifikat installieren …“ → „Aktueller Benutzer“ → „Alle Zertifikate in folgendem Speicher speichern“ → „Durchsuchen …“ → „Vertrauenswürdige Stammzertifizierungsstellen“ → Weiter → Fertig stellen; die Sicherheitswarnung mit „Ja“ bestätigen. Windows zeigt unter „Details“ → „Fingerabdruck“ den SHA-1-Wert – mit dem SHA-1-Wert hier vergleichen."
+anl_android = "Android (Chrome): Datei herunterladen, dann Einstellungen → Sicherheit (je nach Gerät „Sicherheit und Datenschutz“ → „Weitere Sicherheitseinstellungen“) → „Verschlüsselung und Anmeldedaten“ → „Zertifikat installieren“ → „CA-Zertifikat“ → Warnung bestätigen → Datei wählen. Chrome vertraut der Webseite danach. Die Akku-Werkzeug-App braucht das nicht, wenn sie per Code gekoppelt wird: Sie merkt sich den Fingerabdruck und prüft ihn bei jeder Verbindung. Wird sie ohne Code mit einer https-Adresse verbunden, muß das CA-Zertifikat wie beschrieben installiert sein."
+anl_ios = "iPhone/iPad: Datei in Safari öffnen → „Profil geladen“ → Einstellungen → Allgemein → „VPN und Geräteverwaltung“ → Profil installieren; danach Einstellungen → Allgemein → Info → „Zertifikatsvertrauenseinstellungen“ → „Akku-Werkzeug CA …“ einschalten."
+anl_firefox = "Firefox (alle Systeme) hat einen eigenen Zertifikatspeicher: Einstellungen → Datenschutz & Sicherheit → Zertifikate → „Zertifikate anzeigen …“ → Reiter „Zertifizierungsstellen“ → „Importieren …“ → Datei wählen → „Dieser CA vertrauen, um Websites zu identifizieren“. Alternativ übernimmt Firefox auf Mac und Windows die Systemzertifikate mit about:config → security.enterprise_roots.enabled = true."
+anl_danach = "Danach die https-Adresse neu laden: Das Schloß erscheint ohne Warnung. Die Zertifizierungsstelle darf nur Namen auf .local, localhost und private Heimnetz-Adressen bestätigen (Namenseinschränkung) – für fremde Webseiten taugt sie nicht, auch nicht mit gestohlenem Schlüssel. Ändern sich die Adressen des Rechners, erzeugt das Programm beim nächsten Start ein neues Serverzertifikat; die Zertifizierungsstelle und damit das Vertrauen bleiben."
+nur_programm = "HTTPS stellst Du im Programm ein (Schnittstellen → HTTP / Webseite)."
+nur_https_frage = "Nur https: Danach ist die Webseite nur noch unter https://…:{port} erreichbar, und ältere Fassungen der Android-App (ohne HTTPS) verbinden nicht mehr. Fortfahren?"
+gespeichert_neustart = "Gespeichert – der Dienst startet die Webseite neu. Neue Adressen: {adressen}"
+adressen = "Adressen:"
+heimnetz_hinweis = "Ohne HTTPS gehen Paßwort und Token unverschlüsselt durchs Heimnetz."
+app_gepinnt = "HTTPS: Diese Verbindung prüft das gekoppelte Zertifikat (Fingerabdruck {fingerabdruck})."
+app_hinweis = "HTTPS: Mit Code gekoppelt prüft die App das eigene Zertifikat des Rechners selbst. Bei einer https-Adresse ohne Code muß das CA-Zertifikat des Akku-Werkzeugs in Android installiert sein."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Mitteilungen im Browser (Webseite) / browser notifications (web page)
+[mitt]
+titel = "Mitteilungen im Browser"
+einleitung = "Meldungen des Programms (Vorgang fertig, Abbruch, „kein Akku“, Erinnerungen, Fehler) als Mitteilung des Betriebssystems – solange eine Seite des Akku-Werkzeugs in einem Tab offen ist (auch im Hintergrund). Es wird kein Push-Dienst benutzt; der Browser fragt selbst, ob er Mitteilungen zeigen darf."
+erlauben = "Mitteilungen erlauben"
+ausschalten = "In diesem Browser ausschalten"
+probe = "Probe-Mitteilung"
+probe_text = "So sieht eine Mitteilung des Akku-Werkzeugs aus."
+zustand_an = "Mitteilungen sind in diesem Browser eingeschaltet."
+zustand_aus = "Mitteilungen sind in diesem Browser aus."
+zustand_verweigert = "Der Browser hat Mitteilungen für diese Seite blockiert. Bitte in den Website-Einstellungen des Browsers (Schloß bzw. „i“ neben der Adresse) erlauben."
+nicht_unterstuetzt = "Dieser Browser kennt keine Web-Mitteilungen."
+unsicher = "Browser erlauben Mitteilungen nur über HTTPS oder direkt am Rechner (http://127.0.0.1 bzw. localhost). Dafür HTTPS einschalten und die Seite über https://… öffnen – siehe „HTTPS“ unten."
+arten = "Welche Meldungen im Browser?"
+arten_lokal = "Ohne Benutzerkonto merkt sich dieser Browser die Auswahl."
+gespeichert = "Gespeichert."
+titel_meldung = "Akku-Werkzeug: {art}"

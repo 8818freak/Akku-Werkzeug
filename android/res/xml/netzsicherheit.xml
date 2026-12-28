@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mathias Akku-Werkzeug 0.9.3: Netzsicherheit. http bleibt erlaubt (Heimnetz ohne HTTPS). Bei https ohne
+     gekoppelten Pin gelten die System-CAs und die vom Nutzer installierten CA-Zertifikate (z. B. die eigene CA des
+     Akku-Werkzeugs, siehe Anleitung „Zertifikat vertrauen“). Mit Pin (Kopplung per Code) prüft die App selbst
+     (kern/Pinning.java).
+     0.9.3: network security. http stays allowed (home network without HTTPS). For https without a paired pin the
+     system CAs and user-installed CA certificates apply (e.g. the Akku-Werkzeug's own CA). With a pin (pairing by
+     code) the app checks itself (kern/Pinning.java). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

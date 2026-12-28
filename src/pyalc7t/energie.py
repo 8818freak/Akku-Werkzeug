@@ -229,7 +229,10 @@ def akku_summe(nummer):
 
 # --------------------------------------------------------------------------- Dialog
 def _z(x, n=1):
-   return ("%.*f" % (n, x)).replace(".", ",")
+   """Zahl mit dem Dezimalzeichen der Programmsprache (Mac-App 0.9.3, B6: unter Englisch Punkt statt Komma).
+   number with the decimal separator of the program language (0.9.3, B6: point instead of comma in English)."""
+   from . import texte as T
+   return T.Zahl(x, n).text(T.sprache())
 
 
 class _ZahlItem(QtWidgets.QTableWidgetItem):
@@ -347,10 +350,12 @@ class EnergieDialog(QtWidgets.QDialog):
             self.tab.setItem(i, j, it)
       self.tab.setSortingEnabled(True)
       self.tab.resizeColumnsToContents()
+      from .texte import uebersetzen as _ue          # Mac-App 0.9.3 (B6)
       self.gesamt.setText("<b>Gesamt:</b> %d Vorgänge · geladen %s Wh · aus dem Netz %s kWh · entladen %s Wh · "
                           "<b>%s €</b>%s" % (ges["vorgaenge"], _z(ges["lade_wh"]), _z(ges["netz_wh"] / 1000.0, 3),
                                              _z(ges["entl_wh"]), _z(ges["kosten"], 2),
-                                             (" <span style='color:gray'>(%d ohne Meßdatei)</span>" % ges["ohne"]) if ges["ohne"] else ""))
+                                             (" <span style='color:gray'>%s</span>" % _ue("(%d ohne Meßdatei)" % ges["ohne"]))
+                                             if ges["ohne"] else ""))
 
 
 def einrichten(alc, menu):

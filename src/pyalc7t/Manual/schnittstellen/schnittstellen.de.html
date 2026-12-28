@@ -49,7 +49,8 @@ a { color: #1f4f8f; }
 <p class="kopf"><img src="../gemeinsam/kopf.png" alt="" style="height:22mm;width:auto"></p>
 <h1 id="anfang">Schnittstellen und Treiber</h1>
 <p class="untertitel">HTTP/JSON-Schnittstelle, MQTT, Webhook, Hausautomation, Ladetreiber, Akkuvorlagen und Geräteübersicht</p>
-<p class="kopfzeile">Mathias Akku-Werkzeug · Fassung <span class="fassung">0.9.2</span> · Stand 27.12.2026</p>
+<p class="kopfzeile">Mathias Akku-Werkzeug · Fassung <span class="fassung">0.9.3</span> · Stand 27.12.2026</p>
+<p class="download" style="font-size:12pt;margin:6pt 0;padding:4pt 8pt;background:#eef5ec;border-left:4px solid #3a8a3a"><b>Herunterladen:</b> <a href="https://github.com/8818freak/Akku-Werkzeug/releases">github.com/8818freak/Akku-Werkzeug/releases</a></p>
 <p>Dieses Handbuch ist das dritte von dreien. Es richtet sich an alle, die „Mathias Akku-Werkzeug“ an andere
 Programme anbinden (Handy-App, Hausautomation, eigene Skripte) oder eigene <b>Ladetreiber</b> und <b>Akkuvorlagen</b>
 schreiben wollen. Es beschreibt außerdem ehrlich, welches Ladegerät bisher wie weit geprüft ist
@@ -117,6 +118,8 @@ Marken ihrer Inhaber.</p>
 <li><a href="#ep-einrichtung">Einrichtung (Dienst)</a></li>
 <li><a href="#ep-frei">Ohne Anmeldung: Hilfe, Lizenz, Texte, Gestaltung</a></li>
 <li><a href="#ep-aktualisierung">Über und Aktualisierungen</a></li>
+<li><a href="#ep-zugaenge">Zugänge</a></li>
+<li><a href="#ep-einfach">Rolle „Einfach“: einfache Oberfläche</a></li>
 </ol></li>
 <li><a href="#web">Eingebaute Webseite und Scannen</a>
 </li>
@@ -314,10 +317,14 @@ Handbuch „Einrichtung und Verwaltung“ (<a href="../einrichtung/einrichtung.d
 erzeugt. „Webseite im Browser öffnen“ übergibt den Zugangsschlüssel in der Adresse nach dem <code>#</code>; er geht damit nicht
 an den Server-Log. Dort stehen auch die Schalter <b>Steuern</b>, <b>Etiketten drucken</b> und <b>Akkus und Akkutypen anlegen</b>
 (alle ab Werk aus, <a href="#anmeldung">Kapitel 5</a>).</li>
-<li>Auf Wunsch <b>Benutzeranmeldung</b> (ab Werk aus): anhaken, mit „Benutzer …“ den ersten Benutzer anlegen (er wird
-Verwalter), weitere Benutzer mit der Rolle Betrachter, Bediener oder Verwalter. Dann meldet sich z. B. die Android-App mit
+<li>Auf Wunsch <b>Benutzeranmeldung</b> (ab Werk aus): anhaken und speichern (der Schalter wirkt erst nach „Speichern“), mit
+„Benutzer …“ den ersten Benutzer anlegen (er wird Verwalter), weitere Benutzer mit der Rolle Betrachter, Einfach, Bediener
+oder Verwalter. Dann meldet sich z. B. die Android-App mit
 Benutzer und Paßwort an und bekommt nur ihre eigenen Meldungen; der Zugangsschlüssel gilt weiter als Maschinenzugang
 (<a href="#anmeldung">Kapitel 5</a>).</li>
+<li>Im selben Reiter stehen seit 0.9.3 die <b>Adressen der Webseite</b> (je mit „kopieren“ und „im Browser öffnen“) und der
+Knopf <b>„Zugänge und Handys …“</b> (<a href="#ep-zugaenge">Abschnitt 6.17</a>).</li>
+<li>Ebenfalls dort: <b>HTTPS einschalten</b> (seit 0.9.3, ab Werk aus, Vorgabe-Port 8658, „http und https“ oder „nur https“) mit eigener Zertifizierungsstelle; Einzelheiten in <a href="#ep-https">Abschnitt 6.19</a> und im Handbuch „Einrichtung und Verwaltung“ (<a href="../einrichtung/einrichtung.de.html#webseite">Abschnitt 6.3</a>).</li>
 <li>Reiter <b>MQTT / Home Assistant</b>: Broker, Port, Benutzer, Paßwort, TLS, Topic-Präfix (Vorgabe <code>akkuwerkzeug</code>,
 nur a–z, 0–9 und „_“).</li>
 <li>Reiter <b>Meldungen</b>: Zustellung über MQTT, AGFEO-HTTP-Sensoren und <a href="#webhook">Webhook</a>.</li>
@@ -446,18 +453,24 @@ da. Programme sollten Zahlcodes und Felder auswerten, nicht die Texte.</p>
 <tr><th style="width:12%">Code</th><th>Bedeutung</th></tr>
 <tr><td>200</td><td class="lang">Erfolg. Bei Aufrufen mit <code>"ok"</code> zusätzlich <code>true</code>.</td></tr>
 <tr><td>400</td><td class="lang">Ungültige Angabe: JSON fehlerhaft, Parameter fehlt oder außerhalb der Grenzen, Kanal ungültig,
-„Leg los“ ohne <code>"bestaetigt": true</code>, unbekannter Zweck, ungültiges Datum, Nummer vergeben.</td></tr>
+„Leg los“ ohne <code>"bestaetigt": true</code>, unbekannter Zweck, ungültiges Datum, Nummer vergeben. Paßwort verstößt gegen
+die Paßwortregeln (seit 0.9.3): <code>"code": "passwort_warnung"</code> (nur Empfehlung, <code>"rueckfrage": true</code> – mit
+<code>"trotzdem": true</code> erneut senden) bzw. <code>"code": "passwort_regel"</code> (hart abgelehnt, mit Grund).</td></tr>
 <tr><td>401</td><td class="lang">Zugangsschlüssel bzw. Sitzungsschlüssel fehlt oder ist falsch („Token fehlt oder falsch“,
 „Bitte anmelden“); im Dienst mit Einrichtung vor dem ersten Benutzer: „Zuerst den ersten Benutzer anlegen“.</td></tr>
 <tr><td>403</td><td class="lang">Recht fehlt (z. B. „Recht „Kanäle steuern“ fehlt“), Schalter in den Schnittstellen aus
 (Steuern, Drucken, Akkus anlegen), Anfrage nicht aus dem Heimnetz, Ladelotse ausgeschaltet, Aufruf nur mit
-Benutzeranmeldung, Kopplungscode ungültig, Start vom Gerät abgelehnt.</td></tr>
+Benutzeranmeldung, Kopplungscode ungültig, Start vom Gerät abgelehnt. Seit 0.9.3 mit <code>"code"</code>:
+<code>"benutzeranmeldung_aus"</code> (Anmelden mit Paßwort bei ausgeschalteter Benutzeranmeldung) und <code>"einfach"</code>
+(Pfad für die Rolle „Einfach“ nicht freigegeben, <a href="#ep-einfach">Abschnitt 6.18</a>).</td></tr>
 <tr><td>404</td><td class="lang">Pfad, Gerät, Akku, Vorgang, Plan oder Sitzung unbekannt; API-Version unbekannt; Webseite
 ausgeschaltet; Einrichtung im Desktop-Programm nicht verfügbar.</td></tr>
 <tr><td>405</td><td class="lang">Falsche Methode („Bitte POST mit JSON“, „Nur GET“).</td></tr>
 <tr><td>409</td><td class="lang">Konflikt: für den Akku gibt es schon einen offenen Plan oder läuft gerade ein Start, das Gerät
 ist nicht passend eingestellt, Stoppen mißlungen, Kopplung nicht verfügbar, Benutzer-Code bei ausgeschalteter
-Benutzeranmeldung.</td></tr>
+Benutzeranmeldung; <code>einfach/start</code>, wenn der Akku nicht richtig sitzt (<code>"code": "spannung"</code>), und
+bei Rolle „Einfach“ (<code>einfach/start</code> und <code>lotse/start</code>), wenn die Spannungsprüfung warnt
+(<code>"code": "spannung_warnung"</code>, seit 0.9.3).</td></tr>
 <tr><td>413</td><td class="lang">Anfrage größer als 64 KiB (Ausnahme: Hochladen einer Aktualisierung im Dienst).</td></tr>
 <tr><td>429</td><td class="lang">Zu viele Fehlversuche beim Koppeln (höchstens 5 je Minute und Adresse).</td></tr>
 <tr><td>500</td><td class="lang">Interner Fehler (z. B. PDF nicht erzeugt, Bewertung des Ladelotsen mißlungen); der Text nennt
@@ -500,7 +513,8 @@ oder aus einer Kopplung mit Benutzer-Code. Rechte nach Rolle und Einzelrechten d
 „Drucken“ der Schnittstelle gelten zusätzlich. Widerrufbar je Gerät.</td></tr>
 <tr><td class="lang"><b>Geräteschlüssel</b> aus einer Kopplung ohne Benutzer</td><td class="lang">Kommt von
 <code>POST /api/v1/koppeln</code> mit einem Code aus Schnittstellen → HTTP. Gleiche Rechte wie der Zugangsschlüssel; nur als
-Prüfsumme in <code>Kopplungen.json</code> gespeichert, im Programm unter „Gekoppelte Handys …“ widerrufbar.</td></tr>
+Prüfsumme in <code>Kopplungen.json</code> gespeichert, im Programm unter „Zugänge und Handys …“ bzw. mit
+<code>POST /api/v1/zugaenge/entziehen</code> widerrufbar (<a href="#ep-zugaenge">Abschnitt 6.17</a>).</td></tr>
 </table>
 <h3 id="schalter">5.2 Schalter für den Maschinenzugang</h3>
 <p>In Schnittstellen → HTTP / Webseite bzw. im Abschnitt <code>[http]</code> von <code>Schnittstellen.toml</code> oder
@@ -514,7 +528,10 @@ freigegeben ist (<a href="#status">Kapitel 25</a>).</td></tr>
 Warteschlange). Gilt für alle Schlüssel.</td></tr>
 <tr><td><code>akkus</code></td><td class="lang">Nur für Zugangsschlüssel und Geräteschlüssel: Akkus und Akkutypen anlegen,
 Akkudaten und Einsatzort ändern, Läufe beschneiden. Benutzer brauchen statt dessen das Recht <code>akkus</code>.</td></tr>
-<tr><td><code>benutzer</code></td><td class="lang">Benutzeranmeldung im Programmfenster (im Dienst mit Einrichtung immer an).</td></tr>
+<tr><td><code>benutzer</code></td><td class="lang">Benutzeranmeldung im Programmfenster (im Dienst mit Einrichtung immer an).
+Wirkt seit 0.9.3 wirklich und erst nach „Speichern“: aus → <code>anmelden</code> antwortet 403 mit
+<code>"code": "benutzeranmeldung_aus"</code>, beim Ausschalten enden alle Paßwort-Sitzungen, für Benutzer gekoppelte Handys
+ruhen; <code>einrichtung/stand</code> meldet dann <code>benutzeranmeldung: false</code>.</td></tr>
 <tr><td><code>webseite</code></td><td class="lang">Eingebaute Webseite und Hilfe (Vorgabe an). Aus → Seiten antworten mit 404,
 die API bleibt.</td></tr>
 <tr><td><code>heimnetz</code></td><td class="lang">Auch aus dem Heimnetz erreichbar (sonst nur 127.0.0.1). Nötig für Handy und
@@ -530,16 +547,19 @@ Zugangsschlüssel. Einrichten im Einzelnen: <a href="../einrichtung/einrichtung.
 Verwaltung“, Benutzer</a>.</p>
 <table class="t">
 <tr><th style="width:18%">Recht</th><th>Bedeutung</th><th style="width:30%">Rollen</th></tr>
-<tr><td><code>lesen</code></td><td class="lang">Status, Kurven und Akkus ansehen (in Meldungen „ansehen“)</td><td class="lang">Betrachter, Bediener, Verwalter</td></tr>
-<tr><td><code>steuern</code></td><td class="lang">Kanäle starten und stoppen, Ladelotse</td><td class="lang">Bediener, Verwalter</td></tr>
-<tr><td><code>drucken</code></td><td class="lang">Etiketten drucken</td><td class="lang">Bediener, Verwalter</td></tr>
+<tr><td><code>lesen</code></td><td class="lang">Status, Kurven und Akkus ansehen (in Meldungen „ansehen“)</td><td class="lang">Betrachter, Einfach, Bediener, Verwalter</td></tr>
+<tr><td><code>steuern</code></td><td class="lang">Kanäle starten und stoppen, Ladelotse</td><td class="lang">Bediener, Verwalter; Einfach nur über den Ladelotsen</td></tr>
+<tr><td><code>drucken</code></td><td class="lang">Etiketten drucken</td><td class="lang">Einfach, Bediener, Verwalter</td></tr>
 <tr><td><code>akkus</code></td><td class="lang">Akkus anlegen und ändern, Gastakkus, Erstaufnahme, Beschneiden</td><td class="lang">Bediener, Verwalter</td></tr>
 <tr><td><code>einstellungen</code></td><td class="lang">Geräte, Schnittstellen, Netz und Drucker einrichten; Ladegeräte merken</td><td class="lang">Verwalter</td></tr>
 <tr><td><code>aktualisieren</code></td><td class="lang">Programm-Aktualisierung einspielen (Dienst)</td><td class="lang">Verwalter</td></tr>
 <tr><td><code>benutzer</code></td><td class="lang">Benutzer verwalten</td><td class="lang">Verwalter</td></tr>
 </table>
-<p>Einzelrechte lassen sich je Benutzer abweichend von der Rolle setzen (<code>benutzer/anlegen</code>,
-<code>benutzer/aendern</code>).</p>
+<p>Rollenschlüssel: <code>betrachter</code>, <code>einfach</code> (seit 0.9.3), <code>bediener</code>, <code>verwalter</code>.
+Einzelrechte lassen sich je Benutzer abweichend von der Rolle setzen (<code>benutzer/anlegen</code>,
+<code>benutzer/aendern</code>); bei der Rolle <code>einfach</code> lassen sie sich nur entziehen, nicht hinzufügen. Für diese Rolle
+gilt außerdem eine feste Freigabeliste von Pfaden (<a href="#ep-einfach">Abschnitt 6.18</a>). Eine ältere Programmfassung
+behandelt <code>einfach</code> wie <code>betrachter</code>.</p>
 <h3 id="anmelden-ablauf">5.4 Anmelden und Abmelden</h3>
 <pre><code>curl -X POST -H "Content-Type: application/json" \
      -d '{"benutzer": "anna", "passwort": "…", "dauerhaft": true, "name": "Skript Werkstatt"}' \
@@ -548,7 +568,8 @@ Verwaltung“, Benutzer</a>.</p>
 
 curl -X POST -H "Authorization: Bearer &lt;schluessel&gt;" http://192.0.2.10:8657/api/v1/abmelden</code></pre>
 <p><code>dauerhaft: true</code> ergibt eine lange gültige Sitzung (Handy), sonst eine kurze. <code>name</code> erscheint in der
-Sitzungsliste (ohne Angabe der User-Agent). Ein falsches Paßwort ergibt 400 mit Text.</p>
+Sitzungsliste (ohne Angabe der User-Agent). Ein falsches Paßwort ergibt 400 mit Text. Ist die Benutzeranmeldung im
+Programmfenster ausgeschaltet, antwortet <code>anmelden</code> mit 403 und <code>"code": "benutzeranmeldung_aus"</code>.</p>
 <h3 id="kopplung-api">5.5 Handy per Code koppeln</h3>
 <p>Statt Paßwort oder Zugangsschlüssel abzutippen, zeigt das Programm einen <b>Einmal-Kopplungscode</b> als DataMatrix-Symbol.
 Inhalt <code>AWV1:&lt;adresse&gt;[,&lt;adresse&gt;…]:&lt;port&gt;:&lt;einmalcode&gt;</code> (Heimnetz-IPv4-Adressen des Rechners, die
@@ -616,7 +637,9 @@ Anmeldung. Wo zusätzlich ein Schalter nötig ist, steht er in Klammern. Die Ein
 <tr><td>GET</td><td class="lang">/api/v1/ich · ich/sprache · ich/sitzungen · ich/geraete</td><td>Benutzer</td><td class="lang"><a href="#ep-ich">eigenes Konto</a></td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/ich/sprache · profil · geraet · geraet_entfernen · passwort · widerrufen · kopplung · abmelden_alle</td><td>Benutzer</td><td class="lang">eigenes Konto ändern</td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/benutzer · benutzer/sitzungen</td><td>benutzer</td><td class="lang"><a href="#ep-benutzer">Benutzerverwaltung</a></td></tr>
-<tr><td>POST</td><td class="lang">/api/v1/benutzer/anlegen · aendern · loeschen · abmelden · widerrufen · kopplung</td><td>benutzer</td><td class="lang">Benutzer verwalten</td></tr>
+<tr><td>POST</td><td class="lang">/api/v1/benutzer/anlegen · aendern · loeschen · abmelden · widerrufen · kopplung · passwortregeln</td><td>benutzer</td><td class="lang">Benutzer verwalten, Paßwortregeln (seit 0.9.3)</td></tr>
+<tr><td>GET, POST</td><td class="lang">/api/v1/zugaenge · zugaenge/entziehen · zugaenge/token_neu</td><td>benutzer (token_neu zusätzlich einstellungen)</td><td class="lang"><a href="#ep-zugaenge">alle Zugänge, entziehen, Token neu</a> (seit 0.9.3)</td></tr>
+<tr><td>GET, POST</td><td class="lang">/api/v1/einfach/stand · vorschlag · start · quittieren</td><td>lesen, steuern</td><td class="lang"><a href="#ep-einfach">einfache Oberfläche</a> (seit 0.9.3)</td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/anmelden</td><td>—</td><td class="lang"><a href="#anmelden-ablauf">anmelden</a></td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/abmelden</td><td>angemeldet</td><td class="lang">abmelden</td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/koppeln</td><td>— (Heimnetz)</td><td class="lang"><a href="#kopplung-api">Kopplungscode einlösen</a></td></tr>
@@ -625,14 +648,17 @@ Anmeldung. Wo zusätzlich ein Schalter nötig ist, steht er in Klammern. Die Ein
 <tr><td>GET</td><td class="lang">/api/v1/einrichtung/konfig · suche · netz · sitzungen</td><td>einstellungen</td><td class="lang">Einrichtung lesen (Dienst)</td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/einrichtung/geraete · schnittstellen · drucker · netz · netz/bestaetigen · widerrufen · fertig</td><td>einstellungen</td><td class="lang">Einrichtung ändern (Dienst)</td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/einrichtung/aktualisierung</td><td>aktualisieren</td><td class="lang">Aktualisierung hochladen (Dienst)</td></tr>
+<tr><td>GET, POST</td><td class="lang">/api/v1/einrichtung/aktualisierung/stand · einspielen · verwerfen · zurueck · suche · suchen · laden</td><td>aktualisieren</td><td class="lang"><a href="#ep-einrichtung">Aktualisierung einspielen, Rückweg, Updatesuche</a> (Pi, seit 0.9.3)</td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/ueber</td><td>lesen</td><td class="lang"><a href="#ep-aktualisierung">Über-Inhalt: Dank und Ursprung, Beta, Prüfstand</a></td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/aktualisierung?app=&lt;fassung&gt;</td><td>lesen</td><td class="lang">Stand der Updateprüfung (nie eigene Netzanfrage)</td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/aktualisierung/app.apk</td><td>lesen</td><td class="lang">am Mac geladene App-Fassung</td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/geraete/&lt;g&gt;/name</td><td>steuern</td><td class="lang">eigener Name, Aufstellort, Kanalnamen setzen (seit 0.9.2; je höchstens 40 Zeichen, "" löscht)</td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/kurve/&lt;g&gt;/&lt;k&gt;?achse=1</td><td>lesen</td><td class="lang">kleine Live-Kurve mit Achse ohne Leerlauf: {punkte, achse} (seit 0.9.2; ohne achse=1 wie bisher)</td></tr>
 <tr><td colspan="2" class="lang">Zusatzfelder seit 0.9.2</td><td>–</td><td class="lang">Geräte/Status: anzeigename, ort, kanalnamen, anzeige, anzeige_zeile1/2, hersteller, firmware, firmware_hinweis; Kanal: kanalname, kanal_anzeige; Ladelotse: am_geraet, am_geraet_aktion, am_geraet_text, geraet_anzeige</td></tr>
+<tr><td>GET, POST</td><td class="lang">/ca.crt · /api/v1/zertifikat · zertifikat/einstellungen · zertifikat/neu</td><td>— bzw. lesen, einstellungen</td><td class="lang"><a href="#ep-https">HTTPS</a> (seit 0.9.3)</td></tr>
+<tr><td>GET, POST</td><td class="lang">/api/v1/ereignisse · ereignisse/arten</td><td>lesen</td><td class="lang"><a href="#ep-https">Mitteilungen im Browser</a> (seit 0.9.3)</td></tr>
 <tr><td>GET</td><td class="lang">/hilfe · /hilfe/… · /lizenz · /texte.json · /stil.css · /favicon.png · /favicon.ico · /symbol.png</td><td>—</td><td class="lang"><a href="#ep-frei">ohne Anmeldung</a></td></tr>
-<tr><td>GET</td><td class="lang">/ · /index.html · /akkus · /akku · /akku-neu · /lotse · /auswertung · /meldungen · /konto · /kiosk · /einrichtung</td><td>— (Seite fragt nach dem Schlüssel)</td><td class="lang"><a href="#web">Webseiten</a></td></tr>
+<tr><td>GET</td><td class="lang">/ · /index.html · /akkus · /akku · /akku-neu · /lotse · /auswertung · /meldungen · /konto · /zugaenge · /einfach · /kiosk · /einrichtung</td><td>— (Seite fragt nach dem Schlüssel)</td><td class="lang"><a href="#web">Webseiten</a></td></tr>
 </table>
 
 <h3 id="ep-status">6.1 Programm, Geräte und Kanäle</h3>
@@ -644,7 +670,8 @@ lotse_programmiert}</code>. Zum Erkennen des Dienstes und seiner Fähigkeiten.</
 Je Gerät <code>id (g1 …), nr, name, modell, treiber, kennung, verbunden, schreiben_freigegeben, kanaele</code> (seit 0.9.1 zusätzlich <code>schreibsperre</code> = Hinweistext in Aufrufersprache, wenn nicht freigegeben); je Kanal
 <code>id, nr, statuscode, status, status_en, programm, akkutyp, zellen, kapazitaet_nenn_ah, spannung_v, strom_a,
 kapazitaet_mah, temperatur_c, dauer_s, restzeit_s, laeuft, fertig, fehler, akku</code>. Mit englischer Sprache stehen in
-<code>status</code> und <code>programm</code> die englischen Texte.</td></tr>
+<code>status</code> und <code>programm</code> die englischen Texte. Seit 0.9.3 je Kanal zusätzlich
+<code>flachkopf_hinweis</code> (Kontakt-Hinweis, nur bei Flachkopf-Akkus mit „kein Akku“).</td></tr>
 <tr><td class="lang">GET /api/v1/geraet/&lt;g&gt;</td><td class="lang">ein Gerät wie in <code>status</code>; unbekannt → 404.</td></tr>
 <tr><td class="lang">GET /api/v1/kurve/&lt;g&gt;/&lt;k&gt;</td><td class="lang">ausgedünnte Meßpunkte des laufenden Vorgangs
 <code>[[s, V, A], …]</code> (höchstens 600); Kanal keine Zahl → 400.</td></tr>
@@ -694,7 +721,8 @@ Ansicht des Benutzers (beim Zugangsschlüssel: des Schlüssels), <code>merken=1<
 <code>nummer, bezeichnung, vorlage, vorlage_id, hersteller, typbez, bauform, akkutyp</code> (Chemie-Zahl, alter Name),
 <code>akkutyp_name, chemie, zellen, cnenn_ah, kapazitaet_gemessen_ah, zustand_prozent, ri_mohm, zyklen, alter_jahre, gast,
 besitzer, ausgemustert, angelegt, letzte_nutzung, letztes_programm, einsatzort, einsatzgeraet, im_geraet, faellig,
-gesundheit: {stufe, wort, farbe}</code>.</td></tr>
+gesundheit: {stufe, wort, farbe}</code>; seit 0.9.3 <code>flachkopf</code> (wirksam), <code>flachkopf_akku</code>
+(<code>null</code> = wie Akkutyp, 0, 1) und <code>flachkopf_typ</code>.</td></tr>
 <tr><td class="lang">GET · POST /api/v1/akkus/ansicht</td><td class="lang">gemerkte Ansicht <code>{sort, richtung, filter}</code> lesen bzw.
 setzen; Antwort beim Setzen <code>{ok, ansicht}</code>.</td></tr>
 <tr><td class="lang">GET /api/v1/akkus/&lt;nr&gt;</td><td class="lang">Detail: <code>{stamm, zustand: {…, gesundheit: {befunde, empfehlung,
@@ -710,7 +738,8 @@ Dateiname „Akkubericht &lt;nr&gt;.pdf“); ohne Qt (z. B. Dienst auf dem Raspb
 → <code>{ok, einsatzort, meldung}</code>; Eintrag ins Logbuch. Recht <code>akkus</code> (Zugangsschlüssel: Schalter
 <code>akkus</code>), sonst 403; GET → 405.</td></tr>
 <tr><td class="lang">POST /api/v1/akkus/&lt;nr&gt;/bearbeiten</td><td class="lang"><code>{bezeichnung, notiz, herkunft, kaufdatum (JJJJ-MM-TT),
-haendler, preis, einsatzort}</code>, jedes Feld wahlweise → <code>{ok, akku, meldung}</code>. Preis 0–99 999, Notiz bis 400,
+haendler, preis, einsatzort, flachkopf}</code>, jedes Feld wahlweise → <code>{ok, akku, meldung}</code>
+(<code>flachkopf</code> seit 0.9.3: 0, 1 oder <code>""</code> = wie Akkutyp). Preis 0–99 999, Notiz bis 400,
 andere Felder bis 120 Zeichen; ungültige Werte → 400. Recht wie oben.</td></tr>
 <tr><td class="lang">GET /api/v1/einsatzorte</td><td class="lang"><code>{einsatzorte: […]}</code> – Vorschläge, häufigste zuerst (mit
 den Namen der Einsatzgeräte).</td></tr>
@@ -741,12 +770,13 @@ cnenn, hersteller, typbez, bauform}], akkutypen: {"1": "NiCd", …}, profile, ba
 etikett: {frage: "fragen"|"immer"|"nie", moeglich, grund, ungerade: "doppelt"|"sammeln"|"leer", warteschlange}}</code>.
 Gastvorlagen sind nicht dabei.</td></tr>
 <tr><td class="lang">POST /api/v1/akkus/typ</td><td class="lang"><code>{"name", "akkutyp", "zellen", "cnenn"}</code>, wahlweise <code>hersteller,
-typbez, bauform, chemie, profil, ilad, ientl</code> (Ströme ohne Angabe 0,1 C, höchstens 2 C; Profil ohne Angabe bei Li/Blei
+typbez, bauform, chemie, profil, ilad, ientl, flachkopf</code> (<code>flachkopf</code> seit 0.9.3: 0 oder 1; ein vorhandener
+Akkutyp läßt sich über die Schnittstelle nicht ändern; Ströme ohne Angabe 0,1 C, höchstens 2 C; Profil ohne Angabe bei Li/Blei
 „schonend“). Zahlen auch mit Komma. → <code>{ok, meldung, typ: {id, kennung, name}}</code>. Name doppelt, beginnt mit „Gast:“,
 Zellen außerhalb 1–40 oder Kapazität außerhalb 0,01–500 Ah → 400.</td></tr>
 <tr><td class="lang">POST /api/v1/akkus/neu</td><td class="lang"><code>{"vorlage_id"}</code> oder <code>{"vorlage_kennung"}</code>, wahlweise
 <code>nummer</code> (leer = niedrigste freie), <code>bezeichnung, herkunft, notiz, kaufdatum</code> (JJJJ-MM-TT), <code>haendler,
-preis</code>. → <code>{ok, meldung, nummer, vorlage, etikett}</code>. Vergebene Nummer → 400 mit der niedrigsten freien im
+preis, flachkopf</code> (seit 0.9.3; <code>""</code> = wie Akkutyp). → <code>{ok, meldung, nummer, vorlage, etikett}</code>. Vergebene Nummer → 400 mit der niedrigsten freien im
 Text; Nummern <code>G-…</code> sind Gastakkus vorbehalten (400). Ins Logbuch: „Akku angelegt (über …)“. Mit
 <code>"etikett": true</code> (und Recht/Schalter „drucken“) druckt der Dienst gleich (<code>drucker</code>, <code>ungerade</code>),
 Ergebnis unter <code>druck</code>. Üblich ist: Antwort abwarten, bei <code>etikett.frage = "fragen"</code> nachfragen und dann
@@ -784,8 +814,9 @@ verbinden.“), <code>alle</code> (nur verbundene Kanäle), <code>nicht_verbunde
 auch Leih-/Testgeräte), <code>vorschlaege</code> (weitere Zwecke mit Grund), <code>hinweis</code>/<code>bestaetigen</code> (z. B.
 „Leer und voll“ bei Lithium), <code>programmiert</code>. Bei <code>programmiert: false</code> (Dienst ohne Bildschirm) steht bei
 jedem Kanal <code>einstellen: [{feld, name, name_en, wert, wert_en, text, text_en}]</code> – was am Gerät noch einzustellen ist
-(leer = paßt) –, oben <code>einstellen</code> und <code>einstellen_hinweis</code> als Satz. Akku unbekannt → 404; kein Akkutyp
-zugeordnet oder Zweck unbekannt → 400.</td></tr>
+(leer = paßt) –, oben <code>einstellen</code> und <code>einstellen_hinweis</code> als Satz. Seit 0.9.3
+<code>flachkopf_hinweis</code>: Kontakt-Hinweis für den Schritt „Einlegen“ in der Sprache der Anfrage, nur bei
+Flachkopf-Akkus (sonst leer). Akku unbekannt → 404; kein Akkutyp zugeordnet oder Zweck unbekannt → 400.</td></tr>
 <tr><td class="lang">POST /api/v1/lotse/pruefen</td><td class="lang">Recht <code>steuern</code>. <code>{"akku", "zweck", "geraet", "kanal", "ilad",
 "ientl", "programm", "u_vorher"}</code> → Startprüfung gegen die Treibergrenzen (Ströme werden auf die Kanalgrenze begrenzt)
 und Spannungsprüfung: <code>{ok, kanal, fehler, abweichung, spannung, spannung_stufe (ok|warnung|fehler), spannung_text}</code>.
@@ -794,7 +825,9 @@ und Spannungsprüfung: <code>{ok, kanal, fehler, abweichung, spannung, spannung_
 <code>pruefen</code>, zusätzlich <b><code>"bestaetigt": true</code></b> (sonst 400) und wahlweise <code>meldung_an</code>/<code>ziel</code>.
 Doppeltipp-Schutz: läuft für den Akku schon ein Plan oder gerade ein Start → 409. Im Dienst ohne Bildschirm wird nichts
 programmiert: Start nur, wenn das Gerät schon passend eingestellt ist (sonst 409 mit dem, was einzustellen ist); an einem
-ausgeschalteten Gerät Ablehnung mit der Aufforderung.</td></tr>
+ausgeschalteten Gerät Ablehnung mit der Aufforderung. Seit 0.9.3 prüft der Dienst bei Rolle „Einfach“ hier auch die
+Spannung: Fehler → 409 <code>"code": "spannung"</code>, Warnung → 409 <code>"code": "spannung_warnung"</code> (Grund und „bitte
+einen Verwalter fragen“ in <code>meldung</code>). Andere Rollen werden nicht gesperrt.</td></tr>
 <tr><td class="lang">POST /api/v1/lotse/warten</td><td class="lang">Recht <code>steuern</code>. Meldung, sobald der Kanal frei ist;
 <code>"verbindung": true</code> wartet, bis das ausgeschaltete Gerät verbunden ist. Gibt es für den Akku schon einen offenen
 Plan → 409 mit verständlichem Text und dem vorhandenen Plan unter <code>plan</code>. Erfolg: <code>{ok, plan}</code>.</td></tr>
@@ -899,9 +932,10 @@ Handy sollte eine Lesezeitgrenze von mindestens <code>warten</code> + 10 s setze
 <p>Nur mit Benutzeranmeldung; mit Zugangsschlüssel 403 „Nur mit Benutzeranmeldung“. GET liest, POST (JSON) ändert.</p>
 <table class="t"><tr><th style="width:32%">Aufruf</th><th>Ergebnis</th></tr>
 <tr><td class="lang">GET /api/v1/ich</td><td class="lang">eigenes Profil: Name, Rolle, Rechte, Systemtelefone, Handys, Meldungsarten,
-Filter, Ruhezeit, dazu <code>rechte_texte</code>, <code>meldungsarten</code>, <code>filter_arten</code></td></tr>
+Filter, Ruhezeit, dazu <code>rechte_texte</code>, <code>meldungsarten</code>, <code>filter_arten</code>; seit 0.9.3 auch
+<code>passwortregeln</code> und <code>einfach</code> (true bei der Rolle „Einfach“)</td></tr>
 <tr><td class="lang">GET · POST /api/v1/ich/sprache</td><td class="lang"><code>{"sprache": "de"|"en"|""}</code> – Sprache des Kontos („“ = wie
-Browser bzw. Handy); ungültig → 400</td></tr>
+Browser bzw. Handy); ungültig → 400. Die Antwort enthält seit 0.9.3 <code>"einfach": true|false</code>.</td></tr>
 <tr><td class="lang">POST /api/v1/ich/profil</td><td class="lang"><code>{"telefone": ["21"], "handys", "meldungen": {"fertig": true, …},
 "filter": {"nur": "alle|eigene|ohne_gast|gast", "geraete": ["g1"]}, "ruhe": "22:00-07:00"}</code></td></tr>
 <tr><td class="lang">GET /api/v1/ich/geraete · POST ich/geraet · POST ich/geraet_entfernen</td><td class="lang">eigene Handys mit
@@ -909,7 +943,8 @@ Meldungseinstellungen: <code>{"id", "name", "arten": {fertig: true, …}, "ruhe"
 entfernen <code>{"id"}</code> (404, wenn unbekannt)</td></tr>
 <tr><td class="lang">GET /api/v1/ich/sitzungen · POST ich/widerrufen · POST ich/abmelden_alle</td><td class="lang">eigene Anmeldungen je
 Gerät; einzeln (<code>{"id"}</code>, 404 wenn unbekannt) oder alle beenden</td></tr>
-<tr><td class="lang">POST /api/v1/ich/passwort</td><td class="lang"><code>{"alt", "neu"}</code> – danach alle Geräte neu anmelden</td></tr>
+<tr><td class="lang">POST /api/v1/ich/passwort</td><td class="lang"><code>{"alt", "neu"}</code>, wahlweise <code>"trotzdem": true</code>
+(nach <code>passwort_warnung</code>) – danach alle Geräte neu anmelden</td></tr>
 <tr><td class="lang">POST /api/v1/ich/kopplung</td><td class="lang">Kopplungscode für sich selbst: <code>{ok, code, inhalt, adressen, port,
 gueltig_s, gueltig_bis, benutzer, svg, hinweis}</code>; nicht verfügbar → 409</td></tr>
 </table>
@@ -917,22 +952,31 @@ gueltig_s, gueltig_bis, benutzer, svg, hinweis}</code>; nicht verfügbar → 409
 <h3 id="ep-benutzer">6.13 Benutzerverwaltung</h3>
 <p>Nur angemeldete Benutzer mit Recht <code>benutzer</code> (sonst 403).</p>
 <table class="t"><tr><th style="width:32%">Aufruf</th><th>Ergebnis</th></tr>
-<tr><td class="lang">GET /api/v1/benutzer</td><td class="lang"><code>{benutzer, rollen, rechte, rollenrechte}</code></td></tr>
+<tr><td class="lang">GET /api/v1/benutzer</td><td class="lang"><code>{benutzer, rollen, rechte, rollenrechte, passwortregeln}</code>;
+seit 0.9.3 stehen <code>rollen</code> und <code>rolle_text</code> (auch in <code>ich</code>) in der Sprache der Anfrage
+(englisch: Viewer, Simple, Operator, Administrator)</td></tr>
 <tr><td class="lang">GET /api/v1/benutzer/sitzungen</td><td class="lang">alle Sitzungen</td></tr>
-<tr><td class="lang">POST /api/v1/benutzer/anlegen</td><td class="lang"><code>{"name", "passwort", "rolle" (betrachter|bediener|verwalter),
-"rechte"}</code>; Name 1–32 Zeichen aus Buchstaben, Ziffern, „._ -“</td></tr>
+<tr><td class="lang">POST /api/v1/benutzer/anlegen</td><td class="lang"><code>{"name", "passwort", "rolle" (betrachter|einfach|bediener|verwalter),
+"rechte", "trotzdem"}</code>; Name 1–32 Zeichen aus Buchstaben, Ziffern, „._ -“</td></tr>
 <tr><td class="lang">POST /api/v1/benutzer/aendern</td><td class="lang"><code>{"name", "rolle", "rechte", "aktiv", "passwort"}</code> (jedes wahlweise)</td></tr>
 <tr><td class="lang">POST /api/v1/benutzer/loeschen</td><td class="lang"><code>{"name"}</code>; sich selbst löschen → 400</td></tr>
 <tr><td class="lang">POST /api/v1/benutzer/abmelden</td><td class="lang"><code>{"name"}</code>; leer = alle Benutzer überall</td></tr>
 <tr><td class="lang">POST /api/v1/benutzer/widerrufen</td><td class="lang"><code>{"id"}</code> einer Sitzung (404, wenn unbekannt)</td></tr>
 <tr><td class="lang">POST /api/v1/benutzer/kopplung</td><td class="lang"><code>{"name"}</code> → Kopplungscode für diesen Benutzer (404, wenn unbekannt)</td></tr>
+<tr><td class="lang">POST /api/v1/benutzer/passwortregeln</td><td class="lang">seit 0.9.3: <code>{"laenge", "ziffer", "sonderzeichen",
+"gross_klein", "hart"}</code> (jedes wahlweise) → <code>{ok, passwortregeln: {laenge, ziffer, sonderzeichen, gross_klein, hart,
+text}, meldung}</code>. Ab Werk 10 Zeichen als Empfehlung (<code>hart: false</code>). Die Regeln gelten nur für neue Paßwörter.</td></tr>
 </table>
+<p>Paßwort setzen (<code>einrichtung/passwort</code>, <code>ich/passwort</code>, <code>benutzer/anlegen</code> und
+<code>aendern</code>) liefert bei einem Verstoß 400 mit <code>"code": "passwort_warnung"</code> (mit <code>"trotzdem": true</code>
+erneut senden) oder <code>"passwort_regel"</code> (abgelehnt, die Meldung nennt den Grund).</p>
 
 <h3 id="ep-einrichtung">6.14 Einrichtung (Dienst)</h3>
 <p>Nur im Dienst mit <code>--einrichtung</code> (im Programmfenster 404, außer <code>stand</code>). Die Seite
 <code>/einrichtung</code> benutzt diese Aufrufe; Bedienung im Handbuch „Einrichtung und Verwaltung“.</p>
 <table class="t"><tr><th style="width:34%">Aufruf</th><th>Ergebnis</th></tr>
-<tr><td class="lang">GET /api/v1/einrichtung/stand</td><td class="lang">ohne Anmeldung: <code>{passwort_gesetzt, fertig, version, rechner, nmcli, cups}</code></td></tr>
+<tr><td class="lang">GET /api/v1/einrichtung/stand</td><td class="lang">ohne Anmeldung: <code>{passwort_gesetzt, fertig, version, rechner, nmcli, cups}</code>; seit 0.9.3 auch
+<code>passwortregeln</code> und <code>benutzeranmeldung</code></td></tr>
 <tr><td class="lang">POST /api/v1/einrichtung/passwort</td><td class="lang">vor dem ersten Benutzer ohne Anmeldung: <code>{"benutzer", "passwort"}</code>
 legt den ersten Verwalter an (zugleich Einwilligung in die Erreichbarkeit im Heimnetz) und meldet ihn an →
 <code>{ok, schluessel, meldung}</code>. Danach mit Recht <code>einstellungen</code>: <code>{"alt", "neu"}</code> ändert das
@@ -948,7 +992,24 @@ zurück auf DHCP.</td></tr>
 <tr><td class="lang">POST /api/v1/einrichtung/drucker</td><td class="lang"><code>{"uri", "name"}</code> – Drucker in CUPS einrichten (nur bekannte Anschlüsse)</td></tr>
 <tr><td class="lang">POST /api/v1/einrichtung/fertig</td><td class="lang">Einrichtung abschließen; der Dienst lädt die Einstellungen neu</td></tr>
 <tr><td class="lang">POST /api/v1/einrichtung/aktualisierung</td><td class="lang">Recht <code>aktualisieren</code>: Aktualisierungsdatei
-hochladen (gestreamt, ohne 64-KiB-Grenze); Signatur und Fassung werden geprüft, dann bereitgelegt</td></tr>
+hochladen (gestreamt, ohne 64-KiB-Grenze); Signatur, Prüfsumme, Paket und Fassung werden geprüft, dann bereitgelegt</td></tr>
+<tr><td class="lang">GET /api/v1/einrichtung/aktualisierung/stand</td><td class="lang">seit 0.9.3, Recht <code>aktualisieren</code>:
+laufende und bereitgelegte Fassung, ob ein Aktualisierungshelfer vorhanden ist, Fortschritt (<code>laeuft</code>, <code>schritt</code>),
+Ergebnis des letzten Laufs, Sicherungen, Protokoll und Stand der Updatesuche; <code>nur_lesen</code> („SD-Karte schonen“
+an, Einspielen gesperrt), seit 0.9.3 außerdem <code>belegt</code> (laufende Kanäle) und <code>vorgemerkt</code>
+(<code>{version, wer, zeit, fehler?, frei_seit_s?, ruhe_s?}</code> oder <code>null</code>)</td></tr>
+<tr><td class="lang">POST …/aktualisierung/einspielen · verwerfen</td><td class="lang">bereitgelegte Fassung einspielen bzw. verwerfen.
+Einspielen schreibt nur einen Auftrag für den Helfer (root): sichern, einspielen, Gesundheitsprüfung, bei Mißerfolg
+selbsttätig zurück. Abgelehnt, wenn kein Helfer da ist oder „SD-Karte schonen“ an ist. Seit 0.9.3: Laufen noch Kanäle,
+wird nur vorgemerkt (<code>{"ok": true, "vorgemerkt": true, "belegt": […]}</code>); der Dienst schreibt den Auftrag
+selbst, sobald alle Kanäle eine Minute frei sind. Verwerfen entfernt auch die Vormerkung.</td></tr>
+<tr><td class="lang">POST …/aktualisierung/vormerkung_abbrechen</td><td class="lang">seit 0.9.3: vorgemerktes Einspielen
+aufheben (die bereitgelegte Datei bleibt)</td></tr>
+<tr><td class="lang">POST …/aktualisierung/zurueck</td><td class="lang"><code>{"sicherung": "&lt;id&gt;"}</code> – auf die Fassung und
+die Daten dieser Sicherung zurück (der jetzige Stand wird vorher gesichert)</td></tr>
+<tr><td class="lang">POST …/aktualisierung/suche · suchen · laden</td><td class="lang">Updatesuche ein- oder ausschalten
+(Einwilligung, wahlweise einmal täglich), jetzt suchen, gefundene Pi-Datei herunterladen und prüfen. Ohne Einwilligung geht
+keine Anfrage ins Internet; eingespielt wird nur mit <code>einspielen</code>.</td></tr>
 </table>
 
 <h3 id="ep-frei">6.15 Ohne Anmeldung: Hilfe, Lizenz, Texte, Gestaltung</h3>
@@ -968,7 +1029,8 @@ lesend. Bei ausgeschalteter Webseite 404.</td></tr>
 <p>Seit Fassung 0.9.2. Alle drei Aufrufe brauchen das Recht <code>lesen</code> („ansehen“). Die Schnittstelle fragt <b>nie</b>
 selbst im Internet nach: Sie liefert nur, was das Programm mit Einwilligung zuletzt gefunden bzw. heruntergeladen hat
 (<a href="../bedienung/bedienung.de.html#aktualisierung">Bedienungsanleitung, Aktualisierungen</a>). Der Dienst ohne Bildschirm
-(Raspberry Pi) prüft (noch) nicht selbst; dort enthält die Antwort deshalb keinen Fund.</p>
+liefert hier keinen Fund; auf dem Raspberry Pi gibt es seit 0.9.3 eine eigene, ab Werk ausgeschaltete Updatesuche unter
+<code>einrichtung/aktualisierung/…</code> (<a href="#ep-einrichtung">Abschnitt 6.14</a>).</p>
 <table class="t"><tr><th style="width:34%">Aufruf</th><th>Ergebnis</th></tr>
 <tr><td class="lang">GET /api/v1/ueber</td><td class="lang">Inhalt des Über-Fensters in der Aufrufersprache: <code>{name, version, kurz,
 beta_titel, beta, rueckmeldung, dank_titel, dank, links: [{text, url}], lizenz, pruefstand_titel, pruefstand: [{schluessel, name,
@@ -987,6 +1049,66 @@ sagt, ob es eine neuere App gibt, <code>app.fassung</code> welche, <code>app.apk
 übergibt die Datei dem Android-Installer; installiert wird nur nach Bestätigung am Handy.</td></tr>
 </table>
 
+<h3 id="ep-zugaenge">6.17 Zugänge</h3>
+<p>Seit 0.9.3. Nur angemeldete Benutzer mit Recht <code>benutzer</code> (sonst 403). Die Seite <code>/zugaenge</code> und das
+Fenster „Zugänge und Handys …“ im Programm benutzen diese Aufrufe.</p>
+<table class="t"><tr><th style="width:32%">Aufruf</th><th>Ergebnis</th></tr>
+<tr><td class="lang">GET /api/v1/zugaenge</td><td class="lang"><code>{zugaenge: [{art ("kopplung"|"sitzung"|"token"), id, name, benutzer,
+gekoppelt, angelegt, zuletzt, adresse, programm, ruht, …}], eigene, token_max, hinweis}</code>. Zugriffe mit dem Token werden nur
+mit Adresse, Programmkennung und Zeit vermerkt (höchstens <code>token_max</code> Einträge), nie mit dem Token selbst.
+<code>ruht</code> = Sitzung, während die Benutzeranmeldung aus ist.</td></tr>
+<tr><td class="lang">POST /api/v1/zugaenge/entziehen</td><td class="lang"><code>{"art": "kopplung"|"sitzung", "id"}</code> → Kopplung
+widerrufen bzw. Sitzung beenden; unbekannt → 404</td></tr>
+<tr><td class="lang">POST /api/v1/zugaenge/token_neu</td><td class="lang">zusätzlich Recht <code>einstellungen</code>: ohne
+<code>"bestaetigt": true</code> → 400 mit <code>"rueckfrage": true</code> und Erklärung; mit Bestätigung wird ein neues Token erzeugt
+und sofort übernommen. Es gibt nur ein Token – alle Programme, die es benutzen, brauchen danach das neue.</td></tr>
+</table>
+
+<h3 id="ep-einfach">6.18 Rolle „Einfach“: einfache Oberfläche</h3>
+<p>Seit 0.9.3. Für Benutzer mit der Rolle <code>einfach</code> läßt der Dienst nur eine feste Liste von Pfaden zu: <code>info</code>,
+<code>status</code>, <code>scan</code>, <code>meldungen</code>, <code>akkus</code> (lesen), <code>lotse/einstellungen</code>,
+<code>vorschlag</code>, <code>plaene</code>, <code>meldungen</code>, <code>pruefen</code>, <code>start</code>, <code>warten</code>,
+<code>abbrechen</code> (nur eigene Vorgänge), <code>drucker</code>, <code>etikett</code>, <code>etikett/warteschlange</code>
+(<code>/drucken</code>), <code>einfach/*</code>, <code>ich/*</code> und <code>abmelden</code>. Alles andere ergibt 403 mit
+<code>"code": "einfach"</code>. Gestartet wird immer mit dem Programm des Ladelotsen; die Schalter <code>steuern</code> und
+<code>drucken</code> gelten wie immer. Die Webseite leitet Einfach-Benutzer auf <code>/einfach</code> um; gesperrt wird im Dienst.</p>
+<table class="t"><tr><th style="width:32%">Aufruf</th><th>Ergebnis</th></tr>
+<tr><td class="lang">GET /api/v1/einfach/stand</td><td class="lang">Kanalkacheln <code>kacheln: [{ampel (aus|frei|laeuft|fertig|problem),
+symbol, text, anweisung, hinweis, quittieren, …}]</code> und die eigenen Pläne <code>plaene</code>. Der Zusatzhinweis der
+Problem-Kachel kommt aus den Kanalfeldern <code>abbruch_hinweis</code>, <code>hinweis</code>, <code>abbruchgrund</code> oder
+<code>flachkopf_hinweis</code>.</td></tr>
+<tr><td class="lang">GET /api/v1/einfach/vorschlag?akku=&lt;Scan&gt;</td><td class="lang">ein Kanal mit dem Programm des Lotsen und
+kurzen Texten (z. B. „Akku in … einlegen“, „Kein freier Kanal …“); <code>flachkopf_hinweis</code> bei Flachkopf-Akkus</td></tr>
+<tr><td class="lang">POST /api/v1/einfach/start</td><td class="lang"><code>{akku, geraet, kanal}</code> – prüft die Spannung, dann Start
+wie <code>lotse/start</code>; 409 mit <code>"code": "spannung"</code>, wenn der Akku nicht richtig sitzt, und (seit 0.9.3) mit
+<code>"code": "spannung_warnung"</code>, wenn die Spannungsprüfung warnt (Grund und „bitte einen Verwalter fragen“ in
+<code>meldung</code>)</td></tr>
+<tr><td class="lang">POST /api/v1/einfach/quittieren</td><td class="lang"><code>{geraet, kanal}</code> – „Akku herausgenommen“; die
+Kachel wird wieder frei</td></tr>
+</table>
+<p><code>ich</code> und <code>ich/sprache</code> melden <code>"einfach": true</code>; so erkennt die App, daß sie die einfache
+Oberfläche zeigen soll.</p>
+
+<h3 id="ep-https">6.19 HTTPS und Mitteilungen im Browser</h3>
+<p>Seit 0.9.3, ab Werk aus. Das Programm erzeugt eine eigene Zertifizierungsstelle (ECDSA P-256, zehn Jahre, Namenseinschränkung
+auf <code>.local</code>, <code>localhost</code> und private IPv4-Adressen) und ein Serverzertifikat (800 Tage) für
+<code>localhost</code>, <code>127.0.0.1</code>, die privaten Adressen und die <code>.local</code>-Namen des Rechners; es wird neu
+erzeugt, wenn sich die Adressen ändern oder es in weniger als 30 Tagen abläuft. Zertifikate (ECDSA P-256, X.509) und die Signaturen der
+Pi-Aktualisierungen (Ed25519) erzeugt und prüft das Paket „cryptography“ (Apache-2.0/BSD); TLS übernimmt Pythons <code>ssl</code>. Die Dateien
+liegen im Ordner <code>Zertifikate/</code> des Datenordners (0700, Schlüssel 0600) und gehen nicht in Sicherungen. Dienst:
+<code>[http] https</code>, <code>https_port</code> (Vorgabe 8658), <code>nur_https</code>.</p>
+<table class="t"><tr><th style="width:32%">Aufruf</th><th>Ergebnis</th></tr>
+<tr><td class="lang">GET /ca.crt</td><td class="lang">CA-Zertifikat zum Herunterladen (ohne Anmeldung)</td></tr>
+<tr><td class="lang">GET /api/v1/zertifikat</td><td class="lang">Stand: an/aus, Ports, Fingerabdrücke (SHA-256, SHA-1), Gültigkeit, Namen des Serverzertifikats</td></tr>
+<tr><td class="lang">POST /api/v1/zertifikat/einstellungen</td><td class="lang"><code>{https, https_port, nur_https}</code> – nur im Dienst, Recht <code>einstellungen</code></td></tr>
+<tr><td class="lang">POST /api/v1/zertifikat/neu</td><td class="lang"><code>{"bestaetigt": true, "alles"?}</code> – neues Serverzertifikat bzw. mit <code>alles</code> eine neue Zertifizierungsstelle (Recht <code>einstellungen</code>)</td></tr>
+<tr><td class="lang">GET /api/v1/ereignisse?seit=&amp;lauf=</td><td class="lang">Recht <code>lesen</code>: neue Ereignisse aus einem Ringpuffer für Mitteilungen im Browser; mit Benutzer nur die Arten aus dem Schalter „im Browser“. Ein anderer <code>lauf</code> (Neustart) heißt: von vorn. Die Seite fragt alle zehn Sekunden. Endet ein Lauf ohne Fertigmeldung, nachdem er selbst gestoppt wurde (Programm, <code>…/stop</code>, MQTT, <code>lotse/abbrechen</code> mit Stopp), ist das Ereignis Art <code>fertig</code> mit „gestoppt“/„stopped“, sonst Art <code>fehler</code>.</td></tr>
+<tr><td class="lang">GET, POST /api/v1/ereignisse/arten</td><td class="lang"><code>{browser: {art: bool}}</code> – Meldungsarten für den Browser (ab Werk alles außer System)</td></tr>
+</table>
+<p><b>Kopplungscode mit HTTPS:</b> <code>AWV1:…:&lt;port&gt;:&lt;code&gt;;s=&lt;https-Port&gt;;f=&lt;Pin&gt;</code>; Pin = SHA-256 des
+CA-Zertifikats, base64url. Ältere Apps lesen den Teil vor dem Semikolon wie bisher. Die Android-App merkt sich den Pin und prüft ihn
+bei jeder Verbindung.</p>
+
 <h2 id="web">7. Eingebaute Webseite und Scannen</h2>
 <p><code>http://127.0.0.1:8657/</code> zeigt je Kanal Spannung, Strom, Ladung, Dauer, Restzeit, Temperatur und die Kurve; sie
 fragt alle 5 s neu. Die Seiten selbst enthalten keine Daten; sie fragen den Schlüssel bzw. Benutzer und Paßwort einmal ab und
@@ -1001,10 +1123,13 @@ Seiten passen sich Handybildschirmen an. Bedienung im Einzelnen:
 <tr><td>/lotse</td><td class="lang">Ladelotse (Akku/Scan, Zwecke, Vorschläge, „Leg los“ mit Rückfrage, Pläne, Gastakkus, Etikett-Warteschlange)</td></tr>
 <tr><td>/auswertung</td><td class="lang">Läufe übereinander, Statistik, CSV, Kapazitätstrend, Temperaturfühler</td></tr>
 <tr><td>/meldungen</td><td class="lang">Meldungseingang</td></tr>
-<tr><td>/konto</td><td class="lang">Profil, Sprache, Handys, Kopplung, Benutzerverwaltung (beim Zugangsschlüssel nur die Sprache)</td></tr>
+<tr><td>/konto</td><td class="lang">Profil, Sprache, Handys, Kopplung, Benutzerverwaltung mit Paßwortregeln (beim Zugangsschlüssel nur die Sprache)</td></tr>
+<tr><td>/zugaenge</td><td class="lang">alle Zugänge: per Code gekoppelt, Sitzungen, Token-Zugriffe; entziehen, Token neu (seit 0.9.3, Recht <code>benutzer</code>)</td></tr>
+<tr><td>/einfach</td><td class="lang">einfache Oberfläche der Rolle „Einfach“: scannen, einlegen, Start, Ampelkacheln, „Akku herausgenommen“, Etikett (seit 0.9.3; frischt alle 5 s auf)</td></tr>
 <tr><td>/kiosk</td><td class="lang">Bedienfeld für einen festen Bildschirm</td></tr>
 <tr><td>/einrichtung</td><td class="lang">Einrichtungsassistent (nur Dienst mit Einrichtung)</td></tr>
 </table>
+<p><b>Gestaltung (seit 0.9.3):</b> Die Webseite übernimmt das Erscheinungsbild des Programms aus einer Quelle (<code>gestaltung.css()</code> mit den Werten aus <code>gestaltung.toml</code>, Abschnitt <code>[rahmen]</code> auch für die Kanalkacheln): Gruppen als Rahmen mit dem Titel über dem Kasten (Mac-Stil), eine Knopf-Familie (normal, hervorgehoben, gefährlich), Kacheln mit Rand und Kopfband in der Zustandsfarbe. Der Menüpunkt „Einrichtung“ erscheint im Dienst für das Recht <code>einstellungen</code> oder <code>aktualisieren</code>; im Programmbetrieb zeigt <code>/konto#einrichtung</code> die passenden Menüs des Programms. Im Kopf jeder Seite (außer <code>/einfach</code>) führt „Ladelexikon“ nach <code>/hilfe/lexikon</code>.</p>
 <p><b>Etikett drucken:</b> Ist das Drucken erlaubt (Programm: Schnittstellen → „Etiketten über HTTP/Webseite drucken erlauben“;
 Dienst: <code>[http] drucken = true</code>), zeigt das Scan-Ergebnis eine Druckerauswahl und den Knopf „Etikett drucken“ –
 nach dem Scannen eines erfaßten Akkus ebenso wie bei einer neuen Nummer. Der zuletzt gewählte Drucker wird im Browser
@@ -1017,6 +1142,7 @@ UPC, GTIN – zugeordnet über das Vorlagenfeld <code>ean</code>) an; Handscanne
 Kamera-Erkennung (<code>BarcodeDetector</code>, z. B. Chrome unter Android), erscheinen die Knöpfe „Kamera“ und „Foto“. Browser
 erlauben die Kamera nur über https oder 127.0.0.1 – über eine Heimnetzadresse mit http bleibt das Eingabefeld bzw. die
 Android-App, die selbst scannt.</p>
+<p><b>Mit HTTPS</b> (seit 0.9.3, <a href="#ep-https">Abschnitt 6.19</a>) gibt der Browser Kamera und Mitteilungen auch über die Heimnetz-Adresse frei, sobald dem CA-Zertifikat des Akku-Werkzeugs vertraut wird.</p>
 <p><b>Warum kein eingebauter QR-Leser in JavaScript?</b> Freie Leser wie jsQR stehen unter der Apache-Lizenz 2.0, die mit der
 GPL v2 dieses Programms nicht verträglich ist. Außerdem nützt er über http im Heimnetz nichts, weil der Browser dort die
 Kamera gar nicht freigibt.</p>
@@ -1376,6 +1502,9 @@ Ganzes ersetzt – also alle Kanäle bzw. alle Felder angeben.</li>
 das <b>zusammengeführte</b> Ergebnis, Fehlermeldungen nennen die erbende Datei.</li>
 <li>Auch <code>getestet</code> und <code>status</code> werden geerbt, wenn sie fehlen – geben Sie sie in einer Abwandlung
 deshalb immer ausdrücklich an.</li>
+<li><b>Angezeigter Name (seit 0.9.3):</b> Ein abgeleiteter Treiber zeigt nach dem Verbinden seinen eigenen Namen (ohne
+Klammerzusatz), wenn der Kennbuchstabe des Geräts zu ihm paßt – z. B. „Voltcraft ALC 8500 Expert“ statt „ALC 8500-2 Expert“.
+Meldet sich ein anderes Gerät, erscheint dessen Name mit dem Hinweis, das passende Modell zu wählen.</li>
 <li>Fehler: „basiert_auf „x“: keine Treiberdatei mit diesem Schlüssel gefunden“, „basiert_auf „x“: Kreis in der Vererbung (…)“.</li>
 <li>Ändert sich die Basis (z. B. durch ein Programm-Update), gilt die Änderung für die erbende Datei automatisch mit. Eine Freigabe eines ungeprüften Treibers muß dann neu bestätigt werden (Kapitel „Status geprüft/ungeprüft“).</li>
 </ul>
@@ -1625,7 +1754,9 @@ nach der <a href="#status">Freigabe</a>. Die ALM melden keine Seriennummer, die 
 <tr><td><code>akkutypen.code</code>, <code>programme.code</code></td><td>ASCII-Wert des Befehlsbuchstabens (78 = „N“, 76 = „L“); <code>zeichen</code> nennt den Buchstaben und wird geprüft</td></tr>
 <tr><td><code>akkutypen.u_nenn</code>, <code>stufe_v</code></td><td>Pflicht: Nennspannung je Zelle (mV) und Stufe des P-Befehls (1,2 V; Blei 2,0 V). Gesendet wird <code>P &lt;Kapazität in 10 mAh&gt;,&lt;Zellen × u_nenn ÷ stufe_v&gt;</code></td></tr>
 </table>
-<p>Die Startprüfung meldet zusätzlich Ströme über C/1 („Super schnell“ nur am Gerät mit Temperaturfühler). Die Gerätesuche hat
+<p>Die Schreibweise der ALM-Geräte entspricht den C-Werten: C/20 = 0,05 C, C/10 = 0,1 C, C/5 = 0,2 C, C/1 = 1 C (Erklärung:
+<a href="../bedienung/bedienung.de.html#c-rate">Bedienungsanleitung, „Was heißt 1 C?“</a>).
+Die Startprüfung meldet zusätzlich Ströme über C/1 („Super schnell“ nur am Gerät mit Temperaturfühler). Die Gerätesuche hat
 dafür den Knopf <span class="knopf">ALM erkennen (8O1)</span>: Er fragt nur auf Knopfdruck und nie an einer Schnittstelle, der
 schon ein Gerät zugeordnet ist.</p>
 <p>Fehlermeldungen der Familie: „code muß der ASCII-Wert eines Buchstabens sein“, „zeichen … paßt nicht zu code …“,
@@ -2582,7 +2713,7 @@ eine <code>namensnennung</code>.</p>
 
 <h2 id="geraete">36. Geräteübersicht und Prüfstand</h2>
 <p>Diese Übersicht sagt ehrlich, was bei welchem Gerät <b>am echten Gerät geprüft</b> ist und was nur aus Unterlagen oder gegen den
-<b>Emulator</b> (Nachbau im Programm) getestet wurde. Stand 27.12.2026, Fassung <span class="fassung">0.9.2</span> (<b>Beta</b>). Abschnitt 36.1 ist gleich lautend mit der Übersicht in der
+<b>Emulator</b> (Nachbau im Programm) getestet wurde. Stand 27.12.2026, Fassung <span class="fassung">0.9.3</span> (<b>Beta</b>). Abschnitt 36.1 ist gleich lautend mit der Übersicht in der
 Bedienungsanleitung und im Über-Fenster; 36.2 und 36.3 zeigen die Einzelheiten je Funktion. Wie die Treiber abgesichert
 wurden, steht in <a href="#absicherung">Kapitel 37</a>.</p>
 <table class="t"><tr><th style="width:22%">Stufe</th><th>Bedeutung</th></tr>

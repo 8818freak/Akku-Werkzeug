@@ -1,0 +1,29 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3: Befunde des Windows-Tests 0.9.3 (englische Oberfläche) – Deutsch
+# Mathias Akku-Werkzeug – supplement 0.9.3: findings of the Windows test 0.9.3 (English user interface) – German
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Diese Texte dienen vor allem der Rückwärtssuche Deutsch → Sprache der Desktop-Oberfläche (qt_sprache); die
+#   %-Platzhalter (%s, %d) werden von dort eingesetzt.
+#   These texts mainly serve the reverse lookup German → language of the desktop UI (qt_sprache); the %-placeholders
+#   (%s, %d) are filled in there.
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Fenster und Beschriftungen des Desktops / desktop windows and labels
+[vm093]
+messwerte_kanal = "Messwerte Kanal %s"
+messwerte_fuer_kanal = "Messwerte für Kanal %s"
+paarung_gefunden = "%d Akkus mit gemessener Kapazität, %d Gruppe(n) gefunden."
+standard_zellchemie = "Standard der Zellchemie"
+typ_oder_standard = "Akkutyp oder Standard der Zellchemie"
+kapazitaetstest_feld = "Kapazitätstest:"
+
+# Mac-App 0.9.3: Restzeit direkt nach dem Start (Strom noch nicht stabil) / remaining time right after the start
+[restzeit]
+ermitteln = "{schritt}: Restzeit wird ermittelt …"
+
+[einfach]
+ampel_laeuft_ermitteln = "Läuft – Restzeit wird ermittelt …"

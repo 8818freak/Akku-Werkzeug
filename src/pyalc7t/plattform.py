@@ -390,6 +390,25 @@ def neu_starten_vormerken():
 
 _BEIM_BEENDEN = []
 
+
+def hart_beenden(rc=0):
+   """Mac-App 0.9.3 (B1): Windows – Prozeß per TerminateProcess beenden (ohne die statischen Destruktoren der DLLs,
+   die ExitProcess/os._exit noch ausführen würde, während Qt-Fenster und QApplication absichtlich nicht abgebaut
+   sind). Mac/Linux: nichts tun (dort endet der Aufrufer mit os._exit wie bisher).
+   0.9.3 (B1): Windows – end the process via TerminateProcess (without the DLLs' static destructors that
+   ExitProcess/os._exit would still run while the Qt windows and QApplication are deliberately not torn down).
+   Mac/Linux: do nothing (the caller ends with os._exit as before)."""
+   if not ist_windows():
+      return
+   try:
+      import ctypes
+      k32 = ctypes.windll.kernel32
+      k32.GetCurrentProcess.restype = ctypes.c_void_p
+      k32.TerminateProcess.argtypes = (ctypes.c_void_p, ctypes.c_uint)
+      k32.TerminateProcess(k32.GetCurrentProcess(), int(rc) & 0xFFFFFFFF)
+   except Exception as e:
+      print("TerminateProcess: %s" % e, file=sys.stderr)
+
 def beim_beenden():
    """Vorgemerkte Aufgaben zum Programmende ausführen (z. B. Neustart). / run tasks queued for program end."""
    while _BEIM_BEENDEN:

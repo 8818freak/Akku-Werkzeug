@@ -42,7 +42,6 @@ from .alckanal import KanalError
 import collections
 import time
 from .alcrs232 import Rs232Error
-from . import plattform   # Mac-App: Tastenkürzel-Texte je System / shortcut texts per OS
 
 
 class cls_AlcThread(QtCore.QThread):
@@ -62,10 +61,23 @@ class cls_AlcThread(QtCore.QThread):
       self.running=True
       self.cond=QtCore.QMutex()
       self.auftraege= collections.deque()
+      self.lebenszeit= time.monotonic()     # Mac-App 0.9.3: Lebenszeichen der Schleife / sign of life of the loop
+      self.ident= None                      # threading-Kennung im Lauf / threading id while running
       self.parent.emit_message("Verbinde …")
 
    def isRunning(self):
       return(self.running)
+
+   def haengt(self, frist):
+      """DE: Mac-App 0.9.3 (elfter Windows-Test): True, wenn der Faden noch läuft, aber seit mehr als frist Sekunden
+      weder seine Schleife weitergekommen noch ein Schnittstellenaufruf zurückgekehrt ist (z. B. Schreiben an ein
+      angehaltenes Gegenüber). EN: 0.9.3 (eleventh Windows test): True if the thread still runs but for more than
+      frist seconds neither its loop advanced nor a port call returned (e.g. writing to a stopped peer)."""
+      if self.isFinished() or not self.running:
+         return False
+      from .alcrs232 import lebenszeichen
+      letzt= max(self.lebenszeit, lebenszeichen(self.ident) if self.ident else 0.0)
+      return time.monotonic() - letzt > frist
 
    def hat_auftraege(self):
       return len(self.auftraege) > 0
@@ -81,7 +93,7 @@ class cls_AlcThread(QtCore.QThread):
    def resume(self):
       self.pause= False
 
-   def finish(self, frist=20, beenden=False):
+   def finish(self, frist=20, beenden=False, hart=True):
       """Thread anhalten und warten. Liefert True, wenn er beendet ist.
       beenden=True (Programmende): kein terminate() – das kann mitten in Python/select hängenbleiben;
       läuft der Thread nach der Frist noch, entscheidet das Hauptprogramm (harter Ausstieg nach dem Aufräumen).
@@ -99,7 +111,8 @@ class cls_AlcThread(QtCore.QThread):
          if not beenden:
             QtCore.QCoreApplication.processEvents(QtCore.QEventLoop.AllEvents, 50)
          self.wait(50)
-      if not self.isFinished() and not beenden:
+      # Mac-App 0.9.3: hart=False (erster, kurzer Versuch beim Trennen) – nie terminate() / never terminate()
+      if not self.isFinished() and not beenden and hart:
          self.terminate()
          self.wait(1000)
       return self.isFinished()
@@ -112,6 +125,7 @@ class cls_AlcThread(QtCore.QThread):
          if text:
             self.parent.emit_message(text)
          fn()
+         self.lebenszeit= time.monotonic()     # Mac-App 0.9.3 / 0.9.3
 
    def _temperaturen(self, alc7t):
       """Mac-App 3.1: Gerätetemperaturen (höchstens alle 30 s, im Treiber zwischengespeichert) für die
@@ -137,6 +151,7 @@ class cls_AlcThread(QtCore.QThread):
       no polling loop without a pause; jobs are still handled at once while waiting."""
       while self.running and not self.isInterruptionRequested():
          rest= self.RUNDE_MIN_S - (time.monotonic() - start)
+         self.lebenszeit= time.monotonic()     # Mac-App 0.9.3 / 0.9.3
          if rest <= 0:
             break
          if self.auftraege:
@@ -172,6 +187,8 @@ class cls_AlcThread(QtCore.QThread):
             ui_call(lambda: zusatzfunktionen.akku_erkannt(alc7t, p))
 
    def run(self):
+      import threading
+      self.ident= threading.get_ident(); self.lebenszeit= time.monotonic()
       kanal= next(iter(self.kanaele.values()))
       alc7t= kanal.alc7t          # Mac-App 3.0: das Gerät (geraet.Geraet) / the device
       name= getattr(alc7t, "name", "ALC 7000")
@@ -182,6 +199,10 @@ class cls_AlcThread(QtCore.QThread):
          info= alc7t.commobject.verbinden()
       except Rs232Error as e:
          msg= e.value
+         # Mac-App 0.9.3: beim gewollten Trennen (Neu verbinden, Wache) still enden – kein Aufräumen des neuen
+         # Fadens / on an intended disconnect end quietly – no clean-up of the new thread
+         if not self.running:
+            return
          mitteilung("%s – keine Verbindung" % name, "Das Ladegerät antwortet nicht: " + msg, "fehler")
          ui_call(lambda: QtWidgets.QMessageBox.critical(self.parent,'Fehler',"Keine Antwort von %s: %s" % (name, msg)))
          self.parent.emit_message('nicht verbunden')
@@ -207,6 +228,7 @@ class cls_AlcThread(QtCore.QThread):
             self._auftraege_abarbeiten()
             if not self.running or self.isInterruptionRequested():
                break
+            self.lebenszeit= time.monotonic()
             if self.pause:
                time.sleep(0.1)
                continue
@@ -219,8 +241,18 @@ class cls_AlcThread(QtCore.QThread):
                self._transponder(alc7t)
                self._runde_warten(runde_start)
       except KanalError as e:
-         mitteilung("%s – Verbindung verloren" % name, "%s: %s. Laufende Ladungen gehen im Gerät weiter; mit Datei → Neu verbinden (%s) wieder aufnehmen." % (e.msg, e.add_msg, plattform.taste("⌘R")), "fehler")
-         self.parent.emit_message('Fehler: '+e.msg+': '+str(e.add_msg))
-         self.parent.emit_crash()
+         if not self.running:          # Mac-App 0.9.3: gewolltes Trennen / intended disconnect
+            self.parent.emit_message('nicht verbunden')
+            return
+         # DE: Mac-App 0.9.3 (zwölfter Windows-Test): Verbindungsverlust einheitlich über das Gerät melden (genau eine
+         #     Mitteilung + Statuszeile „nicht verbunden – Grund“, übersetzt, im GUI-Faden) – derselbe Weg wie die Wache.
+         # EN: 0.9.3 (twelfth Windows test): report the lost connection uniformly through the device (exactly one
+         #     notification + status "nicht verbunden – reason", translated, in the GUI thread) – same path as the watchdog.
+         grund= "%s: %s" % (e.msg, e.add_msg) if str(e.add_msg or "").strip() else str(e.msg)
+         if hasattr(self.parent, "emit_verloren"):
+            self.parent.emit_verloren(grund)
+         else:
+            self.parent.emit_message('Fehler: '+grund)
+            self.parent.emit_crash()
       else:
          self.parent.emit_message('nicht verbunden')

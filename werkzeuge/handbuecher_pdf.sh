@@ -29,3 +29,7 @@ for d in bedienung:Bedienungsanleitung einrichtung:"Einrichtung und Verwaltung" 
   mk "$M/$o/$o.de.html" "$M/$o/$N $t V $V $D.pdf" de
   mk "$M/$o/$o.en.html" "$M/$o/$N $t V $V [EN] $D.pdf" en
 done
+# DE: 0.9.3: Ladelexikon aus lexikon.toml (Hilfeseiten, CMS-Seiten, PDFs DE/EN im selben Ordnerschema)
+# EN: 0.9.3: charging lexicon from lexikon.toml (help pages, CMS pages, PDFs DE/EN in the same folder scheme)
+$PY $W/lexikon_erzeugen.py --fassung $V --stand $T --pdf || exit 1
+ls -la "$M/lexikon/"*.pdf

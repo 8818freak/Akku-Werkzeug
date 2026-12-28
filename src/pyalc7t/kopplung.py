@@ -104,10 +104,65 @@ def adressen(hoechstens=3):
    return ergebnis
 
 
+def schema(cfg_http):
+   """Mac-App 0.9.3: bevorzugtes Adreßschema der Webseite – „https“, sobald HTTPS eingeschaltet ist, sonst „http“.
+   0.9.3: preferred URL scheme of the web page – "https" as soon as HTTPS is switched on, else "http"."""
+   return "https" if (cfg_http or {}).get("https") else "http"
+
+
+def _int(x, vorgabe):
+   try:
+      return int(x) if x not in (None, "") else vorgabe
+   except (TypeError, ValueError):
+      return vorgabe
+
+
+def ports(cfg_http):
+   """Mac-App 0.9.3: (http-Port oder 0, https-Port oder 0) nach den Einstellungen: nur http / beides / nur https.
+   0.9.3: (http port or 0, https port or 0) after the settings: http only / both / https only."""
+   c = cfg_http or {}
+   hp = _int(c.get("port"), 8657)
+   sp = _int(c.get("https_port"), 8658) if c.get("https") else 0
+   if sp and c.get("nur_https"):
+      hp = 0
+   return hp, sp
+
+
+def webadressen(cfg_http, adr=None):
+   """Mac-App 0.9.3: Adressen, unter denen die Webseite erreichbar ist (gemeinsam für Reiter „HTTP / Webseite“,
+   Statuszeile und Kopplung) → dict(an, nur_lokal, port, schema, adressen=[url, …]). Ohne „auch aus dem Heimnetz
+   erreichbar“ nur 127.0.0.1; sonst alle Heimnetz-IPv4-Adressen (ohne IPv6/Link-local), <rechner>.local und zuletzt
+   127.0.0.1. Nichts wird geöffnet oder gesendet.
+   0.9.3: addresses of the web page (shared by the "HTTP / Webseite" tab, status line and pairing). Without home
+   network access only 127.0.0.1; otherwise all home IPv4 addresses (no IPv6/link-local), <host>.local and finally
+   127.0.0.1. Nothing is opened or sent."""
+   # Mac-App 0.9.3: mit HTTPS zuerst die https-Adressen (eigener Port), bei „beides“ danach die http-Adressen
+   # 0.9.3: with HTTPS the https addresses first (own port), with "both" the http addresses after them
+   c = cfg_http or {}
+   hp, sp = ports(c)
+   sch = schema(c)
+   port = sp or hp
+   paare = [(x, y) for x, y in (("https", sp), ("http", hp)) if y]
+   if not c.get("heimnetz"):
+      return dict(an=bool(c.get("an")), nur_lokal=True, port=port, schema=sch, http_port=hp, https_port=sp,
+                  adressen=["%s://127.0.0.1:%d/" % (x, y) for x, y in paare])
+   a = list(adr) if adr is not None else adressen(hoechstens=8)
+   urls = []
+   for x, y in paare:
+      urls += ["%s://%s:%d/" % (x, h, y) for h in a if h and ":" not in h] + ["%s://127.0.0.1:%d/" % (x, y)]
+   return dict(an=bool(c.get("an")), nur_lokal=False, port=port, schema=sch, http_port=hp, https_port=sp,
+               adressen=urls)
+
+
 # ------------------------------------------------------------------ Codes
-def code_neu(port, benutzer="", name="", adr=None):
+def code_neu(port, benutzer="", name="", adr=None, https_port=0, pin=""):
    """Neuen Einmal-Code anlegen → dict(code, inhalt, adressen, port, gueltig_s, gueltig_bis, benutzer).
-   create a new one-time code."""
+   Mac-App 0.9.3: mit HTTPS hängt am Code „;s=<https-Port>;f=<Pin>“ (Pin = SHA-256 des CA-Zertifikats, base64url).
+   Rückwärtsverträglich: ältere Apps lesen weiter vier Felder, verbinden per http über <port> und schicken den Code
+   samt Zusatz – der Rechner schneidet ihn beim Einlösen ab. Bei „nur https“ ist <port> der https-Port.
+   create a new one-time code. 0.9.3: with HTTPS the code gets ";s=<https port>;f=<pin>" (pin = SHA-256 of the CA
+   certificate, base64url). Backwards compatible: older apps still read four fields, connect via http on <port> and
+   send the code including the suffix, which the computer cuts off. With "https only" <port> is the https port."""
    code = "".join(secrets.choice(_ZEICHEN) for _ in range(10))
    ablauf = time.time() + GUELTIG_S
    with _SPERRE:
@@ -115,17 +170,36 @@ def code_neu(port, benutzer="", name="", adr=None):
          del _OFFEN[k]
       _OFFEN[_h(code)] = dict(benutzer=benutzer or "", ablauf=ablauf, name=name or "")
    a = list(adr) if adr is not None else adressen()
-   inhalt = "%s:%s:%d:%s" % (PRAEFIX, ",".join(a), int(port), code)
-   return dict(code=code, inhalt=inhalt, adressen=a, port=int(port), gueltig_s=GUELTIG_S, benutzer=benutzer or "",
+   port = int(port or https_port)
+   zusatz = (";s=%d;f=%s" % (int(https_port), pin)) if (https_port and pin) else ""
+   inhalt = "%s:%s:%d:%s%s" % (PRAEFIX, ",".join(a), port, code, zusatz)
+   return dict(code=code, inhalt=inhalt, adressen=a, port=port, gueltig_s=GUELTIG_S, benutzer=benutzer or "",
+               https_port=int(https_port or 0) if zusatz else 0, pin=pin if zusatz else "",
                gueltig_bis=datetime.datetime.fromtimestamp(ablauf).isoformat(timespec="seconds"))
 
 
 def zerlegen(inhalt):
-   """AWV1-Inhalt → (adressen, port, code) oder None. / parse the content."""
+   """AWV1-Inhalt → (adressen, port, code) oder None; Mac-App 0.9.3: Zusatz „;s=…;f=…“ gehört nicht zum Code
+   (siehe zusatz()). / parse the content; 0.9.3: the ";s=…;f=…" suffix is not part of the code (see zusatz())."""
    t = (inhalt or "").strip().split(":")
    if len(t) != 4 or t[0] != PRAEFIX or not t[2].isdigit():
       return None
-   return [a for a in t[1].split(",") if a], int(t[2]), t[3]
+   return [a for a in t[1].split(",") if a], int(t[2]), t[3].split(";")[0]
+
+
+def zusatz(inhalt):
+   """Mac-App 0.9.3: HTTPS-Angaben aus dem Code → dict(https_port, pin) (leer ohne HTTPS).
+   0.9.3: HTTPS details from the code → dict(https_port, pin) (empty without HTTPS)."""
+   t = (inhalt or "").strip().split(":")
+   erg = {}
+   if len(t) == 4:
+      for teil in t[3].split(";")[1:]:
+         k, _, v = teil.partition("=")
+         if k == "s" and v.isdigit():
+            erg["https_port"] = int(v)
+         elif k == "f" and re.fullmatch(r"[A-Za-z0-9_-]{43}", v):
+            erg["pin"] = v
+   return erg if len(erg) == 2 else {}
 
 
 def gesperrt(adresse):
@@ -141,6 +215,8 @@ def einloesen(code, adresse):
    Redeems the code (only once) → dict(user, name) or ValueError; too many failures from one address → PermissionError."""
    if gesperrt(adresse):
       raise PermissionError("Zu viele Fehlversuche – bitte eine Minute warten")
+   # Mac-App 0.9.3: Zusatz „;s=…;f=…“ (ältere Apps schicken ihn mit) abschneiden / cut off the HTTPS suffix
+   code = str(code or "").split(";")[0]
    with _SPERRE:
       e = _OFFEN.pop(_h(str(code or "").strip().upper()), None)
       if e is None or e["ablauf"] < time.time():
@@ -214,8 +290,9 @@ def geraet_neu(name):
    return s
 
 
-def geraet_pruefen(schluessel):
-   """True, wenn der Schlüssel zu einem gekoppelten Handy gehört. / key belongs to a paired phone."""
+def geraet_pruefen(schluessel, adresse=None):
+   """True, wenn der Schlüssel zu einem gekoppelten Handy gehört. Mac-App 0.9.3: letzte Adresse wird gemerkt (Liste
+   „Zugänge“). / key belongs to a paired phone. 0.9.3: the last address is remembered (access list)."""
    if not schluessel or len(schluessel) < 20:
       return False
    h = _h(schluessel)
@@ -223,9 +300,12 @@ def geraet_pruefen(schluessel):
    for g in d["geraete"]:
       if hmac.compare_digest(g["hash"], h):
          jetzt = _jetzt()
-         if g.get("zuletzt", "")[:16] != jetzt[:16]:       # höchstens einmal je Minute schreiben / ≤ 1/min
+         neu_adr = adresse is not None and str(adresse)[:64] != g.get("adresse", "")
+         if g.get("zuletzt", "")[:16] != jetzt[:16] or neu_adr:   # höchstens einmal je Minute / ≤ 1/min
             with _SPERRE:
                g["zuletzt"] = jetzt
+               if adresse is not None:
+                  g["adresse"] = str(adresse)[:64]
                try:
                   _speichern(d)
                except OSError:

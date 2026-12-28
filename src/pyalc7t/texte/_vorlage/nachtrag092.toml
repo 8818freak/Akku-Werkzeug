@@ -100,8 +100,8 @@ fehler = "Check failed: {text}"
 geladen = "Downloaded: {pfad}"
 # DE: Herunterladen fehlgeschlagen: {text}
 laden_fehler = "Download failed: {text}"
-# DE: Zum Installieren die geladene Datei selbst öffnen. Die Android-App bekommt den Hinweis über den Mac; installiert wird dort nur nach Bestätigung am Handy.
-hinweis_installation = "To install, open the downloaded file yourself. The Android app gets the notice via the Mac; it is installed there only after confirming on the phone."
+# DE: Zum Installieren die geladene Datei selbst öffnen. Die Android-App bekommt den Hinweis über den Rechner; installiert wird dort nur nach Bestätigung am Handy.
+hinweis_installation = "To install, open the downloaded file yourself. The Android app gets the notice via the computer; it is installed there only after confirming on the phone."
 # DE: Neue Fassung {fassung} von Mathias Akku-Werkzeug verfügbar (Hilfe → Nach Aktualisierungen suchen …).
 meldung_neu = "New version {fassung} of Mathias Akku-Werkzeug available (Help → Check for updates …)."
 # DE: Neue App-Fassung {fassung} verfügbar.

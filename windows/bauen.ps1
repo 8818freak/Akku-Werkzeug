@@ -347,6 +347,20 @@ if (-not $OhneProbe) {
     $env:APPDATA = Join-Path $ProbeOrdner 'Roaming'
     $env:LOCALAPPDATA = Join-Path $ProbeOrdner 'Local'
     New-Item -ItemType Directory -Path $env:APPDATA, $env:LOCALAPPDATA -Force | Out-Null
+    # Mac-App 0.9.3 (N1): auch den Benutzerordner umlenken (USERPROFILE, HOMEDRIVE/HOMEPATH, HOME) – sonst legte
+    # die Probe ihre Sicherung im echten Dokumente-Ordner an. Danach wird alles zurückgesetzt und der Wegwerf-Ordner
+    # gelöscht. Ein vorher fehlendes HOME wird mit $null wieder entfernt.
+    # 0.9.3 (N1): also redirect the user folder (USERPROFILE, HOMEDRIVE/HOMEPATH, HOME) – otherwise the check put its
+    # backup into the real Documents folder. Afterwards everything is restored and the throw-away folder deleted.
+    # A HOME that was missing before is removed again with $null.
+    $altUserProfile = $env:USERPROFILE; $altHomeDrive = $env:HOMEDRIVE; $altHomePath = $env:HOMEPATH; $altHome = $env:HOME
+    $ProbeHeim = Join-Path $ProbeOrdner 'Heim'
+    New-Item -ItemType Directory -Path (Join-Path $ProbeHeim 'Documents') -Force | Out-Null
+    $ProbeHeimVoll = (Resolve-Path -LiteralPath $ProbeHeim).ProviderPath
+    $env:USERPROFILE = $ProbeHeimVoll
+    $env:HOMEDRIVE = [System.IO.Path]::GetPathRoot($ProbeHeimVoll).TrimEnd('\')
+    $env:HOMEPATH = $ProbeHeimVoll.Substring($env:HOMEDRIVE.Length)
+    $env:HOME = $ProbeHeimVoll
     $probeOk = $true
     try {
         # a) Dienst ohne Bildschirm: Beispiel schreiben und prüfen / headless service: write example and check
@@ -390,6 +404,13 @@ if (-not $OhneProbe) {
         $probeOk = $false
     } finally {
         $env:APPDATA = $altAppData; $env:LOCALAPPDATA = $altLocal; $env:QT_QPA_PLATFORM = $altQpa
+        $env:USERPROFILE = $altUserProfile; $env:HOMEDRIVE = $altHomeDrive; $env:HOMEPATH = $altHomePath
+        $env:HOME = $altHome
+        # Wegwerf-Benutzerordner der Probe löschen (Ausgabedateien im Probeordner bleiben zum Nachlesen)
+        # delete the check's throw-away user folder (output files in the test folder stay for reading)
+        if (Test-Path -LiteralPath $ProbeHeim) {
+            Remove-Item -LiteralPath $ProbeHeim -Recurse -Force -ErrorAction SilentlyContinue
+        }
     }
     if ($probeOk) { $Probe = 'in Ordnung' } else { $Probe = 'MIT FEHLERN (siehe oben)' }
 }

@@ -20,10 +20,26 @@ import java.util.Map;
 public class Api {
    public static final int STANDARD_PORT = 8657;
 
-   /** Fehler mit HTTP-Code und Text des Dienstes. / error with HTTP code and the service's message. */
+   /** Fehler mit HTTP-Code und Text des Dienstes. 0.9.3: dazu die Kennung „code“ der Antwort (z. B.
+    *  „benutzeranmeldung_aus“, „passwort_warnung“), leer wenn keine.
+    *  error with HTTP code and the service's message. 0.9.3: plus the answer's "code" identifier, empty if none. */
    public static class Fehler extends IOException {
       public final int code;
-      public Fehler(int code, String text) { super(text); this.code = code; }
+      public final String kennung;
+      public Fehler(int code, String text) { this(code, text, ""); }
+      public Fehler(int code, String text, String kennung) {
+         super(text); this.code = code; this.kennung = kennung == null ? "" : kennung;
+      }
+   }
+
+   /** 0.9.3: Fehler aus einer JSON-Fehlerantwort bilden (Text „meldung“ bzw. „fehler“, Kennung „code“).
+    *  0.9.3: build the error from a JSON error answer (text "meldung" or "fehler", identifier "code"). */
+   public static Fehler fehlerAus(int code, Object antwort) {
+      Map<String, Object> m = Json.obj(antwort);
+      String t = Json.str(m, "meldung");
+      if (t.isEmpty()) t = Json.str(m, "fehler");
+      if (t.isEmpty()) t = "HTTP " + code;
+      return new Fehler(code, t, Json.str(m, "code"));
    }
 
    private final String basis;      // z. B. / e.g. http://192.168.1.5:8657
@@ -36,6 +52,19 @@ public class Api {
    public Api(String basis, String token) {
       this.basis = basis;
       this.token = token == null ? "" : token;
+   }
+
+   // 0.9.3: Pin der eigenen CA des Rechners (beim Koppeln per Code gemerkt; leer = Android-Vertrauen)
+   // 0.9.3: pin of the computer's own CA (remembered when pairing by code; empty = Android trust)
+   private volatile String pin = "";
+   public void pin(String p) { pin = p == null ? "" : p; }
+   public String pin() { return pin; }
+
+   /** 0.9.3: Verbindung öffnen, bei https mit Pin. / open a connection, with the pin for https. */
+   private HttpURLConnection oeffnen(URL u) throws IOException {
+      HttpURLConnection c = (HttpURLConnection) u.openConnection();
+      Pinning.anwenden(c, pin);
+      return c;
    }
 
    public String basis() { return basis; }
@@ -105,7 +134,7 @@ public class Api {
 
    private Object anfrage(String methode, String pfad, String koerper, int lesezeitMs) throws IOException {
       URL u = new URL(basis + "/api/v1/" + mitSprache(pfad));
-      HttpURLConnection c = (HttpURLConnection) u.openConnection();
+      HttpURLConnection c = oeffnen(u);              // 0.9.3: mit Pin / with the pin
       try {
          c.setInstanceFollowRedirects(false);      // nie woandershin folgen / never follow elsewhere
          c.setConnectTimeout(zeitgrenzeMs);
@@ -133,13 +162,7 @@ public class Api {
             if (code >= 400) throw new Fehler(code, "HTTP " + code);
             throw new Fehler(code, "Antwort ist kein JSON / response is not JSON");
          }
-         if (code >= 400) {
-            Map<String, Object> m = Json.obj(o);
-            String t = Json.str(m, "meldung");
-            if (t.isEmpty()) t = Json.str(m, "fehler");
-            if (t.isEmpty()) t = "HTTP " + code;
-            throw new Fehler(code, t);
-         }
+         if (code >= 400) throw fehlerAus(code, o);
          return o;
       } finally {
          c.disconnect();
@@ -149,7 +172,7 @@ public class Api {
    /** 0.90: Binärdaten holen (PDF), höchstens maxBytes; Fehler mit dem Text des Dienstes.
     *  0.90: fetch binary data (PDF), at most maxBytes; errors with the service's text. */
    public byte[] holeBytes(String pfad, int maxBytes) throws IOException {
-      HttpURLConnection c = (HttpURLConnection) new URL(basis + "/api/v1/" + mitSprache(pfad)).openConnection();
+      HttpURLConnection c = oeffnen(new URL(basis + "/api/v1/" + mitSprache(pfad)));
       try {
          c.setInstanceFollowRedirects(false);
          c.setConnectTimeout(zeitgrenzeMs);
@@ -184,7 +207,7 @@ public class Api {
    /** 0.90: gemeinsamer Textkatalog beider Sprachen (ohne Anmeldung, nur von der eingetragenen Adresse).
     *  0.90: shared catalogue of both languages (no login needed, only from the configured address). */
    public String texteJson() throws IOException {
-      HttpURLConnection c = (HttpURLConnection) new URL(basis + "/texte.json?alle=1").openConnection();
+      HttpURLConnection c = oeffnen(new URL(basis + "/texte.json?alle=1"));
       try {
          c.setInstanceFollowRedirects(false);
          c.setConnectTimeout(zeitgrenzeMs);
@@ -392,6 +415,26 @@ public class Api {
    }
 
    public Map<String, Object> lotsePlaene() throws IOException { return Json.obj(get("lotse/plaene")); }
+
+   // Mac-App 0.9.3: Rolle „Einfach“ – Startseite (Kacheln mit Ampel, eigene Pläne), Vorschlag, Start, Quittung
+   // 0.9.3: role "Simple" – start page (tiles with traffic light, own plans), suggestion, start, acknowledgement
+   /** Kacheln mit Ampel und eigene Pläne. / tiles with traffic light and own plans. */
+   public Map<String, Object> einfachStand() throws IOException { return Json.obj(get("einfach/stand")); }
+
+   /** Gescannten Text auflösen und EINEN Kanal mit dem Programm des Lotsen vorschlagen. / resolve and suggest one channel. */
+   public Map<String, Object> einfachVorschlag(String text) throws IOException {
+      return Json.obj(get("einfach/vorschlag?akku=" + kodieren(text)));
+   }
+
+   /** Spannung prüfen und mit dem Programm des Lotsen starten. / check the voltage and start with the pilot's program. */
+   public Map<String, Object> einfachStart(String akku, String gid, int kanal) throws IOException {
+      return Json.obj(post("einfach/start", Json.map("akku", akku, "geraet", gid, "kanal", kanal)));
+   }
+
+   /** „Akku fertig – herausnehmen“ bestätigen. / acknowledge "battery done – remove it". */
+   public Map<String, Object> einfachQuittieren(String gid, int kanal) throws IOException {
+      return Json.obj(post("einfach/quittieren", Json.map("geraet", gid, "kanal", kanal)));
+   }
 
    // ------------------------------------------------------------------ Gastakkus / guest batteries
    public Map<String, Object> gastListe() throws IOException { return Json.obj(get("gast/liste")); }

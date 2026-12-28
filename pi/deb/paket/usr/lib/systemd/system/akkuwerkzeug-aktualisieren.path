@@ -1,0 +1,11 @@
+# Mathias Akku-Werkzeug 0.9.3: wartet auf einen Aktualisierungsauftrag der Einrichtungsseite (keine Netzzugriffe).
+# waits for an update order from the setup page (no network access).
+[Unit]
+Description=Mathias Akku-Werkzeug: Aktualisierungsauftrag abwarten (update order watch)
+
+[Path]
+PathExists=/var/lib/akkuwerkzeug/aktualisierung/auftrag.json
+Unit=akkuwerkzeug-aktualisieren.service
+
+[Install]
+WantedBy=multi-user.target

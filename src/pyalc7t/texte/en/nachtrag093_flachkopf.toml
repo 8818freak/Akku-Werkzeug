@@ -1,0 +1,33 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3: Flachkopf-Zellen (ohne Pluspol-Nippel) – Englisch
+# Mathias Akku-Werkzeug – supplement 0.9.3: flat-top cells (no positive nub) – English
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({name}, {wert}), gleich in allen Sprachen.
+# Ein Schlüssel darf nur in EINER Datei stehen; das Begriffsverzeichnis gilt auch hier.
+# A key may appear in ONE file only; the glossary applies here too.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Merkmal am Akkutyp und am Akku (Programm, Webseite, App) / attribute on battery type and battery (all interfaces)
+[flachkopf]
+merkmal = "Flat top (no positive nub)"
+feld = "Flat top"
+marke = "FT"
+marke_tip = "Flat-top cell (no positive nub)"
+typ_tip = "Cells without a positive nub (\"flat top\") reach the recessed positive contact of some charger bays poorly. Batteries of this type inherit the attribute; it can be set differently on the battery."
+akku_tip = "For marked batteries a contact hint appears when the device reports \"no battery\", and optionally \"FT\" on the label."
+erben = "like battery type ({wert})"
+erben_kurz = "like battery type"
+ja = "yes"
+nein = "no"
+vom_typ = "from battery type"
+hinweis = "Flat-top cell – check the contact: use a magnet (e.g. neodymium 5 × 2 mm, not protruding over the edge) or a brass cap; do not solder (heat, safety vent)."
+hinweis_kurz = "Flat-top cell – check the contact (magnet or brass cap, hover for details)"
+vorlage_name = "{name} flat top"
+log_ja = "Flat-top attribute set on the battery"
+log_nein = "Flat-top attribute switched off on the battery"
+log_erben = "Flat-top attribute like battery type"
+etikett = "\"FT\" on labels of flat-top batteries"
+etikett_tip = "Small mark \"FT\" so you see when inserting that the cell has no positive nub. Appears only on batteries marked this way."

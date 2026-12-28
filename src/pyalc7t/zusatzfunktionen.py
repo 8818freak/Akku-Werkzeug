@@ -54,7 +54,32 @@ def _freigabe_erfragen(parent, geraet, faehigkeit, was):
 
 # ------------------------------------------------------------------------------ Uhr / clock
 def uhr_text(z):
-   return z.strftime("%d.%m.%Y %H:%M:%S") if z else "?"
+   """Datum und Uhrzeit in der Form der Oberflächensprache (Mac-App 0.9.3: Englisch JJJJ-MM-TT).
+   date and time in the UI language's format (0.9.3: English YYYY-MM-DD)."""
+   from . import texte as _T
+   return (_T.Datum(z).text(_T.sprache()) + z.strftime(" %H:%M:%S")) if z else "?"
+
+
+# DE: Mac-App 0.9.3 (vierter Windows-Test): „Mac-Uhr“ nur auf macOS, sonst „Rechneruhr“ (Windows/Linux). Die Vorlagen
+#     werden erst übersetzt und dann befüllt (robuster als die Rückwärtssuche über den fertigen Text).
+# EN: 0.9.3 (fourth Windows test): "Mac clock" on macOS only, otherwise "computer clock" (Windows/Linux). The templates
+#     are translated first and filled afterwards (more robust than the reverse lookup of the finished text).
+UHR_TEXTE = {
+   True: dict(knopf="Mit Mac-Uhr stellen …", zeile="Mac-Uhr: %s", abweichung="Mac-Uhr: %s · Abweichung %s%d s",
+              frage="Uhr des Geräts stellen?\n\nalt: %s\nneu: %s (Mac-Uhr)"),
+   False: dict(knopf="Mit Rechneruhr stellen …", zeile="Rechneruhr: %s",
+               abweichung="Rechneruhr: %s · Abweichung %s%d s",
+               frage="Uhr des Geräts stellen?\n\nalt: %s\nneu: %s (Rechneruhr)"),
+}
+
+
+def uhr_vorlage(art, mac=None):
+   """Übersetzte Vorlage art („knopf“, „zeile“, „abweichung“, „frage“) für die Uhr dieses Rechners.
+   translated template for the clock of this computer."""
+   from . import texte as _T, plattform
+   if mac is None:
+      mac = plattform.ist_mac()
+   return _T.uebersetzen(UHR_TEXTE[bool(mac)][art])
 
 
 class UhrDialog(QtWidgets.QDialog):
@@ -76,15 +101,18 @@ class UhrDialog(QtWidgets.QDialog):
       self.vorschau = QtWidgets.QLabel(); self.vorschau.setWordWrap(True)
       lay.addWidget(self.vorschau)
       kn = QtWidgets.QHBoxLayout()
-      self.lesen_knopf = QtWidgets.QPushButton("Uhrzeit lesen"); self.lesen_knopf.clicked.connect(self.lesen)
-      self.stellen_knopf = QtWidgets.QPushButton("Mit Mac-Uhr stellen …"); self.stellen_knopf.clicked.connect(self.stellen)
+      # Mac-App 0.9.3: ohne das Häkchen-Argument von clicked/triggered (sonst landet False im ersten Parameter)
+      # 0.9.3: without the checked argument of clicked/triggered (otherwise False ends up in the first parameter)
+      self.lesen_knopf = QtWidgets.QPushButton("Uhrzeit lesen"); self.lesen_knopf.clicked.connect(lambda *_: self.lesen())
+      self.stellen_knopf = QtWidgets.QPushButton(uhr_vorlage("knopf")); self.stellen_knopf.clicked.connect(self.stellen)
       kn.addWidget(self.lesen_knopf); kn.addWidget(self.stellen_knopf); kn.addStretch(1)
       zu = QtWidgets.QPushButton("Schließen"); zu.clicked.connect(self.accept); kn.addWidget(zu)
       lay.addLayout(kn)
       self.status = QtWidgets.QLabel(); self.status.setStyleSheet("color: gray"); self.status.setWordWrap(True)
       lay.addWidget(self.status)
       grund = _gesperrt(geraet, "echtzeituhr")
-      self.status.setText(("Stellen: " + grund) if grund else
+      from . import texte as _T
+      self.status.setText((_T.uebersetzen("Stellen: %s") % _T.uebersetzen(grund)) if grund else
                           "Der Uhrbefehl ist durch zwei Quellen bestätigt (ChargeProfessional, ELVjournal 3/2009).")
       self.takt = QtCore.QTimer(self); self.takt.timeout.connect(self._ticken); self.takt.start(1000)
       self.resize(520, 180)
@@ -98,9 +126,9 @@ class UhrDialog(QtWidgets.QDialog):
          g = g.replace(microsecond=0)
          ab = int(round((g - jetzt).total_seconds()))
          self.anzeige.setText("Uhrzeit im Gerät: %s" % uhr_text(g))
-         self.vorschau.setText("Mac-Uhr: %s · Abweichung %s%d s" % (uhr_text(jetzt), "+" if ab > 0 else "", ab))
+         self.vorschau.setText(uhr_vorlage("abweichung") % (uhr_text(jetzt), "+" if ab > 0 else "", ab))
       else:
-         self.vorschau.setText("Mac-Uhr: %s" % uhr_text(jetzt))
+         self.vorschau.setText(uhr_vorlage("zeile") % uhr_text(jetzt))
 
    def lesen(self, fertig_danach=None):
       """Uhr im Gerätethread lesen; Lesezeitpunkt merken, damit die Anzeige danach weiterläuft.
@@ -123,8 +151,9 @@ class UhrDialog(QtWidgets.QDialog):
          return
       alt = (self.geraet_zeit + (datetime.datetime.now() - self.gelesen_um)) if self.geraet_zeit else None
       neu = datetime.datetime.now().replace(microsecond=0)
-      t = "Uhr des Geräts stellen?\n\nalt: %s\nneu: %s (Mac-Uhr)" % (uhr_text(alt.replace(microsecond=0)) if alt else "nicht gelesen",
-                                                                      uhr_text(neu))
+      from . import texte as _T
+      t = uhr_vorlage("frage") % (uhr_text(alt.replace(microsecond=0)) if alt else _T.uebersetzen("nicht gelesen"),
+                                  uhr_text(neu))
       if QtWidgets.QMessageBox.question(self, "Uhr stellen", t) != QtWidgets.QMessageBox.Yes:
          return
       from .geraetefunktionen import _job
@@ -281,7 +310,10 @@ class TransponderDialog(QtWidgets.QDialog):
       self.status = QtWidgets.QLabel(); self.status.setStyleSheet("color: gray"); self.status.setWordWrap(True)
       lay.addWidget(self.status)
       grund = _gesperrt(geraet, "transponder")
-      self.status.setText(("Anlernen, Löschen und Setzen: " + grund + " Lesen und Zuordnen gehen sofort.") if grund else "")
+      from . import texte as _T
+      self.status.setText((_T.uebersetzen("Anlernen, Löschen und Setzen: %s Lesen und Zuordnen gehen sofort.") %
+                           _T.uebersetzen(grund))
+                          if grund else "")
       self.resize(720, 640)
       self._fuellen()
       QtCore.QTimer.singleShot(0, self.aktiv_lesen)
@@ -325,8 +357,12 @@ class TransponderDialog(QtWidgets.QDialog):
          """Ergebnis anzeigen und die Zeile wählen (GUI-Thread). / shows the result and selects the row (GUI thread)."""
          self.geraet.transponder_platz = p
          nr = zuordnungen(self.co).get(p, {}).get("akku", "")
-         self.aktiv.setText("Aktiver Akku: Platz %d%s%s" % (p + 1, (" „%s“" % self.namen[p]) if self.namen.get(p) else "",
-                                                            (" → Akku %s" % nr) if nr else " (keinem Akku zugeordnet)"))
+         # Mac-App 0.9.3: Teile einzeln übersetzen / translate the parts one by one
+         from . import texte as _T
+         _u = _T.uebersetzen
+         self.aktiv.setText(_u("Aktiver Akku: Platz %d%s%s") % (
+            p + 1, (" „%s“" % self.namen[p]) if self.namen.get(p) else "",
+            (" " + _u("→ Akku %s") % nr) if nr else " " + _u("(keinem Akku zugeordnet)")))
          self._fuellen()
          self.tab.selectRow(p)
       _job(self.geraet, "Lese aktiven Akku", self.co.aktiver_akku_lesen, fertig, self)
@@ -426,10 +462,11 @@ class TransponderDialog(QtWidgets.QDialog):
 def menue_punkte(geraet):
    """Menüpunkte für geraetefunktionen.menue, nur für Fähigkeiten, die Treiber und Gerät haben.
    menu entries for geraetefunktionen.menue, only for abilities the driver and device have."""
+   from . import texte as _T          # Mac-App 0.9.3: Beschriftungen aus dem Katalog / labels from the catalogue
    b = geraet.commobject.b
    p = []
    if b.kann("echtzeituhr") and hasattr(geraet.commobject, "uhr_lesen"):
-      p.append(("Uhr des Geräts …", lambda: UhrDialog(geraet).exec()))
+      p.append((_T.t("desktop093.menue_uhr"), lambda: UhrDialog(geraet).exec()))
    if b.kann("transponder") and hasattr(geraet.commobject, "aktiver_akku_lesen"):
-      p.append(("Transponder und aktiver Akku …", lambda: TransponderDialog(geraet).exec()))
+      p.append((_T.t("desktop093.menue_transponder"), lambda: TransponderDialog(geraet).exec()))
    return p

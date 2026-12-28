@@ -81,7 +81,9 @@ def plan_pruefen(nummer, zweck, gid, kanal, geraete, ilad=None, ientl=None, prog
       except Exception as ex:
          m = str(ex)
       if m.strip():
-         return None, "Startprüfung: " + m.strip().replace("\n", " "), abw
+         # Mac-App 0.9.3: Zeilen mit „; “ verbinden – so übersetzt der Katalog jede Zeile
+         # 0.9.3: join lines with "; " so the catalogue translates each line
+         return None, "Startprüfung: " + "; ".join(z_.strip() for z_ in m.strip().splitlines() if z_.strip()), abw
    return x, "", abw
 
 

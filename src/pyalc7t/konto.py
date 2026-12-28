@@ -28,7 +28,7 @@ import time
 
 RUNDEN = 200000                     # nur noch zum Prüfen alter PBKDF2-Hashes / only to verify old PBKDF2 hashes
 SCRYPT = (2 ** 14, 8, 1)            # 16 MB je Prüfung, auch auf dem Raspberry Pi 3 flott / fast on a Pi 3 too
-MIN_LAENGE = 10
+MIN_LAENGE = 10                     # Vorgabe der EMPFEHLUNG (0.9.3), keine Sperre mehr / default RECOMMENDATION
 KURZ_GUELTIG_S = 12 * 3600          # Sitzung ohne „angemeldet bleiben“ / session without "stay signed in"
 SPERRE_NACH = 5                     # Fehlversuche je Adresse bzw. Benutzer / failed attempts per address or user
 SPERRE_S = 60
@@ -42,7 +42,22 @@ RECHTE = (("lesen", "Status, Kurven und Akkus ansehen"),
           ("einstellungen", "Geräte, Schnittstellen, Netz und Drucker einrichten"),
           ("aktualisieren", "Programm-Aktualisierung einspielen"),
           ("benutzer", "Benutzer verwalten"))
+# Mac-App 0.9.3: vierte Rolle „Einfach“ (stark vereinfachte Oberfläche für Mitarbeiter, die nicht überfordert werden
+# sollen): lesen, steuern NUR über den Ladelotsen mit dessen Vorschlag, Etiketten drucken. Die Einschränkung setzt der
+# HTTP-Dienst durch (einfach.erlaubt): alles außer Status, Ladelotse, „herausnehmen“ quittieren, Etikett und eigenem
+# Konto wird mit 403 abgelehnt. Zusätzliche Einzelrechte wirken bei „Einfach“ NICHT (nur Entziehen geht), damit die
+# Rolle nicht versehentlich aufgeweicht wird – wer mehr braucht, bekommt die Rolle „Bediener“.
+# Migration: nichts zu tun – bestehende Konten behalten ihre Rolle; eine ältere Programmfassung kennt „einfach“ nicht
+# und gibt dann nur „lesen“ (Rückfall Betrachter), also nie mehr Rechte.
+# 0.9.3: fourth role "Simple" (much simplified UI for staff who should not be overwhelmed): read, control ONLY via the
+# charging pilot with its suggestion, print labels. The HTTP service enforces the restriction (einfach.erlaubt):
+# everything except status, pilot, acknowledging "remove", label and own account gets 403. Additional single rights
+# do NOT apply to "Simple" (only removing works) so the role is not softened by accident – who needs more gets the
+# role "operator". Migration: nothing to do – existing accounts keep their role; an older program version does not
+# know "einfach" and then grants only "lesen" (fallback viewer), i.e. never more rights.
+EINFACH = "einfach"
 ROLLEN = {"betrachter": ("Betrachter", {"lesen"}),
+          EINFACH: ("Einfach", {"lesen", "steuern", "drucken"}),
           "bediener": ("Bediener", {"lesen", "steuern", "drucken", "akkus"}),
           "verwalter": ("Verwalter", {r for r, _ in RECHTE})}
 MELDUNGEN = (("fertig", "Vorgang fertig"), ("fehler", "Vorgang fehlgeschlagen / Fehler"),
@@ -53,6 +68,16 @@ MELDUNGEN = (("fertig", "Vorgang fertig"), ("fehler", "Vorgang fehlgeschlagen / 
 # Systemmeldungen ohnehin immer (meldungen.IMMER_VERWALTER).
 # 0.8.0: new users default to "done" and "failed" only; admins always get errors/system anyway.
 MELDUNGEN_STANDARD = dict(fertig=True, fehler=True, warnung=False, lotse=False, erinnerung=False, system=False)
+# Mac-App 0.9.3: neu angelegte Konten mit Rolle „Einfach“ bekommen zusätzlich die Ladelotsen-Meldungen (Umstecken,
+# nächster Schritt) – diese Nutzer arbeiten nur über den Lotsen. Bestehende Konten bleiben unverändert.
+# 0.9.3: newly created "Simple" accounts additionally get the pilot notifications (re-plug, next step) – these users
+# work only via the pilot. Existing accounts stay unchanged.
+MELDUNGEN_STANDARD_EINFACH = dict(MELDUNGEN_STANDARD, lotse=True)
+# Mac-App 0.9.3: Mitteilungen im Browser (Webseite bei offenem Tab) je Art – eigener Schalter neben dem Profil; ab
+# Werk alles außer Systemmeldungen (der Browser fragt ohnehin erst nach der Erlaubnis).
+# 0.9.3: browser notifications per kind – own switch next to the profile; default all except system messages (the
+# browser asks for permission first anyway).
+BROWSER_STANDARD = dict(fertig=True, fehler=True, warnung=True, lotse=True, erinnerung=True, system=False)
 FILTER_NUR = (("alle", "alle Vorgänge"), ("eigene", "nur selbst gestartete"), ("ohne_gast", "ohne Gastakkus"),
               ("gast", "nur Gastakkus"))
 _RE_NAME = re.compile(r"^[A-Za-z0-9ÄÖÜäöüß._ -]{1,32}$")
@@ -101,12 +126,136 @@ def hash_pruefen(passwort, gespeichert):
    return False
 
 
-def passwort_fehler(pw):
-   """Fehlertext oder "". / error text or empty."""
-   if len(pw or "") < MIN_LAENGE:
-      return "Das Paßwort braucht mindestens %d Zeichen" % MIN_LAENGE
-   if pw.strip() != pw:
-      return "Bitte keine Leerzeichen am Anfang oder Ende"
+# ------------------------------------------------------------------ Mac-App 0.9.3: Paßwortrichtlinie / password policy
+# DE: Bisher fest „mindestens 10 Zeichen“ als harte Sperre, ohne Hinweis vorher. Jetzt einstellbar (Konto.json,
+#     Schlüssel „richtlinie“): Mindestlänge ab 1, wahlweise Ziffer/Sonderzeichen/Groß+Klein, Schalter „hart“.
+#     Ab Werk nur EMPFEHLUNG (10 Zeichen): Verstöße sind Warnungen mit Rückfrage („trotzdem verwenden?“), keine Sperre.
+#     Leerzeichen am Rand sind immer nur eine Warnung, ein leeres Paßwort geht nie. Die Richtlinie gilt nur beim
+#     SETZEN – Anmelden mit einem bestehenden kurzen Paßwort geht immer.
+# EN: so far a fixed hard "at least 10 characters" without prior notice. Now configurable (Konto.json, key
+#     "richtlinie"): minimum length from 1, optional digit/special character/upper+lower case, switch "hard".
+#     Default is only a RECOMMENDATION (10 characters): violations are warnings with a question, no block. Spaces at
+#     the edges are always only a warning, an empty password never works. The policy applies only when SETTING a
+#     password – signing in with an existing short password always works.
+RICHTLINIE_STANDARD = dict(laenge=MIN_LAENGE, ziffer=False, sonderzeichen=False, gross_klein=False, hart=False)
+LAENGE_MAX = 128
+
+
+def richtlinie_normal(r=None):
+   """Richtlinie mit Vorgaben ergänzt und auf gültige Werte gebracht. / policy completed with defaults, values sane."""
+   d = dict(RICHTLINIE_STANDARD)
+   for k, v in dict(r or {}).items():
+      if k in d:
+         d[k] = v
+   try:
+      d["laenge"] = max(1, min(LAENGE_MAX, int(d["laenge"])))
+   except (TypeError, ValueError):
+      d["laenge"] = MIN_LAENGE
+   for k in ("ziffer", "sonderzeichen", "gross_klein", "hart"):
+      d[k] = bool(d[k])
+   return d
+
+
+def richtlinie_aus_datei(pfad):
+   """Richtlinie aus einer Kontodatei lesen (fehlt sie: Vorgabe), ohne ein Konto-Objekt anzulegen (Programmsperre).
+   read the policy from an account file (missing: default) without creating an account object (program lock)."""
+   try:
+      with open(pfad, "r", encoding="utf-8") as f:
+         return richtlinie_normal(json.load(f).get("richtlinie"))
+   except (OSError, ValueError, AttributeError):
+      return richtlinie_normal()
+
+
+def passwort_pruefen(pw, richtlinie=None):
+   """(verstöße gegen Regeln, Randwarnungen) als Listen von Kennungen: "leer", "laenge", "ziffer", "sonderzeichen",
+   "gross_klein" bzw. "rand". / (rule violations, edge warnings) as lists of codes."""
+   r = richtlinie_normal(richtlinie)
+   pw = pw or ""
+   if not pw:
+      return ["leer"], []
+   v = []
+   if len(pw) < r["laenge"]:
+      v.append("laenge")
+   if r["ziffer"] and not any(c.isdigit() for c in pw):
+      v.append("ziffer")
+   if r["sonderzeichen"] and all(c.isalnum() or c.isspace() for c in pw):
+      v.append("sonderzeichen")
+   if r["gross_klein"] and not (any(c.isupper() for c in pw) and any(c.islower() for c in pw)):
+      v.append("gross_klein")
+   return v, (["rand"] if pw.strip() != pw else [])
+
+
+def _t(schluessel, sprache, **w):
+   from . import texte as T
+   return T.t(schluessel, sprache or "de", **w)
+
+
+def regeln_text(richtlinie=None, sprache="de"):
+   """Die gültigen Regeln als kurzer Satz für die Anzeige VOR der Eingabe. / the rules as a short sentence."""
+   r = richtlinie_normal(richtlinie)
+   teile = [_t("pw.regel_laenge", sprache, n=r["laenge"])]
+   for k in ("ziffer", "sonderzeichen", "gross_klein"):
+      if r[k]:
+         teile.append(_t("pw.regel_" + k, sprache))
+   return _t("pw.regeln_hart" if r["hart"] else "pw.regeln_empfohlen", sprache, regeln=", ".join(teile))
+
+
+def regeln_json(richtlinie=None, sprache="de"):
+   """Richtlinie samt Anzeigetext für Webseite und App. / policy with display text for web page and app."""
+   d = richtlinie_normal(richtlinie)
+   d["text"] = regeln_text(d, sprache)
+   return d
+
+
+def gruende_text(kennungen, richtlinie=None, sprache="de"):
+   """Kennungen → „kürzer als 10 Zeichen, ohne Ziffer“. / codes → readable reasons."""
+   r = richtlinie_normal(richtlinie)
+   return ", ".join(_t("pw.grund_" + k, sprache, n=r["laenge"]) for k in kennungen)
+
+
+class PasswortRegel(ValueError):
+   """Mac-App 0.9.3: Paßwort verstößt gegen die Richtlinie. hart=True → abgelehnt (mit Grund); hart=False → nur
+   Warnung, mit trotzdem=True erneut versuchen. str() ist der deutsche Text; text(sprache) für andere Sprachen.
+   0.9.3: password violates the policy. hart=True → refused (with reason); hart=False → only a warning, retry with
+   trotzdem=True. str() is the German text; text(sprache) for other languages."""
+   def __init__(self, kennungen, richtlinie, hart):
+      self.kennungen = list(kennungen)
+      self.richtlinie = richtlinie_normal(richtlinie)
+      self.hart = bool(hart)
+      self.code = "passwort_regel" if self.hart else "passwort_warnung"
+      super().__init__(self.text("de"))
+
+   def text(self, sprache="de"):
+      g = gruende_text(self.kennungen, self.richtlinie, sprache)
+      if self.hart:
+         return _t("pw.abgelehnt", sprache, gruende=g, regeln=regeln_text(self.richtlinie, sprache))
+      return _t("pw.warnung", sprache, gruende=g, regeln=regeln_text(self.richtlinie, sprache))
+
+   def antwort(self, sprache="de"):
+      """JSON-Antwort für die Schnittstelle. / JSON answer for the interface."""
+      return dict(ok=False, code=self.code, rueckfrage=not self.hart, gruende=self.kennungen,
+                  meldung=self.text(sprache), passwortregeln=regeln_json(self.richtlinie, sprache))
+
+
+def passwort_kontrolle(pw, richtlinie=None, trotzdem=False):
+   """Wirft PasswortRegel bei harten Verstößen bzw. (ohne trotzdem) bei Warnungen; sonst nichts.
+   raises PasswortRegel on hard violations or (without trotzdem) on warnings; otherwise nothing."""
+   r = richtlinie_normal(richtlinie)
+   v, rand = passwort_pruefen(pw, r)
+   if "leer" in v:
+      raise PasswortRegel(["leer"], r, True)
+   if v and r["hart"]:
+      raise PasswortRegel(v, r, True)
+   if (v or rand) and not trotzdem:
+      raise PasswortRegel(v + rand, r, False)
+
+
+def passwort_fehler(pw, richtlinie=None):
+   """Text des ersten Hindernisses (harte Regel oder Warnung ohne Rückfrage) oder "". / first obstacle text or ""."""
+   try:
+      passwort_kontrolle(pw, richtlinie)
+   except PasswortRegel as x:
+      return str(x)
    return ""
 
 
@@ -115,12 +264,49 @@ def _jetzt():
 
 
 def rechte_aus(rolle, einzel=None):
-   """Menge der Rechte aus Rolle und Einzelrechten (True = zusätzlich, False = entzogen). / rights from role + overrides."""
+   """Menge der Rechte aus Rolle und Einzelrechten (True = zusätzlich, False = entzogen). Mac-App 0.9.3: bei „Einfach“
+   wirkt nur das Entziehen. / rights from role + overrides; 0.9.3: for "Simple" only removing applies."""
    r = set(ROLLEN.get(rolle, ROLLEN["betrachter"])[1])
    for k, v in (einzel or {}).items():
       if k in dict(RECHTE):
+         if v and rolle == EINFACH:
+            continue
          (r.add if v else r.discard)(k)
    return r
+
+
+def einzel_bereinigen(rolle, einzel):
+   """Mac-App 0.9.3: Einzelrechte zum Speichern – bei „Einfach“ nur Entzüge (False), sonst alle bekannten.
+   0.9.3: single rights to store – for "Simple" only removals (False), otherwise all known ones."""
+   d = {k: bool(v) for k, v in dict(einzel or {}).items() if k in dict(RECHTE)}
+   if rolle == EINFACH:
+      d = {k: v for k, v in d.items() if not v}
+   return d
+
+
+def rolle_name(rolle, sprache=None):
+   """Mac-App 0.9.3: Anzeigename einer Rolle in der gewünschten Sprache (Textkatalog „rollen.*“; unbekannt → der
+   deutsche Name bzw. „?“). / 0.9.3: display name of a role in the requested language (catalogue "rollen.*")."""
+   de = ROLLEN.get(rolle, ("?",))[0]
+   if rolle not in ROLLEN:
+      return de
+   try:
+      from . import texte as T
+      tx = T.t("rollen." + rolle, sprache)
+      return tx if tx and tx != "rollen." + rolle else de
+   except Exception:
+      return de
+
+
+def rollen_namen(sprache=None):
+   """Mac-App 0.9.3: {schlüssel: Anzeigename} aller Rollen in der Sprache. / {key: display name} of all roles."""
+   return {k: rolle_name(k, sprache) for k in ROLLEN}
+
+
+def ist_einfach(b):
+   """Mac-App 0.9.3: True für einen (aktiven) Benutzer mit Rolle „Einfach“ (b = Eintrag oder öffentliche Daten).
+   0.9.3: True for an (active) user with the role "Simple"."""
+   return bool(b) and b.get("rolle") == EINFACH and bool(b.get("aktiv", True))
 
 
 class Konto(object):
@@ -163,7 +349,8 @@ class Konto(object):
    @staticmethod
    def _neu(name, hash_, rolle):
       return dict(name=name, hash=hash_, rolle=rolle, rechte={}, aktiv=True, telefone=[], handys=[],
-                  meldungen=dict(MELDUNGEN_STANDARD), filter=dict(geraete=[], nur="alle"), ruhe="", angelegt=_jetzt())
+                  meldungen=dict(MELDUNGEN_STANDARD_EINFACH if rolle == EINFACH else MELDUNGEN_STANDARD),
+                  filter=dict(geraete=[], nur="alle"), ruhe="", angelegt=_jetzt())
 
    def _b(self, name):
       n = str(name or "").strip().lower()
@@ -173,21 +360,25 @@ class Konto(object):
       """True, sobald es mindestens einen Benutzer gibt. / any user exists."""
       return bool(self.d["benutzer"])
 
-   def benutzer_liste(self):
-      return [self.oeffentlich(b) for b in self.d["benutzer"]]
+   def benutzer_liste(self, sprache=None):
+      return [self.oeffentlich(b, sprache) for b in self.d["benutzer"]]
 
-   def oeffentlich(self, b):
-      """Benutzerdaten ohne Hash für die Oberfläche (b = Eintrag oder Name). / user data without hash for the UI."""
+   def oeffentlich(self, b, sprache=None):
+      """Benutzerdaten ohne Hash für die Oberfläche (b = Eintrag oder Name). Mac-App 0.9.3: rolle_text in der
+      gewünschten Sprache (None = Deutsch). / user data without hash for the UI; 0.9.3: rolle_text in the requested
+      language (None = German)."""
       if isinstance(b, str):
          b = self._b(b)
       if not b:
          return None
-      return dict(name=b["name"], rolle=b["rolle"], rolle_text=ROLLEN.get(b["rolle"], ("?",))[0],
+      return dict(name=b["name"], rolle=b["rolle"], rolle_text=rolle_name(b["rolle"], sprache or "de"),
                   rechte=sorted(rechte_aus(b["rolle"], b.get("rechte"))), einzel=dict(b.get("rechte") or {}),
                   aktiv=bool(b.get("aktiv", True)), telefone=list(b.get("telefone") or []),
                   handys=list(b.get("handys") or []), meldungen=dict(MELDUNGEN_STANDARD, **(b.get("meldungen") or {})),
                   filter=dict(dict(geraete=[], nur="alle"), **(b.get("filter") or {})), ruhe=b.get("ruhe", ""),
-                  angelegt=b.get("angelegt", ""), sprache=b.get("sprache", "") or "")
+                  angelegt=b.get("angelegt", ""), sprache=b.get("sprache", "") or "",
+                  einfach=b.get("rolle") == EINFACH,                   # Mac-App 0.9.3
+                  browser=dict(BROWSER_STANDARD, **(b.get("browser") or {})))      # Mac-App 0.9.3
 
    def rechte(self, name):
       """Rechte eines Benutzers; gesperrte oder unbekannte haben keine. / rights of a user; locked or unknown ones have none."""
@@ -196,11 +387,16 @@ class Konto(object):
          return set()
       return rechte_aus(b["rolle"], b.get("rechte"))
 
+   def einfach(self, name):
+      """Mac-App 0.9.3: True, wenn der Benutzer die Rolle „Einfach“ hat (dann gilt die vereinfachte Oberfläche).
+      0.9.3: True if the user has the role "Simple" (then the simplified interface applies)."""
+      return ist_einfach(self._b(name))
+
    def _verwalter_uebrig(self, ohne=None):
       return [b for b in self.d["benutzer"] if b is not ohne and b.get("aktiv", True)
               and "benutzer" in rechte_aus(b["rolle"], b.get("rechte"))]
 
-   def benutzer_anlegen(self, name, passwort, rolle="bediener", rechte=None):
+   def benutzer_anlegen(self, name, passwort, rolle="bediener", rechte=None, trotzdem=False):
       """Neuen Benutzer anlegen; der erste muß Benutzer verwalten dürfen (sonst sperrt man sich aus).
       Create a new user; the first one must be allowed to manage users (else nobody could)."""
       with self.sperre:
@@ -213,16 +409,14 @@ class Konto(object):
             raise ValueError("Unbekannte Rolle")
          if not self.d["benutzer"] and "benutzer" not in rechte_aus(rolle, rechte):
             raise ValueError("Der erste Benutzer muß Benutzer verwalten dürfen")
-         f = passwort_fehler(passwort)
-         if f:
-            raise ValueError(f)
+         passwort_kontrolle(passwort, self.richtlinie(), trotzdem)        # Mac-App 0.9.3
          b = self._neu(name, hash_bilden(passwort), rolle)
-         b["rechte"] = {k: bool(v) for k, v in (rechte or {}).items() if k in dict(RECHTE)}
+         b["rechte"] = einzel_bereinigen(rolle, rechte)                  # Mac-App 0.9.3
          self.d["benutzer"].append(b)
          self._speichern()
          return self.oeffentlich(b)
 
-   def benutzer_aendern(self, name, rolle=None, rechte=None, aktiv=None, passwort=None):
+   def benutzer_aendern(self, name, rolle=None, rechte=None, aktiv=None, passwort=None, trotzdem=False):
       """Durch Verwalter: Rolle, Einzelrechte, gesperrt/aktiv, neues Paßwort (beendet seine Sitzungen); mindestens
       ein aktiver Verwalter muß bleiben.
       By an administrator: role, single rights, active, new password (ends his sessions); at least one active
@@ -238,15 +432,14 @@ class Konto(object):
             neu["rolle"] = rolle
          if rechte is not None:
             neu["rechte"] = {k: bool(v) for k, v in rechte.items() if k in dict(RECHTE)}
+         neu["rechte"] = einzel_bereinigen(neu["rolle"], neu.get("rechte"))   # Mac-App 0.9.3: „Einfach“ / "Simple"
          if aktiv is not None:
             neu["aktiv"] = bool(aktiv)
          if "benutzer" not in rechte_aus(neu["rolle"], neu["rechte"]) or not neu["aktiv"]:
             if not self._verwalter_uebrig(ohne=b):
                raise ValueError("Mindestens ein aktiver Benutzer muß Benutzer verwalten dürfen")
          if passwort is not None:
-            f = passwort_fehler(passwort)
-            if f:
-               raise ValueError(f)
+            passwort_kontrolle(passwort, self.richtlinie(), trotzdem)     # Mac-App 0.9.3
             neu["hash"] = hash_bilden(passwort)
          b.update(neu)
          if passwort is not None or not b["aktiv"]:
@@ -299,6 +492,29 @@ class Konto(object):
          self._speichern()
          return self.oeffentlich(b)
 
+   # ------------------------------------------------------------------ Mac-App 0.9.3: Browser-Mitteilungen
+   def browser_arten(self, name):
+      """Meldungsarten, die dieser Benutzer als Browser-Mitteilung bekommt (Menge). / kinds shown as browser notice."""
+      b = self._b(name)
+      if not b or not b.get("aktiv", True):
+         return set()
+      d = dict(BROWSER_STANDARD, **(b.get("browser") or {}))
+      return {k for k, v in d.items() if v}
+
+   def browser_setzen(self, name, arten):
+      """Schalter „im Browser“ je Art speichern (unbekannte Arten werden übergangen) → neues dict.
+      store the "in the browser" switch per kind (unknown kinds are skipped) → new dict."""
+      if not isinstance(arten, dict):
+         raise ValueError("browser: Zuordnung Art → ja/nein erwartet")
+      with self.sperre:
+         b = self._b(name)
+         if not b:
+            raise ValueError("Benutzer unbekannt")
+         alt = dict(BROWSER_STANDARD, **(b.get("browser") or {}))
+         b["browser"] = {k: bool(arten.get(k, alt[k])) for k in BROWSER_STANDARD}
+         self._speichern()
+         return dict(b["browser"])
+
    # ------------------------------------------------------------------ Mac-App 0.8.10: Sprache, Ansichten
    def sprache(self, name):
       """Sprache eines Benutzers ("de", "en" oder "" = wie Browser/Handy). / language of a user ("" = like client)."""
@@ -337,25 +553,36 @@ class Konto(object):
          return dict(a)
 
    # ------------------------------------------------------------------ Paßwort / password
-   def passwort_setzen(self, neu, alt=None, name=None):
+   def passwort_setzen(self, neu, alt=None, name=None, trotzdem=False):
       """Ohne Benutzer: ersten Verwalter anlegen (Name Vorgabe „admin“). Sonst eigenes Paßwort ändern (altes nötig);
       beim Wechsel enden alle Sitzungen dieses Benutzers.
       no users: create first administrator; otherwise change own password (old needed)."""
       with self.sperre:
          if not self.d["benutzer"]:
-            self.benutzer_anlegen(name or "admin", neu, "verwalter")
+            self.benutzer_anlegen(name or "admin", neu, "verwalter", trotzdem=trotzdem)
             return
          b = self._b(name) if name else (self.d["benutzer"][0] if len(self.d["benutzer"]) == 1 else None)
          if not b:
             raise ValueError("Benutzer unbekannt")
          if not hash_pruefen(alt or "", b["hash"]):
             raise ValueError("Bisheriges Paßwort falsch")
-         f = passwort_fehler(neu)
-         if f:
-            raise ValueError(f)
+         passwort_kontrolle(neu, self.richtlinie(), trotzdem)            # Mac-App 0.9.3
          b["hash"] = hash_bilden(neu)
          self._sitzungen_weg(b["name"])
          self._speichern()
+
+   # ------------------------------------------------------------------ Mac-App 0.9.3: Richtlinie / policy
+   def richtlinie(self):
+      """Gültige Paßwortrichtlinie (ab Werk nur Empfehlung). / current password policy (default: recommendation)."""
+      return richtlinie_normal(self.d.get("richtlinie"))
+
+   def richtlinie_setzen(self, r):
+      """Richtlinie speichern (durch Verwalter); gilt ab dem nächsten SETZEN eines Paßworts.
+      store the policy (by an administrator); applies from the next time a password is SET."""
+      with self.sperre:
+         self.d["richtlinie"] = richtlinie_normal(dict(self.richtlinie(), **dict(r or {})))
+         self._speichern()
+         return dict(self.d["richtlinie"])
 
    # ------------------------------------------------------------------ Sitzungen / sessions
    def gesperrt(self, adresse, name=""):
@@ -389,7 +616,7 @@ class Konto(object):
          if not b:
             # DE: Unbekannter Benutzer: trotzdem einen Hash rechnen, damit die Laufzeit nicht verrät, ob es ihn gibt.
             # EN: unknown user: still compute a hash so the timing does not reveal whether the user exists.
-            hash_pruefen(passwort or "", hash_bilden("x" * MIN_LAENGE))   # ähnliche Laufzeit / similar timing
+            hash_pruefen(passwort or "", hash_bilden("x" * 10))   # ähnliche Laufzeit / similar timing
          if not ok:
             self._fehlschlag(adresse, "u:" + str(benutzer or "").lower())
             raise ValueError("Benutzername oder Paßwort falsch")
@@ -398,31 +625,31 @@ class Konto(object):
          self.fehlversuche.pop(adresse, None); self.fehlversuche.pop("u:" + b["name"].lower(), None)
          if b["hash"].startswith("pbkdf2"):                    # bei Gelegenheit auf scrypt heben / upgrade
             b["hash"] = hash_bilden(passwort)
-         return self._sitzung_neu(b["name"], name, dauerhaft)
+         return self._sitzung_neu(b["name"], name, dauerhaft, adresse)
 
-   def _sitzung_neu(self, benutzer, name, dauerhaft):
+   def _sitzung_neu(self, benutzer, name, dauerhaft, adresse=""):
       """Neue Sitzung; gespeichert wird nur der SHA-256 des Schlüssels, der Schlüssel geht an den Aufrufer.
       New session; only the SHA-256 of the key is stored, the key goes to the caller."""
       schluessel = secrets.token_urlsafe(24)
       self.d["sitzungen"].append(dict(id=secrets.token_hex(4), hash=hashlib.sha256(schluessel.encode()).hexdigest(),
                                       benutzer=benutzer, name=str(name or "Browser")[:60], angelegt=_jetzt(),
-                                      zuletzt=_jetzt(), dauerhaft=bool(dauerhaft)))
+                                      zuletzt=_jetzt(), dauerhaft=bool(dauerhaft), adresse=str(adresse or "")[:64]))
       self._speichern()
       return schluessel
 
-   def sitzung_gekoppelt(self, benutzer, name):
+   def sitzung_gekoppelt(self, benutzer, name, adresse=""):
       """Mac-App 0.8.6: dauerhafte Sitzung für ein per Code gekoppeltes Handy → Schlüssel (ValueError bei unbekanntem
       oder gesperrtem Benutzer). / 0.8.6: permanent session for a phone paired by code."""
       with self.sperre:
          b = self._b(benutzer)
          if not b or not b.get("aktiv", True):
             raise ValueError("Benutzer „%s“ gibt es nicht (mehr) oder er ist gesperrt" % benutzer)
-         s = self._sitzung_neu(b["name"], name, True)
+         s = self._sitzung_neu(b["name"], name, True, adresse)
          self.d["sitzungen"][-1]["gekoppelt"] = True
          self._speichern()
          return s
 
-   def sitzung(self, schluessel):
+   def sitzung(self, schluessel, adresse=None):
       """Sitzungseintrag zum Schlüssel oder None (abgelaufene Kurzsitzungen und Sitzungen gelöschter bzw. gesperrter
       Benutzer werden entfernt). / session or None."""
       if not schluessel or len(schluessel) < 20:
@@ -444,8 +671,13 @@ class Konto(object):
                      self.d["sitzungen"].remove(s); self._speichern()
                      return None
                jetzt = _jetzt()
-               if s["zuletzt"][:16] != jetzt[:16]:          # höchstens einmal je Minute schreiben / write ≤ 1/min
-                  s["zuletzt"] = jetzt; self._speichern()
+               # Mac-App 0.9.3: letzte Adresse merken (Liste „Zugänge“) / remember the last address (access list)
+               neu_adr = adresse is not None and str(adresse)[:64] != s.get("adresse", "")
+               if s["zuletzt"][:16] != jetzt[:16] or neu_adr:   # höchstens einmal je Minute / write ≤ 1/min
+                  s["zuletzt"] = jetzt
+                  if adresse is not None:
+                     s["adresse"] = str(adresse)[:64]
+                  self._speichern()
                return s
       return None
 
@@ -467,6 +699,18 @@ class Konto(object):
    def _sitzungen_weg(self, benutzer):
       self.d["sitzungen"] = [s for s in self.d["sitzungen"]
                              if str(s.get("benutzer", "")).lower() != str(benutzer).lower()]
+
+   def passwort_sitzungen_beenden(self):
+      """Mac-App 0.9.3: Benutzeranmeldung abgeschaltet → alle mit Paßwort angemeldeten Sitzungen beenden; per Code
+      gekoppelte Handys bleiben eingetragen (sie ruhen, solange die Benutzeranmeldung aus ist). Liefert die Anzahl.
+      0.9.3: user sign-in switched off → end all password sessions; phones paired by code stay listed (dormant while
+      sign-in is off). Returns the count."""
+      with self.sperre:
+         n = len(self.d["sitzungen"])
+         self.d["sitzungen"] = [s for s in self.d["sitzungen"] if s.get("gekoppelt")]
+         if len(self.d["sitzungen"]) != n:
+            self._speichern()
+         return n - len(self.d["sitzungen"])
 
    def alle_abmelden(self, benutzer=None):
       """„Überall abmelden“: alle Sitzungen eines Benutzers bzw. (None) aller Benutzer; liefert die Anzahl.
@@ -506,7 +750,8 @@ class AppAnmeldung(object):
 
    def stand(self):
       from .alccore import MAC_VERSION
-      return dict(passwort_gesetzt=self.konto.hat_passwort(), fertig=True, version=MAC_VERSION, desktop=True)
+      return dict(passwort_gesetzt=self.konto.hat_passwort(), fertig=True, version=MAC_VERSION, desktop=True,
+                  benutzeranmeldung=True)
 
 
 def app_konto_pfad():

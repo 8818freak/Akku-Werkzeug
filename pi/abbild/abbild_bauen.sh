@@ -81,7 +81,7 @@ cp -X "$PAKETE"/*.deb "$PAKETE/HERKUNFT.txt" "$MP/akkuwerkzeug/pakete/"
 cat > "$MP/akkuwerkzeug/LIESMICH.txt" <<EOT
 Mathias Akku-Werkzeug – Testabbild Stufe 0.9 ($(date +%F))
 Beim ersten Start installiert erststart.sh das Paket $(basename "$DEB") OHNE Internet
-(python3-serial liegt in pakete/, Prüfsummen in SHA256SUMS). rpi-connect-lite wird entfernt,
+(fehlende Zusatzpakete wie python3-serial/python3-cryptography liegen in pakete/, Prüfsummen in SHA256SUMS). rpi-connect-lite wird entfernt,
 die apt-Updateprüfung abgeschaltet. LAN ist trotzdem nötig, damit Mac und Handy den Pi finden.
 Danach: http://akkuwerkzeug.local:8657/ – Ergebnis steht in ERGEBNIS.txt, Protokoll in erststart.log.
 EOT

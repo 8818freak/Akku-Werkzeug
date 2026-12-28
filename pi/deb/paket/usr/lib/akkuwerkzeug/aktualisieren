@@ -1,0 +1,15 @@
+#!/usr/bin/python3 -I
+# -*- coding: utf-8 -*-
+# Mac-App 0.9.3: Aktualisierungshelfer (läuft als root, gestartet von akkuwerkzeug-aktualisieren.path, sobald die
+# Einrichtungsseite einen Auftrag in /var/lib/akkuwerkzeug/aktualisierung/auftrag.json legt). Prüft, sichert,
+# spielt ein, prüft die Gesundheit des Dienstes und stellt bei Fehlern die vorige Fassung wieder her.
+# Mac app 0.9.3: update helper (runs as root, started by akkuwerkzeug-aktualisieren.path as soon as the setup page
+# puts an order into the inbox). Verifies, backs up, installs, checks the service health and rolls back on failure.
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+import sys
+
+sys.path.insert(0, "/usr/lib/akkuwerkzeug")
+sys.dont_write_bytecode = True
+from pyalc7t import piaktualisierung  # noqa: E402
+
+sys.exit(piaktualisierung.main())

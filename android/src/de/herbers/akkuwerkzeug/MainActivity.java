@@ -42,9 +42,11 @@ import java.util.Map;
 import de.herbers.akkuwerkzeug.kern.Api;
 import de.herbers.akkuwerkzeug.kern.Json;
 import de.herbers.akkuwerkzeug.kern.Kopplung;
+import de.herbers.akkuwerkzeug.kern.Rolle;
 
 public class MainActivity extends Basis {
-   static final int SCAN_AKKU = 1, SCAN_LOTSE = 2, SCAN_KOPPLUNG = 3, SCAN_WO = 4, RECHT_KAMERA = 10, RECHT_MELDUNG = 11;
+   static final int SCAN_AKKU = 1, SCAN_LOTSE = 2, SCAN_KOPPLUNG = 3, SCAN_WO = 4, SCAN_EINFACH = 5, RECHT_KAMERA = 10,
+         RECHT_MELDUNG = 11;
    /** 0.90: Reiter in der Reihenfolge der gemeinsamen Gliederung (Schlüssel nav.*). / tabs in the shared order. */
    static final String[][] REITER = {
       {"uebersicht", "nav.uebersicht"}, {"lotse", "nav.ladelotse"}, {"akkus", "nav.akkus"},
@@ -60,6 +62,10 @@ public class MainActivity extends Basis {
    // Ladelotse-Zustand / charging pilot state
    private String lotseAkku = "", lotseZweck = "voll";
    private Map<String, Object> vorschlag, gewaehlt;
+
+   // Mac-App 0.9.3: Rolle „Einfach“ – eigene Startseite, nur zwei Reiter / role "Simple" – own start page, two tabs
+   private EinfachSeite einfachSeite;
+   private String einfachAkku = "";
 
    // ------------------------------------------------------------------ Lebenslauf / lifecycle
    // Aufbau des Hauptfensters: Reiterleiste, Statuszeile und Inhalt; ohne Verbindung startet die App in den
@@ -93,6 +99,37 @@ public class MainActivity extends Basis {
       setTitle(T.NAME);
       if (e.verbunden()) texteNachladen();
       if (!absichtAuswerten(getIntent())) reiterZeigen(!e.verbunden() ? "einstellungen" : "uebersicht");
+      if (e.verbunden()) rolleAbgleichen();
+   }
+
+   /** Mac-App 0.9.3: Rolle beim Start vom Dienst holen (ich); hat sie sich geändert, Oberfläche umstellen.
+    *  0.9.3: fetch the role from the service at start; if it changed, switch the interface. */
+   void rolleAbgleichen() {
+      if (!"benutzer".equals(e.modus())) { e.einfach(false); return; }
+      Api api = e.api();
+      netz.execute(() -> {
+         try {
+            boolean ein = Rolle.einfach(api.ich());
+            if (ein != e.einfach()) {
+               e.einfach(ein);
+               ui.post(() -> reiterZeigen(ein ? "einfach" : "uebersicht"));
+            }
+         } catch (Exception x) {
+            // keine Verbindung: gemerkte Rolle gilt weiter / no connection: the remembered role stays
+         }
+      });
+   }
+
+   /** Mac-App 0.9.3: Ablehnung „in der einfachen Oberfläche nicht möglich“ → Rolle wurde umgestellt, einfache
+    *  Oberfläche zeigen; der Text des Dienstes erscheint wie jeder Fehler.
+    *  0.9.3: refusal "not possible in the simple interface" → role changed, show the simple interface. */
+   @Override
+   void fehler(Exception x) {
+      if (Rolle.einfachFehler(x) && !e.einfach()) {
+         e.einfach(true);
+         reiterZeigen("einfach");
+      }
+      super.fehler(x);
    }
 
    // App lief schon: neue Absicht (z. B. Tipp auf eine Benachrichtigung) auswerten.
@@ -108,6 +145,11 @@ public class MainActivity extends Basis {
    boolean absichtAuswerten(Intent i) {
       String r = i.getStringExtra("reiter");
       String akku = i.getStringExtra("akku");
+      if (akku != null && e.verbunden() && e.einfach()) {         // Mac-App 0.9.3: einfache Startseite / simple page
+         einfachAkku = akku;
+         reiterZeigen("einfach");
+         return true;
+      }
       if (akku != null && e.verbunden()) {
          String zweck = i.getStringExtra("zweck");
          if (zweck != null) lotseMit(akku, zweck);
@@ -155,6 +197,7 @@ public class MainActivity extends Basis {
          ui.removeCallbacks(this);
          taktZaehler++;
          if (e.verbunden()) {
+            if ("einfach".equals(reiter) && einfachSeite != null) einfachSeite.laden();     // Mac-App 0.9.3
             if ("uebersicht".equals(reiter)) uebersichtLaden(false);
             if ("lotse".equals(reiter)) lotseAuffrischen();
             if ("akkus".equals(reiter) && unterseite.isEmpty() && taktZaehler % 10 == 0) akkusLaden(false);
@@ -184,15 +227,20 @@ public class MainActivity extends Basis {
 
    void reiterZeigen(String r) {
       if ("verbindung".equals(r)) r = "einstellungen";       // alte Namen / old names
+      // Mac-App 0.9.3: Rolle „Einfach“ – nur Startseite und Einstellungen/Konto / role "Simple": start page + settings
+      boolean einfach = e.einfach() && e.verbunden();
+      r = Rolle.reiter(einfach, r);
       if ("gaeste".equals(r)) { reiterZeigen("akkus"); gaesteZeigen(); return; }
       reiter = r;
+      einfachSeite = null;
       unterseite = "";
       generation++;
       anlegenOffen = false;                        // App 0.88: Seite „Akku anlegen“ verlassen / leave create page
       leiste.removeAllViews();
       LinearLayout reihe = null;
-      for (int i = 0; i < REITER.length; i++) {
-         final String[] x = REITER[i];
+      final String[][] liste = einfach ? Rolle.REITER_EINFACH : REITER;
+      for (int i = 0; i < liste.length; i++) {
+         final String[] x = liste[i];
          if (i % 3 == 0) {
             reihe = new LinearLayout(this);
             reihe.setOrientation(LinearLayout.HORIZONTAL);
@@ -211,6 +259,11 @@ public class MainActivity extends Basis {
          return;
       }
       switch (r) {
+         case "einfach":                                       // Mac-App 0.9.3
+            einfachSeite = new EinfachSeite(this);
+            einfachSeite.aufbauen(inhalt, einfachAkku);
+            einfachAkku = "";
+            break;
          case "uebersicht": uebersicht(); break;
          case "lotse": lotse(); break;
          case "akkus": akkus(); break;
@@ -504,6 +557,13 @@ public class MainActivity extends Basis {
       if (k.get("restzeit_s") != null) werte += " · " + T.k("app_uebersicht.rest", "dauer", T.dauer(Json.num(k, "restzeit_s", 0)));
       if (k.get("temperatur_c") != null) werte += " · " + T.zahl(Json.num(k, "temperatur_c", 0), 1) + " °C";
       c.addView(Ui.text(this, werte));
+      // Mac-App 0.9.3: Kontakt-Hinweis bei Flachkopf-Akkus und „kein Akku“ (Feld nur dann vorhanden)
+      // 0.9.3: contact hint for flat-top batteries and "no battery" (field present only then)
+      if (!Json.str(k, "flachkopf_hinweis").isEmpty()) {
+         TextView fh = Ui.klein(this, T.k("flachkopf.hinweis"));
+         fh.setTextColor(Ui.ROT);
+         c.addView(fh);
+      }
       String akku = Json.str(k, "akku");
       if (!akku.isEmpty()) {
          TextView at = Ui.klein(this, T.k("detail.titel", "nummer", akku) + " ›");
@@ -879,6 +939,7 @@ public class MainActivity extends Basis {
          z.append(" · ").append(T.k("liste.zyklen")).append(" ").append((int) Json.num(a, "zyklen", 0));
       if (Json.bool(a, "gast")) z.append(" · ").append(T.k("liste.gast"));
       if (Json.bool(a, "ausgemustert")) z.append(" · ").append(T.k("liste.ausgemustert"));
+      if (Json.bool(a, "flachkopf")) z.append(" · ").append(T.k("flachkopf.marke"));   // Mac-App 0.9.3 / 0.9.3
       k.addView(Ui.klein(this, z.toString()));
       String ort = Json.str(a, "einsatzort");
       Map<String, Object> ig = a.get("im_geraet") == null ? null : Json.obj(a.get("im_geraet"));
@@ -1057,6 +1118,7 @@ public class MainActivity extends Basis {
    // ------------------------------------------------------------------ App 0.88: Akku anlegen / create battery
    private boolean anlegenOffen;
    private String anlegenTypId;                    // gewählter Akkutyp (Vorlage-ID) / chosen battery type (id)
+   private Spinner anlegenFlachkopf;               // Mac-App 0.9.3: wie Akkutyp / ja / nein – like type / yes / no
 
    /** App 0.88: Seite „Akku anlegen“ im Reiter Akkus: 1. Akkutyp wählen oder neu anlegen, 2. Akku anlegen, danach
     *  je nach Einstellung am Mac „Etikett drucken?“. waehleTyp = diesen Typ gleich wählen (nach „Neuer Akkutyp“).
@@ -1090,6 +1152,7 @@ public class MainActivity extends Basis {
       for (String k : new String[]{"hersteller", "typbez", "bauform"}) {
          if (!Json.str(t, k).isEmpty()) b.append(" · ").append(Json.str(t, k));
       }
+      if (Json.bool(t, "flachkopf")) b.append(" · ").append(T.k("flachkopf.marke"));   // Mac-App 0.9.3 / 0.9.3
       return b.toString();
    }
 
@@ -1135,6 +1198,16 @@ public class MainActivity extends Basis {
             : T.k("app_anlegen.nummer_leer_niedrigste_freie_2", "nummer", vor), nummer);
       EditText bez = Ui.feld(this, T.k("app_anlegen.taschenlampe_keller"), "", false);
       beschriftet(bereich, T.k("app_anlegen.bezeichnung_optional"), bez);
+      // Mac-App 0.9.3: Flachkopf am Akku (Vorgabe: wie Akkutyp) / flat top on the battery (default: like the type)
+      anlegenFlachkopf = new Spinner(this);
+      List<String> fkNamen = new ArrayList<>();
+      fkNamen.add(T.k("flachkopf.erben_kurz"));
+      fkNamen.add(T.k("flachkopf.ja"));
+      fkNamen.add(T.k("flachkopf.nein"));
+      ArrayAdapter<String> fka = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, fkNamen);
+      fka.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+      anlegenFlachkopf.setAdapter(fka);
+      beschriftet(bereich, T.k("flachkopf.merkmal"), anlegenFlachkopf);
       EditText herkunft = Ui.feld(this, T.k("app_anlegen.kauf_geschenk_aus_geraet"), "", false);
       beschriftet(bereich, T.k("app_anlegen.herkunft_optional"), herkunft);
       EditText kauf = Ui.feld(this, T.k("app_anlegen.jjjj_mm_tt"), "", false);
@@ -1247,6 +1320,8 @@ public class MainActivity extends Basis {
       wennNichtLeer(d, "bezeichnung", bez);
       wennNichtLeer(d, "herkunft", herkunft);
       wennNichtLeer(d, "kaufdatum", kauf);
+      if (anlegenFlachkopf != null && anlegenFlachkopf.getSelectedItemPosition() > 0)   // Mac-App 0.9.3
+         d.put("flachkopf", anlegenFlachkopf.getSelectedItemPosition() == 1 ? "1" : "0");
       Api api = e.api();
       netz.execute(() -> {
          Map<String, Object> r = null;
@@ -1378,6 +1453,12 @@ public class MainActivity extends Basis {
       bauform.setOnClickListener(v -> bauform.showDropDown());
       bauform.setOnFocusChangeListener((v, f) -> { if (f) bauform.post(bauform::showDropDown); });
       beschriftet(l, T.k("app_anlegen.bauform_optional"), bauform);
+      // Mac-App 0.9.3: Flachkopf (ohne Pluspol-Nippel), von der Vorlage „… Flachkopf“ vorbelegt
+      // 0.9.3: flat top (no positive nub), prefilled by the "… flat top" template
+      CheckBox flachkopf = new CheckBox(this);
+      flachkopf.setText(T.k("flachkopf.merkmal"));
+      l.addView(flachkopf);
+      l.addView(Ui.klein(this, T.k("flachkopf.typ_tip")));
       final List<String> profilIds = new ArrayList<>();
       List<String> profilNamen = new ArrayList<>();
       profilIds.add("");
@@ -1417,6 +1498,7 @@ public class MainActivity extends Basis {
          ientl.setText(zahlText(Json.num(e2, "ientl", 0)));
          int pi = profilIds.indexOf("fest");
          if (pi >= 0) profil.setSelection(pi);
+         flachkopf.setChecked(Json.bool(e2, "flachkopf"));
          StringBuilder s = new StringBuilder(T.k("schnellvorlage.hinweis_allgemein"));
          for (Object h : Json.arr(e2.get("hinweise"))) s.append(" ").append(h);
          svInfo.setText(s.toString());
@@ -1458,6 +1540,7 @@ public class MainActivity extends Basis {
             String ie = ientl.getText().toString().trim().replace(',', '.');
             if (!il.isEmpty()) d.put("ilad", il);
             if (!ie.isEmpty()) d.put("ientl", ie);
+            d.put("flachkopf", flachkopf.isChecked());   // Mac-App 0.9.3 / 0.9.3
             if (svGewaehlt[0] != null) {                 // Mac-App 0.9.2: Vorlage „schnell anlegen“ / quick template
                Map<String, Object> e2 = svGewaehlt[0];
                d.put("schnellvorlage", Json.str(e2, "id"));
@@ -1600,9 +1683,11 @@ public class MainActivity extends Basis {
          Kopplung.Ergebnis r = k.einloesen("Android " + Build.MODEL, 2500);
          boolean benutzer = "benutzer".equals(r.modus);
          Api api = new Api(r.basis, r.schluessel);
+         api.pin(r.pin);                               // 0.9.3: https mit Pin / https with pin
          api.sprache(T.sprache());
          Map<String, Object> info = api.info();
          e.verbindung(r.adresse, r.basis, benutzer ? "benutzer" : "token", r.benutzer, r.schluessel);
+         e.pin(r.pin);
          if (benutzer) spracheAbgleichen(api);         // 0.90: Sprache mit dem Konto abgleichen / sync language
          if (benutzer) Meldungen.geraetMelden(getApplicationContext());
          return Json.str(info, "app") + " " + Json.str(info, "version") + (benutzer ? " – " + r.benutzer : "")
@@ -1649,6 +1734,9 @@ public class MainActivity extends Basis {
       if (text == null) return;
       if (code == SCAN_KOPPLUNG) {
          koppeln(text);
+      } else if (code == SCAN_EINFACH) {                        // Mac-App 0.9.3
+         if (einfachSeite != null) einfachSeite.gescannt(text);
+         else { einfachAkku = text; reiterZeigen("einfach"); }
       } else if (code == SCAN_AKKU) {
          reiterZeigen("akkus");
          akkuSuchen(text);
@@ -1955,6 +2043,13 @@ public class MainActivity extends Basis {
          return;
       }
       lotseBereich.addView(kanalVorschlagKarte(gewaehlt, true));
+      // 0.9.3: Flachkopf-Akku → Kontakt-Hinweis schon beim Einlegen (Text vom Dienst, in der Sprache der Anfrage)
+      // 0.9.3: flat-top battery → contact hint already when inserting (text from the service, request language)
+      if (!Json.str(r, "flachkopf_hinweis").isEmpty()) {
+         TextView fk = Ui.text(this, Json.str(r, "flachkopf_hinweis"));
+         fk.setTextColor(Ui.GELB);
+         lotseBereich.addView(fk);
+      }
       Map<String, Object> besser = Json.obj(r.get("belegt_besser"));
       if (r.get("belegt_besser") != null) {
          lotseBereich.addView(Ui.text(this, T.k("app_lotse.besser_waere_belegt_frei",
@@ -2403,6 +2498,10 @@ public class MainActivity extends Basis {
       // 0.86: connect by scanning a code (from the program, the /konto page or user management)
       inhalt.addView(Ui.knopf(this, T.k("app_konto.code_verbinden_scannen"), v -> scannen(SCAN_KOPPLUNG)));
       inhalt.addView(Ui.klein(this, T.k("app_konto.code_anzeigen_programm_unter")));
+      // 0.9.3: HTTPS-Zustand der Verbindung (gepinnte CA bzw. Hinweis) / HTTPS state of the connection
+      if (!e.pin().isEmpty()) inhalt.addView(Ui.klein(this, T.k("https.app_gepinnt", "fingerabdruck",
+            de.herbers.akkuwerkzeug.kern.Pinning.fingerabdruck(e.pin()))));
+      else inhalt.addView(Ui.klein(this, T.k("https.app_hinweis")));
       EditText adr = Ui.feld(this, "akkuwerkzeug.local", e.adresse(), false);
       inhalt.addView(adr);
       RadioGroup rg = new RadioGroup(this);
@@ -2440,6 +2539,10 @@ public class MainActivity extends Basis {
          hintergrund(() -> {
             String basis = Api.lokalAufloesen(Api.basisAus(a));
             Api api = new Api(basis, benutzer ? "" : t);
+            // 0.9.3: gleiche Adresse → gekoppelten Pin behalten; andere Adresse → Android-Vertrauen (Benutzer-CA)
+            // 0.9.3: same address → keep the paired pin; other address → Android trust (user CA)
+            String pin = basis.equals(e.basis()) ? e.pin() : "";
+            api.pin(pin);
             api.sprache(T.sprache());
             String wer = "";
             if (benutzer) {
@@ -2447,13 +2550,21 @@ public class MainActivity extends Basis {
                   api.anmelden(b, p, "Android " + Build.MODEL);
                } catch (Api.Fehler f) {
                   if (f.code == 404) throw new Api.Fehler(404, T.k("app_konto.dieser_dienst_kennt_keine"));
+                  // 0.9.3: Benutzeranmeldung am Rechner aus → verständlicher Hinweis, was zu tun ist
+                  // 0.9.3: user sign-in off on the computer → understandable hint what to do
+                  if ("benutzeranmeldung_aus".equals(f.kennung))
+                     throw new Api.Fehler(f.code, T.k("app_zugang.benutzeranmeldung_aus"), f.kennung);
                   throw f;
                }
                Map<String, Object> ich = api.ich();
                wer = Json.str(ich, "name") + " (" + Json.str(ich, "rolle_text") + ")";
+               e.einfach(Rolle.einfach(ich));                 // Mac-App 0.9.3: Rolle „Einfach“ / role "Simple"
+            } else {
+               e.einfach(false);
             }
             Map<String, Object> info = api.info();
             e.verbindung(a, basis, benutzer ? "benutzer" : "token", benutzer ? b : "", api.token());
+            e.pin(pin);
             if (benutzer) spracheAbgleichen(api);      // 0.90: Sprache mit dem Konto abgleichen / sync language
             if (benutzer) Meldungen.geraetMelden(getApplicationContext());
             return Json.str(info, "app") + " " + Json.str(info, "version") + (wer.isEmpty() ? "" : " – " + wer);
@@ -2462,7 +2573,9 @@ public class MainActivity extends Basis {
             netz.execute(() -> Meldungen.abholen(getApplicationContext()));   // Stand merken / remember position
             Meldungen.kanaeleAnlegen(this);
             texteNachladen();
-            reiterZeigen("einstellungen");                  // Sprache kann sich geändert haben / language may have changed
+            // Sprache kann sich geändert haben; Mac-App 0.9.3: Rolle „Einfach“ gleich auf ihre Startseite
+            // language may have changed; 0.9.3: role "Simple" straight to its start page
+            reiterZeigen(e.einfach() ? "einfach" : "einstellungen");
             status(T.k("app_konto.verbunden", "text", txt), false);
          }, zustand);
       }));
@@ -2495,7 +2608,7 @@ public class MainActivity extends Basis {
       // 0.9.2: Über (Dank und Ursprung, Beta, Prüfstand) und Hinweis auf eine neue App-Fassung über den Mac
       // 0.9.2: about (thanks and origin, beta, test status) and notice of a new app version via the Mac
       inhalt.addView(Ui.knopf(this, T.k("allgemein.ueber") + " …", v -> ueberZeigen()));
-      if (e.verbunden()) {
+      if (e.verbunden() && !e.einfach()) {             // Mac-App 0.9.3: nicht in der einfachen Oberfläche
          LinearLayout neu = new LinearLayout(this);
          neu.setOrientation(LinearLayout.VERTICAL);
          inhalt.addView(neu);

@@ -55,6 +55,9 @@ webseite = true
 steuern = false                 # Start/Stopp über HTTP erlauben / allow start/stop
 drucken = false                 # Etiketten über HTTP drucken (CUPS, lp) / print labels (ab 0.6.0)
 akkus = false                   # Akkus/Akkutypen mit dem Token anlegen (Handy, /akku-neu) / create batteries with the token (ab 0.8.8)
+https = false                   # HTTPS mit eigenem Zertifikat (ab 0.9.3) / HTTPS with own certificate
+https_port = 8658
+nur_https = false               # true: http abschalten / switch http off
 
 [mqtt]
 an = false
@@ -240,6 +243,12 @@ class Geraetefaden(threading.Thread):
       w.KanStatus = co.read_KanStatus(k)
       w.AkStatus = co.read_AkStatus(k)
       w.IRichtg = co.read_IRichtg(k)
+      # Mac-App 0.9.3: neuer Vorgang oder Akku entnommen → gemerktes Ergebnis vergessen / forget the remembered result
+      try:
+         from . import letztes_ergebnis as _LE
+         _LE.pruefen(_LE.kanal_schluessel(self.nr, k), w.KanStatus, w.AkStatus)
+      except Exception:
+         pass
       # Einstellungen seltener lesen (alle 30 s oder beim Statuswechsel) / settings less often
       if time.monotonic() - w.einst_zeit > 30 or w.Progr == PROG_UNKNOWN:
          w.Progr = co.read_Progr(k); w.AKTyp = co.read_AKTyp(k); w.AnzZellen = co.read_AnzZellen(k)
@@ -253,6 +262,7 @@ class Geraetefaden(threading.Thread):
             self.dateien[k] = Messdatei(self.ordner, self.nr, self.eintrag.get("name", ""), self.kennung, k, w)
             w.start = time.monotonic()
             w.Aufz, w.TStart, w.messwerte, w.CLad, w.CEntl = True, datetime.datetime.now(), [], 0.0, 0.0
+            w.eigener_stopp = False   # Mac-App 0.9.3: neuer Lauf / new run
             self.kurven[k] = []
          except OSError as e:
             self.fehler = "Meßdatei: %s" % e
@@ -277,7 +287,12 @@ class Geraetefaden(threading.Thread):
          w.umax = max(getattr(w, "umax", 0.0), w.UMess)
          w.umin = min(getattr(w, "umin", 99.0), w.UMess) if w.UMess > 0.05 else getattr(w, "umin", 99.0)
          if w.KanStatus != KSTAT_AKTIV:
-            ergebnis = dict_akku_status.get(w.AkStatus, "beendet")
+            # Mac-App 0.9.3: Endursache wie im Programmfenster („von Hand beendet“ nur nach eigenem Stopp), gemerkt
+            # 0.9.3: end cause as in the window ("stopped by hand" only after an own stop), remembered
+            from . import letztes_ergebnis as _LE
+            ergebnis = _LE.ende_ergebnis(w.KanStatus, w.AkStatus, getattr(w, "eigener_stopp", False))
+            w.eigener_stopp = False
+            _LE.merken(_LE.kanal_schluessel(self.nr, k), ergebnis, w.akku_nr)
             d.schliessen(ergebnis)
             self._vorgang_eintragen(w, d, ergebnis)
             del self.dateien[k]
@@ -314,6 +329,7 @@ class Geraetefaden(threading.Thread):
       if w is None:
          return False, "Kanal unbekannt"
       if aktion == "stopp":
+         w.eigener_stopp = True    # Mac-App 0.9.3: eigener Stopp / own stop
          self.co.write_KanAktivieren(k, 0)
          return True, "Stopp gesendet"
       if w.KanStatus == KSTAT_AKTIV:
@@ -322,7 +338,9 @@ class Geraetefaden(threading.Thread):
          return False, "Kein Akku erkannt oder kein Programm eingestellt"
       m = self.co.start_pruefen(w)
       if m:
-         return False, "Startprüfung: " + m.strip().replace("\n", " ")
+         # Mac-App 0.9.3: Zeilen mit „; “ verbinden – so übersetzt der Katalog jede Zeile
+         # 0.9.3: join lines with "; " so the catalogue translates each line
+         return False, "Startprüfung: " + "; ".join(z_.strip() for z_ in m.strip().splitlines() if z_.strip())
       rf = self.co.start_rueckfrage(k, True) if hasattr(self.co, "start_rueckfrage") else ""
       if rf:
          # Mac-App 0.5.0: MC3000 über USB startet alle Schächte – ohne Rückfrage im Dienst nicht
@@ -352,20 +370,30 @@ class Geraetefaden(threading.Thread):
       for k, w in sorted(self.kanaele.items()):
          dauer = (time.monotonic() - w.start) if w.start else 0
          c_ah = w.CMess
-         rz = None
+         rz, rz_ermitteln = None, False
          if w.Aufz:
             try:
                from . import restzeit
-               e = restzeit.fuer_kanal(w)
-               if e and e.get("s_gesamt"):
-                  rz = e["s_gesamt"][1]
-               elif e and e.get("s_schritt"):
-                  rz = e["s_schritt"][1]
+               rz, rz_ermitteln = restzeit.fuer_bild(w)     # Mac-App 0.9.3: Anlauf → „wird ermittelt“
             except Exception:
                rz = None
          kan.append(Z.kanal_aus_werten(k, self.verbunden, w.KanStatus, w.AkStatus, w.IRichtg, w.Progr, w.AKTyp,
                                        w.AnzZellen, w.CNenn, w.UMess, w.IMess, c_ah, dauer, rz,
                                        self.temperatur.get("akku") if k == 1 else None, w.akku_nr))
+         # Mac-App 0.9.3: Ergebnis des letzten Vorgangs statt „bereit“ (dauerhaft gemerkt) / last result instead of "ready"
+         try:
+            from . import letztes_ergebnis as _LE
+            _LE.feld_setzen(kan[-1], _LE.kanal_schluessel(self.nr, k), w.KanStatus, w.AkStatus)
+         except Exception:
+            pass
+         # Mac-App 0.9.3: Flachkopf-Akku und „aktiv, kein Akku“ → Kontakt-Hinweis (sonst kein Feld, wie bisher)
+         # 0.9.3: flat-top battery and "active, no battery" → contact hint (otherwise no field, as before)
+         from . import flachkopf as FK
+         fk = FK.kanal_feld(w, self.verbunden)
+         if fk:
+            kan[-1]["flachkopf_hinweis"] = fk
+         if rz_ermitteln:
+            kan[-1]["restzeit_ermitteln"] = True
       b = getattr(self.co, "b", None)
       frei = bool(b is not None and sammlungen.schreiben_freigegeben(b, getattr(self.co, "seriennummer", "") or ""))
       return dict(id=self.gid, nr=self.nr, name=self.eintrag.get("name", ""), modell=getattr(b, "name", self.eintrag.get("modell")),
@@ -583,6 +611,9 @@ def main(argv=None):
       d = Dienst(dienst, geraete, cfg, einrichtung=e)
       if e is not None:
          e.neu_laden = lambda d=d: setattr(d, "neu", True)
+         # Mac-App 0.9.3: belegte Kanäle für das vorgemerkte Einspielen / busy channels for the queued install
+         from . import einrichtung as _EI
+         e.belegt = lambda d=d: _EI.belegte_kanaele(d.zustand.bild())
       d.starten()
       if erstes:
          d.melden("Dienst läuft (%s %s). Beenden mit Strg-C bzw. SIGTERM." % (APP_NAME, MAC_VERSION))
@@ -593,6 +624,20 @@ def main(argv=None):
       try:
          while zustand_alt["lauf"] and d.lauf and not d.neu:
             d.laufen(a.dauer if a.dauer else 1.0)
+            if e is not None:
+               # Mac-App 0.9.3: tägliche Updatesuche nur mit Einwilligung und eingeschalteter Automatik (ab Werk aus)
+               # 0.9.3: daily update search only with consent and the automatic switch on (off by default)
+               try:
+                  e.automatik_tick()
+               except Exception as x:          # noqa: BLE001 – darf den Dienst nie stören / never disturb
+                  d.melden("Updatesuche: %s" % x)
+               # Mac-App 0.9.3: vorgemerktes Einspielen starten, sobald alle Kanäle frei sind
+               # 0.9.3: start the queued install once all channels are free
+               try:
+                  if e.vormerkung_tick():
+                     d.melden("Aktualisierung: vorgemerktes Einspielen beginnt (alle Kanäle frei).")
+               except Exception as x:          # noqa: BLE001
+                  d.melden("Aktualisierung: %s" % x)
             if a.dauer:
                zustand_alt["lauf"] = False
       except KeyboardInterrupt:

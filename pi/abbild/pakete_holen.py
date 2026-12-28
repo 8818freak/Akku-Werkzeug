@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 # Holt beim BAU (auf dem Mac) die Debian-Pakete, die das Akku-Werkzeug auf dem Pi zusätzlich braucht
-# (python3-serial und alle Abhängigkeiten, die im Grundabbild fehlen), und prüft sie lückenlos:
+# (python3-serial, ab 0.9.3 python3-cryptography, und alle Abhängigkeiten, die im Grundabbild fehlen), und prüft sie
+# lückenlos:
 #   InRelease (gpgv gegen den Debian-Archivschlüssel aus dem Grundabbild) → Packages.xz (sha256 laut InRelease)
 #   → .deb (sha256 + Größe laut Packages).
 # Ergebnis: ZIEL/*.deb, ZIEL/SHA256SUMS (für sha256sum -c auf dem Pi), ZIEL/HERKUNFT.txt.
 # Damit installiert erststart.sh ohne Internet. Das Akku-Werkzeug selbst lädt nie etwas (nur dieses Bauskript).
 #
-# Fetches at BUILD time (on the Mac) the Debian packages the Pi additionally needs (python3-serial plus every
+# Fetches at BUILD time (on the Mac) the Debian packages the Pi additionally needs (python3-serial, from 0.9.3
+# python3-cryptography, plus every
 # dependency missing from the base image) and verifies the full chain: InRelease (gpgv against the Debian
 # archive key taken from the base image) → Packages.xz (sha256 from InRelease) → .deb (sha256 + size).
 # Output: TARGET/*.deb, TARGET/SHA256SUMS (for sha256sum -c on the Pi), TARGET/HERKUNFT.txt.
 #
-# Aufruf / usage:  python3 pakete_holen.py ZIEL GRUNDABBILD.info [ABHÄNGIGKEIT ...]   (Vorgabe: python3-serial)
+# Aufruf / usage:  python3 pakete_holen.py ZIEL GRUNDABBILD.info [ABHÄNGIGKEIT ...]   (Vorgabe: python3-serial python3-cryptography)
 #   ABHÄNGIGKEIT darf wie im Depends-Feld aussehen ("python3 (>= 3.11)", "a | b"); was das Grundabbild schon hat,
 #   wird übersprungen. / may look like a Depends entry; whatever the base image has is skipped.
 
@@ -115,13 +117,57 @@ def abhaengigkeiten(feld):
    return gruppen
 
 
+def aufloesen(wunsch, index, vorhanden):
+   """Abhängigkeiten auflösen, nur was im Grundabbild fehlt → (nötige Pakete, Notizen). 0.9.3: auch virtuelle
+   Pakete (Provides, z. B. python3-cffi-backend-api-min von python3-cryptography) werden über ihren Anbieter gefunden.
+   resolve dependencies, only what the base image lacks → (needed packages, notes). 0.9.3: virtual packages
+   (Provides) are resolved to their provider."""
+   anbieter = {}
+   for name in sorted(index):
+      for gruppe in abhaengigkeiten(index[name].get("Provides", "")):
+         for v in gruppe:
+            anbieter.setdefault(v, name)
+
+   def echt(a):
+      """Echter Paketname zu a (a selbst oder sein Anbieter) oder None. / real package name for a or None."""
+      if a in index:
+         return a
+      return anbieter.get(a)
+
+   def da(a):
+      """Ist a (oder sein Anbieter) im Grundabbild? / is a (or its provider) in the base image?"""
+      return a in vorhanden or (anbieter.get(a) in vorhanden if anbieter.get(a) else False)
+
+   noetig, offen, notizen = [], [], []
+   for gruppe in abhaengigkeiten(",".join(wunsch)):
+      if any(da(a) for a in gruppe):
+         notizen.append("akkuwerkzeug → %s: im Grundabbild" % " | ".join(gruppe))
+      else:
+         offen.append(next((echt(a) for a in gruppe if echt(a)), gruppe[0]))
+   while offen:
+      name = offen.pop(0)
+      if name in [n["Package"] for n in noetig]:
+         continue
+      if name not in index:
+         sys.exit("Paket %s nicht im Archiv / not in archive" % name)
+      felder = index[name]
+      noetig.append(felder)
+      for gruppe in abhaengigkeiten(felder.get("Pre-Depends", "") + "," + felder.get("Depends", "")):
+         if any(da(a) for a in gruppe):
+            notizen.append("%s → %s: im Grundabbild" % (name, " | ".join(gruppe)))
+            continue
+         offen.append(next((echt(a) for a in gruppe if echt(a)), gruppe[0]))
+   return noetig, notizen
+
+
 def main():
    """Holt die gewünschten Pakete samt fehlender Abhängigkeiten in den Zielordner.
       Fetches the requested packages plus missing dependencies into the target folder."""
    if len(sys.argv) < 3:
       sys.exit(__doc__ or "Aufruf: pakete_holen.py ZIEL GRUNDABBILD.info [PAKET ...]")
    ziel, info = sys.argv[1], sys.argv[2]
-   wunsch = sys.argv[3:] or ["python3-serial"]
+   # 0.9.3: python3-cryptography (HTTPS-Zertifikate, Signaturprüfung) / (HTTPS certificates, signature check)
+   wunsch = sys.argv[3:] or ["python3-serial", "python3-cryptography"]
    os.makedirs(ziel, exist_ok=True)
    vorhanden = grundabbild_pakete(info)
 
@@ -133,26 +179,7 @@ def main():
       for name, felder in p.items():
          index.setdefault(name, felder)
 
-   # Abhängigkeiten auflösen, nur was im Grundabbild fehlt / resolve, only what the base image lacks
-   noetig, offen, notizen = [], [], []
-   for gruppe in abhaengigkeiten(",".join(wunsch)):
-      if any(a in vorhanden for a in gruppe):
-         notizen.append("akkuwerkzeug → %s: im Grundabbild" % " | ".join(gruppe))
-      else:
-         offen.append(gruppe[0])
-   while offen:
-      name = offen.pop(0)
-      if name in [n["Package"] for n in noetig]:
-         continue
-      if name not in index:
-         sys.exit("Paket %s nicht im Archiv / not in archive" % name)
-      felder = index[name]
-      noetig.append(felder)
-      for gruppe in abhaengigkeiten(felder.get("Pre-Depends", "") + "," + felder.get("Depends", "")):
-         if any(a in vorhanden for a in gruppe):
-            notizen.append("%s → %s: im Grundabbild" % (name, " | ".join(gruppe)))
-            continue
-         offen.append(next((a for a in gruppe if a in index), gruppe[0]))
+   noetig, notizen = aufloesen(wunsch, index, vorhanden)
 
    # Laden und prüfen (vorhandene, richtige Dateien werden wiederverwendet)
    # download and verify (existing correct files are reused)

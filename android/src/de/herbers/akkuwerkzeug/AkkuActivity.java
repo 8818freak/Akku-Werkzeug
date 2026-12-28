@@ -109,6 +109,8 @@ public class AkkuActivity extends Basis {
       marken.addView(Ui.marke(this, Ui.gesundheitSymbol(ge.get("stufe")) + " " + wort
             + (pz instanceof Number ? " · " + ((Number) pz).intValue() + " %" : ""), gf));
       if (Json.bool(st, "gast")) { marken.addView(abstand()); marken.addView(Ui.marke(this, T.k("liste.gast"), Ui.GRAU)); }
+      // Mac-App 0.9.3: Flachkopf-Zelle als „FT“-Marke / 0.9.3: flat-top cell as an "FT" mark
+      if (Json.bool(st, "flachkopf")) { marken.addView(abstand()); marken.addView(Ui.marke(this, T.k("flachkopf.marke"), Ui.GRAU)); }
       if (Json.bool(st, "ausgemustert")) { marken.addView(abstand()); marken.addView(Ui.marke(this, T.k("liste.ausgemustert"), Ui.ROT)); }
       LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
       mlp.setMargins(0, Ui.dp(this, 6), 0, Ui.dp(this, 2));
@@ -240,6 +242,8 @@ public class AkkuActivity extends Basis {
       if (st.get("nennspannung_v") instanceof Number) stamm(sk, "detail.nennspannung", T.zahl(Json.num(st, "nennspannung_v", 0), 2) + " V");
       stamm(sk, "detail.nennkapazitaet", T.zahl(Json.num(st, "cnenn_ah", 0), 3) + " Ah");
       stamm(sk, "detail.bauform", Json.str(st, "bauform"));
+      if (Json.bool(st, "flachkopf")) stamm(sk, "flachkopf.feld", T.k("flachkopf.merkmal")
+            + (st.get("flachkopf_akku") == null ? " (" + T.k("flachkopf.vom_typ") + ")" : ""));
       stamm(sk, "detail.kaufdatum", Json.str(st, "kaufdatum"));
       stamm(sk, "detail.haendler", Json.str(st, "haendler") + (st.get("preis") instanceof Number ? " · "
             + T.zahl(Json.num(st, "preis", 0), 2) + " €" : ""));
@@ -433,6 +437,19 @@ public class AkkuActivity extends Basis {
       preis.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
       preis.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789.,"));
       beschriftet(l, T.k("app_detail.preis"), preis);
+      // Mac-App 0.9.3: Flachkopf – wie Akkutyp / ja / nein / 0.9.3: flat top – like type / yes / no
+      android.widget.Spinner fk = new android.widget.Spinner(this);
+      List<String> fkNamen = new ArrayList<>();
+      fkNamen.add(T.k("flachkopf.erben", "wert", T.k(Json.bool(st, "flachkopf_typ") ? "flachkopf.ja" : "flachkopf.nein")));
+      fkNamen.add(T.k("flachkopf.ja"));
+      fkNamen.add(T.k("flachkopf.nein"));
+      android.widget.ArrayAdapter<String> fka = new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_item, fkNamen);
+      fka.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+      fk.setAdapter(fka);
+      Object fkAlt = st.get("flachkopf_akku");
+      fk.setSelection(fkAlt instanceof Number ? (((Number) fkAlt).intValue() == 1 ? 1 : 2) : 0);
+      beschriftet(l, T.k("flachkopf.feld"), fk);
+      l.addView(Ui.klein(this, T.k("flachkopf.akku_tip")));
       EditText notiz = Ui.feld(this, "", Json.str(st, "notiz"), false);
       notiz.setSingleLine(false);
       notiz.setMinLines(2);
@@ -455,7 +472,8 @@ public class AkkuActivity extends Basis {
             }
             Map<String, Object> daten = Json.map("bezeichnung", bez.getText().toString().trim(),
                   "herkunft", herkunft.getText().toString().trim(), "kaufdatum", k,
-                  "haendler", haendler.getText().toString().trim(), "notiz", notiz.getText().toString().trim());
+                  "haendler", haendler.getText().toString().trim(), "notiz", notiz.getText().toString().trim(),
+                  "flachkopf", new String[] {"", "1", "0"}[Math.max(0, fk.getSelectedItemPosition())]);
             String pr = preis.getText().toString().trim().replace(',', '.');
             if (!pr.isEmpty()) {
                try { daten.put("preis", Double.parseDouble(pr)); }

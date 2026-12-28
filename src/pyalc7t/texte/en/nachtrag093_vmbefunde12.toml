@@ -1,0 +1,46 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3: zwölfter Windows-Test (Desktop-Mitteilungen, Statuszeile) – Englisch
+# Mathias Akku-Werkzeug – supplement 0.9.3: twelfth Windows test (desktop notifications, status bar) – English
+#
+# [vm093l] wird rückwärts gesucht (deutscher Text → Übersetzung): kachel.mitteilung() übersetzt Titel und Text.
+# [vm093l] is looked up in reverse (German text → translation): kachel.mitteilung() translates title and text.
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[vm093l]
+mt_001 = "%s – channel %d ended"
+mt_002 = "%s – WARNING"
+mt_003 = "%s – channel %d finished"
+mt_004 = "%s – ERROR channel %d"
+mt_005 = "%s – no connection"
+mt_006 = "%s – channel %d: settings differ"
+mt_007 = "%s: %s · charged %s Ah · discharged %s Ah"
+mt_008 = "Battery %s: %s"
+mt_009 = "Channel %d: %s"
+mt_010 = "Battery %s (%s): %s"
+mt_011 = "Battery %s (%s): %s at %s"
+mt_012 = "Battery %s: %s finished, now %s"
+mt_013 = "%s (channel %d): stopped – %s"
+mt_014 = "capacity limit %s Ah exceeded"
+mt_015 = "The device ended %s by itself after %d:%02d min – %s (%s V, %d mA). Check the contact; if the battery is deeply discharged (below 0.3 V per cell), the device only accepts “Refresh”."
+mt_016 = "The device ended %s by itself after %d:%02d min – %s (%s V, %d mA). Even Refresh could not revive the battery: deeply discharged or a shorted cell – or no contact."
+mt_017 = "no battery voltage"
+mt_018 = "battery voltage too low, %s V per cell"
+mt_019 = "no battery detected"
+mt_020 = "the program"
+mt_021 = "After starting %s the device reports “no battery” (%s V, %d mA) – the program does not run. Check the contact (battery inserted correctly, holder, cable); the device only accepts a deeply discharged battery (below 0.3 V per cell) with “Refresh”."
+mt_022 = "device reports “%s”"
+mt_023 = "The charger does not answer: %s"
+mt_024 = "No answer from %s: %s"
+mt_025 = "LSD check finished"
+mt_026 = "Self-discharge test finished"
+mt_027 = "LSD check cancelled"
+mt_028 = "Self-discharge test cancelled"
+mt_029 = "Please delete the calendar entry for battery %s on %s by hand."
+mt_030 = "Battery %s: reference %s Ah measured. Now leave it until %s, then measure the remaining capacity."
+mt_031 = "Care finished"
+mt_032 = "Care cancelled"
+mt_033 = "Backup"
+mt_034 = "Backup failed"
+mt_035 = "Backup folder not reachable (%s) – backed up in %s"
+mt_036 = "%s – channel %d: no battery"

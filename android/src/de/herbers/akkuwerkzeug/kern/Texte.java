@@ -76,8 +76,9 @@ public final class Texte {
    public String sprachname(String code, String anzeige) {
       String[] n = namen.get(code);
       if (n == null) return code;
-      String fremd = "de".equals(anzeige) ? n[1] : n[2];
-      return fremd == null || fremd.isEmpty() || fremd.equals(n[0]) ? n[0] : n[0] + " (" + fremd + ")";
+      // Mac-App 0.9.3: nur der Eigenname (Deutsch, English …) in jeder Oberflächensprache
+      // 0.9.3: only the native name (Deutsch, English …) in every UI language
+      return n[0];
    }
 
    public boolean hatSprache(String code) { return namen.containsKey(code); }

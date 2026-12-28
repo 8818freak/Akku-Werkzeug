@@ -37,8 +37,9 @@ img { max-width: 100%; height: auto; }
 <p class="kopf"><img src="../gemeinsam/kopf.png" alt="" style="height:22mm;width:auto"></p>
 <h1>Mathias Akku-Werkzeug</h1>
 <p style="margin-top:-8px;color:#555">(Mathias' battery tool) · Manual “Setup and Administration” · for macOS, Windows, Linux, Raspberry Pi and Android</p>
-<p>Version <span class="fassung">0.9.2</span> · as of 27.12.2026<br>
+<p>Version <span class="fassung">0.9.3</span> · as of 27.12.2026<br>
 Licence: GNU General Public License, version 2 or later (GPL v2+), like the original. The program grew out of pyALC7T by Joachim Siebold, which is based on ALC7t by Frank Steinberg (<a href="#dank">Thanks and origin</a>). There is no warranty.</p>
+<p class="download" style="font-size:12pt;margin:6pt 0;padding:4pt 8pt;background:#eef5ec;border-left:4px solid #3a8a3a"><b>Download:</b> <a href="https://github.com/8818freak/Akku-Werkzeug/releases">github.com/8818freak/Akku-Werkzeug/releases</a></p>
 
 <p>This manual is meant for the person who installs, sets up and administers the Akku-Werkzeug: installation, connecting chargers, the headless service, web page, users and permissions, pairing phones, label printers, home automation, backup and troubleshooting. How to charge, maintain and analyse batteries is described in the manual “Operation” (<a href="../bedienung/bedienung.en.html">bedienung.en.html</a>). Technical details of the interface and the drivers are in the manual “Interfaces and Drivers” (<a href="../schnittstellen/schnittstellen.en.html">schnittstellen.en.html</a>).</p>
 <p>The program name stays German in English, too. Menu and button names are given as they appear in the English user interface.</p>
@@ -90,6 +91,8 @@ Licence: GNU General Public License, version 2 or later (GPL v2+), like the orig
   <li><a href="#sprache">Language per user</a></li>
   <li><a href="#neue-sprache">Adding a new language</a></li>
   <li><a href="#programmsperre">Program lock on the computer</a></li>
+  <li><a href="#passwortregeln">Password rules</a></li>
+  <li><a href="#zugaenge">Accesses and phones</a></li>
   </ol></li>
 <li><a href="#kopplung">Pairing a phone by code</a>
   <ol>
@@ -126,7 +129,7 @@ Licence: GNU General Public License, version 2 or later (GPL v2+), like the orig
   <li><a href="#sicherung-ordner">Backup folder</a></li>
   <li><a href="#sicherung-pi">Backup on the Pi</a></li>
   <li><a href="#geraetesicherung">Backing up device settings</a></li>
-  <li><a href="#aktualisieren">Updating</a></li>
+  <li><a href="#aktualisieren">Updating</a> (<a href="#pi-aktualisierung">Raspberry Pi via the setup page</a>)</li>
   <li><a href="#deinstallieren">Uninstalling</a></li>
   <li><a href="#datenschutz">Privacy</a></li>
   </ol></li>
@@ -202,7 +205,7 @@ as described in the manual “Interfaces and drivers” (<a href="../schnittstel
 </ul>
 
 <h3 id="pruefstand">1.4 What has been tested on real hardware</h3>
-<p>Version <span class="fassung">0.9.2</span> is a beta. Many parts have only been tested in simulation (emulator, dummies, VM). Honestly listed (the test status per charger is in the <a href="../bedienung/bedienung.en.html#pruefstand">user manual</a> and in detail in <a href="../schnittstellen/schnittstellen.en.html#geraete">Interfaces and drivers</a>):</p>
+<p>Version <span class="fassung">0.9.3</span> is a beta. Many parts have only been tested in simulation (emulator, dummies, VM). Honestly listed (the test status per charger is in the <a href="../bedienung/bedienung.en.html#pruefstand">user manual</a> and in detail in <a href="../schnittstellen/schnittstellen.en.html#geraete">Interfaces and drivers</a>):</p>
 <table class="t">
 <tr><th>Part</th><th>Status</th></tr>
 <tr><td>Program on the Mac with ALC 7000 Expert</td><td>in everyday use</td></tr>
@@ -239,7 +242,7 @@ as described in the manual “Interfaces and drivers” (<a href="../schnittstel
 <li>Make the whole project folder visible in Windows (e.g. as a shared folder of the VM, with read and write access).</li>
 <li>Install Python 3.12 (64 bit), e.g. 3.12.10 “Windows installer (64-bit)”, with the box <b>“Add python.exe to PATH”</b> ticked. Python 3.13 works as well.</li>
 <li>Double-click <code>windows\bauen.bat</code> in the project folder. Confirm Windows warnings (“Run” or “More info” → “Run anyway”).</li>
-<li>The script builds locally in <code>C:\Akku-Werkzeug-Bau</code>, downloads the components in fixed versions from pypi.org (the build needs internet for that), briefly tries the result invisibly and reports green <b>FERTIG</b> (done) or red <b>FEHLER</b> (error). The first time this takes 20 to 30 minutes.</li>
+<li>The script builds locally in <code>C:\Akku-Werkzeug-Bau</code>, downloads the components in fixed versions from pypi.org (the build needs internet for that), briefly tries the result invisibly (since 0.9.3 with redirected folders: <code>APPDATA</code>, <code>LOCALAPPDATA</code>, <code>USERPROFILE</code>, <code>HOMEDRIVE</code>/<code>HOMEPATH</code> and <code>HOME</code> point to a throw-away folder that is deleted afterwards – the real user folder, including the Documents folder, stays untouched) and reports green <b>FERTIG</b> (done) or red <b>FEHLER</b> (error). The first time this takes 20 to 30 minutes.</li>
 <li>Result: <code>C:\Akku-Werkzeug-Bau\Ergebnis &lt;version&gt;\</code> with the program folder, a ZIP and the build log.</li>
 </ol>
 <p>Step by step this is described in <code>windows/LIESMICH.md</code>, manually in <code>BAUEN.md</code> (both in German).</p>
@@ -266,8 +269,8 @@ cd ALC7000-Mac
 <p><b>Access to the port:</b> adapters are called <code>/dev/ttyUSB0</code>, <code>/dev/ttyACM0</code> etc. The user must be in the group <code>dialout</code> (Arch: <code>uucp</code>):</p>
 <pre><code>sudo usermod -aG dialout $USER     # then log out and in again</code></pre>
 <p>Fixed names: enter <code>/dev/serial/by-id/…</code>. This name stays the same even when several adapters are plugged in. Alternatively a udev rule (example in <code>BAUEN.md</code>). For <code>brltty</code> and <code>ModemManager</code> see <a href="#stoerungen">chapter 13</a>.</p>
-<p><b>Debian package (headless service).</b> For servers, VMs and the Raspberry Pi there is the package <code>akkuwerkzeug_&lt;version&gt;-1_all.deb</code>. It contains only the service (pure Python, without Qt) and fits any Debian computer (Pi, PC, VM):</p>
-<pre><code>sudo apt install ./akkuwerkzeug_0.9.2-1_all.deb</code></pre>
+<p><b>Debian package (headless service).</b> For servers, VMs and the Raspberry Pi there is the package <code>akkuwerkzeug_&lt;version&gt;-1_all.deb</code>. It contains only the service (pure Python, without Qt) and fits any Debian computer (Pi, PC, VM); since 0.9.3 it needs <code>python3-cryptography</code>, which apt installs along:</p>
+<pre><code>sudo apt install ./akkuwerkzeug_0.9.3-1_all.deb</code></pre>
 <ul>
 <li>Dependencies only <code>python3 (&gt;= 3.11)</code> and <code>python3-serial</code>; recommended <code>avahi-daemon</code> (name <code>&lt;computer&gt;.local</code>).</li>
 <li>Creates the system user <code>akkuwerkzeug</code> (group <code>dialout</code>), data in <code>/var/lib/akkuwerkzeug</code>.</li>
@@ -306,14 +309,14 @@ different drive.</p>
 <h3 id="pi-assistent">3.3 Setup assistant in the browser</h3>
 <ol>
 <li>Open in the browser: <b><code>http://akkuwerkzeug.local:8657/</code></b>. If the name does not work, look up the IP address of the device “akkuwerkzeug” in the router and open <code>http://192.168.1.50:8657/</code> (with the real address).</li>
-<li><b>Welcome:</b> enter user name (default <code>admin</code>) and your own password, at least 10 characters, twice, then “Set password”. Nothing else can be set before that. This first user becomes <b>administrator</b>. The password is also the consent to the interfaces.</li>
+<li><b>Welcome:</b> enter user name (default <code>admin</code>) and your own password twice (by default at least ten characters are recommended; shorter ones work after a question, <a href="#passwortregeln">section 7.8</a>), then “Set password”. Nothing else can be set before that. This first user becomes <b>administrator</b>. The password is also the consent to the interfaces.</li>
 <li><b>1. Chargers:</b> plug in the charger via USB serial adapter, device search. The ports found are only listed, nothing is opened. Take the entry <code>/dev/serial/by-id/usb-…</code> (always stays the same), check the model, “Add device”.</li>
 <li><b>2. Printers:</b> skip or set up a USB label printer (<a href="#drucker">chapter 9</a>).</li>
 <li><b>3. Network:</b> LAN with an address from the router (DHCP) needs no setting. Wi-Fi and a fixed address are optional.</li>
 <li><b>4. Interfaces:</b> leave as is, or set MQTT, AGFEO, Home Assistant and permissions (<a href="#schnittstellen">chapter 10</a>).</li>
 <li><b>5. Finish:</b> the service reloads the settings and polls the chargers.</li>
 </ol>
-<p>Afterwards <code>/einrichtung</code> remains as a settings page (chargers, printers, network, interfaces, security, update). The administrator creates further users under <i>Account → Manage users</i> (<a href="#benutzer">chapter 7</a>); the phone is paired under <i>Account → Connect phone by code</i> (<a href="#kopplung">chapter 8</a>).</p>
+<p>Afterwards <code>/einrichtung</code> remains as a settings page (chargers, printers, network, interfaces, security, update). The administrator creates further users under <i>Account → Manage users</i> (<a href="#benutzer">chapter 7</a>); updates are installed under <i>Setup → Update</i> (<a href="#pi-aktualisierung">section 12.5</a>); the phone is paired under <i>Account → Connect phone by code</i> (<a href="#kopplung">chapter 8</a>).</p>
 <p>Start and stop via the web page are off by default. Without approval of the driver in the program window, the Pi does: reading and recording always, control only with approval.</p>
 
 <h3 id="pi-netzdienste">3.4 Network services that are switched off</h3>
@@ -353,7 +356,7 @@ sudo systemctl enable --now apt-daily.timer apt-daily-upgrade.timer</code></pre>
 <li><b>Connect, simplest way:</b> in the app <i>Settings/Account → Connection to the Akku-Werkzeug → “Connect with code (scan)”</i> and scan the code on the computer (<a href="#kopplung">chapter 8</a>).</li>
 <li><b>Connect by hand:</b> enter the address, e.g. <code>akkuwerkzeug.local</code>, <code>192.168.1.50</code> or <code>http://computer:8657</code> (port 8657 if none given). Then sign in with user and password or enter the access token.</li>
 </ol>
-<p>The app only asks for permissions when it needs them: camera when scanning, notifications for notifications. Background fetching of notifications is off by default; “Economical” checks about every 15 minutes, Wi-Fi only, “Fast” every minute with a persistent notification (uses more battery). Language: same as the phone, Deutsch or English under <i>Settings/Account → Language</i>; with user sign-in the choice is stored in the account.</p>
+<p>The app only asks for permissions when it needs them: camera when scanning, notifications for notifications. Background fetching of notifications is off by default; “Economical” checks about every 15 minutes, Wi-Fi only, “Fast” every minute with a persistent notification (uses more battery). Language: same as the phone, Deutsch or English under <i>Settings/Account → Sprache / Language</i>; with user sign-in the choice is stored in the account.</p>
 <p><b>Signature:</b> the app built for testing is signed with a test key. A version signed with the real key cannot be installed over it (and vice versa): uninstall the old app first.</p>
 <p>How to use the app is described in the manual “Operation”.</p>
 
@@ -446,7 +449,10 @@ journalctl -u akkuwerkzeug -f</code></pre>
 <li><b>Home network:</b> by default the interface only listens on this computer (127.0.0.1). For phones, tablets and other computers tick <b>“also reachable from the home network (otherwise only this computer)”</b>. Then only requests from private address ranges are accepted; user sign-in and pairing only work from the home network.</li>
 <li>“Save” restarts the interfaces. “Open web page in browser” passes the token in the address after the <code>#</code> (it is not sent to the server).</li>
 </ol>
-<p>Further switches in the same tab (all off by default) belong to the access token and are explained in <a href="#token">section 7.3</a>. In the service they correspond to the section <code>[http]</code>. Pages of the web page: <code>/</code> (overview), <code>/lotse</code>, <code>/akkus</code>, <code>/auswertung</code>, <code>/meldungen</code>, <code>/konto</code> (settings/account), <code>/einrichtung</code> (service only), <code>/kiosk</code> (control panel), <code>/hilfe</code> (manuals, without sign-in).</p>
+<p><b>Addresses of the web page (since 0.9.3):</b> the “HTTP / web page” tab lists, under “Addresses of the web page”, all addresses where phones and other computers reach the web page, each with “copy” and “open in browser”. The saved settings apply. Without “also reachable from the home network” only 127.0.0.1 is shown.</p>
+<p><b>HTTPS (since 0.9.3, off by default):</b> in the same tab tick “Switch on HTTPS (own certificate)” (Pi: <i>Setup → Interfaces</i>). The program creates its own small certificate authority (CA), allowed to confirm only names on <code>.local</code>, <code>localhost</code> and private home network addresses, plus a server certificate for all own addresses. Get the file via “Save certificate …” or the link “Download CA certificate” (address <code>/ca.crt</code>), compare the fingerprint first and trust it once on each device (guide for Mac, Windows, Android, iPhone and Firefox via “Guide: trust the certificate”). Default port <b>8658</b>; either “http and https (two ports)” or “https only” (older app versions then no longer connect). If the computer’s addresses change, a new server certificate is created at the next start; the trust stays. “New certificate authority …” requires trusting again on all devices and pairing the phones again. With HTTPS password and token cross the home network encrypted, and browsers allow camera and notifications also via the home network address.</p>
+<p>Further switches in the same tab (all off by default) belong to the access token and are explained in <a href="#token">section 7.3</a>. In the service they correspond to the section <code>[http]</code>. Pages of the web page: <code>/</code> (overview), <code>/lotse</code>, <code>/akkus</code>, <code>/auswertung</code>, <code>/meldungen</code>, <code>/konto</code> (settings/account), <code>/zugaenge</code> (accesses and phones, <a href="#zugaenge">section 7.9</a>), <code>/einfach</code> (simple interface of the role “Simple”, <a href="#rollen">section 7.2</a>), <code>/einrichtung</code> (service only), <code>/kiosk</code> (control panel), <code>/hilfe</code> (manuals, without sign-in).</p>
+<p><b>Setup from the web page (since 0.9.3):</b> in the service (Raspberry Pi) “Setup” appears in the web menu for users with the right “Settings” or “Update”; with “Update” only, just the update step appears. The setup steps are shown as tabs. When the program runs on the computer, “Setup” leads to a hint on <i>Settings/Account</i>: chargers under “Einstellungen …”, labels and printers under <i>Akkus → “Akku-Etiketten drucken …”</i>, interfaces and users under <i>Datei → “Schnittstellen …”</i>. Since 0.9.3 the web page has the program’s look (groups as frames with the title above as on the Mac, channel tiles as in the program, uniform buttons; dangerous ones in red); next to the “?” in every page header the link “Charging lexicon” opens the lexicon.</p>
 <p>To turn off: untick and save. When the program quits, the interfaces end too. The programming interface itself (API v1) is described in the manual “Interfaces and Drivers” (<a href="../schnittstellen/schnittstellen.en.html#api">API</a>).</p>
 
 <!-- ================================================================== -->
@@ -460,23 +466,36 @@ journalctl -u akkuwerkzeug -f</code></pre>
 <h3 id="benutzer-einschalten">7.1 Turning on user sign-in</h3>
 <ul>
 <li><b>Service with setup (Pi, Debian package):</b> always on. The setup assistant creates the first user (administrator) (<a href="#pi-assistent">section 3.3</a>).</li>
-<li><b>Program on a computer:</b> off by default. <i>File → Interfaces … → tab “HTTP / web page”</i> → tick “User sign-in (user name and password, e.g. for the Android app; the access token remains valid)”, then create the first user with <b>“Users …”</b>. This user becomes administrator. As long as no user exists, only the token applies.</li>
+<li><b>Program on a computer:</b> off by default. <i>File → Interfaces … → tab “HTTP / web page”</i> → tick “User sign-in (user name and password, e.g. for the Android app; the access token remains valid)” and <b>“Save”</b>, then create the first user with <b>“Users …”</b>. This user becomes administrator. As long as no user exists, only the token applies.</li>
 </ul>
-<p>The window “Sign-in users” offers “Create …”, “Password …”, “Role …”, “Delete”, “Sign out everywhere”, “Pair phone by code …” and “Paired phones …”. On the web page an administrator manages users under <i>Account → Manage users</i>; individual permissions can also be set and users locked there.</p>
+<p><b>Since 0.9.3 the switch really takes effect:</b> the “user sign-in” switch only applies after “Save” (the dialog says so); creating or changing users applies at once. When it is off, only the token and phones paired by code work; a password sign-in is refused with a clear message (“User sign-in is switched off on the computer …”). Switching it off ends all password sign-ins; phones paired for users stay dormant until user sign-in is on again. On the Raspberry Pi service user sign-in is always on.</p>
+<p>The window “Sign-in users” offers “Create …”, “Password …”, “Role …”, “Delete”, “Sign out everywhere”, “Pair phone by code …”, “Accesses and phones …” (formerly “Paired phones …”, <a href="#zugaenge">section 7.9</a>) and “Password rules …” (<a href="#passwortregeln">section 7.8</a>). On the web page an administrator manages users under <i>Account → Manage users</i>; individual permissions can also be set and users locked there.</p>
 
 <h3 id="rollen">7.2 Roles and permissions</h3>
+<p>There are four roles: <b>Viewer</b> (view only), <b>Simple</b> (simplified interface, since 0.9.3), <b>Operator</b> (start, stop, print, maintain batteries) and <b>Administrator</b> (everything). Since 0.9.3 the English interface shows these English names everywhere (program, web page and app); the German interface says Betrachter, Einfach, Bediener and Verwalter.</p>
 <table class="t">
-<tr><th>Permission</th><th>Meaning</th><th>Viewer</th><th>Operator</th><th>Administrator</th></tr>
-<tr><td><code>lesen</code></td><td>View status, curves and batteries</td><td>yes</td><td>yes</td><td>yes</td></tr>
-<tr><td><code>steuern</code></td><td>Start and stop channels</td><td>–</td><td>yes</td><td>yes</td></tr>
-<tr><td><code>drucken</code></td><td>Print labels</td><td>–</td><td>yes</td><td>yes</td></tr>
-<tr><td><code>akkus</code></td><td>Create and edit batteries</td><td>–</td><td>yes</td><td>yes</td></tr>
-<tr><td><code>einstellungen</code></td><td>Set up devices, interfaces, network and printers</td><td>–</td><td>–</td><td>yes</td></tr>
-<tr><td><code>aktualisieren</code></td><td>Install program updates</td><td>–</td><td>–</td><td>yes</td></tr>
-<tr><td><code>benutzer</code></td><td>Manage users</td><td>–</td><td>–</td><td>yes</td></tr>
+<tr><th>Permission</th><th>Meaning</th><th>Viewer</th><th>Simple</th><th>Operator</th><th>Administrator</th></tr>
+<tr><td><code>lesen</code></td><td>View status, curves and batteries</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td><code>steuern</code></td><td>Start and stop channels</td><td>–</td><td>only via the charging pilot</td><td>yes</td><td>yes</td></tr>
+<tr><td><code>drucken</code></td><td>Print labels</td><td>–</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td><code>akkus</code></td><td>Create and edit batteries</td><td>–</td><td>–</td><td>yes</td><td>yes</td></tr>
+<tr><td><code>einstellungen</code></td><td>Set up devices, interfaces, network and printers</td><td>–</td><td>–</td><td>–</td><td>yes</td></tr>
+<tr><td><code>aktualisieren</code></td><td>Install program updates</td><td>–</td><td>–</td><td>–</td><td>yes</td></tr>
+<tr><td><code>benutzer</code></td><td>Manage users</td><td>–</td><td>–</td><td>–</td><td>yes</td></tr>
 </table>
-<p>The role sets the basic permissions. Individual permissions can additionally be granted or withdrawn per user. At least one active user with the permission “Manage users” must always remain; the program prevents you from locking yourself out.</p>
+<p>The role sets the basic permissions. Individual permissions can additionally be granted or withdrawn per user (exception: role “Simple”, see below). At least one active user with the permission “Manage users” must always remain; the program prevents you from locking yourself out.</p>
 <div class="hinweis">A permission alone is not always enough: starting and stopping via the web page only works if, in addition, the switch “allow start/stop via HTTP” is on and the driver is approved. Printing additionally needs the switch “allow printing labels via HTTP/web page (CUPS)”.</div>
+<h4 id="rolle-einfach">Role “Simple” (Einfach, since 0.9.3)</h4>
+<p>For occasional users who should only charge batteries. Users with this role see only a single page after signing in, on the web page (<code>/einfach</code>) and in the Android app: scan the battery, insert it into the suggested channel, start – always with the charging pilot’s program –, confirm finished batteries with “Battery removed”, print a label (user manual: <a href="../bedienung/bedienung.en.html#einfach">Simple interface</a>). The permissions are read, control (only via the charging pilot with its program) and print. Free programs, custom currents, settings, curves and editing batteries are refused by the service for this role, not just hidden by the interface.</p>
+<ul>
+<li>For this role individual permissions can only be <b>removed</b> (e.g. print), not added. Whoever needs more gets the role “Operator”.</li>
+<li>New accounts with this role get the “done”, “failed” and “charging pilot” (re-plug, next step) notifications by default, because these users work only via the charging pilot (<a href="#meldungen-ziele">section 10.6</a>). Other roles get only “done” and “failed” as before.</li>
+<li>If the voltage check before the start shows a <b>warning</b> (e.g. “fairly empty”, deeply discharged), the battery is not started in this role; the message names the reason and “please ask an administrator”. An administrator or operator can still start it via the normal charging pilot (there it is only a warning).</li>
+<li>Existing accounts stay unchanged on update. An older program version treats the role like “Viewer”.</li>
+<li>As for every role, starting and printing additionally need the switches “allow start/stop via HTTP” or “allow printing labels …” and an approved driver.</li>
+</ul>
+
+<p><b>Manage users (web page, since 0.9.3):</b> the table has one column per right (Read, Control, Print, Batteries, Settings, Update, Users) and one row per user. The role sets the ticks; a click on a box gives or removes a single right at once. Differences from the role are marked yellow: ＋ = given in addition, − = removed. For the role “Simple” rights can only be removed. “Active” is a switch; off = locked. Below: password, pair phone, sign out and (on the right, with a question) delete. On phones each user is shown as a card.</p>
 
 <h3 id="token">7.3 Access token and its switches</h3>
 <p>The token is the machine access. It has at least 12 characters; “New access token” creates a random one. It is sent as the header <code>Authorization: Bearer &lt;token&gt;</code>, as <code>X-Token</code> or, for devices that can only call an address, as <code>?token=…</code>.</p>
@@ -492,8 +511,8 @@ journalctl -u akkuwerkzeug -f</code></pre>
 
 <h3 id="sitzungen">7.4 Sign-ins, lockout, signing everyone out</h3>
 <ul>
-<li><b>Passwords:</b> at least 10 characters. Only check values (scrypt) are stored, never the passwords themselves (<code>Konto.json</code>, readable only by your own user).</li>
-<li><b>Sessions:</b> every sign-in is a session per device. Without “stay signed in” it is valid for 12 hours. Under <i>Account</i> everyone sees their sign-ins and can revoke them one by one or <b>“Sign out everywhere”</b>.</li>
+<li><b>Passwords:</b> by default at least ten characters are recommended; what exactly applies is set by the administrator under “Password rules” (<a href="#passwortregeln">section 7.8</a>). Only check values (scrypt) are stored, never the passwords themselves (<code>Konto.json</code>, readable only by your own user).</li>
+<li><b>Sessions:</b> every sign-in is a session per device. Without “stay signed in” it is valid for 12 hours. Under <i>Account</i> everyone sees their sign-ins and can revoke them one by one or <b>“Sign out everywhere”</b>. The administrator sees all accesses of all users under “Accesses and phones” (<a href="#zugaenge">section 7.9</a>).</li>
 <li><b>Lockout after failed attempts:</b> after 5 wrong passwords from one address the service blocks this address for one minute; after 15 failed attempts for one user across all addresses it blocks this user likewise.</li>
 <li><b>Signing everyone out:</b> an administrator can sign out a user under <i>Account → Manage users</i> or “Sign out all users everywhere”. A new password ends the sessions of that user.</li>
 <li>When a user starts a process, the service remembers who started it (for notifications, <a href="#meldungen-ziele">section 10.6</a>).</li>
@@ -501,10 +520,12 @@ journalctl -u akkuwerkzeug -f</code></pre>
 
 <h3 id="sprache">7.5 Language per user</h3>
 <p>Program, web page and app are available in German and English; further languages can be added as text files
-(<a href="#neue-sprache">section 7.6</a>). The selection lists always show all available languages.</p>
+(<a href="#neue-sprache">section 7.6</a>). The selection lists always show all available languages, each by its own name
+(“Deutsch”, “English”). Since 0.9.3 the language choice is labelled “Sprache / Language” everywhere, for further languages
+plus their own word (e.g. “Sprache / Language / Langue”).</p>
 <ul>
 <li><b>Program:</b> <i>Settings → “Sprache / Language”</i>: same as the system or one of the available languages. Takes effect after a restart. Selection lists show the chosen language, the German value is still what gets stored; device names stay unchanged.</li>
-<li><b>Web page and app:</b> language per user account (<i>Account → Language</i>); without an account, the browser or phone remembers the choice. Without a choice, the browser or phone language applies if available, otherwise English (web page: otherwise German).</li>
+<li><b>Web page and app:</b> language per user account (<i>Account → Sprache / Language</i>); without an account, the browser or phone remembers the choice. Without a choice, the browser or phone language applies if available, otherwise English (web page: otherwise German).</li>
 <li><b>Notifications</b> are sent in the recipient's language (<a href="#meldungen-ziele">section 10.6</a>).</li>
 </ul>
 <p>The program name stays German in all languages.</p>
@@ -522,7 +543,9 @@ source tree run <code>python3 werkzeuge/sprachen_pruefen.py --neu fr</code>. Fol
 <li><b>Translate the texts:</b> in <code>katalog.toml</code>, <code>web.toml</code> and <code>app.toml</code> the German text stands
 as a comment above each line, the English one in the value. Translate only the text right of “=”; leave the keys on the left and
 placeholders such as <code>{nummer}</code> or <code>%s</code> unchanged. In the files <code>uebersetzung_*.toml</code> the German
-text is on the left (never change it), the translation on the right. Untranslated lines may be deleted.</li>
+text is on the left (never change it), the translation on the right. Untranslated lines may be deleted. The key
+<code>konto.sprache_eigen</code> is the language's own word for “language” (e.g. “Langue”); it appears in the label
+“Sprache / Language / …”.</li>
 <li><b>Check:</b> <code>python3 werkzeuge/sprachen_pruefen.py fr</code> lists missing and surplus keys, unequal placeholders and
 empty texts. Missing keys are not an error (English fallback), surplus keys and unequal placeholders are.</li>
 <li><b>Use:</b> restart the program or service – the language appears in all selection lists. The app gets it with the next
@@ -532,9 +555,26 @@ build (<code>werkzeuge/gemeinsam_erzeugen.py</code>) or reloads the catalogue fr
 takes in finished translations.</p>
 
 <h3 id="programmsperre">7.7 Program lock on the computer</h3>
-<p><i>File → Program lock …</i> sets a password (at least 10 characters) that the program asks for on start (optionally also after idle time). <b>Off by default.</b> The chargers keep running unaffected, measurement data keeps being recorded.</p>
+<p><i>File → Program lock …</i> sets a password (the password rules apply, <a href="#passwortregeln">section 7.8</a>) that the program asks for on start (optionally also after idle time). <b>Off by default.</b> The chargers keep running unaffected, measurement data keeps being recorded.</p>
 <p>The lock protects against curious co-users at a shared computer, <b>not</b> against someone with access to your user account. It has nothing to do with the user sign-in of the web page.</p>
 <div class="tip"><b>Emergency path for a forgotten password:</b> quit the program and delete the file <code>Programmsperre.json</code> – Mac: <code>~/Library/Application Support/pyalc7t/</code>, Windows: <code>%APPDATA%\pyalc7t\</code>, Linux: <code>~/.local/share/pyalc7t/</code>. The program then starts without the lock.</div>
+
+<h3 id="passwortregeln">7.8 Password rules</h3>
+<p>Under <i>Interfaces → HTTP / web page → “Users …” → “Password rules …”</i> (or on the web page under <i>Account → Manage users</i>) the administrator sets what a password should meet: minimum length, digit, special character and upper and lower case letters.</p>
+<ul>
+<li><b>By default only a recommendation</b> (ten characters): deviating asks, it does not block. Only with “enforce strictly” are passwords refused.</li>
+<li>The rules are shown before every password input; while typing a hint appears (“✓ meets the rules” or what is missing). A refusal always names the reason.</li>
+<li>The rules apply only to <b>new</b> passwords – for users and for the program lock (<a href="#programmsperre">section 7.7</a>). Existing passwords, even shorter ones, keep working.</li>
+</ul>
+
+<h3 id="zugaenge">7.9 Accesses and phones</h3>
+<p>“Accesses and phones …” (in the “HTTP / web page” tab and in the users window; formerly “Paired phones …”) shows all accesses at a glance since 0.9.3, on the web page under <code>/zugaenge</code> (permission “Manage users”):</p>
+<ul>
+<li><b>phones paired by code</b> (like the token or for a particular user, <a href="#kopplung">chapter 8</a>),</li>
+<li><b>signed-in users</b> (sessions per device),</li>
+<li><b>accesses with the token</b> – they are noted only with address, program identifier and time, never with the token itself.</li>
+</ul>
+<p>Each entry can be revoked with “Revoke / sign out …”; the device then has to sign in or pair again. As there is only <b>one</b> token, revoking it means creating a new one (“Create new token …”) and entering it in all programs and phones that use it (Home Assistant, scripts …). While user sign-in is off, phones paired for users are listed as “dormant”.</p>
 
 <!-- ================================================================== -->
 <h2 id="kopplung">8. Pairing a phone by code</h2>
@@ -559,7 +599,7 @@ takes in finished translations.</p>
 <li>Content: <code>AWV1:&lt;address&gt;[,&lt;address&gt;…]:&lt;port&gt;:&lt;one-time code&gt;</code>. The addresses are the home network addresses of the computer, last <code>&lt;computer&gt;.local</code>; networks of VMs and VPNs are left out.</li>
 <li><b>The code is valid for 10 minutes and only once</b> and only works from the home network. Neither the token nor the password is in it. Open codes expire on quitting.</li>
 <li>Whoever redeems it gets their own key for exactly this phone. After 5 failed attempts per minute and address the service blocks.</li>
-<li><b>Revoke:</b> in the program under “Paired phones …” (HTTP tab and user dialog), on the web page under <i>Account</i> (own sign-ins; for administrators “Phones paired by code”). A new token does <b>not</b> invalidate paired phones – use “Revoke” for that.</li>
+<li><b>Revoke:</b> in the program under “Accesses and phones …” (HTTP tab and user dialog, <a href="#zugaenge">section 7.9</a>), on the web page under <i>Account</i> (own sign-ins) or, for administrators, under <code>/zugaenge</code>. A new token does <b>not</b> invalidate paired phones – use “Revoke” for that.</li>
 </ul>
 
 <!-- ================================================================== -->
@@ -782,7 +822,7 @@ SELECT k.*
 <tr><td>macOS</td><td><code>~/Library/Application Support/pyalc7t</code></td><td>there</td><td><code>~/Library/Logs</code></td><td rowspan="3">“Akku-Werkzeug Sicherungen” in the Documents folder (an existing old folder “ALC 7000 Sicherungen” keeps being used)</td></tr>
 <tr><td>Windows</td><td><code>%APPDATA%\pyalc7t</code></td><td>there</td><td><code>%LOCALAPPDATA%\pyalc7t\Logs</code></td></tr>
 <tr><td>Linux</td><td><code>~/.local/share/pyalc7t</code></td><td><code>~/.config/pyalc7t</code></td><td><code>~/.local/state/pyalc7t</code></td></tr>
-<tr><td>Pi / Debian package</td><td><code>/var/lib/akkuwerkzeug/daten/pyalc7t</code> (with RAM buffer <code>/run/akkuwerkzeug/daten</code>)</td><td><code>/var/lib/akkuwerkzeug/konfig</code>, switches <code>/etc/akkuwerkzeug/pi.conf</code></td><td><code>journalctl -u akkuwerkzeug</code></td><td>no automatic backup, see below</td></tr>
+<tr><td>Pi / Debian package</td><td><code>/var/lib/akkuwerkzeug/daten/pyalc7t</code> (with RAM buffer <code>/run/akkuwerkzeug/daten</code>)</td><td><code>/var/lib/akkuwerkzeug/konfig</code>, switches <code>/etc/akkuwerkzeug/pi.conf</code></td><td><code>journalctl -u akkuwerkzeug</code></td><td>no daily backup, see below; before every update <code>/var/lib/akkuwerkzeug-aktualisierung</code></td></tr>
 </table>
 <p>Important files in the data folder: <code>akkus.sqlite</code> (battery database), <code>Schnittstellen.toml</code> (interfaces, token), <code>Konto.json</code> (users, check values only), <code>Kopplungen.json</code> (paired phones), <code>Geraete.json</code> (remembered chargers), <code>Dienst.toml</code> (service), <code>Programmsperre.json</code>. Measurement curves are in the working folder (settings) in the subfolder <code>Akkus</code>, in the service in <code>Dienst-Messungen</code>.</p>
 
@@ -797,6 +837,7 @@ SELECT k.*
 <pre><code>sudo systemctl stop akkuwerkzeug
 sudo tar czf ~/akkuwerkzeug-backup.tar.gz -C /var/lib/akkuwerkzeug daten konfig
 sudo systemctl start akkuwerkzeug</code></pre></li>
+<li><b>Before every update</b> (via the setup page or by hand with <code>apt</code>) the package itself backs up settings, battery database, users, pairings and <code>/etc/akkuwerkzeug</code> to <code>/var/lib/akkuwerkzeug-aktualisierung</code> since 0.9.3; the last five backups are kept (<a href="#pi-aktualisierung">section 12.5</a>). This does not replace your own backup on another medium.</li>
 <li>Restore: stop the service, unpack the archive into <code>/var/lib/akkuwerkzeug</code>, set the owner (<code>sudo chown -R akkuwerkzeug:akkuwerkzeug /var/lib/akkuwerkzeug</code>), start the service.</li>
 </ul>
 
@@ -808,12 +849,25 @@ sudo systemctl start akkuwerkzeug</code></pre></li>
 <li><b>Mac:</b> quit the program, drag the new “Mathias Akku-Werkzeug.app” into the Applications folder (replace). Data is kept. Running recordings are resumed after the start.</li>
 <li><b>Windows:</b> quit the program, replace the program folder with the new one. Data in <code>%APPDATA%\pyalc7t</code> is kept.</li>
 <li><b>Linux:</b> replace the source code and start <code>./alc7000-linux.sh</code>, or use the new folder.</li>
-<li><b>Pi / Debian package:</b> <code>sudo apt install ./akkuwerkzeug_&lt;version&gt;-1_all.deb</code>. Data and configuration are kept. On the web page there is an “Update without internet” under <i>Setup → Update</i> (permission “Install program updates”): a signed <code>.akkuupdate</code> file is uploaded, checked (signature, checksum, newer version) and made ready. As long as the package brings no update helper, it is installed by hand.</li>
+<li><b>Pi / Debian package:</b> <code>sudo apt install ./akkuwerkzeug_&lt;version&gt;-1_all.deb</code>. Data and configuration are kept; since 0.9.3 the package backs up first. From Pi package 0.9.3 on it is easier via the setup page, without a new SD card (below).</li>
 </ul>
 <p>Make a backup before every update. Without consent the program never searches for new versions by itself; with consent it
 reports them via <i>Help → Check for updates …</i> and downloads them on request – installing is still done by hand as above
-(<a href="../bedienung/bedienung.en.html#aktualisierung">user manual, Updates</a>). The headless service and the Pi do not check
-by themselves.</p>
+(<a href="../bedienung/bedienung.en.html#aktualisierung">user manual, Updates</a>). The headless service does not check by
+itself; the Pi only if allowed on the setup page (below).</p>
+
+<h4 id="pi-aktualisierung">Raspberry Pi: updating via the setup page (since 0.9.3)</h4>
+<p>From Pi package 0.9.3 on, the setup page installs updates itself (permission “Install program updates”).</p>
+<ol>
+<li>Under <i>Setup → Update</i> choose the file “Mathias Akku-Werkzeug Ver. X Pi.akkuupdate” (from the <a href="https://github.com/8818freak/Akku-Werkzeug/releases">release page</a>) and “Check and stage”. Signature, checksum, package and version are checked.</li>
+<li>“Install now” first backs up settings, battery database, users, pairings and <code>/etc/akkuwerkzeug</code> with a time stamp (in <code>/var/lib/akkuwerkzeug-aktualisierung</code>, the last five are kept), keeps the previous package and then installs. The service is unreachable for one to three minutes; the page then reloads by itself.</li>
+<li>If the service does not answer with the new version afterwards, the previous version and the backup are <b>restored automatically</b>.</li>
+</ol>
+<p>Every backup has a “Back to …” button (the current state is backed up first as well). The protocol can be expanded below. This does not work while “protect the SD card” is on (<a href="#pi-schalter">section 3.5</a>), because the update would be gone after the next restart: the “Install now” button is then disabled and the reason is shown in red next to it. First run <code>sudo akkuwerkzeug-sd-schonen aus</code> and restart.</p>
+<p><b>Running charging processes:</b> if a channel is still running when you click “Install now”, installing is only <b>queued</b> (the question says so). The page shows “Waiting until all processes have finished” with the channels still busy and the button “Cancel queued install”. Once all channels have been free for one minute, installing begins by itself (with a backup as above). If it then cannot begin (e.g. because “protect the SD card” has been switched on meanwhile), the reason is shown in the queued entry; it is not retried. “Discard” removes the file together with the queued install.</p>
+<div class="hinweis"><b>From 0.9.0, once by hand:</b> Pi package 0.9.0 has no update helper yet. Copy the package <code>akkuwerkzeug_0.9.3-1_all.deb</code> to the Pi (e.g. with <code>scp</code>) and run <code>sudo apt install ./akkuwerkzeug_0.9.3-1_all.deb</code> via SSH (no internet needed) – this also backs up first. After that all further updates work in the browser.</div>
+<p><b>Search for updates:</b> is <b>off</b> by default. When switched on (after a question) the Pi queries the public list of versions on GitHub only on request or – if chosen – once a day, without data about computer, batteries or devices, and only reports. It downloads only after a question and installs only after another; it never installs by itself.</p>
+<div class="ungeprueft"><b>Untested:</b> the update helper has only been tested in simulation, not yet on a real Pi.</div>
 
 <h3 id="deinstallieren">12.6 Uninstalling</h3>
 <ul>
@@ -833,11 +887,12 @@ does the program send one single request to GitHub (<code>api.github.com</code>)
 No data about computer, batteries or chargers is sent; as with any web page, GitHub sees the IP address. Consent can be withdrawn
 at any time (this also switches the automatic check off). Program, Android app and each manual per language can be selected one
 by one; downloads only happen on request, nothing is installed automatically. The app does not query the internet itself but
-learns about a new version via the Mac. Service and Pi do not check by themselves. Details:
+learns about a new version via the Mac. The service does not check by itself; the Pi only after consent on the setup page (since 0.9.3, off by default, <a href="#pi-aktualisierung">section 12.5</a>). Details:
 <a href="../bedienung/bedienung.en.html#aktualisierung">user manual, Updates</a>.</li>
 <li>Only targets you enter are contacted: MQTT broker, AGFEO system, webhook, network storage. The app only talks to the configured address.</li>
-<li>On the Pi, after the first setup only the time synchronisation (NTP) goes to the network on its own. Internet is only needed for deliberate steps such as <code>akkuwerkzeug-drucker an</code> or <code>apt upgrade</code>.</li>
-<li>Passwords are only stored as check values. Files with credentials are readable only by your own user.</li>
+<li>On the Pi, after the first setup only the time synchronisation (NTP) goes to the network on its own (plus, only if switched on, the update search). Internet is only needed for deliberate steps such as <code>akkuwerkzeug-drucker an</code> or <code>apt upgrade</code>.</li>
+<li>Passwords are only stored as check values. Files with credentials are readable only by your own user. Accesses with the token are noted only with address, program identifier and time.</li>
+<li><b>HTTPS (since 0.9.3, off by default):</b> keys and certificates are created on your own computer (folder readable only by your own user, key 0600); they do not go into backups or info output. The own certificate authority is valid only for home network names. On the Raspberry Pi the certificates live in <code>/var/lib/akkuwerkzeug/zertifikate</code> on the SD card and are never synced, not even with network storage or the RAM buffer – the CA’s private key never leaves the device; “protect SD card” creates the CA beforehand. Browser notifications are fetched from the computer by the open page itself – there is no push service and no detour via the internet.</li>
 <li>The data stays on your devices. The code for phone pairing contains neither token nor password.</li>
 </ul>
 
@@ -865,6 +920,9 @@ learns about a new version via the Mac. Service and Pi do not check by themselve
 <tr><td><b>Interfaces stay off</b></td><td>Consent in the tab “General” is missing, or the token is shorter than 12 characters. The status line in the tab “General” gives the reason.</td></tr>
 <tr><td><b>Start via web page or app does not work</b></td><td>“allow start/stop via HTTP” off, driver not approved, permission “steuern” missing or start check failed. The message gives the reason.</td></tr>
 <tr><td><b>Printing via web page does not work</b></td><td>Switch “drucken” or permission “drucken” missing; printer not in CUPS (<code>lpstat -p</code>), or on the Pi <code>akkuwerkzeug-drucker an</code> not yet run.</td></tr>
+<tr><td><b>Password sign-in refused</b> (“User sign-in is switched off on the computer”)</td><td>On the computer tick “user sign-in” under <i>Interfaces → HTTP / web page</i> and <b>save</b> – or use the token or pair by code (<a href="#benutzer-einschalten">section 7.1</a>).</td></tr>
+<tr><td><b>Password not accepted</b></td><td>The administrator has set the password rules to strict; the message says what is missing (<a href="#passwortregeln">section 7.8</a>).</td></tr>
+<tr><td><b>Pi update refused</b></td><td>“Protect the SD card” is on, signature or checksum do not match, or the file is not newer. The message names the reason; the protocol is under <i>Setup → Update</i> (<a href="#pi-aktualisierung">section 12.5</a>).</td></tr>
 <tr><td><b>Sign-in blocked</b></td><td>After 5 failed attempts the address is blocked for one minute. Wait, check the password. Forgotten password: another administrator sets a new one.</td></tr>
 <tr><td><b>Program lock password forgotten</b></td><td>Delete <code>Programmsperre.json</code> (<a href="#programmsperre">section 7.7</a>).</td></tr>
 <tr><td><b>MQTT does not connect</b></td><td>Check broker address, port, user, TLS; the tab “General” shows “MQTT nicht verbunden (…)” (not connected) with the reason. Prefix only a–z, 0–9 and “_”.</td></tr>
@@ -873,6 +931,6 @@ learns about a new version via the Mac. Service and Pi do not check by themselve
 </table>
 <p>Useful logs: program in <code>~/Library/Logs</code> or the folders from <a href="#datenorte">section 12.1</a>; Windows error messages with <code>Akku-Werkzeug-Konsole.exe</code>; service under Linux with <code>journalctl -u akkuwerkzeug -n 100 --no-pager</code>; Pi first start in <code>/var/log/akkuwerkzeug-erststart.log</code>. Device communication is shown by the data monitor (<i>Batteries → Data monitor (device communication) …</i>).</p>
 
-<p style="margin-top:24pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Setup and Administration · version <span class="fassung">0.9.2</span> · December 2026 · GPL v2 or later</p>
+<p style="margin-top:24pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Setup and Administration · version <span class="fassung">0.9.3</span> · December 2026 · GPL v2 or later</p>
 </body>
 </html>

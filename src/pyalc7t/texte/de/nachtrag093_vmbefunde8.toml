@@ -1,0 +1,39 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3: achter Windows-Test (vorgeschlagene Dateinamen je Sprache) – Deutsch
+# Mathias Akku-Werkzeug – supplement 0.9.3: eighth Windows test (suggested file names per language) – German
+#
+# Der Programmname bleibt deutsch. / The program name stays German.
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[dateiname]
+kanal = "Kanal"
+geraet = "Gerät"
+auswertung = "Auswertung {datum}.png"
+akkubericht = "Akkubericht {teil} {datum}.pdf"
+etiketten_bauform = "Akku-Etiketten {bauform} {akkus}.pdf"
+etiketten = "Akku-Etiketten {akkus}.pdf"
+datenbank = "Akku-Werkzeug Akkus {datum}.zip"
+geraeteeinstellungen = "{geraet} Geräteeinstellungen {zeit}.json"
+alc_datenbank = "ALC-Datenbank.json"
+datenmonitor = "Datenmonitor.txt"
+akkuvorlagen = "Akkuvorlagen"
+
+# Ergebnis des letzten Vorgangs auf Kachel/Webseite/API (letztes_ergebnis.py)
+# result of the last run on tile/web page/API (letztes_ergebnis.py)
+[ergebnis]
+zustand_voll = "voll"
+zustand_leer = "leer"
+zustand_kein_akku = "kein Akku"
+voll = "fertig – voll"
+leer = "fertig – leer"
+geraet = "vom Gerät beendet"
+hand = "von Hand beendet"
+umgestellt = "am Gerät umgestellt"
+kapazitaet = "Abbruch – Kapazitätsgrenze"
+strom = "Abbruch – Strom zu hoch"
+notabschaltung = "Notabschaltung"
+
+# Endursache in Akku-Datenbank/Logbuch (Rückwärtssuche) / end cause in database/log (reverse lookup)
+[vm093h]
+vom_geraet = "vom Gerät beendet"

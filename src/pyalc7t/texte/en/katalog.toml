@@ -306,8 +306,11 @@ mindestens_ein = "Please enter at least one property."
 # ---------------------------------------------------------------------------------------------------------------------
 # Konto und Sprache / account and language
 [konto]
-sprache = "Language"
-sprache_de = "Deutsch (German)"
+# Mac-App 0.9.3: zweisprachig, damit man es in jeder Oberfläche findet / bilingual so it is found in any UI
+sprache = "Sprache / Language"
+# eigenes Wort für „Sprache“ (wird bei weiteren Sprachen angehängt, bei de/en nicht) / own word for "language" (appended for further languages, not for de/en)
+sprache_eigen = "Language"
+sprache_de = "Deutsch"
 sprache_en = "English"
 sprache_system = "same as the system"
 sprache_hinweis = "Applies to this interface and to notifications to you (MQTT, phone system, phone)."
@@ -485,5 +488,5 @@ alter = "{jahre} years old (guide value {gruppe}: {grenze} years)"
 # Mac-App 0.9.1: Schreibsperre ungeprüfter Treiber / write lock of unverified drivers
 [treiber]
 schreibsperre = "Writing locked until device test – reading works"
-schreibsperre_lang = "Driver “{name}”: writing locked until device test – reading works. This driver has not yet been checked on a real device (emulator and documents only). Unlock per device after the driver test: menu Device → “Ungeprüften Treiber freigeben …” (unlock unverified driver)."
+schreibsperre_lang = "Driver “{name}”: writing locked until device test – reading works. This driver has not yet been checked on a real device (emulator and documents only). Unlock per device after the driver test: menu Device → “Approve untested driver …”."
 schreibsperre_start = "Start refused: {name} – writing locked until device test – reading works."

@@ -5,7 +5,7 @@
 # --einrichtung: without configuration only the setup page in the home network (own password first).
 [Unit]
 Description=Mathias Akku-Werkzeug (Dienst ohne Bildschirm)
-Documentation=file:///usr/share/doc/akkuwerkzeug/LIESMICH.md
+Documentation=file:///usr/share/doc/akkuwerkzeug/README
 After=network-online.target avahi-daemon.service
 Wants=network-online.target
 
@@ -20,6 +20,11 @@ Environment=XDG_DATA_HOME=/var/lib/akkuwerkzeug/daten
 Environment=XDG_CONFIG_HOME=/var/lib/akkuwerkzeug/konfig
 Environment=XDG_STATE_HOME=/var/lib/akkuwerkzeug/zustand
 Environment=AKKUWERKZEUG_OHNE_QT=1
+# 0.9.3: Eingang für Aktualisierungen (nicht im RAM-Puffer) / inbox for updates (not in the RAM buffer)
+Environment=AKKUWERKZEUG_AKTUALISIERUNG_ORDNER=/var/lib/akkuwerkzeug/aktualisierung
+# 0.9.3: HTTPS-Zertifikate samt privatem CA-Schlüssel dauerhaft auf der SD-Karte – nie im RAM-Puffer, nie auf der
+# Netzablage / HTTPS certificates incl. the private CA key stay on the SD card – never in the RAM buffer or on the share
+Environment=AKKUWERKZEUG_ZERTIFIKATE_ORDNER=/var/lib/akkuwerkzeug/zertifikate
 Environment=PYTHONUTF8=1
 Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=PYTHONUNBUFFERED=1

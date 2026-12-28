@@ -60,7 +60,8 @@ with tarfile.open(fileobj=io.BytesIO(teile["control.tar.xz"])) as t:
    control = t.extractfile("./control").read().decode()
    namen = t.getnames()
 pruefe("Package: akkuwerkzeug" in control and "Architecture: all" in control, "control: Paket/Architektur")
-pruefe(all(n in namen for n in ("./control", "./md5sums", "./conffiles", "./postinst", "./prerm", "./postrm")),
+pruefe(all(n in namen for n in ("./control", "./md5sums", "./conffiles", "./preinst", "./postinst", "./prerm",
+                                 "./postrm")),
        "control.tar: alle Steuerdateien")
 with tarfile.open(fileobj=io.BytesIO(teile["data.tar.xz"])) as t:
    alle = t.getmembers()
@@ -69,7 +70,10 @@ with tarfile.open(fileobj=io.BytesIO(teile["data.tar.xz"])) as t:
 for p in ("usr/bin/akkuwerkzeug-dienst", "usr/lib/systemd/system/akkuwerkzeug.service",
           "usr/lib/akkuwerkzeug/start.py", "usr/lib/akkuwerkzeug/pyalc7t/dienst.py",
           "usr/lib/akkuwerkzeug/pyalc7t/treiber", "usr/share/polkit-1/rules.d/50-akkuwerkzeug.rules",
-          "etc/akkuwerkzeug/pi.conf"):
+          "etc/akkuwerkzeug/pi.conf",
+          # 0.9.3: Aktualisierungshelfer / update helper
+          "usr/lib/akkuwerkzeug/aktualisieren", "usr/lib/systemd/system/akkuwerkzeug-aktualisieren.path",
+          "usr/lib/systemd/system/akkuwerkzeug-aktualisieren.service"):
    pruefe(os.path.exists(os.path.join(WURZEL, p)), "im Paket: /" + p)
 pruefe(not any(".vor-" in m.name or "__pycache__" in m.name for m in alle), "keine Sicherungs-/Cache-Dateien")
 

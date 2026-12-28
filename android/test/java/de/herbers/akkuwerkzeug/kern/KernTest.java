@@ -94,6 +94,16 @@ public class KernTest {
 
    /** Mac-App 0.9.1: Spannungsachse ohne Leerlauf-/Abklemmspitzen (wie kurvenachse.py, Akku 53 aus dem Handytest).
     *  voltage axis without no-load/disconnect spikes (as kurvenachse.py). */
+   /** 0.9.3: Kennung der Fehlerantwort („benutzeranmeldung_aus“) kommt in Api.Fehler an.
+    *  0.9.3: the identifier of an error answer reaches Api.Fehler. */
+   static void fehlerKennungTest() {
+      Api.Fehler f = Api.fehlerAus(403, Json.lesen("{\"ok\":false,\"code\":\"benutzeranmeldung_aus\",\"meldung\":\"aus\"}"));
+      pruefe(f.code == 403 && "benutzeranmeldung_aus".equals(f.kennung) && "aus".equals(f.getMessage()), "Fehlerkennung 403");
+      Api.Fehler g = Api.fehlerAus(401, Json.lesen("{\"fehler\":\"Token fehlt\"}"));
+      pruefe(g.kennung.isEmpty() && "Token fehlt".equals(g.getMessage()), "Fehler ohne Kennung");
+      pruefe("HTTP 500".equals(Api.fehlerAus(500, null).getMessage()), "Fehler ohne Antwort");
+   }
+
    static void kurvenAchseTest() {
       double[][] p = new double[122][];
       p[0] = new double[]{0, 1.20, 0};
@@ -110,11 +120,36 @@ public class KernTest {
       pruefe(KurvenAchse.berechnen(null, 0) == null, "null ohne Punkte");
    }
 
+   /** Mac-App 0.9.3: Rolle „Einfach“ aus /api/v1/ich erkennen, Reiter und Ampel der einfachen Oberfläche,
+    *  403-Ablehnung mit Kennung „einfach“. / 0.9.3: recognise the role "Simple", tabs, traffic light, 403 refusal. */
+   static void rolleTest() {
+      pruefe(Rolle.einfach(Json.obj(Json.lesen("{\"name\":\"anna\",\"rolle\":\"einfach\",\"einfach\":true}"))), "einfach erkannt");
+      pruefe(Rolle.einfach(Json.obj(Json.lesen("{\"rolle\":\"einfach\"}"))), "einfach nur aus rolle");
+      pruefe(Rolle.einfach(Json.obj(Json.lesen("{\"sprache\":\"\",\"einfach\":true}"))), "einfach aus ich/sprache");
+      pruefe(!Rolle.einfach(Json.obj(Json.lesen("{\"rolle\":\"bediener\",\"einfach\":false}"))), "Bediener nicht einfach");
+      pruefe(!Rolle.einfach(Json.obj(Json.lesen("{\"rolle\":\"verwalter\"}"))), "alter Dienst ohne Feld");
+      pruefe(!Rolle.einfach(null), "Token-Zugang ohne ich");
+      pruefe("einfach".equals(Rolle.reiter(true, "akkus")) && "einfach".equals(Rolle.reiter(true, "lotse")), "Reiter gesperrt");
+      pruefe("einstellungen".equals(Rolle.reiter(true, "einstellungen")), "Einstellungen/Konto bleibt");
+      pruefe("uebersicht".equals(Rolle.reiter(false, "einfach")) && "akkus".equals(Rolle.reiter(false, "akkus")), "normal");
+      pruefe(Rolle.REITER_EINFACH.length == 2, "zwei Reiter");
+      pruefe("gut".equals(Rolle.farbe("fertig")) && "fehler".equals(Rolle.farbe("problem"))
+            && "warnung".equals(Rolle.farbe("laeuft")) && "rand".equals(Rolle.farbe("frei")), "Ampelfarben");
+      Api.Fehler f = Api.fehlerAus(403, Json.lesen("{\"ok\":false,\"code\":\"einfach\",\"meldung\":\"nicht möglich\"}"));
+      pruefe(Rolle.einfachFehler(f) && "nicht möglich".equals(f.getMessage()), "403 einfach erkannt");
+      pruefe(!Rolle.einfachFehler(Api.fehlerAus(403, Json.lesen("{\"meldung\":\"Recht fehlt\"}"))), "anderes 403");
+      pruefe(!Rolle.einfachFehler(new RuntimeException("x")), "kein Api-Fehler");
+   }
+
    public static void main(String[] a) throws Exception {
       jsonTest();
       kopplungTest();
+      PinningTest.alle();                     // 0.9.3: HTTPS-Kopplung und Pinning / HTTPS pairing and pinning
+      VerbindungTest.alle();                  // 0.9.3: alle Verbindungswege von Api / all connection paths of Api
       texteTest();
       kurvenAchseTest();
+      fehlerKennungTest();
+      rolleTest();
       List<Object[]> ms = matrizen(a[0]);
       Random zufall = new Random(42);
       // 1. direkt aus dem Raster / straight from the grid

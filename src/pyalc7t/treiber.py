@@ -53,6 +53,19 @@ class TreiberInfo(object):
       return self.name if self.getestet else "%s (ungetestet – bitte Rückmeldung)" % self.name
 
 
+def quelle_text(quelle, sprache_=None):
+   """Mac-App 0.9.3: Protokollquelle für die Anzeige in der Programmsprache. Übersetzt wird nur der feste Zusatz
+   „(nur gelesen)“; Titel von Unterlagen (z. B. „Bedienungsanleitung ALC 8500-2 Expert Kap. 18“) bleiben, wie sie in
+   der Treiberdatei stehen – es gibt sie nur auf deutsch.
+   0.9.3: protocol source for display in the program language. Only the fixed addition "(nur gelesen)" is
+   translated; titles of documents stay as written in the driver file – they exist in German only."""
+   from . import texte as T
+   q = quelle or ""
+   if "(nur gelesen)" in q and T.sprache_pruefen(sprache_ or T.sprache()) != "de":
+      q = q.replace("(nur gelesen)", T.t("desktop093.nur_gelesen", sprache_))
+   return q
+
+
 def _schreibsperre(fn):
    """Mac-App 3.4: Schreibbefehl nur mit geprüftem oder freigegebenem Treiber. / write only with an
    unverified driver after the per-device unlock."""

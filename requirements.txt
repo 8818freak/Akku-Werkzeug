@@ -6,6 +6,11 @@ pyserial==3.5
 # Mac-App 0.5.0: SkyRC MC3000 – USB-HID (hidapi, Lizenz wählbar: BSD) und Bluetooth LE (bleak, MIT)
 hidapi==0.16.0
 bleak==3.1.0
+# Mac-App 0.9.3: HTTPS-Zertifikate und Signaturprüfung (cryptography: Apache-2.0/BSD; cffi: MIT; pycparser: BSD)
+# 0.9.3: HTTPS certificates and signature checks
+cryptography==51.0.1
+cffi==2.1.1
+pycparser==3.12
 # Nur zum Bauen / build only
 pyinstaller==6.22.3
 pyinstaller-hooks-contrib==2026.11

@@ -62,6 +62,12 @@ def setUpModule():
    from pyalc7t import alckanal
    if hasattr(alckanal, "cls_AlcMessageBox"):
       alckanal.cls_AlcMessageBox.exec = lambda self: Meldungen.liste.append(("Prüfung", self.text(), self.detailedText()))
+   # Mac-App 0.9.3: Rückfragen „Akku zuordnen?“ nicht modal blockieren lassen – unter Last wurde ein Start ohne Akku
+   # (test_abweichung_nach_start) gelegentlich als „am Gerät gestartet“ erkannt und der Test hing im Dialog.
+   # 0.9.3: never block on the "assign battery?" questions – under load a start without a battery was sometimes
+   # recognised as "started on the device" and the test hung in the dialog.
+   alckanal.cls_kanal._akku_fragen = lambda self, text: Meldungen.liste.append(("Akku zuordnen?", text))
+   alckanal.cls_kanal._uebernahme_fragen = lambda self, nr, seit, text: Meldungen.liste.append(("Übernahme?", text))
    for n in dir(alckanal):            # Abweichungsdialog nicht modal blockieren lassen / never block on the dialog
       c = getattr(alckanal, n)
       if isinstance(c, type) and hasattr(c, "_abweichung_melden"):

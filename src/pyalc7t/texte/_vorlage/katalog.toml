@@ -520,11 +520,13 @@ passt_nicht = "{merkmal} does not match"
 mindestens_ein = "Please enter at least one property."
 
 [konto]
+# DE: Sprache / Language
+sprache = "Sprache / Language"
 # DE: Sprache
-sprache = "Language"
+sprache_eigen = "Language"
 # DE: Deutsch
-sprache_de = "Deutsch (German)"
-# DE: Englisch
+sprache_de = "Deutsch"
+# DE: English
 sprache_en = "English"
 # DE: wie das System
 sprache_system = "same as the system"
@@ -829,6 +831,6 @@ alter = "{jahre} years old (guide value {gruppe}: {grenze} years)"
 # DE: Schreiben gesperrt bis Gerätetest – Lesen geht
 schreibsperre = "Writing locked until device test – reading works"
 # DE: Treiber „{name}“: Schreiben gesperrt bis Gerätetest – Lesen geht. Dieser Treiber ist am echten Gerät noch nicht geprüft (nur Emulator und Unterlagen). Freigabe je Gerät nach dem Treibertest: Menü Gerät → „Ungeprüften Treiber freigeben …“.
-schreibsperre_lang = "Driver “{name}”: writing locked until device test – reading works. This driver has not yet been checked on a real device (emulator and documents only). Unlock per device after the driver test: menu Device → “Ungeprüften Treiber freigeben …” (unlock unverified driver)."
+schreibsperre_lang = "Driver “{name}”: writing locked until device test – reading works. This driver has not yet been checked on a real device (emulator and documents only). Unlock per device after the driver test: menu Device → “Approve untested driver …”."
 # DE: Start abgelehnt: {name} – Schreiben gesperrt bis Gerätetest – Lesen geht.
 schreibsperre_start = "Start refused: {name} – writing locked until device test – reading works."

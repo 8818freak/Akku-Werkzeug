@@ -1,0 +1,83 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3: Rolle „Einfach“ (vereinfachte Oberfläche) – Deutsch
+# Mathias Akku-Werkzeug – supplement 0.9.3: role "Simple" (simplified interface) – German
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({n}, {titel}, {dauer}, {h}, {m}, {akku}, {text}).
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Rolle, Dienst, Kacheln (Programm, Webseite, App) / role, service, tiles
+[einfach]
+rolle = "Einfach"
+rolle_erklaerung = "Einfach: stark vereinfachte Oberfläche – Akku scannen, einlegen und mit dem Vorschlag des Ladelotsen starten, fertige Akkus quittieren, Etikett drucken. Keine Einstellungen, keine eigenen Programme oder Ströme, keine Kurven, kein Löschen. Zusätzliche Einzelrechte wirken bei dieser Rolle nicht (nur Entziehen)."
+rollen_text = "Rollen: Betrachter (nur ansehen), Einfach (vereinfachte Oberfläche: Akku scannen, einlegen, Start mit dem Vorschlag des Ladelotsen, herausnehmen, Etikett), Bediener (starten, stoppen, drucken, Akkus pflegen), Verwalter (alles). Einzelrechte lassen sich je Benutzer zusätzlich geben oder entziehen (bei „Einfach“ nur entziehen)."
+rollen_desktop = "Benutzer für die Anmeldung an Webseite und Android-App. Der erste Benutzer ist Verwalter. Rollen: Betrachter (nur ansehen), Einfach (vereinfachte Oberfläche: Akku scannen, einlegen, mit dem Vorschlag des Ladelotsen starten, herausnehmen, Etikett), Bediener (starten, drucken, Akkus), Verwalter (alles, auch Benutzer)."
+rolle_waehlen = "Rolle:"
+nicht_erlaubt = "Das ist in der einfachen Oberfläche nicht möglich. Bitte einen Bediener oder Verwalter fragen."
+nur_eigene = "Nur selbst gestartete Vorgänge lassen sich hier abbrechen."
+kanal = "Kanal {n}"
+ampel_aus = "Ladegerät aus"
+ampel_frei = "Frei"
+ampel_laeuft = "Läuft"
+ampel_laeuft_rest = "Läuft – noch etwa {dauer}"
+ampel_fertig = "Akku fertig – herausnehmen"
+ampel_problem = "Problem"
+anweisung_aus = "Ladegerät einschalten und Kabel prüfen. Hilft das nicht: Bescheid sagen."
+anweisung_frei = "Hier kann ein Akku hinein."
+anweisung_laeuft = "Bitte nicht herausnehmen. Hier steht, wenn der Akku fertig ist."
+anweisung_fertig = "Akku herausnehmen und danach auf „Akku herausgenommen“ tippen."
+anweisung_problem = "Akku sitzt vielleicht nicht richtig – herausnehmen, Kontakt prüfen, neu einlegen. Hilft das nicht: Akku beiseitelegen und Bescheid sagen."
+dauer_hm = "{h}:{m} h"
+dauer_m = "{m} min"
+geraet_unbekannt = "Diesen Kanal gibt es nicht (mehr)."
+nichts_zu_quittieren = "In diesem Kanal ist nichts fertig."
+quittiert = "Danke – Kanal ist wieder frei."
+steuern_aus = "Starten über die Webseite und die App ist am Rechner ausgeschaltet. Bitte einen Verwalter fragen."
+nicht_im_bestand = "Diesen Akku kennt das Programm nicht. Bitte den Akku einem Bediener oder Verwalter geben (er muß ihn erst anlegen)."
+kein_akkutyp = "Bei diesem Akku fehlt der Akkutyp. Bitte den Akku einem Bediener oder Verwalter geben."
+lotse_fehlt = "Der Ladelotse ist nicht verfügbar. Bitte einen Verwalter fragen."
+sitzt_nicht = "Akku sitzt nicht richtig – herausnehmen, Kontakt prüfen, neu einlegen und noch einmal „Start“."
+scan_leer = "Bitte zuerst den Akku scannen oder die Nummer eingeben."
+laeuft_schon = "Dieser Akku läuft schon ({titel})."
+einlegen = "Akku in {titel} einlegen."
+kein_frei = "Kein freier Kanal – warten, bis ein Akku fertig ist. Mit „Melden, wenn frei“ merkt sich das Programm den Akku und zeigt unter „Meine Vorgänge“, wann der Kanal frei ist."
+geraet_aus = "Das passende Ladegerät ({titel}) ist aus. Bitte einschalten oder Bescheid sagen."
+kein_kanal_passt = "Für diesen Akku paßt gerade kein Ladegerät. Bitte Bescheid sagen."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Webseite /einfach und App / web page /einfach and app
+[w_einfach]
+titel = "Akkus laden"
+schritt1 = "1. Akku scannen"
+schritt2 = "2. Akku einlegen"
+schritt3 = "3. Start"
+scan_platzhalter = "Akkunummer oder Scan"
+weiter = "Weiter"
+kamera = "Kamera"
+kamera_hinweis = "Kamera liest nur Akkus, die schon im Bestand sind."
+start = "Start"
+neu = "Anderer Akku"
+warten = "Melden, wenn frei"
+warten_ok = "Gut – sobald {titel} frei ist, steht es unter „Meine Vorgänge“."
+gestartet = "Läuft. Sie können gehen – hier (und in der App) steht, wenn der Akku fertig ist."
+kanaele = "Ladegeräte"
+herausgenommen = "Akku herausgenommen"
+etikett = "Etikett drucken"
+etikett_frage = "Für welchen Akku? (Nummer oder Scan)"
+etikett_ok = "Etikett wird gedruckt."
+etikett_aus = "Drucken ist am Rechner ausgeschaltet."
+meine = "Meine Vorgänge"
+keine = "keine"
+abbrechen = "Abbrechen"
+abbrechen_frage = "Vorgang für Akku {akku} abbrechen?"
+konto = "Mein Konto"
+passwort = "Paßwort ändern"
+abmelden = "Abmelden"
+hinweis = "Hinweis: {text}"
+am_geraet = "Am Ladegerät einstellen: {text}"
+keine_geraete = "Kein Ladegerät verbunden."
+verbindung_weg = "Keine Verbindung zum Rechner – bitte kurz warten."
+programm = "Programm: {programm}, Dauer etwa {dauer}"

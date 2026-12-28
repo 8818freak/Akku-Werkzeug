@@ -29,7 +29,9 @@ ZIEL_LIB = "usr/lib/akkuwerkzeug"
 # Was nicht ins Paket gehört / what does not belong into the package
 AUSLASSEN_ORDNER = {"__pycache__", ".git", ".pytest_cache"}
 AUSLASSEN_MUSTER = re.compile(r"(\.vor-[^/]*|\.bak[^/]*|\.pyc|\.pyo|\.orig|~|\.DS_Store|\.swp)$")
-AUSFUEHRBAR = re.compile(r"^(usr/bin/|usr/sbin/|usr/lib/akkuwerkzeug/ram_abgleich\.py$|usr/lib/akkuwerkzeug/start\.py$)")
+# 0.9.3: auch der Aktualisierungshelfer / 0.9.3: also the update helper
+AUSFUEHRBAR = re.compile(r"^(usr/bin/|usr/sbin/|usr/lib/akkuwerkzeug/ram_abgleich\.py$|usr/lib/akkuwerkzeug/start\.py$|"
+                         r"usr/lib/akkuwerkzeug/aktualisieren$)")
 
 COPYRIGHT = """Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: Mathias Akku-Werkzeug (beruht auf pyalc7t)
@@ -86,9 +88,10 @@ def sammeln():
    baum(os.path.join(QUELLE, "pyalc7t"), ZIEL_LIB + "/pyalc7t")
    # Doku / documentation
    eintraege["usr/share/doc/akkuwerkzeug/copyright"] = COPYRIGHT.encode("utf-8")
-   lies = os.path.join(PROJEKT, "pi", "LIESMICH.md")
-   if os.path.exists(lies):
-      eintraege["usr/share/doc/akkuwerkzeug/LIESMICH.md"] = lies
+   # 0.9.3: pi/LIESMICH.md sind interne Notizen und kommen nicht mehr ins Paket; die öffentliche Kurzanleitung
+   # (DE + EN) liegt als statische Datei paket/usr/share/doc/akkuwerkzeug/README bei.
+   # 0.9.3: pi/LIESMICH.md is internal and no longer packaged; the public short guide (DE + EN) is the static file
+   # paket/usr/share/doc/akkuwerkzeug/README.
    return dict(sorted(eintraege.items()))
 
 
@@ -100,11 +103,12 @@ def inhalt(q):
       return f.read()
 
 
-def tar_bauen(dateien, zeit):
-   """tar.xz mit ./-Pfaden, root:root, Ordnereinträgen. / tar.xz with ./ paths, root:root, directory entries."""
+def tar_bauen(dateien, zeit, stufe=6):
+   """tar.xz mit ./-Pfaden, root:root, Ordnereinträgen; stufe = xz-Stufe (0.9.3: Tests nehmen 0, schneller).
+   tar.xz with ./ paths, root:root, directory entries; stufe = xz preset (0.9.3: tests use 0, faster)."""
    puffer = io.BytesIO()
    ordner_gesehen = set()
-   with tarfile.open(fileobj=puffer, mode="w:xz", format=tarfile.GNU_FORMAT) as t:
+   with tarfile.open(fileobj=puffer, mode="w:xz", format=tarfile.GNU_FORMAT, preset=stufe) as t:
       def ordner_eintrag(pfad):
          """Fehlende Ordnereinträge (0755, root) für alle Elternordner von pfad anlegen – nur einmal je Ordner.
          add missing directory entries (0755, root) for all parents of pfad – once per directory."""
@@ -149,6 +153,8 @@ def main():
    ap = argparse.ArgumentParser(description="Debian-Paket akkuwerkzeug bauen / build Debian package")
    ap.add_argument("--ausgabe", default=os.path.join(HIER, "ausgabe"))
    ap.add_argument("--revision", default="1")
+   # 0.9.3: schwächere Kompression für Tests / weaker compression for tests
+   ap.add_argument("--xz-stufe", type=int, default=6, choices=range(0, 10))
    a = ap.parse_args()
    version = "%s-%s" % (fassung(), a.revision)
    quellen = sammeln()
@@ -167,7 +173,7 @@ def main():
       control = f.read().replace("@VERSION@", version).replace("@GROESSE@", str(groesse_kib))
    md5 = "".join("%s  %s\n" % (hashlib.md5(d).hexdigest(), p) for p, (d, _) in daten.items())
    steuer = {"control": (control.encode("utf-8"), 0o644), "md5sums": (md5.encode("utf-8"), 0o644)}
-   for n in ("conffiles", "postinst", "prerm", "postrm"):
+   for n in ("conffiles", "preinst", "postinst", "prerm", "postrm"):
       q = os.path.join(PAKET, "DEBIAN", n)
       if os.path.exists(q):
          steuer[n] = (inhalt(q), 0o644 if n == "conffiles" else 0o755)
@@ -178,8 +184,8 @@ def main():
             sys.exit("conffile fehlt im Paket: %s" % z)
 
    deb = ar_bauen([("debian-binary", b"2.0\n"),
-                   ("control.tar.xz", tar_bauen(steuer, zeit)),
-                   ("data.tar.xz", tar_bauen(daten, zeit))], zeit)
+                   ("control.tar.xz", tar_bauen(steuer, zeit, a.xz_stufe)),
+                   ("data.tar.xz", tar_bauen(daten, zeit, a.xz_stufe))], zeit)
    os.makedirs(a.ausgabe, exist_ok=True)
    ziel = os.path.join(a.ausgabe, "akkuwerkzeug_%s_all.deb" % version)
    with open(ziel, "wb") as f:

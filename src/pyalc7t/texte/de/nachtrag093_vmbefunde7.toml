@@ -1,0 +1,20 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3: siebter Windows-Test (Dateidialoge: Titel und Filter) – Deutsch
+# Mathias Akku-Werkzeug – supplement 0.9.3: seventh Windows test (file dialogs: titles and filters) – German
+#
+# Dateifilter werden als Ganzes oder je Teil über den Namen vor „(*.x)“ übersetzt (qt_sprache._filter).
+# File filters are translated as a whole or per part via the name before "(*.x)" (qt_sprache._filter).
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[vm093g]
+dlg_messdateien = "Meßdateien"
+dlg_alle_dateien = "Alle Dateien"
+dlg_kanalkonfig = "Kanalkonfiguration"
+dlg_zertifikat = "Zertifikat"
+dlg_treibertest = "Treibertest"
+dlg_diagramm_sichern = "Diagramm sichern"
+dlg_lauf_csv = "Lauf als CSV"
+dlg_mitschnitt_sichern = "Mitschnitt sichern"
+dlg_etiketten_sichern = "Etiketten sichern"
+dlg_treibertest_speichern = "Treibertest speichern"

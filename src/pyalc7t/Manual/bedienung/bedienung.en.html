@@ -39,9 +39,10 @@ img { max-width: 100%; height: auto; }
 <h1>Mathias Akku-Werkzeug (Mathias' battery tool)</h1>
 <p style="margin-top:-8px;color:#555">User manual · program, web page and phone app</p>
 <p><b>Charging, caring for, measuring and managing batteries – with the ELV ALC 7000 Expert and other chargers</b><br>
-Version <span class="fassung">0.9.2</span> · as of 27.12.2026 · for macOS, Windows and Linux, plus web page and Android app<br>
+Version <span class="fassung">0.9.3</span> · as of 27.12.2026 · for macOS, Windows and Linux, plus web page and Android app<br>
 Free software under the GNU General Public License (GPL v2 or later). Grew out of pyALC7T by Joachim Siebold, which is
 based on ALC7t by Frank Steinberg (<a href="#dank">Thanks and origin</a>).</p>
+<p class="download" style="font-size:12pt;margin:6pt 0;padding:4pt 8pt;background:#eef5ec;border-left:4px solid #3a8a3a"><b>Download:</b> <a href="https://github.com/8818freak/Akku-Werkzeug/releases">github.com/8818freak/Akku-Werkzeug/releases</a></p>
 
 <p class="hinweis"><b>Never connect with reversed polarity!</b> A battery connected the wrong way round (plus to minus)
 immediately damages at least the charger channel. Neither the charger nor the program can prevent this. Check the polarity
@@ -66,10 +67,10 @@ English interface. Where the English interface still shows a German word, the Ge
 <li><a href="#erste-schritte">First steps</a> (<a href="#schnellstart">Quick start</a>)</li>
 <li><a href="#uebersicht">Overview: devices, channels, tiles</a> (<a href="#restzeit">Remaining time</a>)</li>
 <li><a href="#kanal">Operating a channel by hand</a> (<a href="#kurven">Curves and zoom</a>)</li>
-<li><a href="#lotse">Charging pilot</a></li>
+<li><a href="#lotse">Charging pilot</a> (<a href="#einfach">Simple interface</a>)</li>
 <li><a href="#akkus">Batteries: list, search, filters, details</a></li>
 <li><a href="#akkuneu">Creating and editing a battery</a> (<a href="#erstaufnahme">First check-in</a>, <a href="#gastakkus">Guest batteries</a>)</li>
-<li><a href="#vorlagen">Battery types, profiles and catalogue</a></li>
+<li><a href="#vorlagen">Battery types, profiles and catalogue</a> (<a href="#flachkopf">Flat-top cells</a>)</li>
 <li><a href="#typsuche">Finding a battery type by properties</a></li>
 <li><a href="#einsatzort">Place of use, appliances and “Where is …?”</a> (<a href="#paarung">Cell matching</a>)</li>
 <li><a href="#empfehlung">Current and channel recommendation</a></li>
@@ -161,6 +162,7 @@ account. Also as a control panel on a small screen.</td>
 <td>Pair it once with the program or service
 (<a href="../einrichtung/einrichtung.en.html#kopplung">Setup and administration</a>).</td></tr>
 </table>
+<p>Users with the role “Simple” instead see only a single, strongly simplified page on the web page and in the app (<a href="#einfach">Simple interface</a>).</p>
 <p>Each chapter says how it works <span class="wo">In the program</span>, <span class="wo">On the web page</span> and
 <span class="wo">In the app</span>. What exists only in the program is marked as such.</p>
 
@@ -177,12 +179,12 @@ web page and in the app below the device name. The overview below shows the test
 <p>The charger works on its own. The program is control desk and recorder: if it is closed, the channels keep charging. At
 the next start the program continues the recording (<a href="#neustart">chapter 23</a>).</p>
 
-<h3 id="pruefstand">Test status per device (version <span class="fassung">0.9.2</span>)</h3>
+<h3 id="pruefstand">Test status per device (version <span class="fassung">0.9.3</span>)</h3>
 <p>Honest and worded the same as in the program and in the manual “Interfaces and drivers”: what has been checked on the real
 device, what only with the built-in emulator, documents or test data, and what has not been checked at all or is locked.</p>
 <table class="t">
 <tr><th style="width:23%">Charger</th><th style="width:22%">checked on the real device</th><th style="width:25%">checked with emulator, documents or test data only</th><th>not checked at all, or locked</th></tr>
-<tr><td class="lang"><b>ELV ALC 7000 Expert</b></td><td class="lang"><b>Reading</b> (firmware 1.6, driver test 26 Dec 2026: 43 values “correct”)</td><td class="lang"><b>control, start, writing programs</b>: on the real device with NiMH and NiCd – charge, discharge, discharge/charge, test and refresh started from the program, stopping at the device is detected; starts above 1 C are refused; lead-acid not tested</td><td class="lang">open: formal write test in the driver test, cycling/forming, high current on channels 1/2, removing the battery (fault case), power failure/restart; <b>not locked</b></td></tr>
+<tr><td class="lang"><b>ELV ALC 7000 Expert</b></td><td class="lang"><b>Reading</b> (firmware 1.6, driver test 26 Dec 2026: 43 values “correct”)</td><td class="lang"><b>control, start, writing programs</b>: on the real device with NiMH and NiCd – charge, discharge, discharge/charge, test and refresh started from the program, stopping at the device is detected; starts above <a href="#c-rate">1 C</a> are refused; lead-acid not tested</td><td class="lang">open: formal write test in the driver test, cycling/forming, high current on channels 1/2, removing the battery (fault case), power failure/restart; <b>not locked</b></td></tr>
 <tr><td class="lang"><b>ELV ALC 8500-2 Expert</b>, Voltcraft ALC 8500 Expert, robbe ALC 8500-2 Expert</td><td class="lang">–</td><td class="lang">reading, data logger, battery database, temperature, settings backup</td><td class="lang"><b>writing and starting locked until device test</b>; writing the storage voltage locked separately</td></tr>
 <tr><td class="lang"><b>ELV ALC 8500 Expert</b> (1st generation)</td><td class="lang">–</td><td class="lang">reading, data logger, battery database, temperature, settings backup</td><td class="lang"><b>writing and starting locked until device test</b></td></tr>
 <tr><td class="lang"><b>ELV ALC 8000 / 8000 Plus</b></td><td class="lang">–</td><td class="lang">reading, battery database, temperature, settings backup</td><td class="lang"><b>writing and starting locked until device test</b>; the channel index is first checked read-only on the device</td></tr>
@@ -205,6 +207,32 @@ device, what only with the built-in emulator, documents or test data, and what h
 <tr><td class="lang">Android app</td><td class="lang">display and operation on a real phone (Pixel 9 Pro, 26 Dec 2026): all tabs, battery details, type search, language, adding batteries, start from the phone</td><td class="lang">Android emulator, tests against the service</td><td class="lang">scanning with a real camera</td></tr>
 <tr><td class="lang">MQTT, Home Assistant, IP-Symcon, AGFEO, webhook</td><td class="lang">–</td><td class="lang">own test broker in the automatic tests only</td><td class="lang">on real systems</td></tr>
 </table>
+<div class="tip">
+<h4 id="c-rate">What does 1 C mean?</h4>
+<p>“C” stands for the nominal capacity of the battery. A current of <b>1 C</b> has as many amperes as the battery has ampere
+hours; 0.5 C is half of that. <b>Current (A) = C rate × nominal capacity (Ah).</b> Examples: 0.5 C at 2 Ah = 1 A; a 1.9 Ah
+battery at 0.5 C = 0.95 A.</p>
+<table class="t">
+<tr><th>Charge current</th><th>Charging time, roughly</th></tr>
+<tr><td>0.1 C</td><td>≈ 14–16 h</td></tr>
+<tr><td>0.2 C</td><td>≈ 6–7 h</td></tr>
+<tr><td>0.5 C</td><td>≈ 2–3 h</td></tr>
+<tr><td>1 C</td><td>≈ 1–1.5 h</td></tr>
+</table>
+<p>The times are <b>approximate</b> and apply only to <b>NiMH and NiCd</b> from empty to full (including the usual extra
+charge put in). Lithium charges differently (CC/CV: constant current first, then constant voltage with falling current); they
+do not apply there.</p>
+<p><b>Notation of the ALM chargers</b> and some manuals: C/10 = 0.1 C, C/5 = 0.2 C, C/1 = 1 C.</p>
+<ul>
+<li><b>Small currents are gentle:</b> the battery stays cooler, which spares cells and seals. It takes longer, though, and
+below 0.3 C the charger detects “full” less reliably with NiMH/NiCd (<a href="#empfehlung">chapter 11</a>).</li>
+<li><b>A higher discharge current shows less capacity:</b> more voltage is lost across the internal resistance, so the battery
+reaches the end-of-discharge voltage sooner. At 1 C you therefore measure a little less than at 0.2 C – for comparisons over
+time always use the same profile (<a href="#profile">current profiles</a>).</li>
+<li><b>On the ALC 7000 the program never charges above 1 C:</b> the safety check before the start refuses a higher charge
+current (maximum from the driver file, based on the test report in FMT 4/2002).</li>
+</ul>
+</div>
 
 <h3 id="treiberabsicherung">How we made sure the drivers are right</h3>
 <p>A driver that controls a charger with wrong values can damage battery and device. That is why every bundled driver is
@@ -273,6 +301,7 @@ and 2 work one after the other), channel 3 is discharging, on channel 4 the devi
 the ALC 7000 emulator.</p>
 <p>Above the tiles is the device header: model, port, firmware and whether it is a remembered own device. With several
 chargers, each has its own tab and its own menu.</p>
+<p><b>Window size (since 0.9.3):</b> at the first start (or after <i>Help → Reset window layout</i>) the main window opens large enough to show the tiles completely, at most 90 % of the screen. A damaged stored window state no longer leads to a small “maximised” window. Voltcraft and robbe chargers show their own name in the device header after connecting.</p>
 
 <h3 id="kachel">The channel tile</h3>
 <p>Each channel has a tile. Frame and header band show the state in colour. The same colours and symbols apply on the web
@@ -338,6 +367,8 @@ possible, it says “constant voltage” and total is only a lower limit.</li>
 </ul>
 <p>Even <b>before the start</b> the channel configuration window shows the estimated total duration, and the tile of an idle
 channel with a battery shows “⏱ program takes approx. …”.</p>
+<p>In the first seconds after the start the current is still rising; for at least the first 30 seconds of every step
+and until the current is stable, the tile says “remaining time being determined …”. An estimate is never more than twice as long as with the programmed current.</p>
 <p class="hinweis">The end is decided by the charger itself (−ΔU when charging, end-of-discharge voltage when discharging). The
 remaining time is a planning aid, not a promise.</p>
 
@@ -354,6 +385,8 @@ waiting channel shows “waiting – channel 1 is active”. This is not an erro
 refreshes by itself. At the top is the field <i>Scan battery</i>: type the QR content, battery number or barcode or read it
 with a hand scanner, and the battery opens. The camera in the browser only works if the browser offers it here (it needs
 https or 127.0.0.1); otherwise type the content.</p>
+<p><b>Setup from the web page (since 0.9.3):</b> in the service (Raspberry Pi) “Setup” appears in the web menu for users with the right “Settings” or “Update”; with “Update” only, just the update step appears. When the program runs on the computer, “Setup” leads to a hint on <i>Settings/Account</i>: chargers under “Einstellungen …”, labels and printers under <i>Akkus → “Akku-Etiketten drucken …”</i>, interfaces and users under <i>Datei → “Schnittstellen …”</i>. Next to the “?”, “Charging lexicon” opens the lexicon. The channel tiles look as in the program (border and header band in the state colour).</p>
+<p><b>Address of the web page:</b> the addresses where phones and other computers reach the web page are listed in the program under <i>File → Interfaces … → tab “HTTP / web page”</i> at “Addresses of the web page”, each with “copy” and “open in browser” (since 0.9.3). Without “also reachable from the home network” only 127.0.0.1 is shown (<a href="../einrichtung/einrichtung.en.html#webseite">Setup and administration</a>).</p>
 <p><b>Control panel:</b> the <i>Control panel</i> button at the top (also under <i>Settings/Account</i>) opens a slim
 full-screen view for a small screen next to the charger, for example on a Raspberry Pi. Sign in once with “stay signed in on
 this device”; after that no keyboard is needed. Channels can be started and stopped there (with confirmation) – but only if
@@ -432,7 +465,8 @@ Below the proposal it says why it was chosen. With <i>Other channel</i> and the 
 reports as soon as the channel is free. <i>Take next best</i> takes the best free one.</li>
 <li><b>Insert:</b> insert the battery with correct polarity and press <i>Is in … – check voltage</i>. The pilot reads the
 voltage and checks whether it fits battery type and cell count (“fairly empty”, “does not fit 4 cells”). Then it checks the
-values against the limits of the device; currents that are too high are limited.</li>
+values against the limits of the device; currents that are too high are limited. For flat-top batteries the
+<a href="#flachkopf">contact hint</a> is shown already here (program, web page and app).</li>
 <li><b>Go</b> programs the channel and starts. The pilot reports follow-up steps (for example first check-in of lithium:
 measure, then storage voltage) when the step is finished – if necessary with “please re-plug to …”.</li>
 </ol>
@@ -474,6 +508,27 @@ writing. The app then says what to set on the device.</p>
 <!-- ============================================================================================== 6 -->
 <p><b>Steps at the charger (since 0.9.2):</b> If a plan needs something done by hand at the charger (insert, move or remove a battery), the program, web page and app show it as a separate bold line with a hand symbol, e.g. “At the charger "ALC 7000 Expert": insert battery 55 in channel 1” – the plan waits until this is done.</p>
 <p><b>Own names and location (since 0.9.2):</b> Renaming chargers: File → Remembered chargers → Rename … (web page: ✎ next to the device, app: Overview → Rename). Own name, location (with suggestions) and names per channel, at most 40 characters each. The own name is shown in addition, above manufacturer · type · firmware; empty = model name again. Notifications, charging pilot, MQTT and AGFEO use the short form, e.g. “Big ALC (ALC 7000 Expert)”.</p>
+<h3 id="einfach">Simple interface (role “Simple”, since 0.9.3)</h3>
+<p>For occasional users there is a strongly simplified interface on the web page (<code>/einfach</code>) and in the Android app. Users with the role “Simple” (Einfach) see only this one page after signing in; starting always uses the charging pilot’s program. The administrator assigns the role (<a href="../einrichtung/einrichtung.en.html#rolle-einfach">Setup and administration, role “Simple”</a>).</p>
+<ol>
+<li><b>Scan the battery</b> (camera or type the number) and <i>Next</i>.</li>
+<li>The pilot names the channel: “Insert the battery in channel X”. Insert the battery with the correct polarity. For
+flat-top batteries the <a href="#flachkopf">contact hint</a> is shown right below.</li>
+<li><b>Start</b>. If the battery does not sit right, the page says so (remove it, check the contacts, insert it again).
+If the voltage check reports a warning (for example “fairly empty” or deeply discharged), the battery is not started in
+this role; the page names the reason and “please ask an administrator”. An administrator or operator can start it via
+the normal charging pilot.</li>
+</ol>
+<p>If no channel is free, <i>Tell me when free</i> queues the battery; it is then shown under <i>My processes</i>. The tiles show every channel with a traffic light of colour, symbol and text:</p>
+<table class="t">
+<tr><th>Light</th><th>Meaning and what to do</th></tr>
+<tr><td>▶ yellow</td><td>running (with remaining time) – please do not remove</td></tr>
+<tr><td>✔ green</td><td>done – remove the battery and tap <i>Battery removed</i></td></tr>
+<tr><td>⚠ red</td><td>problem, with an instruction (e.g. check the contact; for flat-top batteries the <a href="#flachkopf">contact hint</a>)</td></tr>
+<tr><td>○ grey</td><td>free</td></tr>
+</table>
+<p><i>Print label</i> prints the battery’s label. Language and password can be changed under <i>My account</i>. Free programs, settings, curves and editing batteries are deliberately not available here; the service refuses them for this role as well. The page refreshes every five seconds.</p>
+
 <h2 id="akkus">6. Batteries: list, search, filters, details</h2>
 
 <h3 id="akkuliste">In the program</h3>
@@ -487,7 +542,7 @@ manufacturer, origin, note and place of use.</li>
 <i>Report as PDF …</i>, <i>Label …</i>, <i>?</i> (help).</li>
 <li><b>Tick boxes</b> <i>show retired</i> and <i>show guest batteries</i>.</li>
 <li><b>Columns:</b> number, name, manufacturer, battery type, date, status, last, program, capacity, health, next charge,
-place of use, condition (% of nominal), internal resistance, cycles. A click on the column header sorts.</li>
+place of use, condition (% of nominal), internal resistance, cycles. A click on the column header sorts. Columns are at least as wide as their content; the full text is also shown as a tooltip (since 0.9.3). Flat-top batteries carry the mark “FT” (<a href="#flachkopf">flat-top cells</a>).</li>
 <li>At the bottom the tabs <b>Health</b> (<a href="#gesundheit">chapter 12</a>), <b>History</b> and <b>Log</b>
 (<a href="#verlauf">chapter 16</a>) of the selected battery, with buttons for care, LSD, self-discharge, comparison, first
 check-in and analysis.</li>
@@ -633,8 +688,8 @@ as purchase price, dealer, place of use), <i>Take into own stock</i> (new number
 <div class="bild"><img src="bilder/en_vorlagen.png" alt="Battery types"></div>
 <p class="bu">Battery types: searchable list on the left, the selected type on the right.</p>
 <p>Fields: name, manufacturer, type designation, form factor, cell chemistry, tick box <i>low self-discharge</i> (LSD),
-charging method of the device, number of cells, nominal capacity, profile and currents. Plus <i>Intervals …</i> for care
-and tests (<a href="#faellig">chapter 14</a>).</p>
+charging method of the device, number of cells, nominal capacity, profile and currents, tick box <i>Flat top (no positive
+nub)</i> (<a href="#flachkopf">below</a>). Plus <i>Intervals …</i> for care and tests (<a href="#faellig">chapter 14</a>).</p>
 <ul>
 <li>For NiCd batteries enter “NiCd” as cell chemistry – only then do the NiCd rules apply.</li>
 <li>The LSD tick box controls the charge reminder (12 instead of 3 months). It is rarely printed on the battery – check the
@@ -650,7 +705,7 @@ data sheet or have it measured (<a href="#lsd">chapter 15</a>).</li>
 <tr><td>maximum (maximal)</td><td>1 C / 1 C</td><td>1 C / 1 C</td><td>0.3 C / 0.25 C</td></tr>
 <tr><td>fixed (fest)</td><td colspan="3">the values entered in the type</td></tr>
 </table>
-<p>“C” is the nominal capacity: a 1.9 Ah battery is charged with 0.95 A at 0.5 C. On the ALC 7000 the program never charges
+<p>“C” is the nominal capacity: a 1.9 Ah battery is charged with 0.95 A at 0.5 C (in detail in the box <a href="#c-rate">“What does 1 C mean?”</a> in chapter 1). On the ALC 7000 the program never charges
 faster than 1 C. At 1 C discharge current the measured capacity is a little lower than at 0.2 C – for comparisons over
 time always use the same profile. For weakened batteries the program locks “fast” and “maximum”.</p>
 
@@ -664,7 +719,9 @@ nominal voltage, capacity and cautious currents (profile “fixed”). Everythin
 <li><b>9 V block:</b> NiMH with six cells (7.2 V), seven cells (8.4 V) or eight cells (9.6 V), 170–300 mAh; NiCd with 7.2 V or
 8.4 V, 100–150 mAh. The label “9 V” often means seven cells (8.4 V) – please check the number of cells on the battery or in
 the data sheet. The ALC 7000 cannot charge 9 V Li-ion blocks; this template is locked on devices without lithium.</li>
-<li><b>Round cells</b> AA, AAA, C and D each as NiMH (also LSD) and NiCd; plus N, AAAA, 2/3 AA and sub-C.</li>
+<li><b>Round cells</b> AA, AAA, C and D each as NiMH (also LSD) and NiCd; plus N, AAAA, 2/3 AA and sub-C. Since 0.9.3 the common
+cells (AA NiMH 2000 mAh and AAA NiMH 750 mAh) have a “… flat top” variant with the same values; other cells are marked
+in the battery type (<a href="#flachkopf">flat-top cells</a>).</li>
 <li><b>Packs:</b> cordless phones (DECT, 2.4 V and 3.6 V), model making (4.8 V to 9.6 V), power tools (9.6 V to 18 V),
 emergency lights and alarm systems (high-temperature NiCd), a replacement for the 4.5 V flat battery made of three NiMH
 cells.</li>
@@ -676,6 +733,16 @@ rechargeable and cannot be taken over; RAM cells only with a device that has its
 </ul>
 <p>The values are cautious guide values (when in doubt the smaller value), not manufacturer data. Whether a template is
 locked depends on the connected and the remembered chargers.</p>
+
+<h3 id="flachkopf">Flat-top cells (no positive nub, since 0.9.3)</h3>
+<p>Flat-top cells (without a positive nub) reach the recessed positive contact of some charger bays poorly. Mark such batteries in the battery type as <i>Flat top (no positive nub)</i>; the batteries of this type inherit the attribute, and it can be overridden per battery (<i>like battery type</i>, <i>yes</i>, <i>no</i>). This works in the program, on the web page, in the app and via the API.</p>
+<ul>
+<li><b>When inserting:</b> the charging pilot (program, web page, app and simple interface) shows the hint to make sure
+of good contact already at the step “insert the battery” for flat-top batteries.</li>
+<li><b>Contact hint:</b> if the device reports “no battery” for a flat-top battery, the program shows a hint – on the tile, in the log, in notifications and deliveries, on the web page and in the app: use a small magnet (e.g. neodymium 5 × 2 mm, not protruding over the edge) or a brass cap, <b>do not solder</b> (heat, safety vent).</li>
+<li><b>Labels:</b> labels of flat-top batteries show a small “FT” in front of the capacity line (for example “FT 2000 mAh”; without a capacity line as a short line of its own) so you see when inserting that the cell has no nub (can be switched off in the label dialog, <a href="#etiketten">chapter 17</a>). Battery lists show the mark “FT”.</li>
+<li><b>Quick templates:</b> the common cells AA NiMH 2000 mAh and AAA NiMH 750 mAh have a “… flat top” variant (<a href="#schnellvorlagen">creating a battery type quickly</a>); other cells get the attribute in the battery type.</li>
+</ul>
 
 <h3 id="katalog">Battery type catalogue</h3>
 <p>Menu <i>Batteries → Battery type catalogue …</i> (or <i>From catalogue …</i> in the battery types window) shows
@@ -875,12 +942,13 @@ remembers when each battery was last charged, cared for and measured, and remind
 </ul>
 <table class="t">
 <tr><th>Cell chemistry</th><th>Self-discharge</th><th>after charging</th><th>lying empty</th></tr>
-<tr><td>NiMH</td><td>about 20–30 % per month</td><td>recharge every 3 months</td><td>charge after 1 month</td></tr>
+<tr><td>NiMH</td><td>about 15–30 % in the first month, slower afterwards</td><td>recharge every 3 months</td><td>charge after 1 month</td></tr>
 <tr><td>NiMH with low self-discharge (LSD)</td><td>about 15 % per year</td><td>every 12 months</td><td>charge after 1 month</td></tr>
 <tr><td>NiCd</td><td>about 10–20 % per month</td><td>discharge/charge every 6 months</td><td>may be stored empty</td></tr>
 <tr><td>Lead / lead gel / AGM</td><td>about 3–5 % per month</td><td>recharge every 3 months</td><td>charge at once (reminder after 1 day)</td></tr>
 <tr><td>Lithium</td><td>about 1–4 % per month</td><td>storage charge every 6 months</td><td>soon bring to storage voltage</td></tr>
 </table>
+<p class="bu">The self-discharge figures are rough guidelines at room temperature; they vary considerably by source, cell and age (more in the <a href="../lexikon/lexikon.en.html#selbstentladung">charging lexicon</a>).</p>
 <ul>
 <li><b>Last charged</b> is the end of the last process after which the battery is full – except after an abort. If the last
 process was “Discharge” or an abort, the battery is probably empty; shorter intervals apply.</li>
@@ -1003,13 +1071,15 @@ printers and labels are <b>untested, feedback welcome</b> – please print a tes
 <ul>
 <li><b>Batteries:</b> enter numbers, <i>Add …</i>, <i>All in use</i>, or a <b>series</b> with consecutive numbers (prefix,
 from, quantity, digits; <i>Enter series</i>) for labels in stock.</li>
-<li><b>Form factor:</b> AAAA, AAA, AA, Sub-C, C, D, 9 V, 18650, 21700 and packs. It is proposed from the battery type.</li>
+<li><b>Form factor:</b> AAAA, AAA, AA, Sub-C, C, D, 9 V, 18650, 21700 and packs. Since 0.9.3 it is preselected from the
+battery or its battery type (e.g. 9 V block, AAA, C, D, pack). If no recognisable form factor is stored, AA applies. The
+choice can be changed at any time.</li>
 <li><b>Kind:</b> <i>wrap-around label</i> (all round; width = circumference), <i>flag</i> (one strip, the ends stuck back to
 back) or flat <i>sticker</i> (for packs).</li>
 <li><b>Printer preset</b> and <b>printer / label</b>: for example “Dymo LabelWriter 320 (300 dpi)” – it chooses label and
 kind per form factor. <i>Available labels …</i>: tick which rolls and sheets you really have; then only these are offered.</li>
-<li><b>Contents:</b> own number, name, nominal capacity, last measured capacity, purchase date, battery type, place of use.
-The font is reduced automatically. If space is short, fields are dropped (place of use first, then date, name, type,
+<li><b>Contents:</b> own number, name, nominal capacity, last measured capacity, purchase date, battery type, place of use; for flat-top batteries also a small “FT” in front of the capacity line (tick box <i>“FT” on labels of flat-top batteries</i>,
+on by default). The font is reduced automatically. If space is short, fields are dropped (place of use first, then date, name, type,
 capacity); the number always stays.</li>
 <li><b>Code:</b> DataMatrix (default, short content “AW:&lt;number&gt;”) or QR code. Both are generated in the program
 without network. When scanning, the program recognises “AW:…”, “akkuwerkzeug://akku/…”, older IDs and the bare number.</li>
@@ -1173,7 +1243,9 @@ completely or per kind, and the sound can be chosen.</p>
 <p><i>Notifications</i> page: here are the notifications that also go to phones and the phone system. Which ones you get is set
 under <i>Settings/Account → My profile</i> (<a href="#konto">chapter 23</a>).</p>
 <p>Notification kinds: Process finished; Process failed / error; Warnings (temperature, deviation); Charging pilot: re-plug,
-next step; Charging reminders; System messages.</p>
+next step; Charging reminders; System messages. Accounts with the role “Simple” get only “finished” and “failed” by
+default.</p>
+<p><b>Notifications in the browser (since 0.9.3):</b> tap “Allow notifications” under <i>Settings/Account</i> – the browser asks itself. While a page of the Akku-Werkzeug is open in a tab (also in the background), “process finished”, aborts (also “no battery” with the flat-top hint), reminders and errors appear as operating-system notifications. If you stopped a process yourself (in the program, on the web page, in the app or by aborting in the charging pilot), the notification says “stopped” and is not an error; an abort without an own stop (stopped at the device, no battery) stays an error; a click brings the tab to the front. When switched on for the first time the browser shows a test notification; the “Test notification” button replaces a test that is still visible instead of adding a second one. Each user chooses the kinds there. Browsers allow this only via HTTPS or directly on the computer (localhost); the administrator switches HTTPS on (<a href="../einrichtung/einrichtung.en.html#webseite">Setup and administration, section 6.3</a>). There is no push service: without an open tab no notifications arrive.</p>
 
 <h3>In the app</h3>
 <p><i>Notifications</i> tab: the app fetches the notifications itself in the home network – there is no push service and no
@@ -1260,13 +1332,17 @@ your own folder of data sheets, which the catalogue then links to.</li>
 <ul>
 <li><span class="wo">Program:</span> <i>Settings → Sprache / Language</i>: same as the system, Deutsch or English. Applies
 after restarting. In English, windows, buttons, menus, column headers and messages are translated; some selection lists and
-entered data stay German.</li>
-<li><span class="wo">Web page:</span> <i>Settings/Account → Language</i> (same as the browser, German, English),
+entered data stay German. Since 0.9.3 the charger menu and the status bar (“serial no.”) are English too, and temperatures
+use a decimal point.</li>
+<li><span class="wo">Web page:</span> <i>Settings/Account → Sprache / Language</i> (same as the browser, Deutsch, English),
 <i>Save</i>; or the <i>EN</i>/<i>DE</i> button at the top. With a user account the choice applies to the account, otherwise
 only to this browser.</li>
-<li><span class="wo">App:</span> <i>Settings/Account → Language</i> (same as the system, Deutsch, English).</li>
+<li><span class="wo">App:</span> <i>Settings/Account → Sprache / Language</i> (same as the system, Deutsch, English).</li>
 <li>Notifications go out in the language of the recipient.</li>
 </ul>
+<p>Since 0.9.3 the language choice is labelled “Sprache / Language” in every interface (for a further language plus its own
+word, e.g. “Sprache / Language / Langue”), and languages are listed by their own names (“Deutsch”, “English”) – so they can be
+found even in an interface you cannot read.</p>
 <p>The program name stays German in both languages.</p>
 
 <h3 id="programmsperre">Program lock (off by default)</h3>
@@ -1298,10 +1374,11 @@ program.</p>
 only certain devices, quiet time; <i>Save profile</i>.</li>
 <li><b>My phones</b> with notification kinds and quiet time; <b>Connect phone by code</b> – the code is valid for 10 minutes
 and only once.</li>
-<li><b>Change password</b> (at least 10 characters), <b>My sign-ins</b> (revocable one by one, <i>Sign out everywhere</i>),
+<li><b>Change password</b> (the password rules are shown above the field and a hint appears while typing; by default ten
+characters are only recommended, <a href="../einrichtung/einrichtung.en.html#passwortregeln">Setup and administration</a>), <b>My sign-ins</b> (revocable one by one, <i>Sign out everywhere</i>),
 <i>Sign out on this device</i>.</li>
-<li>For administrators: <i>Manage users</i> and setup – see
-<a href="../einrichtung/einrichtung.en.html#benutzer">Setup and administration</a>.</li>
+<li>For administrators: <i>Manage users</i> (with <i>Password rules</i>), <i>Accesses and phones</i> (<code>/zugaenge</code>) and
+setup – see <a href="../einrichtung/einrichtung.en.html#benutzer">Setup and administration</a>.</li>
 <li>Card “About …”: thanks and origin, beta notice, test status (<a href="#ueber">chapter 24</a>).</li>
 <li>Licence (GNU GPL) and control panel.</li>
 </ul>
@@ -1368,8 +1445,14 @@ after that it can be installed in the app.</li>
 </ul>
 
 <h3 id="aktualisierung-dienst">Raspberry Pi and headless service</h3>
-<p>The headless service does not (yet) check for updates itself; this is planned for a later version. There, updating is done
-by hand as before (<a href="../einrichtung/einrichtung.en.html#aktualisieren">Setup and administration</a>). The related
+<p><b>Raspberry Pi (since Pi package 0.9.3):</b> updates work without a new SD card via the setup page
+(<i>Setup → Update</i>): the checked file “… Pi.akkuupdate” is installed with <i>Install now</i>; settings, battery
+database, users and pairings are backed up first. If the service does not come up afterwards, the previous version is
+restored automatically; <i>Back to …</i> also works by hand. <i>Search for updates</i> is off by default and, when switched
+on, only reports; nothing is ever installed by itself. From 0.9.0 one manual update is needed once. Details:
+<a href="../einrichtung/einrichtung.en.html#pi-aktualisierung">Setup and administration, updating the Raspberry Pi</a>.</p>
+<p>The headless service on Mac, Windows and Linux does not check for updates itself; there, updating is done by hand as
+before (<a href="../einrichtung/einrichtung.en.html#aktualisieren">Setup and administration</a>). The related
 interfaces are described in <a href="../schnittstellen/schnittstellen.en.html#ep-aktualisierung">Interfaces and drivers</a>.</p>
 
 <h3 id="ueber">About window: thanks, beta notice and test status</h3>
@@ -1414,7 +1497,8 @@ channel at once; it must be repaired. Use the other channels until then.</td></t
 <tr><td>“No answer from the device”</td><td>Device switched on? Cable plugged in? Right port in the settings? Then <i>File →
 Reconnect</i>. More: <a href="../einrichtung/einrichtung.en.html#anschluss">Connecting</a>.</td></tr>
 <tr><td>Channel “active” but “no battery”, 0 A</td><td>Check the contact, re-insert the battery. The quick start offers to
-restart the channel.</td></tr>
+restart the channel. For cells without a positive nub: magnet or brass cap, do not solder
+(<a href="#flachkopf">flat-top cells</a>).</td></tr>
 <tr><td>Channel 1 or 2 active but no current (“waiting – channel … is active”)</td><td>Normal on the ALC 7000: channels 1 and
 2 work one after the other (<a href="#nacheinander">chapter 3</a>).</td></tr>
 <tr><td>The device ends a program by itself after 1–2 minutes (“no battery detected”)</td><td>Check the contact. A deeply
@@ -1461,7 +1545,10 @@ missing translations is welcome.</td></tr>
 
 <!-- ============================================================================================== 26 -->
 <h2 id="glossar">27. Glossary</h2>
-<p>Program, web page and app use the same words everywhere. The German word of the German interface is given in brackets.</p>
+<p>Program, web page and app use the same words everywhere. The German word of the German interface is given in brackets.
+Battery and charging knowledge (C-rate, charging methods, chemistries, form factors, care, safety) is explained in detail
+in the <a href="../lexikon/lexikon.en.html">charging lexicon</a> (in the program under <i>Help</i>, also as PDF; like the manuals
+with the download source on the first page).</p>
 <table class="t">
 <tr><th>Term</th><th>Meaning</th></tr>
 <tr><td>access token (Zugangsschlüssel)</td><td>secret key for programs and home automation.</td></tr>
@@ -1470,25 +1557,25 @@ missing translations is welcome.</td></tr>
 <tr><td>appliance (Einsatzgerät)</td><td>device that holds batteries (phone, torch …).</td></tr>
 <tr><td>battery (Akku)</td><td>a single battery or pack with its own number.</td></tr>
 <tr><td>battery type (Akkutyp)</td><td>description of one kind of battery (template): chemistry, cells, capacity, currents.</td></tr>
-<tr><td>C</td><td>current relative to the nominal capacity: 0.5 C at 2 Ah = 1 A.</td></tr>
+<tr><td>C</td><td>current relative to the nominal capacity: 0.5 C at 2 Ah = 1 A (<a href="#c-rate">What does 1 C mean?</a>). – <a href="../lexikon/lexikon.en.html#c-rate">charging lexicon</a></td></tr>
 <tr><td>channel (Kanal)</td><td>charging slot of a charger.</td></tr>
 <tr><td>charger (Ladegerät)</td><td>for example ALC 7000 Expert.</td></tr>
 <tr><td>charging pilot (Ladelotse)</td><td>guided flow from the battery to “Go”.</td></tr>
 <tr><td>charging plan (Ladeplan)</td><td>remembered wish of the charging pilot for a battery (running or waiting).</td></tr>
-<tr><td>chemistry (Chemie)</td><td>cell chemistry: NiMH, NiCd, Li-ion, LiPo, LiFePO4, lead …</td></tr>
+<tr><td>chemistry (Chemie)</td><td>cell chemistry: NiMH, NiCd, Li-ion, LiPo, LiFePO4, lead … – <a href="../lexikon/lexikon.en.html#zellchemie">charging lexicon</a></td></tr>
 <tr><td>condition (Zustand)</td><td>rating of a battery: good, good with notes, keep an eye on, needs attention.</td></tr>
-<tr><td>cycles (Zyklen)</td><td>number of charge/discharge passes.</td></tr>
-<tr><td>delta peak, −ΔU</td><td>small voltage drop at the end of charging NiCd/NiMH; by this the device recognises “full”.</td></tr>
+<tr><td>cycles (Zyklen)</td><td>number of charge/discharge passes. – <a href="../lexikon/lexikon.en.html#zyklus">charging lexicon</a></td></tr>
+<tr><td>delta peak, −ΔU</td><td>small voltage drop at the end of charging NiCd/NiMH; by this the device recognises “full”. – <a href="../lexikon/lexikon.en.html#delta-peak">charging lexicon</a></td></tr>
 <tr><td>due / overdue (fällig / überfällig)</td><td>a task is pending or late.</td></tr>
 <tr><td>first check-in (Erstaufnahme)</td><td>first measurement of a new battery as the baseline.</td></tr>
-<tr><td>form factor (Bauform)</td><td>size or case: AA, AAA, 18650, pack …</td></tr>
+<tr><td>form factor (Bauform)</td><td>size or case: AA, AAA, 18650, pack … – <a href="../lexikon/lexikon.en.html#kat-bauformen">charging lexicon</a></td></tr>
 <tr><td>guest battery (Gastakku)</td><td>someone else's battery with number G-…, does not count in your own statistics.</td></tr>
-<tr><td>internal resistance (Innenwiderstand, Ri)</td><td>resistance inside the battery; rises with age.</td></tr>
+<tr><td>internal resistance (Innenwiderstand, Ri)</td><td>resistance inside the battery; rises with age. – <a href="../lexikon/lexikon.en.html#innenwiderstand">charging lexicon</a></td></tr>
 <tr><td>label (Etikett)</td><td>sticker with number and code.</td></tr>
-<tr><td>LSD</td><td>“low self-discharge”: NiMH with low self-discharge.</td></tr>
+<tr><td>LSD</td><td>“low self-discharge”: NiMH with low self-discharge. – <a href="../lexikon/lexikon.en.html#lsd">charging lexicon</a></td></tr>
 <tr><td>manufacturer (Hersteller)</td><td>maker of the battery.</td></tr>
 <tr><td>measurement file (Meßdatei, .amw)</td><td>text file with the readings of a run.</td></tr>
-<tr><td>nominal capacity (Nennkapazität)</td><td>capacity as printed.</td></tr>
+<tr><td>nominal capacity (Nennkapazität)</td><td>capacity as printed. – <a href="../lexikon/lexikon.en.html#nennkapazitaet">charging lexicon</a></td></tr>
 <tr><td>notification (Meldung)</td><td>message about an event (finished, error, reminder …).</td></tr>
 <tr><td>overview (Übersicht)</td><td>view of all devices and channels.</td></tr>
 <tr><td>pair (koppeln)</td><td>connect a phone once to the program or service.</td></tr>
@@ -1504,7 +1591,7 @@ missing translations is welcome.</td></tr>
 </table>
 
 <p style="margin-top:20pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug (Mathias' battery tool) · User manual ·
-version <span class="fassung">0.9.2</span> · December 2026. Free software under the GNU General Public License, version 2 or later. Grew out of
+version <span class="fassung">0.9.3</span> · December 2026. Free software under the GNU General Public License, version 2 or later. Grew out of
 pyALC7T by Joachim Siebold (after ALC7t by Frank Steinberg). Licence text: in the program <i>Help → Licence (GNU GPL) …</i>.</p>
 
 </body>

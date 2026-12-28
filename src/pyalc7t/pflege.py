@@ -124,22 +124,27 @@ def ladegrenze(nummer):
 def html(nummer, bewertung=None):
    """Pflegeempfehlung (und laufende Pflege) als HTML-Absatz für Dialoge.
    Care recommendation (and running care) as HTML for dialogs."""
+   # Mac-App 0.9.3 (fünfter Windows-Test): alle Teile in der Programmsprache (Katalog [vm093e]); Deutsch unverändert
+   # 0.9.3 (fifth Windows test): all parts in the program language (catalogue [vm093e]); German unchanged
+   from . import texte as _T
+   tr = _T.uebersetzen
    p = empfehlung(nummer, bewertung)
-   z = ["<p style='margin:8px 0 2px 0'><b>Pflege: %s</b>" % p["titel"]]
+   z = ["<p style='margin:8px 0 2px 0'><b>%s</b>" % (tr("Pflege: %s") % tr(p["titel"]))]
    if p["kette"]:
-      z.append(" – " + " → ".join(NAME[x] for x in p["kette"]))
+      z.append(" – " + " → ".join(tr(NAME[x]) for x in p["kette"]))
    z.append("</p>")
    if p["gruende"]:
-      z.append("<p style='margin:0;color:gray'>Grund: %s</p>" % "; ".join(p["gruende"]))
+      z.append("<p style='margin:0;color:gray'>%s</p>" % (tr("Grund: %s") % "; ".join(tr(g) for g in p["gruende"])))
    if p["aussortieren"]:
-      z.append("<p style='margin:2px 0;color:#d22'>Der Akku hat sich durch die Pflege nicht erholt. "
-               "Aussortieren: Bearbeiten → ausgemustert.</p>")
+      z.append("<p style='margin:2px 0;color:#d22'>%s</p>" % tr(
+         "Der Akku hat sich durch die Pflege nicht erholt. Aussortieren: Bearbeiten → ausgemustert."))
    if p["hinweise"]:
-      z.append("<ul style='margin-top:2px'>" + "".join("<li>%s</li>" % h for h in p["hinweise"]) + "</ul>")
+      z.append("<ul style='margin-top:2px'>" + "".join("<li>%s</li>" % tr(h) for h in p["hinweise"]) + "</ul>")
    lauf = laufende_pflege(nummer)
    if lauf:
-      z.append("<p style='color:#36c'><b>Pflege läuft auf %s:</b> Schritt %d von %d (%s)</p>" % (
-         titel(lauf["kanal"]), lauf["schritt"] + 1, len(lauf["kette"]), NAME[lauf["kette"][lauf["schritt"]]]))
+      z.append("<p style='color:#36c'><b>%s</b> %s</p>" % (
+         tr("Pflege läuft auf %s:") % titel(lauf["kanal"]),
+         tr("Schritt %s von %s (%s)") % (lauf["schritt"] + 1, len(lauf["kette"]), tr(NAME[lauf["kette"][lauf["schritt"]]]))))
    return "".join(z)
 
 

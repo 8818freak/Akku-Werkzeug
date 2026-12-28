@@ -1,0 +1,46 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3: zwölfter Windows-Test (Desktop-Mitteilungen, Statuszeile) – Deutsch
+# Mathias Akku-Werkzeug – supplement 0.9.3: twelfth Windows test (desktop notifications, status bar) – German
+#
+# [vm093l] wird rückwärts gesucht (deutscher Text → Übersetzung): kachel.mitteilung() übersetzt Titel und Text.
+# [vm093l] is looked up in reverse (German text → translation): kachel.mitteilung() translates title and text.
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[vm093l]
+mt_001 = "%s – Kanal %d beendet"
+mt_002 = "%s – WARNUNG"
+mt_003 = "%s – Kanal %d fertig"
+mt_004 = "%s – FEHLER Kanal %d"
+mt_005 = "%s – keine Verbindung"
+mt_006 = "%s – Kanal %d: Einstellungen weichen ab"
+mt_007 = "%s: %s · geladen %s Ah · entladen %s Ah"
+mt_008 = "Akku %s: %s"
+mt_009 = "Kanal %d: %s"
+mt_010 = "Akku %s (%s): %s"
+mt_011 = "Akku %s (%s): %s bei %s"
+mt_012 = "Akku %s: %s fertig, jetzt %s"
+mt_013 = "%s (Kanal %d): Abbruch – %s"
+mt_014 = "Kapazitätsgrenze %s Ah überschritten"
+mt_015 = "Das Gerät hat %s nach %d:%02d min selbst beendet – %s (%s V, %d mA). Kontakt prüfen; ist der Akku tiefentladen (unter 0,3 V je Zelle), nimmt das Gerät nur „Auffrischen“ an."
+mt_016 = "Das Gerät hat %s nach %d:%02d min selbst beendet – %s (%s V, %d mA). Auch Auffrischen konnte den Akku nicht beleben: tiefentladen bzw. Zellenschluß – oder kein Kontakt."
+mt_017 = "keine Akkuspannung"
+mt_018 = "Akkuspannung zu niedrig, %s V je Zelle"
+mt_019 = "kein Akku erkannt"
+mt_020 = "das Programm"
+mt_021 = "Das Gerät meldet nach dem Start von %s „kein Akku“ (%s V, %d mA) – das Programm läuft nicht an. Kontakt prüfen (Akku richtig eingelegt, Halter, Kabel); einen tiefentladenen Akku (unter 0,3 V je Zelle) nimmt das Gerät nur mit „Auffrischen“ an."
+mt_022 = "Gerät meldet „%s“"
+mt_023 = "Das Ladegerät antwortet nicht: %s"
+mt_024 = "Keine Antwort von %s: %s"
+mt_025 = "LSD-Prüfung fertig"
+mt_026 = "Selbstentladungstest fertig"
+mt_027 = "LSD-Prüfung abgebrochen"
+mt_028 = "Selbstentladungstest abgebrochen"
+mt_029 = "Bitte den Kalendereintrag für Akku %s am %s von Hand löschen."
+mt_030 = "Akku %s: Referenz %s Ah gemessen. Jetzt liegen lassen bis %s, dann Restkapazität messen."
+mt_031 = "Pflege fertig"
+mt_032 = "Pflege abgebrochen"
+mt_033 = "Sicherung"
+mt_034 = "Sicherung fehlgeschlagen"
+mt_035 = "Sicherungsordner nicht erreichbar (%s) – gesichert in %s"
+mt_036 = "%s – Kanal %d: kein Akku"

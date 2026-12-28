@@ -1,0 +1,33 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3: Flachkopf-Zellen (ohne Pluspol-Nippel) – Deutsch
+# Mathias Akku-Werkzeug – supplement 0.9.3: flat-top cells (no positive nub) – German
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({name}, {wert}), gleich in allen Sprachen.
+# Ein Schlüssel darf nur in EINER Datei stehen; das Begriffsverzeichnis gilt auch hier.
+# A key may appear in ONE file only; the glossary applies here too.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Merkmal am Akkutyp und am Akku (Programm, Webseite, App) / attribute on battery type and battery (all interfaces)
+[flachkopf]
+merkmal = "Flachkopf (ohne Pluspol-Nippel)"
+feld = "Flachkopf"
+marke = "FT"
+marke_tip = "Flachkopf-Zelle (ohne Pluspol-Nippel)"
+typ_tip = "Zellen ohne Pluspol-Nippel („Flat Top“) erreichen den versenkten Pluskontakt mancher Ladeschalen schlecht. Akkus dieses Typs erben das Merkmal; am Akku läßt es sich abweichend einstellen."
+akku_tip = "Bei markierten Akkus erscheint ein Kontakt-Hinweis, wenn das Gerät „kein Akku“ meldet, und auf Wunsch „FT“ auf dem Etikett."
+erben = "wie Akkutyp ({wert})"
+erben_kurz = "wie Akkutyp"
+ja = "ja"
+nein = "nein"
+vom_typ = "vom Akkutyp"
+hinweis = "Flachkopf-Zelle – Kontakt prüfen: Magnet (z. B. Neodym 5 × 2 mm, nicht über den Rand ragend) oder Messing-Aufsatz verwenden; nicht auflöten (Hitze, Sicherheitsventil)."
+hinweis_kurz = "Flachkopf-Zelle – Kontakt prüfen (Magnet oder Messing-Aufsatz, Maus drauf: Einzelheiten)"
+vorlage_name = "{name} Flachkopf"
+log_ja = "Merkmal Flachkopf am Akku gesetzt"
+log_nein = "Merkmal Flachkopf am Akku abgeschaltet"
+log_erben = "Merkmal Flachkopf wie Akkutyp"
+etikett = "„FT“ auf Etiketten von Flachkopf-Akkus"
+etikett_tip = "Kleines Kennzeichen „FT“, damit man beim Einlegen sieht, daß die Zelle keinen Pluspol-Nippel hat. Erscheint nur bei so markierten Akkus."

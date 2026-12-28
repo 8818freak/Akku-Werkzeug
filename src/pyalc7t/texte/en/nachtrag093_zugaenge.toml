@@ -1,0 +1,87 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3: Paßwortrichtlinie, Benutzeranmeldung, Zugänge, eigene Webadresse – Englisch
+# Mathias Akku-Werkzeug – supplement 0.9.3: password policy, user sign-in, accesses, own web address – English
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({n}, {regeln}, {gruende}, {name}, {benutzer}, {adresse}, {port}).
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[pw]
+regel_laenge = "at least {n} characters"
+regel_ziffer = "with a digit"
+regel_sonderzeichen = "with a special character"
+regel_gross_klein = "with upper and lower case letters"
+regeln_empfohlen = "Password recommendation: {regeln}. Shorter or simpler passwords work after a question."
+regeln_hart = "Password requirement (set by the administrator): {regeln}."
+grund_leer = "empty"
+grund_laenge = "shorter than {n} characters"
+grund_ziffer = "no digit"
+grund_sonderzeichen = "no special character"
+grund_gross_klein = "no upper and lower case letters"
+grund_rand = "spaces at the beginning or end"
+abgelehnt = "Password not accepted ({gruende}). {regeln} Please adjust the input."
+warnung = "Note on the password: {gruende}. {regeln} Use it anyway?"
+neues = "New password"
+wiederholen = "Repeat password"
+live_ok = "✓ meets the rules"
+live_warnung = "Note: {gruende} (works after a question)"
+live_hart = "Not allowed: {gruende}"
+verschieden = "The two entries differ."
+regeln_titel = "Password rules"
+regeln_knopf = "Password rules …"
+regeln_erklaerung = "Applies to new passwords (users, program lock). Existing passwords keep working. By default everything is only a recommendation: whoever deviates is asked, not stopped. Only with “enforce strictly” is a password refused."
+mindestlaenge = "Minimum length"
+verlangt_ziffer = "Require a digit"
+verlangt_sonderzeichen = "Require a special character"
+verlangt_gross_klein = "Require upper and lower case letters"
+hart = "enforce strictly (otherwise only a recommendation with a question)"
+so_steht_es = "This is what every password field will show:"
+nicht_gespeichert = "Not saved – please adjust the password."
+neues_fuer = "New password for {benutzer}:"
+gespeichert = "Password rules saved."
+
+[zugang]
+anmeldung_aus = "User sign-in is switched off on the computer – Schnittstellen → HTTP / Webseite. Access only with the access key (token) or a phone paired by code."
+schalter_hinweis = "Creating or changing users (button “Benutzer …”) takes effect immediately. The “user sign-in” switch only takes effect after “Save”."
+benutzer_hinweis = "Changes in this window take effect immediately. Whether you can sign in with user and password is decided by the “user sign-in” switch on the “HTTP / Webseite” tab – it only takes effect after “Save”."
+sitzungen_beendet = "User sign-in switched off: {n} password sign-ins ended. Phones paired by code are dormant until user sign-in is on again."
+titel = "Accesses and phones"
+knopf = "Accesses and phones …"
+einleitung = "All accesses to the web page and interface (formerly “Gekoppelte Handys” / paired phones): phones paired by code, signed-in user sessions and accesses with the access key (token)."
+art_kopplung = "paired by code (like the token)"
+art_kopplung_benutzer = "paired by code (user {benutzer})"
+art_sitzung = "signed in (user {benutzer})"
+art_token = "with the access key (token)"
+ruht = "dormant – user sign-in off"
+sp_name = "Device / name"
+sp_art = "Access"
+sp_angelegt = "since"
+sp_zuletzt = "last"
+sp_adresse = "Address"
+entziehen = "Revoke / sign out …"
+frage_entziehen = "Revoke access “{name}”? The device then has to sign in or pair again."
+frage_token = "There is only ONE access key (token). Revoking it means creating a new token. Afterwards all programs and phones using the token (Home Assistant, scripts, phones with token) must enter the new one. Phones paired by code and user sign-ins stay. Create a new token?"
+token_neu_ok = "New token created. Please enter it in all programs that use the token."
+entzogen = "Access revoked."
+unbekannt = "Access unknown"
+keine = "No accesses known."
+token_hinweis = "Accesses with the token are only noted with address, program identifier and time (at most {n} entries), never with the token itself."
+zur_seite = "All accesses and phones (code, sign-ins, token) →"
+token_neu_knopf = "Create new token …"
+programm = "Program/browser"
+recht_fehlt = "Permission “Manage users” missing"
+
+[webadr]
+titel = "Addresses of the web page"
+kopieren = "copy"
+oeffnen = "open in browser"
+nur_lokal = "Reachable on this computer only. For phones and other computers tick “also reachable from the home network” and save."
+aus = "The HTTP interface is off – after switching it on and saving, the addresses appear here."
+kopiert = "Address copied: {adresse}"
+gespeichert_gilt = "The saved settings apply (port {port})."
+keine = "No home network address found – is the computer on the network?"
+
+[app_zugang]
+benutzeranmeldung_aus = "User sign-in is switched off on the computer. On the computer tick “Benutzeranmeldung” (user sign-in) under Schnittstellen → HTTP / Webseite and save – or choose “access key (token)” here or connect by code."

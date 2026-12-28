@@ -21,7 +21,8 @@ class HandbuchFassung(unittest.TestCase):
    def test_alle_handbuecher_aktuell(self):
       """Jede Fassungsstelle = MAC_VERSION. / every version spot = MAC_VERSION."""
       src = os.path.join(P, "src")
-      self.assertEqual(len(hf.handbuecher(src)), 6)
+      # 0.9.3: dazu das Ladelexikon DE/EN (Manual/lexikon) / plus the charging lexicon DE/EN
+      self.assertEqual(len(hf.handbuecher(src)), 8)
       self.assertEqual(hf.abweichungen(src, hf.programmfassung(src)), [])
 
    def test_setzen_in_kopie(self):

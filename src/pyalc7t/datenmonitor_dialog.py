@@ -49,7 +49,9 @@ class DatenmonitorDialog(QtWidgets.QDialog):
       self.halt = QtWidgets.QCheckBox("anhalten"); self.halt.toggled.connect(self._halt)
       z.addWidget(self.halt)
       b = QtWidgets.QPushButton("Leeren"); b.clicked.connect(self.leeren); z.addWidget(b)
-      b = QtWidgets.QPushButton("Sichern …"); b.clicked.connect(self.sichern); z.addWidget(b)
+      # Mac-App 0.9.3: ohne das Häkchen-Argument von clicked/triggered (sonst landet False im ersten Parameter)
+      # 0.9.3: without the checked argument of clicked/triggered (otherwise False ends up in the first parameter)
+      b = QtWidgets.QPushButton("Sichern …"); b.clicked.connect(lambda *_: self.sichern()); z.addWidget(b)
       lay.addLayout(z)
       self.text = QtWidgets.QPlainTextEdit(); self.text.setReadOnly(True)
       self.text.setMaximumBlockCount(5000)
@@ -152,8 +154,11 @@ class DatenmonitorDialog(QtWidgets.QDialog):
          from . import plattform
          # Mac-App 0.8.8: „Speichern“ / „Speichern und öffnen“ / two buttons
          from .speichern import speichern_unter, oeffnen_falls
+         # Mac-App 0.9.3 (achter Windows-Test): vorgeschlagener Dateiname in der Programmsprache
+         # 0.9.3 (eighth Windows test): suggested file name in the program language
+         from . import texte as _TXT
          pfad, oeffnen = speichern_unter(self, "Mitschnitt sichern", os.path.join(
-            plattform.dokumente_ordner(), "Datenmonitor.txt"), "Text (*.txt)", "txt")
+            plattform.dokumente_ordner(), _TXT.t("dateiname.datenmonitor")), "Text (*.txt)", "txt")
          if not pfad:
             return None
       else:

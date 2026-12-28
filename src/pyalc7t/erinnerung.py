@@ -1009,9 +1009,12 @@ class IntervalleDialog(QtWidgets.QDialog):
                    for art, _ in INTERVALL_ARTEN}
       self.setWindowTitle(titel)
       lay = QtWidgets.QVBoxLayout(self)
-      kopf = QtWidgets.QLabel("Zellchemie: <b>%s</b>. Ohne Haken gilt der vererbte Wert (%s). "
+      kopf = QtWidgets.QLabel(_T.uebersetzen("Zellchemie: <b>%s</b>. Ohne Haken gilt der vererbte Wert (%s). "
                               "0 Monate = Aufgabe aus." % (CHEMIE.get(fam, fam),
-                              "Akkutyp oder Standard der Zellchemie" if nummer is not None else "Standard der Zellchemie"))
+                              # DE: 0.9.3: Zusatz in der Programmsprache, die ganze Zeile auch schon vor dem Anzeigen
+                              # EN: 0.9.3: addition in the program language, the whole line even before showing
+                              "Akkutyp oder Standard der Zellchemie" if nummer is not None
+                              else "Standard der Zellchemie")))
       kopf.setWordWrap(True)
       lay.addWidget(kopf)
       form = QtWidgets.QFormLayout()
@@ -1024,17 +1027,19 @@ class IntervalleDialog(QtWidgets.QDialog):
          an.setChecked(art in eigen)
          sp.setEnabled(art in eigen)
          an.toggled.connect(sp.setEnabled)
-         info = QtWidgets.QLabel("vererbt: %s (%s)" % (("alle %d Monate" % m) if m else "aus",
-                                                       {"typ": "Akkutyp", "standard": "Standard"}.get(quelle, quelle)))
+         # DE: Mac-App 0.9.3 (B5): Teilstücke in der Programmsprache / EN: 0.9.3 (B5): pieces in the program language
+         u = _T.uebersetzen
+         info = QtWidgets.QLabel(u("vererbt: %s (%s)") % (u("alle %d Monate" % m) if m else u("aus"),
+                                                          u({"typ": "Akkutyp", "standard": "Standard"}.get(quelle, quelle))))
          info.setStyleSheet("color: gray")
          w = QtWidgets.QWidget(); h = QtWidgets.QHBoxLayout(w); h.setContentsMargins(0, 0, 0, 0)
          h.addWidget(an); h.addWidget(sp); h.addWidget(info); h.addStretch(1)
-         form.addRow(name + ":", w)
+         form.addRow(_T.uebersetzen(name) + ":", w)
          self.felder[art] = (an, sp)
       lay.addLayout(form)
-      hinweis = QtWidgets.QLabel("Lagerladung: Die Einstellung „Ladeerinnerung“ beim Akku (alle … Monate / aus) hat Vorrang; "
+      hinweis = QtWidgets.QLabel(_T.uebersetzen("Lagerladung: Die Einstellung „Ladeerinnerung“ beim Akku (alle … Monate / aus) hat Vorrang; "
                                  "der Standard richtet sich zusätzlich nach Ladezustand und Gesundheit. "
-                                 "Formierung: Neu-Akkus ohne Vorgänge sofort, sonst nach so vielen Monaten ohne Benutzung.")
+                                 "Formierung: Neu-Akkus ohne Vorgänge sofort, sonst nach so vielen Monaten ohne Benutzung."))
       hinweis.setWordWrap(True); hinweis.setStyleSheet("color: gray")
       lay.addWidget(hinweis)
       bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Save | QtWidgets.QDialogButtonBox.Cancel)

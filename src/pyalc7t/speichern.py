@@ -22,6 +22,13 @@ def dialog(parent, titel, vorschlag, filter_="", endung=""):
    """Baut den Dialog (ohne ihn zu zeigen) und liefert (dlg, zustand); zustand["oeffnen"] wird True, wenn
    „Speichern und öffnen“ gewählt wurde. Für Tests getrennt. / builds the dialog; for tests."""
    dlg = QtWidgets.QFileDialog(parent, titel, os.path.dirname(vorschlag) or "", filter_)
+   # Mac-App 0.9.3 (siebter Windows-Test): Titel und Filter über die Setter, damit die englische Oberfläche sie
+   # übersetzt (der Konstruktor geht an der Übersetzung vorbei).
+   # 0.9.3 (seventh Windows test): title and filter via the setters so the English UI translates them (the
+   # constructor bypasses the translation).
+   dlg.setWindowTitle(titel)
+   if filter_:
+      dlg.setNameFilter(filter_)
    dlg.setOption(QtWidgets.QFileDialog.DontUseNativeDialog, True)
    dlg.setAcceptMode(QtWidgets.QFileDialog.AcceptSave)
    dlg.setFileMode(QtWidgets.QFileDialog.AnyFile)

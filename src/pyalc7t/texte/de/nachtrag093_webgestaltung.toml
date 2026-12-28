@@ -1,0 +1,34 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3: Gestaltungs-Durchgang der Webseite (Rechte-Matrix, Einrichtungs-Hinweis) – Deutsch
+# Mathias Akku-Werkzeug – supplement 0.9.3: web page design pass (rights matrix, setup hint) – German
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Rechte-Matrix „Benutzer verwalten“ (Spaltenüberschriften) / rights matrix "manage users" (column headings)
+[webg]
+recht_lesen = "Lesen"
+recht_steuern = "Steuern"
+recht_drucken = "Drucken"
+recht_akkus = "Akkus"
+recht_einstellungen = "Einstellungen"
+recht_aktualisieren = "Aktualisieren"
+recht_benutzer = "Benutzer"
+abw_plus = "zusätzlich zur Rolle gegeben"
+abw_minus = "der Rolle entzogen"
+nur_entziehen = "bei der Rolle „Einfach“ nicht möglich (nur entziehen)"
+legende = "Die Rolle gibt die Rechte vor. Gelb mit ＋ = zusätzlich zur Rolle gegeben, gelb mit − = der Rolle entzogen. Ein Klick auf ein Kästchen gilt sofort."
+aktionen = "Aktionen für {benutzer}"
+passwort_knopf = "Paßwort …"
+aktiv_schalter = "{benutzer} aktiv (aus = gesperrt)"
+spalte_aktiv = "Aktiv"
+gesperrt = "gesperrt"
+# Einrichtung: Hinweis im Desktop-Betrieb, Menüpunkt im Dienst / setup: hint in desktop mode, menu item in the service
+nav_einrichtung = "Einrichtung"
+desktop_titel = "Einrichtung im Programm"
+desktop_hinweis = "Ladegeräte, Drucker und Schnittstellen richten Sie im Programm auf dem Rechner ein: Ladegeräte unter „Einstellungen …“ (Mac: im Programm-Menü „Mathias Akku-Werkzeug“, Windows und Linux: Menü „Datei“), Etiketten und Etikettendrucker unter „Akkus“ → „Akku-Etiketten drucken …“ (die Drucker selbst richtet das Betriebssystem ein), Schnittstellen, Webseite, HTTPS und Benutzer unter „Datei“ → „Schnittstellen (HTTP, MQTT, Home Assistant, AGFEO) …“."
+desktop_tt = "Wo richte ich Ladegeräte, Drucker und Schnittstellen ein?"
+nur_aktualisieren = "Mit Ihren Rechten ist hier nur die Aktualisierung möglich. Ladegeräte, Drucker, Netzwerk und Schnittstellen brauchen das Recht „Einstellungen“."

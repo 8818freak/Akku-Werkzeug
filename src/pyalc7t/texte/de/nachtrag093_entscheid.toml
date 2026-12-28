@@ -1,0 +1,42 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3: Umsetzung der Entscheidungen zu den offenen Fragen – Deutsch
+# Mathias Akku-Werkzeug – supplement 0.9.3: implementing the decisions on the open questions – German
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({text}, {fassung}, {anzahl}, {kanaele}, {zeit}, {wer}, {s}).
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Rollennamen (Programm, Webseite, App) / role names
+[rollen]
+betrachter = "Betrachter"
+einfach = "Einfach"
+bediener = "Bediener"
+verwalter = "Verwalter"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Rolle „Einfach“: Spannungs-Warnung sperrt den Start / role "Simple": a voltage warning blocks the start
+[einfach]
+spannung_gesperrt = "{text} Deshalb wird dieser Akku hier nicht gestartet – bitte einen Verwalter fragen."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Flachkopf-Hinweis beim Einlegen (Ladelotse) / flat-top hint when inserting (charging pilot)
+[flachkopf]
+einlegen = "Flachkopf-Zelle (ohne Pluspol-Nippel): beim Einlegen auf sicheren Kontakt achten. Erreicht sie den Pluskontakt nicht, meldet das Gerät „kein Akku“ – dann einen kleinen Magneten (z. B. Neodym 5 × 2 mm, nicht über den Rand ragend) oder einen Messing-Aufsatz verwenden; nicht auflöten."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Pi-Aktualisierung: Sperre sichtbar, Einspielen vormerken / Pi update: visible block, queue the install
+[piupd]
+einspielen_gesperrt = "Einspielen gesperrt:"
+vorgemerkt = "Vorgemerkt: Fassung {fassung} wird eingespielt, sobald alle Ladevorgänge fertig sind (es laufen noch {anzahl})."
+vorgemerkt_titel = "Wartet, bis alle Vorgänge fertig sind: Fassung {fassung} wird dann eingespielt."
+vorgemerkt_von = "Vorgemerkt {zeit} von {wer}."
+vorgemerkt_belegt = "Noch belegt: {kanaele}."
+vorgemerkt_frei = "Alle Kanäle sind frei – das Einspielen beginnt in etwa {s} Sekunden."
+vormerkung_abbrechen = "Vormerkung aufheben"
+vormerkung_aufgehoben = "Vormerkung aufgehoben – es wird nichts eingespielt. Die bereitgelegte Datei bleibt."
+keine_vormerkung = "Es ist nichts vorgemerkt."
+vormerkung_fehler = "Das vorgemerkte Einspielen konnte nicht beginnen: {text}"
+frage_vormerken = "Es laufen noch {anzahl} Ladevorgänge ({kanaele}).\n\nFassung {fassung} vormerken? Sie wird dann selbsttätig eingespielt, sobald alle Kanäle eine Minute lang frei sind. Vorher wird wie immer gesichert; der Dienst ist dabei etwa ein bis drei Minuten nicht erreichbar. Die Vormerkung läßt sich bis dahin aufheben."

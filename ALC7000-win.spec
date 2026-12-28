@@ -69,6 +69,8 @@ EIGENE_MODULE = sorted('pyalc7t.' + os.path.splitext(os.path.basename(p))[0]
 # Third-party and standard-library modules loaded only on demand; plus the Windows parts.
 WEITERE = [
     'tomllib', 'hashlib', 'http.server', 'ssl', 'sqlite3', 'winreg',
+    # 0.9.3: HTTPS-Zertifikate und Signaturprüfung / HTTPS certificates and signature checks
+    'cryptography', 'cryptography.x509', 'cryptography.hazmat.primitives.asymmetric.ec', 'cryptography.hazmat.primitives.asymmetric.ed25519',
     'PySide6.QtCharts', 'PySide6.QtSvg', 'PySide6.QtPrintSupport',
     'serial', 'serial.tools.list_ports', 'serial.tools.list_ports_windows',
     # SkyRC MC3000: USB-HID (hidapi) / USB HID (hidapi)

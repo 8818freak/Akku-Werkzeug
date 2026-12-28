@@ -124,6 +124,7 @@ def zeilen(bild=None, jetzt=None, mit_gesundheit=True):
          SELECT a.nummer, a.bezeichnung, a.herkunft, a.notiz, a.datum, COALESCE(a.ausgemustert,0) AS ausgemustert,
             %s AS gast, %s AS besitzer, %s AS einsatzort, %s AS kaufdatum,
             v.id AS vid, v.name AS vname, v.hersteller, v.typbez, v.bauform, v.akkutyp, v.zellen, v.cnenn,
+            a.flachkopf AS flachkopf, v.flachkopf AS vflachkopf,
             (SELECT ende FROM vorgaenge g WHERE g.nummer=a.nummer ORDER BY id DESC LIMIT 1) AS ende,
             (SELECT programm FROM vorgaenge g WHERE g.nummer=a.nummer ORDER BY id DESC LIMIT 1) AS prog,
             (SELECT COUNT(*) FROM vorgaenge g WHERE g.nummer=a.nummer AND COALESCE(g.geladen,0) > 0) AS zyklen,
@@ -135,6 +136,7 @@ def zeilen(bild=None, jetzt=None, mit_gesundheit=True):
       einsatz = _einsatzgeraete(c)
    lade = _in_ladegeraeten(bild)
    faellig = _faelligkeiten(jetzt)
+   from . import flachkopf as FK
    erg = []
    for r in rows:
       nr = r["nummer"]
@@ -148,6 +150,8 @@ def zeilen(bild=None, jetzt=None, mit_gesundheit=True):
                ausgemustert=bool(r["ausgemustert"]), angelegt=r["datum"] or "", kaufdatum=r["kaufdatum"] or "",
                letzte_nutzung=r["ende"] or "", letztes_programm=r["prog"] or "", einsatzort=r["einsatzort"] or "",
                herkunft=r["herkunft"] or "", notiz=r["notiz"] or "")
+      # Mac-App 0.9.3: Merkmal Flachkopf (wirksam, eigener Wert, Wert des Typs) / flat-top attribute
+      x.update(FK.api_felder(r))
       d = _zeit(r["kaufdatum"]) or _zeit(r["datum"])
       x["alter_jahre"] = round((jetzt - d).days / 365.25, 2) if d else None
       eg = einsatz.get(nr)
@@ -485,6 +489,9 @@ def detail(nummer, bild=None, sprache="de"):
                 einsatzort=g("einsatzort") or "", gast=bool(g("gast")), besitzer=g("besitzer") or "",
                 ausgemustert=bool(g("ausgemustert")), ausgemustert_seit=g("ausgemustert_seit") or "",
                 ausgemustert_grund=g("ausgemustert_grund") or "")
+   # Mac-App 0.9.3: Merkmal Flachkopf (flachkopf, flachkopf_akku, flachkopf_typ) / flat-top attribute
+   from . import flachkopf as FK
+   stamm.update(FK.api_felder(a))
    # Mac-App 0.9.2: ergänzend Quellen-Link der Katalogvorlage und Archivkopie (quelle_url, quelle_archiv)
    # 0.9.2: additionally the catalogue template's source link and archived copy
    from . import archivlinks as ARL

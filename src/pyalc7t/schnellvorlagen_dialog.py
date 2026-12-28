@@ -125,6 +125,8 @@ def in_formular(dlg, e):
    dlg.bauform.setCurrentText(w["bauform"])
    dlg.chemie.setCurrentText(w["chemie"])
    dlg.lsd.setChecked(bool(w["lsd"]))
+   if hasattr(dlg, "flachkopf"):                  # Mac-App 0.9.3: Flachkopf-Variante / flat-top variant
+      dlg.flachkopf.setChecked(bool(w.get("flachkopf")))
    dlg.notiz.setPlainText(w["notiz"])
    i = dlg.profil.findData(w["profil"])           # feste, vorsichtige Werte / fixed, cautious values
    if i >= 0:

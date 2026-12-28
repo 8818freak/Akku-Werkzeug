@@ -1570,10 +1570,13 @@ def KatalogDialog(parent=None):
          if not vs:
             QtWidgets.QMessageBox.information(self, "Export", "Bitte zuerst Vorlagen wählen (mehrere mit ⌘/Umschalt)."); return
          if art == "toml":
-            vorschlag = _slug(vs[0].get("bezeichnung") or vs[0]["id"]) if len(vs) == 1 else "Akkuvorlagen"
+            # Mac-App 0.9.3: Sammelname in der Programmsprache / collective name in the program language
+            from . import texte as _TXT
+            vorschlag = _slug(vs[0].get("bezeichnung") or vs[0]["id"]) if len(vs) == 1 else _TXT.t("dateiname.akkuvorlagen")
             vorschlag += ENDUNG
          else:
-            vorschlag = "Akkuvorlagen.csv"
+            from . import texte as _TXT
+            vorschlag = _TXT.t("dateiname.akkuvorlagen") + ".csv"
          oeffnen = False
          if art == "toml":
             pfad, _ = QtWidgets.QFileDialog.getSaveFileName(

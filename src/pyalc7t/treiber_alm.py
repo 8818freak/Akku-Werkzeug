@@ -111,13 +111,15 @@ class AlmTreiber(object):
          s.parity = {"E": serial.PARITY_EVEN, "O": serial.PARITY_ODD}.get(str(sch.get("paritaet", "O")), serial.PARITY_NONE)
          s.stopbits = int(sch.get("stopbits", 1))
          s.timeout = self.TIMEOUT
+         s.write_timeout = 2                # Mac-App 0.9.3: Schreiben nie endlos / never write endlessly
          s.rtscts = False
          s.dsrdtr = False
          # DTR vor dem Öffnen setzen, damit die Leitung gar nicht erst anzieht (ALMWIN/PMess4Win: DTR aus)
          # set DTR before opening so the line is never raised
          s.dtr = bool(sch.get("dtr", False))
          s.open()
-         self.ser = s
+         from .alcrs232 import io_beobachten   # Mac-App 0.9.3: Lebenszeichen / sign of life
+         self.ser = io_beobachten(s)
          self._offen = True
          time.sleep(0.2)
       except Exception:

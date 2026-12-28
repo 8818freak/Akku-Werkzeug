@@ -1,0 +1,40 @@
+# Dienst-Konfiguration – Mathias Akku-Werkzeug (headless service configuration)
+# Geschrieben von der Einrichtung im Browser (2026-12-27). Änderungen von Hand sind möglich.
+# Written by the browser setup. Manual edits are possible.
+
+einwilligung = "2026-12-27"
+
+[dienst]
+intervall_s = 2
+ordner = ""
+
+[http]
+an = true
+heimnetz = true
+port = 8657
+token = "G5Z5pEGZx38FRAfc4qQTYIei"
+webseite = true
+steuern = true
+drucken = true
+akkus = false
+benutzer = false
+
+[mqtt]
+an = true
+host = "broker.example.org"
+port = 1883
+benutzer = "upgrade"
+passwort = "mqtt-upgrade-kennwort"
+tls = false
+praefix = "akku_upgrade"
+ha_discovery = true
+ha_praefix = "homeassistant"
+einheiten = "si"
+steuern = false
+json_schluessel = "value"
+client_id = ""
+
+[[geraet]]
+name = "Werkbank links"
+modell = "alc7000"
+port = "/dev/upgrade-test"

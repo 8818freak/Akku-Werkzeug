@@ -71,6 +71,18 @@ def _sprachordner():
    return sorted(codes, key=lambda c: (c not in SPRACHEN, SPRACHEN.index(c) if c in SPRACHEN else 0, c))
 
 
+SPRACHWAHL = "Sprache / Language"
+
+
+def sprachwahl_beschriftung(eigen=""):
+   """Mac-App 0.9.3: „Sprache / Language“ plus „ / <eigenes Wort>“, wenn es nicht leer und nicht schon enthalten ist.
+   0.9.3: "Sprache / Language" plus " / <own word>" if it is not empty and not already included."""
+   eigen = (eigen or "").strip()
+   if not eigen or eigen.lower() in ("sprache", "language", SPRACHWAHL.lower()):
+      return SPRACHWAHL
+   return SPRACHWAHL + " / " + eigen
+
+
 def _laden():
    """Lädt einmalig alle Sprachordner (unter Sperre, da mehrere Threads Texte holen) und merkt Doppelte.
    loads all language folders once (under a lock, as several threads fetch texts) and notes duplicates."""
@@ -114,6 +126,14 @@ def _laden():
       for code in SPRACHEN:                            # Grundsprachen immer da / base languages always there
          ue.setdefault(code, {})
          info.setdefault(code, {"code": code, "name": {"de": "Deutsch", "en": "English"}[code]})
+      # Mac-App 0.9.3: Beschriftung der Sprachwahl immer „Sprache / Language“, bei weiteren Sprachen dahinter das
+      # eigene Wort aus konto.sprache_eigen (z. B. „Sprache / Language / Langue“) – eine neue Sprache braucht nur
+      # diesen Katalogeintrag.
+      # 0.9.3: the language choice is always labelled "Sprache / Language", for further languages followed by the
+      # own word from konto.sprache_eigen (e.g. "… / Langue") – a new language needs only this catalogue entry.
+      for code in info:
+         eigen = str((k.get("konto.sprache_eigen") or {}).get(code) or "").strip()
+         k.setdefault("konto.sprache", {})[code] = sprachwahl_beschriftung(eigen)
       # Auch jeder Katalogtext ist eine Übersetzung DE → Sprache (Rückwärtssuche für alte deutsche Texte).
       # every catalogue text is a DE → language translation too (reverse lookup for old German texts).
       for texte_ in k.values():
@@ -147,7 +167,12 @@ def _muster(de):
       if m.group(0) == "%%":
          teile.append("%")
       else:
-         teile.append("(.+?)" if m.group(0).endswith("s") else r"([-+]?[\d.,]+)")
+         # DE: Mac-App 0.9.3: ein %s ganz am Ende darf leer sein (z. B. ein weggelassener Zusatz „(… ohne Meßdatei)“)
+         # EN: 0.9.3: a %s at the very end may be empty (e.g. an omitted addition)
+         if m.group(0).endswith("s"):
+            teile.append("(.*?)" if m.end() == len(de) else "(.+?)")
+         else:
+            teile.append(r"([-+]?[\d.,]+)")
          n += 1
       pos = m.end()
    teile.append(re.escape(de[pos:]))
@@ -174,16 +199,13 @@ def sprachen():
 
 
 def sprachen_liste(anzeige=None):
-   """[(code, Anzeigename)] für Auswahllisten: Eigenname, dahinter der Name in der Anzeigesprache.
-   [(code, display name)] for selection lists: native name, followed by the name in the display language."""
+   """[(code, Anzeigename)] für Auswahllisten. Mac-App 0.9.3: nur der Eigenname („Deutsch“, „English“, „Français“)
+   in jeder Oberflächensprache, damit man die eigene Sprache auch in einer unlesbaren Oberfläche findet; „anzeige“
+   bleibt aus Verträglichkeit als Parameter.
+   [(code, display name)] for selection lists. 0.9.3: only the native name in every UI language, so one finds one's
+   own language even in an unreadable UI; "anzeige" stays as a parameter for compatibility."""
    _laden()
-   anzeige = sprache_pruefen(anzeige) if anzeige else None
-   out = []
-   for code, i in _INFO.items():
-      eigen = i.get("name") or code
-      fremd = i.get("name_en" if anzeige != "de" else "name_de") if anzeige else None
-      out.append((code, eigen if not fremd or fremd == eigen else "%s (%s)" % (eigen, fremd)))
-   return out
+   return [(code, i.get("name") or code) for code, i in _INFO.items()]
 
 
 def info(code):
@@ -342,9 +364,34 @@ def en(text):
    return ueber(text, "en")
 
 
-def ueber(text, code):
+def _gruppe(g, code, tiefe):
+   """Mac-App 0.9.3: eingesetzten Wert eines %-Musters mitübersetzen: Dezimalkomma → Punkt (Englisch), bekannter
+   Text → Übersetzung (höchstens drei Ebenen tief), sonst unverändert.
+   0.9.3: translate a value filled into a %-pattern too: decimal comma → point (English), known text → translation
+   (at most three levels deep), otherwise unchanged."""
+   if not g:
+      return g
+   if code == "en" and _RE_KOMMAZAHL.match(g):
+      return g.replace(",", ".")
+   # Mac-App 0.9.3 (zwölfter Windows-Test): drei Ebenen (Mitteilung „Akku 1: Vorgang … (Gerät meldet „voll“ …)“)
+   # 0.9.3 (twelfth Windows test): three levels (notification "Battery 1: process … (device reports "full" …)")
+   if tiefe < 3 and not _RE_ZAHL.match(g):
+      w = ueber(g, code, tiefe + 1)
+      if w is not None:
+         return w
+   return g
+
+
+# Mac-App 0.9.3: Zahl mit Dezimalkomma bzw. reine Zahl / number with decimal comma or plain number
+_RE_KOMMAZAHL = re.compile(r"^[-+±]?\s?\d+,\d+$")
+_RE_ZAHL = re.compile(r"^[-+±]?\s?[\d.,]+$")
+
+
+def ueber(text, code, tiefe=0):
    """Mac-App 0.9.1: deutschen Text in die Sprache „code“ (exakt, sonst %-Muster); unbekannt → None.
-   German text into language "code" (exact, else %-pattern); unknown → None."""
+   Ab 0.9.3 werden die eingesetzten Werte eines Musters mitübersetzt (siehe _gruppe).
+   German text into language "code" (exact, else %-pattern); unknown → None. Since 0.9.3 the values filled into a
+   pattern are translated too (see _gruppe)."""
    _laden()
    if not isinstance(text, str) or not text or code == "de":
       return None
@@ -377,21 +424,85 @@ def ueber(text, code):
       rest = text[len(PROGRAMMNAME):]
       w = u.get(rest)
       if w is None:
-         w2 = ueber(rest[3:], code)
+         w2 = ueber(rest[3:], code, tiefe + 1)
          w = None if w2 is None else " – " + w2
       if w is not None:
          return PROGRAMMNAME + w
    for rx, vorlage, _n in _MUSTER.get(code, ()):
       m = rx.match(text)
+      # Mac-App 0.9.3: eine Zeile „Teil · Teil“ nicht von einem Muster ohne „·“ verschlucken lassen (sonst landet
+      # der Rest ungeteilt in einem Platzhalter) – das übernimmt die Stückübersetzung unten.
+      # 0.9.3: do not let a pattern without "·" swallow a line "part · part" – the piecewise step below does it.
+      # Mac-App 0.9.3 (zwölfter Windows-Test): nur wenn der letzte Platzhalter den Rest der Zeile samt „·“ schluckt;
+      # steht das „·“ in einem eingeklammerten Wert („Akku 3 (A7 · Kanal 1): …“), gilt das Muster.
+      # 0.9.3 (twelfth Windows test): only when the last placeholder swallows the rest of the line including "·"; a
+      # "·" inside an enclosed value ("Akku 3 (A7 · Kanal 1): …") keeps the pattern.
+      if m and " · " in text and "·" not in rx.pattern and m.lastindex and m.end(m.lastindex) == len(text) and \
+            " · " in (m.group(m.lastindex) or ""):
+         continue
+      # Mac-App 0.9.3: ebenso eine Aufzählung „Fund; Fund“ (zehnter Windows-Test) / likewise a list "a; b"
+      if m and "; " in text and ";" not in rx.pattern and tiefe < 3 and all(
+            ueber(t_, code, tiefe + 1) is not None for t_ in text.split("; ")):
+         continue
       if m:
-         werte = tuple(m.groups())
+         werte = tuple(_gruppe(g, code, tiefe) for g in m.groups())
          try:
             return vorlage % werte
          except (TypeError, ValueError):
             try:
-               return re.sub(_RE_PL, lambda _x, it=iter(werte): next(it, ""), vorlage)
+               # Mac-App 0.9.3: „%%“ bleibt ein Prozentzeichen und verbraucht keinen Wert (sonst verrutschen
+               # die Werte, z. B. bei „… = %d %% nach %d Tagen“ mit Textwerten).
+               # 0.9.3: "%%" stays a percent sign and uses no value (otherwise the values shift).
+               it = iter(werte)
+               return re.sub(_RE_PL, lambda _x: "%" if _x.group(0) == "%%" else next(it, ""), vorlage)
             except Exception:
                return None
+   # DE: Mac-App 0.9.3 (fünfter Windows-Test): zusammengesetzte Zeilen „Teil · Teil · Teil“ (Logbuch, Laufliste)
+   #     Stück für Stück übersetzen; unbekannte Stücke (Daten, Namen) bleiben, wie sie sind.
+   # EN: 0.9.3 (fifth Windows test): composite lines "part · part · part" (log, run list) piece by piece; unknown
+   #     pieces (data, names) stay as they are.
+   if " · " in text and tiefe < 2:
+      teile = text.split(" · ")
+      neu = [ueber(t_, code, tiefe + 1) for t_ in teile]
+      if any(w is not None for w in neu):
+         return " · ".join(t_ if w is None else w for t_, w in zip(teile, neu))
+   # DE: Mac-App 0.9.3 (zehnter Windows-Test): mehrzeilige Meldungen (Startprüfung der Treiber: „Ladestrom größer
+   #     1A.\nNennkapazität …“) Zeile für Zeile übersetzen; unbekannte Zeilen bleiben, wie sie sind.
+   # EN: 0.9.3 (tenth Windows test): multi-line messages (driver start checks) line by line; unknown lines stay.
+   if "\n" in text.strip() and tiefe < 2:
+      zeilen = text.split("\n")
+      neu = [ueber(z_, code, tiefe + 1) if z_.strip() else None for z_ in zeilen]
+      if any(w is not None for w in neu):
+         return "\n".join(z_ if w is None else w for z_, w in zip(zeilen, neu))
+   # DE: Mac-App 0.9.3: Aufzählung „Fund; Fund“ (Querprüfung der Treiber) – nur wenn jedes Stück bekannt ist.
+   # EN: 0.9.3: list "finding; finding" (driver cross-checks) – only when every piece is known.
+   if "; " in text and tiefe < 3:
+      teile = text.split("; ")
+      neu = [ueber(t_, code, tiefe + 1) for t_ in teile]
+      if all(w is not None for w in neu):
+         return "; ".join(neu)
+   # Mac-App 0.9.3: Programmfolge „Entladen → Laden“ Stück für Stück / program sequence piece by piece
+   if " → " in text and tiefe < 3:
+      teile = text.split(" → ")
+      neu = [ueber(t_, code, tiefe + 1) for t_ in teile]
+      if all(w is not None for w in neu):
+         return " → ".join(neu)
+   # DE: Mac-App 0.9.3 (zwölfter Windows-Test): verkettete Fehlertexte „Meldung: Ursache: Einzelheit“ (Treiber und
+   #     Schnittstelle, z. B. „Kann Messwerte nicht lesen: Timeout beim Lesen …“) – nur wenn jedes Stück bekannt ist.
+   # EN: 0.9.3 (twelfth Windows test): chained error texts "message: cause: detail" (driver and port) – only when
+   #     every piece is known.
+   if ": " in text and tiefe < 3:
+      teile = text.split(": ")
+      neu = [ueber(t_, code, tiefe + 1) for t_ in teile]
+      if all(w is not None for w in neu):
+         return ": ".join(neu)
+   # DE: Mac-App 0.9.3: Beschriftung mit Doppelpunkt („Lagerladung:“, Parameternamen aus Treiberdateien) – ohne den
+   #     Doppelpunkt nachschlagen und ihn wieder anhängen.
+   # EN: 0.9.3: label with a trailing colon – look up without it and append it again.
+   if text.endswith(":") and len(text) > 1 and tiefe < 2:
+      w = ueber(text[:-1], code, tiefe + 1)
+      if w is not None:
+         return w + ":"
    return None
 
 
@@ -700,7 +811,9 @@ def _enthaelt_begriff(text, begriff):
       if vor.isalpha():
          continue
       # Mac-App 0.9.0: „des Akkus“ ist Genitiv Einzahl (= „of the battery“) / genitive singular
-      if begriff == "Akkus" and text[max(0, m.start() - 4):m.start()].lower() == "des ":
+      # 0.9.3: ebenso „desselben/eines/jedes/dieses Akkus“ / likewise "desselben/eines/jedes/dieses Akkus"
+      if begriff == "Akkus" and re.search(r"\b(des|desselben|eines|jedes|dieses) $", text[max(0, m.start() - 10):m.start()],
+                                          re.I):
          continue
       wort = re.match(r"[\wÄÖÜäöüß-]+", text[m.start():])
       w = wort.group(0) if wort else begriff

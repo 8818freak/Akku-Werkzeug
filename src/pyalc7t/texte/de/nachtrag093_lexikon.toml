@@ -1,0 +1,5 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3: Ladelexikon im Hilfemenü, auf der Webseite und in der App
+# addendum 0.9.3: charging lexicon in the help menu, on the web page and in the app
+[lexikon093]
+menue = "Ladelexikon"
+link = "Ladelexikon"

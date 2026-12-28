@@ -1,6 +1,183 @@
-# Mathias Akku-Werkzeug – Änderungen · Ver. 0.9.2 · Stand 27.12.2026
+# Mathias Akku-Werkzeug – Änderungen · Ver. 0.9.3 · Stand 27.12.2026
 
 [English](CHANGELOG.en.md)
+
+## 0.9.3 – 27.12.2026
+
+### Neu
+
+- **Rolle „Einfach“:** eine stark vereinfachte Oberfläche (Webseite /einfach und Android-App) für Gelegenheitsnutzer.
+  Akku scannen, in den vorgeschlagenen Kanal einlegen, Start – immer mit dem Programm des Ladelotsen. Kanalkacheln mit
+  Ampel (Farbe, Symbol und Text), Knopf „Akku herausgenommen“, Etikett drucken. Alles andere (freie Programme,
+  Einstellungen, Kurven, Akkus bearbeiten) lehnt der Dienst für diese Rolle ab. Einzelrechte lassen sich bei dieser Rolle
+  nur entziehen. Neue Konten mit dieser Rolle bekommen die Meldungen „fertig“, „fehlgeschlagen“ und „Ladelotse“
+  (bestehende Konten bleiben unverändert). Zeigt die Spannungsprüfung vor dem Start eine Warnung (z. B. sehr leer oder
+  tiefentladen), startet der Akku in dieser Rolle nicht; die Meldung nennt den Grund und „bitte einen Verwalter fragen“.
+  Andere Rollen werden wie bisher nur gewarnt.
+- **Flachkopf-Zellen:** neues Merkmal „Flachkopf (ohne Pluspol-Nippel)“ am Akkutyp und am Akku (erbt, am Akku abweichend
+  einstellbar) – Programm, Webseite, App und Schnittstelle; Schnellvorlagen „… Flachkopf“ für die gängigen Zellen
+  (AA-NiMH 2000 mAh und AAA-NiMH 750 mAh).
+- Ladelotse (Programm, Webseite, App, einfache Oberfläche): Bei Flachkopf-Akkus steht der Kontakt-Hinweis schon beim
+  Schritt „Akku einlegen“.
+- Meldet das Gerät bei einem Flachkopf-Akku „kein Akku“, erscheint ein Kontakt-Hinweis (Magnet oder Messing-Aufsatz,
+  nicht auflöten) in Kachel, Logbuch, Mitteilungen, Meldungen, Webseite und App.
+- Etiketten: kleines „FT“ vorn an der Kapazitätszeile bei Flachkopf-Akkus (abschaltbar, verdrängt auf kleinen Etiketten
+  keine Zeile); „FT“-Marke in den Akkulisten.
+- **Raspberry Pi: Aktualisierung ohne neue SD-Karte** – die geprüfte .akkuupdate-Datei wird mit „Jetzt einspielen“
+  installiert; vorher werden Einstellungen, Akkudatenbank, Benutzer, Kopplungen und /etc mit Zeitstempel gesichert, das
+  bisherige Paket bleibt liegen. Kommt der Dienst danach nicht hoch, wird die vorige Fassung samt Sicherung selbsttätig
+  wiederhergestellt; „Zurück auf vorige Fassung“ geht auch von Hand. Von 0.9.0 aus einmal von Hand mit apt.
+  Laufen noch Ladevorgänge, wird das Einspielen vorgemerkt („wartet, bis alle Vorgänge fertig sind“, abbrechbar) und
+  beginnt selbsttätig, sobald alle Kanäle eine Minute frei sind. Bei „SD-Karte schonen“ ist der Knopf gesperrt, der Grund
+  steht sichtbar daneben.
+- Raspberry Pi: „Nach Updates suchen“ auf der Einrichtungsseite (ab Werk aus, nur mit Einwilligung, nie selbsttätig
+  installieren); auch ein Update von Hand mit apt sichert jetzt vorher die Daten.
+- **Paßwortregeln einstellbar** (Benutzer → „Paßwortregeln …“, Webseite „Benutzer verwalten“): Ab Werk nur eine
+  Empfehlung (zehn Zeichen) mit Rückfrage statt Sperre, harte Regeln nur auf Wunsch. Die Regeln stehen vor jeder
+  Paßworteingabe, beim Tippen erscheint ein Hinweis, eine Ablehnung nennt immer den Grund. Bestehende kurze Paßwörter
+  funktionieren weiter.
+- **„Gekoppelte Handys …“ heißt jetzt „Zugänge und Handys …“** und zeigt alle Zugänge: per Code gekoppelt, angemeldete
+  Benutzer, Zugriffe mit dem Token (Adresse, Programm, Zeit). Jeder Eintrag läßt sich entziehen, das Token neu erzeugen.
+  Auf der Webseite gibt es dafür die neue Seite /zugaenge.
+- Im Reiter „HTTP / Webseite“ stehen die Adressen der Webseite mit „kopieren“ und „im Browser öffnen“.
+- Handbücher: Kasten „Was heißt 1 C?“ (Formel, grobe Ladezeiten, ALM-Schreibweise C/10 … C/1); die Bezugsquelle
+  (GitHub-Releases) steht jetzt gleich auf der ersten Seite aller Handbücher und der Kurzbeschreibung.
+- Sprachwahl heißt in jeder Oberfläche „Sprache / Language“ (bei weiteren Sprachen zusätzlich deren Wort), die Sprachen
+  stehen mit ihrem eigenen Namen („Deutsch“, „English“) – so findet man sie auch in einer unlesbaren Oberfläche.
+- **HTTPS im eingebauten Webserver** (ab Werk aus): eigene Zertifizierungsstelle, die nur für eigene Heimnetz-Namen
+  gilt; Serverzertifikat für alle eigenen Adressen; http und https parallel oder nur https; CA-Zertifikat zum
+  Herunterladen mit Fingerabdruck und Anleitung zum Vertrauen (Mac, Windows, Android, iPhone, Firefox).
+- **Systemmitteilungen aus der Webseite**, solange ein Tab offen ist: „Mitteilungen erlauben“, je Benutzer wählbare
+  Meldungsarten, ohne Push-Dienste. Hat man einen Vorgang selbst gestoppt (Programm, Webseite, App, Ladelotse), heißt die
+  Mitteilung „gestoppt“; nur ein Abbruch ohne eigenen Stopp gilt als Fehler.
+- Android-App: Verbindung per HTTPS; beim Koppeln per Code wird das Zertifikat des Rechners gemerkt und bei jeder
+  Verbindung geprüft.
+- **Webseite im Erscheinungsbild des Programms:** Gruppen als Rahmen mit dem Titel darüber (wie am Mac), Kanalkacheln mit Rand und Kopfband in
+  der Zustandsfarbe, einheitliche Knöpfe (normal, hervorgehoben, gefährlich in Rot), gleichmäßige Raster; Hell und Dunkel
+  wie bisher.
+- „Benutzer verwalten“ als Rechte-Matrix: eine Spalte je Recht, eine Zeile je Benutzer, von der Rolle abweichende Rechte
+  gelb mit ＋/−, „aktiv“ als Schalter, Aktionen gleich breit mit „Löschen“ rechts abgesetzt; auf dem Handy Karten mit
+  zweispaltigen Rechten.
+- Menüpunkt „Einrichtung“ auf der Webseite: im Dienst für Benutzer mit Recht „Einstellungen“ oder „Aktualisieren“ (wer
+  nur aktualisieren darf, sieht den Schritt Aktualisierung); im Programmbetrieb ein Hinweis, in welchem Menü des
+  Programms Ladegeräte, Drucker und Schnittstellen eingerichtet werden.
+- **Neues Ladelexikon** (Hilfe → Ladelexikon, als PDF deutsch und englisch, auf der Webseite unter /hilfe/lexikon und
+  als Link „Ladelexikon“ im Kopf jeder Seite); Text unter CC BY-SA 4.0; die Bezugsquelle steht auf der ersten Seite.
+- Rollennamen (Betrachter, Einfach, Bediener, Verwalter) erscheinen in der englischen Oberfläche englisch – im Programm,
+  auf der Webseite und in der App.
+- Handbücher, Kurzbeschreibung und Ladelexikon als PDF jetzt im Format A4 (vorher US Letter).
+
+### Fehlerbehebungen
+
+- Der Schalter „Benutzeranmeldung“ wirkt jetzt wirklich: Ist er aus, wird eine Anmeldung mit Paßwort mit klarer Meldung
+  abgelehnt, und beim Ausschalten enden alle Paßwort-Anmeldungen. Das Fenster sagt, daß der Schalter erst nach
+  „Speichern“ wirkt.
+- Englische Oberfläche: Menü des Ladegeräts vollständig englisch; Statuszeile mit „serial no.“; Temperaturen mit
+  Dezimalpunkt; „(nur gelesen)“ in der Protokollquelle übersetzt (EN „(read only, not run)“); Schlußseite des Prüfassistenten ohne „&#x27;“.
+- Voltcraft- und robbe-Treiber zeigen nach dem Verbinden ihren eigenen Gerätenamen statt „ALC 8500-2 Expert“.
+- Hauptfenster startet ohne gemerkte Größe so groß, daß die Kacheln ganz zu sehen sind (höchstens 90 % des
+  Bildschirms); ein beschädigter gemerkter Fensterstand führt nicht mehr zu einem kleinen „maximierten“ Fenster.
+- Etiketten: Die Bauform wird aus dem Akku abgeleitet (9-V-Block, AAA, C, D, Akkupack …), nur wenn unbekannt AA.
+- Akku-Tabelle: Spalten mindestens so breit wie ihr Inhalt, Volltext als Tooltip.
+- Windows-Bau: Die Kurzprobe legt keine Sicherung mehr im echten Dokumente-Ordner an.
+- Windows: Beim Schließen stürzte das Programm gelegentlich ab (Fehlerbericht von Windows). Vor dem Beenden werden jetzt
+  Zeitgeber angehalten und offene Fenster (Hilfe, Rückfragen, Vorschlagslisten) ausgeblendet; Windows beendet den
+  Prozeß danach ohne den fehleranfälligen Abbau der Bibliotheken.
+- Englische Oberfläche: Titel von Meldungsfenstern („Neues Ladegerät“ u. a.), „Serien-Nr.“, Meßwertfenster, Paarung,
+  Energie-Summe und Erinnerungs-Intervalle jetzt englisch.
+- Akku-Tabelle: Unter Windows 11 wurden Status und Gesundheit in der gewählten Zeile trotzdem gekürzt; jede Spalte hat
+  jetzt einen kleinen Zuschlag.
+- Webseite: „Mitteilungen erlauben“ zeigt die Probe-Mitteilung nur noch beim ersten Einschalten und nur einmal (vorher
+  bis zu zwei).
+- HTTPS-Zertifikate und die Signaturprüfung der Pi-Aktualisierungen nutzen das bewährte Paket „cryptography“ statt
+  eigener Kryptographie (Formate unverändert, vorhandene Zertifikate bleiben gültig). Raspberry Pi: Der private
+  Schlüssel der eigenen Zertifizierungsstelle bleibt auf der SD-Karte und wird nie in den RAM-Puffer oder auf eine
+  Netzablage kopiert; das Paket braucht jetzt python3-cryptography und bringt eine kurze Anleitung (README) mit.
+- Raspberry Pi: Aktualisierungsdateien werden mit einem neuen Schlüssel signiert. Pis mit 0.9.0 bekommen 0.9.3 daher
+  einmal von Hand (sudo apt install ./akkuwerkzeug_0.9.3-1_all.deb), danach geht es über die Einrichtungsseite.
+- Windows: Kurz nach dem ersten Einschalten von HTTPS konnte das Programm abstürzen (Heap-Fehler). Pythons
+  Speicherbereinigung läuft jetzt nur noch im Programmfaden, damit Fenster-Objekte nie in einem Webserver-Faden abgebaut
+  werden; beim Speichern der Schnittstellen wird der alte Webserver vollständig beendet (auch laufende Anfragen), bevor
+  der neue startet, und ein neues Serverzertifikat tauscht die TLS-Einstellungen aus, statt sie im Betrieb zu ändern.
+- Restzeit direkt nach dem Start: Der Anlaufstrom wurde als Ladestrom genommen (Einfach-Seite „noch etwa 58:46 h“
+  statt gut zwei Stunden). Jetzt steht „Restzeit wird ermittelt …“, bis der Strom stabil ist, und eine Schätzung ist nie
+  länger als doppelt so lang wie mit dem eingestellten Strom.
+- Englische Oberfläche: Meßwertfenster (Spaltenköpfe, Diagramme, Achse, Zusatzkurve), Intervall-Dialog,
+  Zusammenfassung im Vorlagen-Fenster, Programmname in der Laufzeitzeile, Etiketten-Infozeilen, Kopfzeile im
+  Treibertest, Parameternamen aus den Treiberdateien und der Hinweis im Uhr- und Transponder-Fenster jetzt englisch;
+  Zahlen in Paarung und Energiekosten mit Dezimalpunkt. Im Prüfprotokoll steht die Seriennummer nur noch einmal.
+- Windows: Nach „Speichern“ mit eingeschaltetem Webserver und anschließendem „Schließen“ des Schnittstellenfensters
+  konnte das Programm abstürzen. Die Adreßliste im Fenster hat jetzt eine feste Anordnung (nur Texte werden
+  aktualisiert, nichts wird abgebaut), die Ergebnismeldung blockiert nicht mehr, und beim Schließen werden Meldung und
+  Knöpfe sauber getrennt. Bei einem harten Absturz schreibt das Programm die Stapel aller Fäden in die Datei
+  „Akku-Werkzeug-absturz.log“ im Protokollordner (nur lokal). Dort landet nur, was zu einem wirklich abgebrochenen
+  Lauf gehört: Das Programm schreibt zunächst in eine Sitzungsdatei, die beim normalen Beenden gelöscht wird; abgefangene,
+  harmlose Windows-Meldungen (etwa wenn ein Bildschirmleser das Fenster abfragt) werden herausgefiltert.
+- Englische Oberfläche: alle Fenster durchgesehen – unter anderem Einheit „V/cell“ und Hinweise in den
+  Akku-Typ-Parametern, Etikettenfenster (Maße, Drucker, Bögen, Inhalte), Bauform in der Typenliste, Zellchemien und
+  „Fixed values“, Lauf beschneiden, Selbstentladungs-Prüfung, Transponder- und Uhr-Fenster. Eingabefelder zeigen
+  Zahlen in der Form der Oberflächensprache (Englisch mit Dezimalpunkt), Datum und Uhrzeit im Uhr-Fenster ebenso.
+- Uhr-Fenster: „Mac-Uhr“ nur noch auf dem Mac, unter Windows und Linux „Rechneruhr“.
+- Restzeit: In den ersten 30 Sekunden eines Schritts steht immer „Restzeit wird ermittelt …“ (vorher erschien kurz
+  eine zu kleine Zahl) – auch auf der Einfach-Seite und in der App, solange die Aufzeichnung noch nicht begonnen hat.
+- Englische Oberfläche mit Daten: Logbucheinträge (auch ältere), Gesundheit und Pflegeempfehlung, Spalte Kapazität im
+  Akkus-Fenster, Laufliste und Laufdaten der Auswertung, Restzeit-Hinweis, Etikettenformate und Beispieldaten der
+  Etikettvorschau jetzt englisch, Zahlen mit Dezimalpunkt (auch im Kanaldialog). Etiketten tragen „gem.“/„Kauf“ bzw.
+  „meas.“/„bought“ in der Programmsprache. Beim Start der LSD-Prüfung fehlte das „&“ in „Thunderbird & Co.“.
+- Englische Oberfläche: Logbucheinträge des Ladelotsen (Start, fertig, nächster Schritt, Warten, Erstaufnahme) und
+  der übrigen Erzeuger (Pflege, Einsatzort, Erinnerungen, Gastakkus, LSD-Prüfung, Ausmustern) jetzt englisch – auch
+  ältere Einträge –, ebenso die Meldungsliste im Ladelotse-Fenster und der Erstaufnahme-Kasten.
+- Auswertung und Kurvenfenster: Die Zeitachse beschriftet kurze Läufe nicht mehr doppelt („0, 0, 1, 1, 1“), die Teilung
+  ist rund und die Nachkommastellen passen dazu.
+- Englische Oberfläche: Dateidialoge mit englischem Titel und Dateifilter (z. B. „Datei hinzufügen …“ in der
+  Auswertung); Fenstertitel beginnen groß („Charging pilot“).
+- Auswertung: Eine mit „Datei hinzufügen …“ aufgenommene Meßdatei wird sofort mitgezeichnet (vorher erst nach dem
+  Abwählen eines anderen Laufs).
+- Ladelotse-Fenster: Die Liste „Laufende und wartende Pläne“ zeigt ihre Zeilen in der Programmsprache (alle
+  Planzustände) und füllt ihre Gruppe statt mittig mit Leerraum zu stehen.
+- Knöpfe wie „Lauf als CSV …“ (Auswertung) öffneten keinen Dateidialog, „Zugang entziehen“ fragte nicht nach:
+  Das Häkchen-Argument des Knopfes landete im ersten Parameter. Alle solchen Verbindungen geprüft und behoben.
+- Vorgeschlagene Dateinamen in Speichern-Dialogen in der Programmsprache (z. B. „Analysis 2026-12-27.png“).
+- Kachel zeigt nach dem Ende eines Vorgangs dessen Ergebnis statt „bereit“ (z. B. „fertig – voll“, „Abbruch –
+  Kapazitätsgrenze“, „vom Gerät beendet“, „von Hand beendet“, passende Farbe) – dauerhaft gemerkt, auch nach einem
+  Neustart, bis der Akku entnommen wird oder ein neuer Vorgang beginnt. Webseite, Einfach-Seite, API und Dienst
+  ohne Bildschirm (Pi) ebenso, in beiden Sprachen; Gerätemeldungen (voll/leer/aktiv) haben Vorrang.
+- Endursache: „von Hand beendet“ nur noch, wenn das Programm (Fenster, Webseite, API, Lotse, Pflege) den Kanal
+  selbst abgeschaltet hat; beendet das Gerät den Vorgang selbst, heißt es „vom Gerät beendet“ – auch in
+  Akku-Datenbank, Mitteilung und Pflegekette (die dann nicht mehr abbricht).
+- Ladelotse-Fenster ganz in der Programmsprache: Akkuzeile, Vorschlagsknöpfe, Kanaltext und -liste, Spannungsprüfung,
+  Hinweise und Startmeldung (Typnamen bleiben, wie eingegeben). Im Deutschen kein doppeltes „etwa ca.“ mehr.
+- Absturz behoben (Windows): Wurde das Ladelotse-Fenster geschlossen, während ein Hinweis offen war, konnte das
+  Programm abstürzen. Hinweise des Lotsen sind jetzt nicht modal; allgemein werden Fenster, die sich beim Schließen
+  löschen, erst nach dem Schließen einer offenen Meldung gelöscht.
+- „Lauf als CSV …“ schlägt den Dateinamen in der Programmsprache vor (z. B. „… Charge Channel 1.csv“).
+- Webseite, Einfach-Seite und API zeigen denselben Zustand wie die Kachel: „voll“/„leer“ statt „fertig“, „von Hand
+  beendet“ grau statt grün, „kein Akku“; der Akku bleibt nach dem Ende genannt.
+- Rückfrage „Akku zuordnen?“ und der Kachelhinweis „Unbekannter Akku – zuordnen?“ in der Programmsprache.
+- Fehlertexte der Gerätetreiber (Startprüfung wie „Ladestrom größer 1A.“, Schnittstellenfehler wie „Kann nicht von
+  serieller Schnittstelle lesen“, Kanal-, Konfigurations- und Sammlungsfehler aller Geräte) erscheinen in der
+  Programmsprache, auch mehrzeilig; die Logdateien bleiben deutsch.
+- Ladelotse: „Vorgang abgebrochen“ nach dem Beenden eines Plans und die übrigen Lotse- und Pflegemeldungen in der
+  Programmsprache.
+- Ladelotse: Der Hinweis „… ist belegt.“ nach der Wahl eines belegten Kanals ist nicht mehr modal; Mausklicks im
+  Lotsen wirken weiter, solange er offen ist.
+- Verbindungsverlust: Hält das Ladegerät an oder antwortet nicht mehr, meldet das Programm das binnen 30 Sekunden
+  (Mitteilung, Statuszeile, Kacheln „nicht verbunden“ – die Kacheln blieben bisher auf „bereit“). „Neu verbinden“
+  ohne Gerät bringt nach wenigen Sekunden eine klare Fehlermeldung, statt ohne Meldung zu hängen (Schreiben an die
+  Schnittstelle hat jetzt eine Frist, eine Verbindungswache trennt einen hängenden Abfragefaden). Gilt auch für den
+  Dienst auf dem Raspberry Pi.
+- Webseite und App auf Englisch: Antworten des Dienstes (Start, Stopp, Startprüfung, Einrichtung, Akku anlegen,
+  Drucken, Fehler der Treiber) erscheinen englisch; die Startprüfung nennt jede Zeile einzeln. Einheitlich „process
+  cancelled“ für einen abgebrochenen Plan.
+- Verbindungsverlust einheitlich: Ob der Lesefehler zuerst kommt oder die Verbindungswache, es gibt genau eine
+  Mitteilung und die Statuszeile „nicht verbunden – Grund“, beides in der Programmsprache (bisher meldete der
+  Lesefehler deutsch „Fehler: …“, und die Statuszeile „nicht verbunden“ fehlte).
+- Statuszeile: verkettete Fehlertexte („Fehler: Kann Messwerte nicht lesen: Timeout beim Lesen …“) vollständig in
+  der Programmsprache.
+- Desktop-Mitteilungen (Kanal fertig/beendet, Warnungen, Pflege, LSD-Prüfung, Sicherung) in der Programmsprache, im
+  Englischen mit Dezimalpunkt.
+- Schnittstelle: Ohne Sprachangabe (Accept-Language bzw. lang=) antwortet sie in der Programmsprache statt immer
+  deutsch; Webseite und App schicken ihre Sprache wie bisher mit.
 
 ## 0.9.2 – 27.12.2026 – Erstveröffentlichung (Beta)
 

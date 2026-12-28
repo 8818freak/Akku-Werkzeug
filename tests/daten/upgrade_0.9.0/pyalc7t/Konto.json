@@ -1,0 +1,71 @@
+{
+ "benutzer": [
+  {
+   "name": "verwalter",
+   "hash": "scrypt$16384$8$1$9571511f69c8a2830f479f196cb0173a$aca1418da449ac00636cd4964f53210cfb4274e9e9ca4c309be7cbf2401517e5",
+   "rolle": "verwalter",
+   "rechte": {},
+   "aktiv": true,
+   "telefone": [],
+   "handys": [],
+   "meldungen": {
+    "fertig": true,
+    "fehler": true,
+    "warnung": false,
+    "lotse": false,
+    "erinnerung": false,
+    "system": false
+   },
+   "filter": {
+    "geraete": [],
+    "nur": "alle"
+   },
+   "ruhe": "",
+   "angelegt": "2026-12-27T09:47:41"
+  },
+  {
+   "name": "bediener",
+   "hash": "scrypt$16384$8$1$b0167c808ef37f011d33a4558986e075$449504560c0f2bef5382d055f4f41dd4428ae261525be1f79398333f411bf477",
+   "rolle": "bediener",
+   "rechte": {},
+   "aktiv": true,
+   "telefone": [],
+   "handys": [],
+   "meldungen": {
+    "fertig": true,
+    "fehler": true,
+    "warnung": false,
+    "lotse": false,
+    "erinnerung": false,
+    "system": false
+   },
+   "filter": {
+    "geraete": [],
+    "nur": "alle"
+   },
+   "ruhe": "",
+   "angelegt": "2026-12-27T09:47:41"
+  }
+ ],
+ "sitzungen": [
+  {
+   "id": "bfed898d",
+   "hash": "6074a5f7003629772070c2503fa879c0d83f3bd5e2d24d8ee578ffa506be0596",
+   "benutzer": "verwalter",
+   "name": "Testrechner Upgrade",
+   "angelegt": "2026-12-27T09:47:41",
+   "zuletzt": "2026-12-27T09:47:41",
+   "dauerhaft": true
+  },
+  {
+   "id": "e727cf01",
+   "hash": "16064e5cd76157a5f86f9ddbf0e82350453a754e4e6913d25325a62d19a7296f",
+   "benutzer": "bediener",
+   "name": "Testtablett Upgrade",
+   "angelegt": "2026-12-27T09:47:41",
+   "zuletzt": "2026-12-27T09:47:41",
+   "dauerhaft": false
+  }
+ ],
+ "einrichtung_fertig": true
+}

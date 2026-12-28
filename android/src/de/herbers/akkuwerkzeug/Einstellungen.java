@@ -83,7 +83,16 @@ public final class Einstellungen {
       e.apply();
    }
 
-   public void abmelden() { p.edit().putString("token", "").putLong("seit", -1).apply(); }
+   /** 0.9.3: Pin der eigenen CA des Rechners (leer = normales Android-Vertrauen). / pin of the computer's own CA. */
+   public String pin() { return p.getString("pin", ""); }
+   public void pin(String s) { p.edit().putString("pin", s == null ? "" : s).apply(); }
+
+   public void abmelden() { p.edit().putString("token", "").putLong("seit", -1).putBoolean("einfach", false).apply(); }
+   /** Mac-App 0.9.3: angemeldeter Benutzer hat die Rolle „Einfach“ (vereinfachte Oberfläche). Gemerkt, damit die App
+    *  auch vor der ersten Antwort richtig startet; bei jeder Anmeldung und beim Start neu abgeglichen.
+    *  0.9.3: the signed-in user has the role "Simple"; remembered so the app starts right before the first answer. */
+   public boolean einfach() { return p.getBoolean("einfach", false); }
+   public void einfach(boolean an) { p.edit().putBoolean("einfach", an).apply(); }
    public void hintergrund(String h) { p.edit().putString("hintergrund", h).apply(); }
    public void seit(long s) { p.edit().putLong("seit", s).apply(); }
    public void ruhe(String r) { p.edit().putString("ruhe", r).apply(); }
@@ -94,6 +103,7 @@ public final class Einstellungen {
    /** API-Zugang mit gespeicherter Adresse und Schlüssel. / API client with stored address and key. */
    public Api api() {
       Api a = new Api(basis(), token());
+      a.pin(pin());                                 // 0.9.3: https mit gekoppelter CA / https with the paired CA
       a.sprache(T.sprache());                       // 0.90: Sprache der App für alle Aufrufe / app language for all calls
       return a;
    }

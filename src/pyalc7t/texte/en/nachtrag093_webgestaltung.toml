@@ -1,0 +1,27 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3: Gestaltungs-Durchgang der Webseite (Rechte-Matrix, Einrichtungs-Hinweis) – Englisch
+# Mathias Akku-Werkzeug – supplement 0.9.3: web page design pass (rights matrix, setup hint) – English
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[webg]
+recht_lesen = "Read"
+recht_steuern = "Control"
+recht_drucken = "Print"
+recht_akkus = "Batteries"
+recht_einstellungen = "Settings"
+recht_aktualisieren = "Update"
+recht_benutzer = "Users"
+abw_plus = "given in addition to the role"
+abw_minus = "removed from the role"
+nur_entziehen = "not possible for the role “Simple” (removal only)"
+legende = "The role sets the rights. Yellow with ＋ = given in addition to the role, yellow with − = removed from the role. A click on a box applies at once."
+aktionen = "Actions for {benutzer}"
+passwort_knopf = "Password …"
+aktiv_schalter = "{benutzer} active (off = locked)"
+spalte_aktiv = "Active"
+gesperrt = "locked"
+nav_einrichtung = "Setup"
+desktop_titel = "Setup in the program"
+desktop_hinweis = "Chargers, printers and interfaces are set up in the program on the computer: chargers under “Einstellungen …” (settings; Mac: in the program menu “Mathias Akku-Werkzeug”, Windows and Linux: menu “Datei”), labels and label printers under “Akkus” (batteries) → “Akku-Etiketten drucken …” (print battery labels; the printers themselves are set up in the operating system), interfaces, web page, HTTPS and users under “Datei” → “Schnittstellen (HTTP, MQTT, Home Assistant, AGFEO) …”."
+desktop_tt = "Where do I set up chargers, printers and interfaces?"
+nur_aktualisieren = "With your rights only updating is possible here. Chargers, printers, network and interfaces need the permission “Settings”."

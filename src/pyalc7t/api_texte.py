@@ -150,7 +150,8 @@ _MUSTER = [
     r"No battery assigned – please assign one first via the charging pilot or in the program"),
    (r"(.+) ist belegt \(frei in (.+)\)", r"\1 is busy (free in \2)"),
    (r"(.+) ist belegt", r"\1 is busy"),
-   (r"Startprüfung: (.*)", r"Start check: \1"),
+   # Mac-App 0.9.3: „Startprüfung: …“ übernimmt der Katalog (übersetzt auch die Treiberzeilen dahinter)
+   # 0.9.3: "Startprüfung: …" is handled by the catalogue (it also translates the driver lines behind it)
    (r"unbekannte Aktion „(.*)“", r"unknown action “\1”"),
    (r"Gerät „(.*)“ unbekannt", r"Device “\1” unknown"),
    (r"Kanal (\S+) unbekannt", r"Channel \1 unknown"),
@@ -183,13 +184,13 @@ _MUSTER = [
    (r"Steuern über die Schnittstelle ist ausgeschaltet – Kanal bitte am Gerät oder im Programm stoppen \(der Plan "
     r"bleibt bestehen\)", r"Control via the interface is switched off – please stop the channel on the device or in "
                           r"the program (the plan stays)"),
-   (r"Vorgang abgebrochen – Kanal gestoppt", r"Process aborted – channel stopped"),
-   (r"Vorgang abgebrochen", r"Process aborted"),
+   (r"Vorgang abgebrochen – Kanal gestoppt", r"Process cancelled – channel stopped"),
+   (r"Vorgang abgebrochen", r"Process cancelled"),
    (r"Ladelotse: Akku (\S+) – Vorgang abgebrochen \(Kanal gestoppt\)", r"Charging pilot: battery \1 – process "
-                                                                          r"aborted (channel stopped)"),
+                                                                          r"cancelled (channel stopped)"),
    (r"Ladelotse: Akku (\S+) – Vorgang abgebrochen \(Kanal läuft weiter\)", r"Charging pilot: battery \1 – process "
-                                                                             r"aborted (channel keeps running)"),
-   (r"Ladelotse: Akku (\S+) – Vorgang abgebrochen", r"Charging pilot: battery \1 – process aborted"),
+                                                                             r"cancelled (channel keeps running)"),
+   (r"Ladelotse: Akku (\S+) – Vorgang abgebrochen", r"Charging pilot: battery \1 – process cancelled"),
    (r"Bitte (.+) einschalten und verbinden\.", r"Please switch on and connect \1."),
    (r"Ladelotse: Akku (\S+) wartet, bis (.+) verbunden ist – Bitte (.+) einschalten und verbinden\.",
     r"Charging pilot: battery \1 waits until \2 is connected – please switch on and connect \3."),
@@ -215,6 +216,45 @@ _MUSTER = [
    (r"Ladelotse: (.*)", None),
 ]
 _MUSTER = [(re.compile("^" + m + "$", re.S), v) for m, v in _MUSTER]
+
+
+# Mac-App 0.9.3: Texte der Spannungsprüfung vor dem Start (lotse.spannung_pruefen) – bisher nur deutsch; die Rolle
+# „Einfach“ zeigt sie jetzt als Sperrgrund, daher englisch (Dezimalpunkt).
+# 0.9.3: texts of the voltage check before the start – previously German only; the role "Simple" now shows them as
+# the blocking reason, hence English (decimal point).
+_SPANNUNG = [(re.compile("^" + m + "$", re.S), v) for m, v in [
+   (r"Der Kanal zeigte schon vor dem Einlegen (\S+) V – liegt dort noch ein anderer Akku\?",
+    r"The channel already showed \1 V before inserting – is another battery still in there?"),
+   (r"Keine Spannung gemessen – Akku nicht eingelegt, Kontakt schlecht oder falscher Kanal\.",
+    r"No voltage measured – battery not inserted, poor contact or wrong channel."),
+   (r"Spannung (\S+) V ist für (\d+) Zelle\(n\) (.*) zu hoch \(höchstens (\S+) V\)\. Paßt eher zu (\d+) Zellen – "
+    r"Zellenzahl prüfen\.",
+    r"Voltage \1 V is too high for \2 cell(s) \3 (at most \4 V). More likely \5 cells – check the cell count."),
+   (r"Spannung (\S+) V ist für (\d+) Zelle\(n\) (.*) zu hoch \(höchstens (\S+) V\)\.",
+    r"Voltage \1 V is too high for \2 cell(s) \3 (at most \4 V)."),
+   (r"Lithium-Akku tiefentladen \((\S+) V je Zelle\) – nicht laden, Brandgefahr\. Akku aussortieren\.",
+    r"Lithium battery deeply discharged (\1 V per cell) – do not charge, fire hazard. Discard the battery."),
+   (r"Bleiakku tiefentladen \((\S+) V je Zelle\) – nur mit kleinem Strom laden, Kapazität danach prüfen\.",
+    r"Lead battery deeply discharged (\1 V per cell) – charge only with a small current, check the capacity "
+    r"afterwards."),
+   (r"Sehr niedrige Spannung \((\S+) V je Zelle\): tiefentladen oder eine Zelle defekt – oder es sind weniger "
+    r"Zellen\.",
+    r"Very low voltage (\1 V per cell): deeply discharged or a cell defective – or there are fewer cells."),
+   (r"Sehr niedrige Spannung \((\S+) V je Zelle\): tiefentladen oder eine Zelle defekt\.",
+    r"Very low voltage (\1 V per cell): deeply discharged or a cell defective."),
+   (r"Akku ist ziemlich leer \((\S+) V je Zelle\)\.", r"Battery is fairly empty (\1 V per cell)."),
+   (r"Spannung (\S+) V paßt zu (\d+) Zelle\(n\) (.*)\.", r"Voltage \1 V fits \2 cell(s) \3."),
+]]
+
+
+def spannung_en(text):
+   """Mac-App 0.9.3: Text der Spannungsprüfung → englisch (Dezimalpunkt); None, wenn kein solcher Text.
+   0.9.3: voltage check text → English (decimal point); None if it is not such a text."""
+   for rx, vorlage in _SPANNUNG:
+      m = rx.match(text)
+      if m:
+         return re.sub(r"(\d),(\d)", r"\1.\2", m.expand(vorlage))
+   return None
 
 
 def zweck_en(name_de):
@@ -254,7 +294,7 @@ def en(text):
       return text
    if text in FEST:
       return FEST[text]
-   e = einstellen_en(text)
+   e = einstellen_en(text) or spannung_en(text)          # Mac-App 0.9.3: auch Spannungsprüfung / voltage check too
    if e:
       return e
    for rx, vorlage in _MUSTER:
@@ -272,7 +312,16 @@ def en(text):
             else ""))
       rest = en(m.group(1))                     # „Ladelotse: <Text>“ / "Charging pilot: <text>"
       return "Charging pilot: " + rest
-   return text
+   # DE: Mac-App 0.9.3 (elfter Windows-Test): sonst der gemeinsame Textkatalog (Treiber-Fehlertexte, Antworten des
+   #     Dienstes, Einrichtung …) – dieselbe Übersetzung wie im Programmfenster.
+   # EN: 0.9.3 (eleventh Windows test): otherwise the shared text catalogue (driver error texts, service answers,
+   #     setup …) – the same translation as in the program window.
+   try:
+      from . import texte as T
+      w = T.ueber(text, "en")
+   except Exception:
+      w = None
+   return w if w is not None else text
 
 
 def lotse_en(erg):
@@ -282,12 +331,16 @@ def lotse_en(erg):
    0.9.2: translate the result of lotse.bewerten() for English answers (in place): channel title, program name,
    reasons, hints, "unsuitable" reasons. Before, "Laden", "Kanal 3 läuft …" etc. reached web page and app in German."""
    def t(x):
+      # DE: einen Text übersetzen, Dezimalkomma → Punkt, „Kanal n“ → „channel n“.
+      # EN: translate one text, decimal comma → point, "Kanal n" → "channel n".
       if not isinstance(x, str):
          return x
       x = en(x)
       x = re.sub(r"(\d),(\d)", r"\1.\2", x)                    # 0,95 → 0.95
       return re.sub(r"\bKanal (\d+)", r"channel \1", x)
    def kanal(x):
+      # DE: einen Kanal-Eintrag an Ort und Stelle übersetzen (Titel, Programmname, Gründe, Hinweise).
+      # EN: translate one channel entry in place (title, program name, reasons, hints).
       if not isinstance(x, dict):
          return
       if x.get("titel_en"):
@@ -312,7 +365,7 @@ def _kanal_en(t):
    return re.sub(r" · Kanal (\d+)", r" · channel \1", t) if isinstance(t, str) else t
 
 
-def sprache(accept_language="", parameter=""):
+def sprache(accept_language="", parameter="", vorgabe="de"):
    """Sprachcode aus ?lang=/?sprache= oder Accept-Language (erste vorhandene Sprache nach q-Wert); seit 0.9.1 jede
    Sprache mit Ordner texte/<code>/, sonst „de“.
    language code from ?lang=/?sprache= or Accept-Language (first available language by q value); since 0.9.1 any
@@ -351,27 +404,9 @@ def sprache(accept_language="", parameter=""):
       c = code(tag)
       if c:
          return c
-   return "de"
-   beste = []
-   for i, teil in enumerate(str(accept_language or "")[:200].split(",")):
-      stuecke = teil.strip().split(";")
-      tag = stuecke[0].strip().lower()
-      q = 1.0
-      for s in stuecke[1:]:
-         s = s.strip()
-         if s.startswith("q="):
-            try:
-               q = float(s[2:])
-            except ValueError:
-               q = 0.0
-      if tag:
-         beste.append((-q, i, tag))
-   for _, _, tag in sorted(beste):
-      if tag.startswith("en"):
-         return "en"
-      if tag.startswith("de") or tag == "*":
-         return "de"
-   return "de"
+   # DE: Mac-App 0.9.3 (zwölfter Windows-Test): ohne Sprachangabe die Programmsprache (vorgabe) statt immer Deutsch.
+   # EN: 0.9.3 (twelfth Windows test): without a language the program language (vorgabe) instead of always German.
+   return code(vorgabe) or "de"
 
 
 def antwort_en(d, felder=("meldung", "fehler", "spannung_text", "hinweis")):

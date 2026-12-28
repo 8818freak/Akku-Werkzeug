@@ -78,7 +78,8 @@ from .alcwidgets import cls_ui, cls_AboutWindow, cls_HelpWindow, HelpError,cls_A
 HANDBUCH_VERSION = MAC_VERSION       # 0.9.2: Vorgabe = Programmfassung / default = program version
 HANDBUCH_NAME = "Mathias Akku-Werkzeug"      # Dateiname-Anfang wie handbuecher_pdf.sh / file name start as in the script
 HANDBUCH_TITEL = {"bedienung": "Bedienungsanleitung", "einrichtung": "Einrichtung und Verwaltung",
-                  "schnittstellen": "Schnittstellen und Treiber"}
+                  "schnittstellen": "Schnittstellen und Treiber",
+                  "lexikon": "Ladelexikon"}      # Mac-App 0.9.3: Ladelexikon / 0.9.3: charging lexicon
 
 
 def hilfe_sprache():
@@ -138,7 +139,9 @@ HANDBUECHER_MENUE = (("Bedienungsanleitung (PDF)", "bedienung", "de"),
                      ("Einrichtung und Verwaltung (PDF)", "einrichtung", "de"),
                      ("Setup and administration (PDF, English)", "einrichtung", "en"),
                      ("Schnittstellen und Treiber (PDF)", "schnittstellen", "de"),
-                     ("Interfaces and drivers (PDF, English)", "schnittstellen", "en"))
+                     ("Interfaces and drivers (PDF, English)", "schnittstellen", "en"),
+                     ("Ladelexikon (PDF)", "lexikon", "de"),                  # Mac-App 0.9.3 / 0.9.3
+                     ("Charging lexicon (PDF, English)", "lexikon", "en"))
 
 
 class cls_alc7t(QtCore.QObject):
@@ -269,6 +272,12 @@ class cls_alc7t(QtCore.QObject):
       a.setMenuRole(QtGui.QAction.NoRole)
       from . import programmsperre
       a.triggered.connect(lambda: programmsperre.einstellen(self.ui))
+      # Mac-App 0.9.3: Ladelexikon (HTML im Hilfefenster) / 0.9.3: charging lexicon (HTML in the help window)
+      from . import texte as _T
+      a= self.ui.menuHelp.addAction(_T.t("lexikon093.menue"))
+      a.setMenuRole(QtGui.QAction.NoRole)
+      a.triggered.connect(lambda: self.show_Help("lexikon", hilfe_datei("lexikon")))
+      self.actionLexikon= a
       # Mac-App 0.8.10: GPL-Text im Hilfemenü / GPL text in the help menu
       from . import texte as _T
       a= self.ui.menuHelp.addAction(_T.t("allgemein.lizenz") + " …")
@@ -359,6 +368,14 @@ class cls_alc7t(QtCore.QObject):
 #
       self.ui.show()
       self.ui.raise_()
+      # DE: Mac-App 0.9.3 (N5/N6): ohne brauchbaren gemerkten Stand eine Startgröße, bei der die Kacheln ganz zu
+      #     sehen sind (höchstens 90 % des Schirms) – bisher nur die Wunschgröße des Rollbereichs (702×292).
+      #     Erst nach show() und einem Ereignisdurchlauf: vorher sind die Kacheln noch nicht sichtbar im Layout.
+      # EN: Mac app 0.9.3 (N5/N6): without a usable stored state a start size showing the tiles completely (at most
+      #     90 % of the screen) – so far only the scroll area's size hint (702×292). Only after show() and one
+      #     event round: before that the tiles are not yet visible in the layout.
+      if not fenster.lage_gemerkt("cls_ui"):
+         QtCore.QTimer.singleShot(0, self._startgroesse)
 
 #
 #     Gerät aktivieren
@@ -480,7 +497,10 @@ class cls_alc7t(QtCore.QObject):
          pass
       if len(self.geraete) == 1:
          g= self.geraete[0]
-         self.message=g.kennung+' '+g.version+': '+message
+         # DE: Mac-App 0.9.3 (N3): Firmware/Seriennummer in der Programmsprache („Serien-Nr.“ → „serial no.“)
+         # EN: Mac app 0.9.3 (N3): firmware/serial in the program language ("Serien-Nr." → "serial no.")
+         ver= g.version_anzeige() if hasattr(g, "version_anzeige") else g.version
+         self.message=g.kennung+' '+ver+': '+message
       else:
          self.message=message
       self.ui.statusbar.showMessage(self.message)
@@ -588,7 +608,31 @@ class cls_alc7t(QtCore.QObject):
          sys.stdout.flush(); sys.stderr.flush()
       except Exception:
          pass
+      # DE: Mac-App 0.9.3 (B1): unter Windows endet os._exit über ExitProcess – das ruft noch die statischen
+      #     Destruktoren aller DLLs (Qt6Core, Qt6Widgets …), während QApplication und alle Fenster bewußt nicht
+      #     abgebaut sind. Das war der Weg zum Absturz beim Schließen (0xc0000005 in Qt6Widgets.dll, etwa jedes fünfte
+      #     Mal). TerminateProcess beendet ohne diesen Abbau; alles Wichtige ist oben schon gespeichert.
+      # EN: 0.9.3 (B1): on Windows os._exit ends via ExitProcess, which still runs the static destructors of all DLLs
+      #     while QApplication and the windows are deliberately not torn down – the path to the crash at close.
+      #     TerminateProcess ends without that teardown; everything important is saved above.
+      # Mac-App 0.9.3: sauberes Ende vermerken (Sitzungsdatei des Absturzprotokolls löschen)
+      # 0.9.3: record the clean exit (delete the crash log's run file)
+      try:
+         from . import speicherbereinigung
+         speicherbereinigung.absturzprotokoll_beenden()
+      except Exception:
+         pass
+      plattform.hart_beenden(rc)
       os._exit(rc)
+
+   def _startgroesse(self):
+      """Mac-App 0.9.3 (N5): Startgröße des Hauptfensters ohne gemerkten Stand (siehe fenster.startgroesse).
+      0.9.3 (N5): start size of the main window without a stored state (see fenster.startgroesse)."""
+      try:
+         if not fenster.lage_gemerkt("cls_ui") and not self.ui.isMaximized():
+            fenster.startgroesse(self.ui)
+      except Exception as e:
+         print("Startgröße: %s" % e, file=sys.stderr)
 
    def _fenster_zuruecksetzen(self):
       """Alle gemerkten Fensterstände löschen. / delete all stored window states."""
@@ -649,6 +693,48 @@ class cls_alc7t(QtCore.QObject):
          ALCCONFIG.save()
       except AlcConfigError as e:
          print("Einstellungen nicht gespeichert: %s %s" % (e.msg, e.add_msg), file=sys.stderr)
+      self._abbau_ordnen()
+
+   def _abbau_ordnen(self):
+      """Mac-App 0.9.3 (B1, Windows-Test): geordneter Abbau vor dem harten Ausstieg – Zeitgeber anhalten, das
+      Hilfefenster und alle übrigen offenen Fenster (nicht modale Rückfragen wie „Neues Ladegerät“, Vorschlagslisten,
+      Über-Fenster) schließen bzw. ausblenden, bevor das Programm endet. Vorher lief der 500-ms-Zeitgeber weiter und
+      Hilfefenster samt Rückfrage blieben sichtbar, während Windows den Prozeß abbaute (Absturz 0xc0000005 in
+      Qt6Widgets.dll, Vorschlagsliste des Schnellstarts). Ausblenden statt close(): keine Rückfragen mehr beim Ende.
+      0.9.3 (B1, Windows test): ordered teardown before the hard exit – stop timers, close the help window and hide all
+      other open windows (non-modal questions, completer popups, about window) before the program ends."""
+      from PySide6 import QtCore as _QC
+      app= QtWidgets.QApplication.instance()
+      try:
+         self.msgTimer.stop()
+      except RuntimeError:
+         pass
+      if app is None:
+         return
+      # DE: Zeitgeber aller Fenster anhalten (Kacheln, Kurven, Etiketten …) / EN: stop the timers of all windows
+      for w in list(app.topLevelWidgets()):
+         try:
+            for z in w.findChildren(_QC.QTimer):
+               z.stop()
+         except RuntimeError:
+            pass
+      try:
+         if self.helpwin is not None:
+            self.helpwin.hide()
+      except RuntimeError:
+         pass
+      for w in list(app.topLevelWidgets()):
+         try:
+            if w is not self.ui and w.isVisible():
+               w.hide()
+         except RuntimeError:
+            pass
+      # DE: ausstehende Ereignisse (Ausblenden, Fokuswechsel, Barrierefreiheit) jetzt abarbeiten, nicht im Abbau
+      # EN: process pending events (hide, focus change, accessibility) now, not during teardown
+      try:
+         app.sendPostedEvents()
+      except RuntimeError:
+         pass
 #
 #     callback show about window
 #
@@ -765,6 +851,13 @@ def main():
       signal.signal(signal.SIGQUIT, dumpstacks)
 
    app = QtWidgets.QApplication(sys.argv)
+   # DE: Mac-App 0.9.3 (B4): Speicherbereinigung nur im GUI-Faden, damit Qt-Objekte nie in einem Faden des
+   #     Webservers abgebaut werden (Heap-Fehler unter Windows) – siehe speicherbereinigung.py
+   # EN: 0.9.3 (B4): garbage collection only in the GUI thread, so Qt objects are never destroyed in a web server
+   #     thread (heap corruption on Windows) – see speicherbereinigung.py
+   from . import speicherbereinigung
+   speicherbereinigung.einrichten(app)
+   speicherbereinigung.absturzprotokoll_einrichten()
    # Mac-App 0.8.10: Sprache der Oberfläche (Einstellung, Vorgabe Systemsprache). Englisch übersetzt nur Anzeige-
    # Texte aus dem gemeinsamen Textkatalog (qt_sprache.py); Deutsch bleibt genau wie bisher.
    # 0.8.10: UI language (setting, default system language). English only translates display texts from the shared
@@ -780,6 +873,14 @@ def main():
    _tr = QtCore.QTranslator(app)
    if not _englisch and _tr.load("qtbase_de", QtCore.QLibraryInfo.path(QtCore.QLibraryInfo.TranslationsPath)):
       app.installTranslator(_tr)
+   # Mac-App 0.9.3: Zahlen in Eingabefeldern nach der Oberflächensprache (Englisch mit Punkt) / numbers in input
+   # fields after the UI language (English with a point)
+   # Mac-App 0.9.3 (neunter Windows-Test): modale Meldungen über sich selbst löschenden Fenstern absichern
+   # 0.9.3 (ninth Windows test): guard modal message boxes over self-deleting windows
+   from . import boxwache as _bw
+   _bw.einrichten()
+   from . import qt_sprache as _qs
+   _qs.zahlformat_setzen(_texte.sprache())
    if _englisch:
       from . import qt_sprache
       qt_sprache.einrichten(app, "en")

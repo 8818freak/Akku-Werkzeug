@@ -10,12 +10,19 @@ EN: Scans a build result (folder, .app, .apk/.zip) for things that must never be
     manuals/PDFs, keys and keystores, internal documents, backup copies (*.vor-*), foreign sources, personal
     addresses. If anything is found it exits with 1 – the build then aborts.
 
+DE: 0.9.3: auch Debian-Pakete (.deb, Inhalt von data.tar.*) und geheime Schlüssel in jeder kleinen Datei (PEM
+    „… PRIVATE KEY“, Ed25519-Schlüsseldatei aus 64 Hex-Zeichen) sowie Ordner „Signatur“/„Schluessel“.
+EN: 0.9.3: also Debian packages (.deb, content of data.tar.*) and secret keys in any small file (PEM "… PRIVATE
+    KEY", Ed25519 key file of 64 hex characters) and folders "Signatur"/"Schluessel".
+
 Aufruf / usage:  venv/bin/python3 werkzeuge/paket_pruefen.py <Pfad> [<Pfad> …]
 Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 """
 import os
 import re
+import io
 import sys
+import tarfile
 import zipfile
 
 # DE: Eigene PDFs heißen immer so (Handbücher, Kurzbeschreibung). Jedes andere PDF gilt als fremd.
@@ -31,7 +38,14 @@ ERLAUBT_TEIL = ("certifi", "/cacert.pem", "PySide6", "shiboken6", "Python.framew
 
 # DE: Namensteile, die auf interne oder fremde Unterlagen deuten. / EN: name parts hinting at internal/foreign docs.
 VERBOTENE_NAMEN = re.compile(r"\.vor-|Fremdquellen|andrey56097|(?-i:_Auswertung)|(?-i:Recherche)|Protokoll_|UEBERGABE|"
-                             r"Bericht_0\.|Handytest|ZUGANG|firmware[^/]*\.(zip|bin|hex|exe)$|keystore|\bELV\b", re.I)
+                             r"Bericht_0\.|Handytest|ZUGANG|firmware[^/]*\.(zip|bin|hex|exe)$|keystore|\bELV\b|"
+                             # 0.9.3: Schlüsselordner und die Signaturschlüsseldatei / key folders and the signing key
+                             r"(?-i:(^|/)(Signatur|Schluessel)/)|akkuupdate_signatur", re.I)
+
+# DE: 0.9.3: geheime Schlüssel in JEDER kleinen Datei (gleich welche Endung). / EN: 0.9.3: secret keys in ANY small file.
+KLEIN = 64 * 1024
+GEHEIM_PEM = re.compile(rb"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")
+GEHEIM_HEX = re.compile(rb"\A\s*[0-9a-fA-F]{64}\s*\Z")          # Format von akkuupdate_bauen.py / its key file format
 
 # DE: Inhalte, die nie in eigenen Text-/Datendateien stehen dürfen. / EN: contents never allowed in our text files.
 # DE: eine private Adresse nur als Hex-Folge (nie im Klartext im Quelltext). / EN: a private address as hex only.
@@ -47,8 +61,9 @@ def _eigener_teil(pfad):
    return any(t in p for t in ERLAUBT_TEIL)
 
 
-def datei_pruefen(name, lesen):
-   """Prüft eine Datei (Name + Lesefunktion), liefert Liste der Gründe. / checks one file, returns list of reasons."""
+def datei_pruefen(name, lesen, groesse=None):
+   """Prüft eine Datei (Name + Lesefunktion, wahlweise Größe), liefert Liste der Gründe.
+   checks one file (name + read function, optional size), returns list of reasons."""
    gruende = []
    # DE: Windows-ZIPs enthalten Rückstriche als Trenner. / EN: Windows ZIPs use backslashes as separators.
    name = name.replace("\\", "/")
@@ -69,7 +84,31 @@ def datei_pruefen(name, lesen):
       for m in VERBOTENE_INHALTE:
          if m in inhalt:
             gruende.append("verbotener Inhalt / forbidden content: %s" % m.decode())
+   if groesse is not None and groesse <= KLEIN and not fremd_ok:
+      try:
+         inhalt = lesen()
+      except OSError:
+         inhalt = b""
+      if GEHEIM_PEM.search(inhalt) or GEHEIM_HEX.match(inhalt):
+         gruende.append("sieht aus wie ein geheimer Schlüssel / looks like a secret key")
    return gruende
+
+
+def _deb_daten(pfad):
+   """0.9.3: data.tar.* eines .deb (ar-Archiv) als offenes tarfile oder None. / data.tar.* of a .deb or None."""
+   with open(pfad, "rb") as f:
+      d = f.read()
+   if not d.startswith(b"!<arch>\n"):
+      return None
+   i = 8
+   while i + 60 <= len(d):
+      name = d[i:i + 16].decode("ascii", "replace").strip().rstrip("/")
+      n = int(d[i + 48:i + 58].decode("ascii").strip() or 0)
+      if name.startswith("data.tar"):
+         # als Strom lesen (xz rückwärts suchen wäre sehr langsam) / read as a stream (seeking xz is very slow)
+         return tarfile.open(fileobj=io.BytesIO(d[i + 60:i + 60 + n]), mode="r|*")
+      i += 60 + n + (n % 2)
+   return None
 
 
 def pruefen(pfad):
@@ -86,17 +125,26 @@ def pruefen(pfad):
                """Liest die Datei für die Inhaltsprüfung, höchstens 20 MB. / reads the file for the content check, at most 20 MB."""
                with open(p, "rb") as f:
                   return f.read(20 * 1024 * 1024)
-            for g in datei_pruefen(os.path.relpath(p, pfad), lesen):
+            for g in datei_pruefen(os.path.relpath(p, pfad), lesen, os.path.getsize(p)):
                funde.append((os.path.relpath(p, pfad), g))
    elif zipfile.is_zipfile(pfad):
       with zipfile.ZipFile(pfad) as z:
          for info in z.infolist():
             if info.is_dir():
                continue
-            for g in datei_pruefen(info.filename, lambda n=info.filename: z.read(n)[:20 * 1024 * 1024]):
+            for g in datei_pruefen(info.filename, lambda n=info.filename: z.read(n)[:20 * 1024 * 1024], info.file_size):
                funde.append((info.filename, g))
+   elif os.path.isfile(pfad) and pfad.endswith(".deb") and _deb_daten(pfad) is not None:
+      with _deb_daten(pfad) as t:
+         for ti in t:
+            if not ti.isfile():
+               continue
+            name = ti.name[2:] if ti.name.startswith("./") else ti.name
+            roh = t.extractfile(ti).read(20 * 1024 * 1024)         # gleich lesen (Strom) / read now (stream)
+            for g in datei_pruefen(name, lambda roh=roh: roh, ti.size):
+               funde.append((name, g))
    else:
-      funde.append((pfad, "weder Ordner noch ZIP/APK / neither folder nor ZIP/APK"))
+      funde.append((pfad, "weder Ordner noch ZIP/APK/.deb / neither folder nor ZIP/APK/.deb"))
    return funde
 
 

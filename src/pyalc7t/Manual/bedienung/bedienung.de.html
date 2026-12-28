@@ -39,9 +39,10 @@ img { max-width: 100%; height: auto; }
 <h1>Mathias Akku-Werkzeug</h1>
 <p style="margin-top:-8px;color:#555">Bedienungsanleitung · Programm, Webseite und Handy-App</p>
 <p><b>Akkus laden, pflegen, messen und verwalten – mit dem ELV ALC 7000 Expert und weiteren Ladegeräten</b><br>
-Fassung <span class="fassung">0.9.2</span> · Stand: 27.12.2026 · für macOS, Windows und Linux, dazu Webseite und Android-App<br>
+Fassung <span class="fassung">0.9.3</span> · Stand: 27.12.2026 · für macOS, Windows und Linux, dazu Webseite und Android-App<br>
 Freie Software unter der GNU General Public License (GPL v2 oder später). Hervorgegangen aus pyALC7T von Joachim Siebold,
 das auf ALC7t von Frank Steinberg beruht (<a href="#dank">Dank und Ursprung</a>).</p>
+<p class="download" style="font-size:12pt;margin:6pt 0;padding:4pt 8pt;background:#eef5ec;border-left:4px solid #3a8a3a"><b>Herunterladen:</b> <a href="https://github.com/8818freak/Akku-Werkzeug/releases">github.com/8818freak/Akku-Werkzeug/releases</a></p>
 
 <p class="hinweis"><b>Niemals verpolt anschließen!</b> Ein falsch herum angeschlossener Akku (Plus an Minus) beschädigt sofort
 mindestens den Gerätekanal. Das kann weder das Ladegerät noch das Programm verhindern. Vor jedem Start die Polung prüfen.</p>
@@ -63,10 +64,10 @@ Handy koppeln, Meldungen an Telefon und Hausautomation, Raspberry Pi:
 <li><a href="#erste-schritte">Erste Schritte</a> (<a href="#schnellstart">Schnellstart</a>)</li>
 <li><a href="#uebersicht">Übersicht: Geräte, Kanäle, Kacheln</a> (<a href="#restzeit">Restzeit</a>)</li>
 <li><a href="#kanal">Einen Kanal von Hand bedienen</a> (<a href="#kurven">Kurven und Zoom</a>)</li>
-<li><a href="#lotse">Ladelotse</a></li>
+<li><a href="#lotse">Ladelotse</a> (<a href="#einfach">Einfache Oberfläche</a>)</li>
 <li><a href="#akkus">Akkus: Liste, Suche, Filter, Detail</a></li>
 <li><a href="#akkuneu">Akku anlegen und bearbeiten</a> (<a href="#erstaufnahme">Erstaufnahme</a>, <a href="#gastakkus">Gastakkus</a>)</li>
-<li><a href="#vorlagen">Akkutypen (Vorlagen), Profile und Katalog</a></li>
+<li><a href="#vorlagen">Akkutypen (Vorlagen), Profile und Katalog</a> (<a href="#flachkopf">Flachkopf-Zellen</a>)</li>
 <li><a href="#typsuche">Akkutyp nach Eigenschaften suchen</a></li>
 <li><a href="#einsatzort">Einsatzort, Einsatzgeräte und „Wo steckt …?“</a> (<a href="#paarung">Zellen-Paarung</a>)</li>
 <li><a href="#empfehlung">Strom- und Kanalempfehlung</a></li>
@@ -158,6 +159,7 @@ Konto. Auch als Bedienfeld an einem kleinen Bildschirm.</td>
 Benachrichtigung.</td><td>Einmal mit dem Programm oder Dienst koppeln
 (<a href="../einrichtung/einrichtung.de.html#kopplung">Einrichtung und Verwaltung</a>).</td></tr>
 </table>
+<p>Wer die Benutzerrolle „Einfach“ hat, sieht auf Webseite und App statt dessen nur eine einzige, stark vereinfachte Seite (<a href="#einfach">Einfache Oberfläche</a>).</p>
 <p>In jedem Kapitel steht, wie es geht: <span class="wo">Im Programm</span>, <span class="wo">Auf der Webseite</span> und
 <span class="wo">In der App</span>. Was es nur im Programm gibt, ist so gekennzeichnet.</p>
 
@@ -174,12 +176,12 @@ Gerätenamen. Die Übersicht unten zeigt den Prüfstand; Einzelheiten je Funktio
 <p>Das Ladegerät arbeitet selbständig. Das Programm ist Bedienpult und Protokollführer: Wird es beendet, laden die Kanäle
 weiter. Beim nächsten Start setzt das Programm die Aufzeichnung fort (<a href="#neustart">Kapitel 23</a>).</p>
 
-<h3 id="pruefstand">Prüfstand je Gerät (Fassung <span class="fassung">0.9.2</span>)</h3>
+<h3 id="pruefstand">Prüfstand je Gerät (Fassung <span class="fassung">0.9.3</span>)</h3>
 <p>Ehrlich und gleich lautend wie im Programm und im Handbuch „Schnittstellen und Treiber“: was am echten Gerät geprüft ist, was
 nur mit dem eingebauten Emulator, mit Unterlagen oder Testdaten, und was gar nicht geprüft bzw. gesperrt ist.</p>
 <table class="t">
 <tr><th style="width:23%">Ladegerät</th><th style="width:22%">am echten Gerät geprüft</th><th style="width:25%">nur mit Emulator, Unterlagen bzw. Testdaten geprüft</th><th>gar nicht geprüft bzw. gesperrt</th></tr>
-<tr><td class="lang"><b>ELV ALC 7000 Expert</b></td><td class="lang"><b>Lesen</b> (Firmware 1.6, Treibertest 26.12.2026: 43 Werte „stimmt“)</td><td class="lang"><b>Steuern, Starten, Programm schreiben</b>: am echten Gerät mit NiMH und NiCd – Laden, Entladen, Entladen/Laden, Test und Auffrischen vom Programm gestartet, Abbruch am Gerät wird erkannt; Start über 1 C wird abgelehnt; Blei nicht geprüft</td><td class="lang">offen: förmlicher Schreibtest im Treibertest, Zyklen/Formieren, Hochstrom an Kanal 1/2, Akku abziehen (Fehlerfall), Stromausfall/Wiederanlauf; <b>nicht gesperrt</b></td></tr>
+<tr><td class="lang"><b>ELV ALC 7000 Expert</b></td><td class="lang"><b>Lesen</b> (Firmware 1.6, Treibertest 26.12.2026: 43 Werte „stimmt“)</td><td class="lang"><b>Steuern, Starten, Programm schreiben</b>: am echten Gerät mit NiMH und NiCd – Laden, Entladen, Entladen/Laden, Test und Auffrischen vom Programm gestartet, Abbruch am Gerät wird erkannt; Start über <a href="#c-rate">1 C</a> wird abgelehnt; Blei nicht geprüft</td><td class="lang">offen: förmlicher Schreibtest im Treibertest, Zyklen/Formieren, Hochstrom an Kanal 1/2, Akku abziehen (Fehlerfall), Stromausfall/Wiederanlauf; <b>nicht gesperrt</b></td></tr>
 <tr><td class="lang"><b>ELV ALC 8500-2 Expert</b>, Voltcraft ALC 8500 Expert, robbe ALC 8500-2 Expert</td><td class="lang">–</td><td class="lang">Lesen, Datenlogger, Akkudatenbank, Temperatur, Einstellungen sichern</td><td class="lang"><b>Schreiben und Starten gesperrt bis Gerätetest</b>; Lagerspannung schreiben gesondert gesperrt</td></tr>
 <tr><td class="lang"><b>ELV ALC 8500 Expert</b> (1. Generation)</td><td class="lang">–</td><td class="lang">Lesen, Datenlogger, Akkudatenbank, Temperatur, Einstellungen sichern</td><td class="lang"><b>Schreiben und Starten gesperrt bis Gerätetest</b></td></tr>
 <tr><td class="lang"><b>ELV ALC 8000 / 8000 Plus</b></td><td class="lang">–</td><td class="lang">Lesen, Akkudatenbank, Temperatur, Einstellungen sichern</td><td class="lang"><b>Schreiben und Starten gesperrt bis Gerätetest</b>; Kanalindex wird am Gerät zuerst lesend geprüft</td></tr>
@@ -202,6 +204,32 @@ nur mit dem eingebauten Emulator, mit Unterlagen oder Testdaten, und was gar nic
 <tr><td class="lang">Android-App</td><td class="lang">Anzeige und Bedienung auf einem echten Handy (Pixel 9 Pro, 26.12.2026): alle Reiter, Akku-Detail, Typsuche, Sprache, Akkus anlegen, Start vom Handy</td><td class="lang">Android-Emulator, Tests gegen den Dienst</td><td class="lang">Scannen mit echter Kamera</td></tr>
 <tr><td class="lang">MQTT, Home Assistant, IP-Symcon, AGFEO, Webhook</td><td class="lang">–</td><td class="lang">nur eigener Testbroker in den automatischen Tests</td><td class="lang">an echten Anlagen</td></tr>
 </table>
+<div class="tip">
+<h4 id="c-rate">Was heißt 1 C?</h4>
+<p>„C“ steht für die Nennkapazität des Akkus. Ein Strom von <b>1 C</b> hat so viele Ampere, wie der Akku Amperestunden hat;
+0,5 C ist die Hälfte davon. <b>Strom (A) = C-Wert × Nennkapazität (Ah).</b> Beispiele: 0,5 C bei 2 Ah = 1 A; ein 1,9-Ah-Akku
+mit 0,5 C = 0,95 A.</p>
+<table class="t">
+<tr><th>Ladestrom</th><th>Ladezeit, grob</th></tr>
+<tr><td>0,1 C</td><td>≈ 14–16 h</td></tr>
+<tr><td>0,2 C</td><td>≈ 6–7 h</td></tr>
+<tr><td>0,5 C</td><td>≈ 2–3 h</td></tr>
+<tr><td>1 C</td><td>≈ 1–1,5 h</td></tr>
+</table>
+<p>Die Zeiten sind <b>ungefähr</b> und gelten nur für <b>NiMH und NiCd</b> von leer bis voll (mit dem üblichen Mehr an
+eingeladener Ladung). Lithium lädt anders (CC/CV: erst konstanter Strom, dann konstante Spannung mit sinkendem Strom); dort
+gelten sie nicht.</p>
+<p><b>Schreibweise der ALM-Geräte</b> und mancher Anleitungen: C/10 = 0,1 C, C/5 = 0,2 C, C/1 = 1 C.</p>
+<ul>
+<li><b>Kleine Ströme schonen:</b> Der Akku wird weniger warm, das schont Zellen und Dichtungen. Dafür dauert es länger, und unter
+0,3 C erkennt das Ladegerät „voll“ bei NiMH/NiCd unsicherer (<a href="#empfehlung">Kapitel 11</a>).</li>
+<li><b>Höherer Entladestrom zeigt weniger Kapazität:</b> Am Innenwiderstand fällt mehr Spannung ab, der Akku erreicht die
+Entladeschlußspannung früher. Mit 1 C mißt man daher etwas weniger als mit 0,2 C – für Vergleiche über die Zeit immer dasselbe
+Profil nehmen (<a href="#profile">Strom-Profile</a>).</li>
+<li><b>Am ALC 7000 lädt das Programm nie über 1 C:</b> Die Sicherheitsprüfung vor dem Start lehnt einen höheren Ladestrom ab
+(Höchstwert aus der Treiberdatei, nach dem Testbericht in FMT 4/2002).</li>
+</ul>
+</div>
 
 <h3 id="treiberabsicherung">Wie wir sichergestellt haben, daß die Treiber stimmen</h3>
 <p>Ein Treiber, der ein Ladegerät mit falschen Werten steuert, kann Akku und Gerät schaden. Deshalb steht hinter jedem
@@ -269,6 +297,7 @@ nacheinander), Kanal 3 entlädt, an Kanal 4 hat das Gerät selbst beendet – ke
 (Emulator) des ALC 7000.</p>
 <p>Über den Kacheln steht der Gerätekopf: Modell, Schnittstelle, Firmware und ob es ein gemerktes eigenes Gerät ist. Sind
 mehrere Ladegeräte eingerichtet, hat jedes eine eigene Registerkarte und ein eigenes Menü.</p>
+<p><b>Fenstergröße (seit 0.9.3):</b> Beim ersten Start (oder nach <i>Hilfe → Fensteranordnung zurücksetzen</i>) öffnet sich das Hauptfenster so groß, daß die Kacheln ganz zu sehen sind, höchstens 90 % des Bildschirms. Ein beschädigter gemerkter Fensterstand führt nicht mehr zu einem kleinen „maximierten“ Fenster. Voltcraft- und robbe-Geräte zeigen im Gerätekopf nach dem Verbinden ihren eigenen Namen.</p>
 
 <h3 id="kachel">Die Kanal-Kachel</h3>
 <p>Jeder Kanal hat eine Kachel. Rahmen und Kopfband zeigen den Zustand in Farbe. Dieselben Farben und Zeichen gelten auf
@@ -334,6 +363,8 @@ steht „Konstantspannung“ und gesamt nur eine Untergrenze.</li>
 </ul>
 <p>Schon <b>vor dem Start</b> zeigt das Konfigurationsfenster des Kanals die geschätzte Gesamtdauer, und die Kachel eines
 ruhenden Kanals mit Akku zeigt „⏱ Programm dauert ca. …“.</p>
+<p>In den ersten Sekunden nach dem Start steigt der Strom erst an; mindestens die ersten 30 Sekunden jedes Schritts und
+bis der Strom stabil ist, steht dort „Restzeit wird ermittelt …“. Eine Schätzung ist nie länger als doppelt so lang wie mit dem eingestellten Strom.</p>
 <p class="hinweis">Das Ende bestimmt das Ladegerät selbst (−ΔU beim Laden, Entladeschlußspannung beim Entladen). Die Restzeit ist
 eine Planungshilfe, keine Zusage.</p>
 
@@ -350,6 +381,8 @@ Der wartende Kanal zeigt „wartet – Kanal 1 ist dran“. Das ist kein Fehler.
 sich selbst auf. Oben steht das Feld <i>Akku scannen</i>: QR-Inhalt, Akkunummer oder Strichcode eintippen oder mit einem
 Handscanner einlesen, dann öffnet sich der Akku. Die Kamera im Browser geht nur, wenn der Browser sie hier anbietet (er
 braucht https oder 127.0.0.1); sonst den Inhalt eintippen.</p>
+<p><b>Einrichtung von der Webseite aus (seit 0.9.3):</b> Im Dienst (Raspberry Pi) steht „Einrichtung“ im Menü der Webseite, sobald man das Recht „Einstellungen“ oder „Aktualisieren“ hat; mit nur „Aktualisieren“ erscheint dort nur der Schritt Aktualisierung. Läuft das Programm auf dem Rechner, führt „Einrichtung“ zu einem Hinweis auf <i>Einstellungen/Konto</i>: Ladegeräte unter „Einstellungen …“, Etiketten und Drucker unter <i>Akkus → „Akku-Etiketten drucken …“</i>, Schnittstellen und Benutzer unter <i>Datei → „Schnittstellen …“</i>. Neben dem „?“ öffnet „Ladelexikon“ das Lexikon. Die Kanalkacheln sehen aus wie im Programm (Rand und Kopfband in der Zustandsfarbe).</p>
+<p><b>Adresse der Webseite:</b> Unter welchen Adressen Handys und andere Rechner die Webseite erreichen, steht im Programm unter <i>Datei → Schnittstellen … → Reiter „HTTP / Webseite“</i> bei „Adressen der Webseite“, je mit „kopieren“ und „im Browser öffnen“ (seit 0.9.3). Ohne „auch aus dem Heimnetz erreichbar“ steht dort nur 127.0.0.1 (<a href="../einrichtung/einrichtung.de.html#webseite">Einrichtung und Verwaltung</a>).</p>
 <p><b>Bedienfeld:</b> Der Knopf <i>Bedienfeld</i> oben (auch unter <i>Einstellungen/Konto</i>) öffnet eine schlanke
 Vollbild-Ansicht für einen kleinen Bildschirm neben dem Ladegerät, zum Beispiel am Raspberry Pi. Einmal anmelden mit „auf
 diesem Gerät angemeldet bleiben“, danach braucht es keine Tastatur mehr. Dort lassen sich Kanäle starten und stoppen (mit
@@ -428,7 +461,8 @@ dem Vorschlag steht, warum er gewählt wurde. Mit <i>Anderer Kanal</i> und den F
 legt einen Plan an und meldet sich, sobald der Kanal frei ist. <i>Nächstbesten nehmen</i> nimmt den besten freien.</li>
 <li><b>Einlegen:</b> Akku richtig gepolt einlegen und <i>Liegt in … – Spannung prüfen</i> drücken. Der Lotse liest die
 Spannung und prüft, ob sie zu Akkutyp und Zellenzahl paßt („ziemlich leer“, „paßt nicht zu 4 Zellen“). Dann prüft er
-die Werte gegen die Grenzen des Geräts; zu große Ströme werden begrenzt.</li>
+die Werte gegen die Grenzen des Geräts; zu große Ströme werden begrenzt. Bei Flachkopf-Akkus steht schon hier der
+<a href="#flachkopf">Kontakt-Hinweis</a> (Programm, Webseite und App).</li>
 <li><b>Leg los</b> programmiert den Kanal und startet. Folgeschritte (zum Beispiel Erstaufnahme bei Lithium: messen,
 danach Lagerspannung) meldet der Lotse, wenn der Schritt fertig ist – nötigenfalls mit „Bitte umstecken nach …“.</li>
 </ol>
@@ -470,6 +504,27 @@ Schreiben nicht erlaubt. Die App sagt dann, was am Gerät einzustellen ist.</p>
 <!-- ============================================================================================== 6 -->
 <p><b>Schritte am Ladegerät (seit 0.9.2):</b> Muß für einen Plan etwas von Hand am Ladegerät geschehen (Akku einlegen, umstecken oder entnehmen), zeigen Programm, Webseite und App das als eigene fette Zeile mit Hand-Symbol, z. B. „Am Ladegerät „ALC 7000 Expert“: Akku 55 in Kanal 1 einlegen“ – der Plan wartet, bis das erledigt ist.</p>
 <p><b>Eigene Namen und Aufstellort (seit 0.9.2):</b> Ladegeräte umbenennen: Datei → Gemerkte Ladegeräte → Umbenennen … (Webseite: ✎ neben dem Gerät, App: Übersicht → Umbenennen). Eigener Name, Aufstellort (mit Vorschlägen) und Namen je Kanal, je höchstens 40 Zeichen. Der eigene Name steht zusätzlich über Hersteller · Typ · Firmware; leer = wieder der Modellname. Meldungen, Ladelotse, MQTT und AGFEO nennen ihn kurz, z. B. „Großer ALC (ALC 7000 Expert)“.</p>
+<h3 id="einfach">Einfache Oberfläche (Rolle „Einfach“, seit 0.9.3)</h3>
+<p>Für Gelegenheitsnutzer gibt es eine stark vereinfachte Oberfläche auf der Webseite (<code>/einfach</code>) und in der Android-App. Wer die Rolle „Einfach“ hat, sieht nach der Anmeldung nur diese eine Seite; gestartet wird immer mit dem Programm des Ladelotsen. Der Verwalter vergibt die Rolle (<a href="../einrichtung/einrichtung.de.html#rolle-einfach">Einrichtung und Verwaltung, Rolle „Einfach“</a>).</p>
+<ol>
+<li><b>Akku scannen</b> (Kamera oder Nummer eintippen) und <i>Weiter</i>.</li>
+<li>Der Lotse nennt den Kanal: „Akku in Kanal X einlegen“. Akku richtig gepolt einlegen. Bei Flachkopf-Akkus steht
+gleich darunter der <a href="#flachkopf">Kontakt-Hinweis</a>.</li>
+<li><b>Start</b>. Sitzt der Akku nicht richtig, sagt die Seite das (herausnehmen, Kontakt prüfen, neu einlegen). Meldet
+die Spannungsprüfung eine Warnung (zum Beispiel „ziemlich leer“ oder tiefentladen), startet der Akku in dieser Rolle
+nicht; die Seite nennt den Grund und „bitte einen Verwalter fragen“. Der Verwalter oder ein Bediener kann ihn über den
+normalen Ladelotsen starten.</li>
+</ol>
+<p>Ist kein Kanal frei, merkt <i>Melden, wenn frei</i> den Akku vor; das steht dann unter <i>Meine Vorgänge</i>. Die Kacheln zeigen jeden Kanal mit einer Ampel aus Farbe, Symbol und Text:</p>
+<table class="t">
+<tr><th>Ampel</th><th>Bedeutung und was zu tun ist</th></tr>
+<tr><td>▶ gelb</td><td>läuft (mit Restzeit) – bitte nicht herausnehmen</td></tr>
+<tr><td>✔ grün</td><td>fertig – Akku herausnehmen und <i>Akku herausgenommen</i> tippen</td></tr>
+<tr><td>⚠ rot</td><td>Problem, mit Anweisung (z. B. Kontakt prüfen; bei Flachkopf-Akkus der <a href="#flachkopf">Kontakt-Hinweis</a>)</td></tr>
+<tr><td>○ grau</td><td>frei</td></tr>
+</table>
+<p><i>Etikett drucken</i> druckt das Etikett des Akkus. Unter <i>Mein Konto</i> lassen sich Sprache und Paßwort ändern. Freie Programme, Einstellungen, Kurven und das Bearbeiten von Akkus gibt es hier bewußt nicht; das lehnt auch der Dienst für diese Rolle ab. Die Seite frischt sich alle fünf Sekunden auf.</p>
+
 <h2 id="akkus">6. Akkus: Liste, Suche, Filter, Detail</h2>
 
 <h3 id="akkuliste">Im Programm</h3>
@@ -483,7 +538,7 @@ Bezeichnung, Typ, Hersteller, Herkunft, Notiz und Einsatzort.</li>
 <i>Bericht als PDF …</i>, <i>Etikett …</i>, <i>?</i> (Hilfe).</li>
 <li><b>Häkchen</b> <i>ausgemusterte zeigen</i> und <i>Gastakkus zeigen</i>.</li>
 <li><b>Spalten:</b> Nummer, Bezeichnung, Hersteller, Akkutyp, Datum, Status, Zuletzt, Programm, Kapazität, Gesundheit,
-Nächste Ladung, Einsatzort, Zustand (% Nenn), Innenwiderstand, Zyklen. Ein Klick auf den Spaltenkopf sortiert.</li>
+Nächste Ladung, Einsatzort, Zustand (% Nenn), Innenwiderstand, Zyklen. Ein Klick auf den Spaltenkopf sortiert. Die Spalten sind mindestens so breit wie ihr Inhalt; der volle Text steht zusätzlich im Tooltip (seit 0.9.3). Flachkopf-Akkus tragen die Marke „FT“ (<a href="#flachkopf">Flachkopf-Zellen</a>).</li>
 <li>Unten die Reiter <b>Gesundheit</b> (<a href="#gesundheit">Kapitel 12</a>), <b>Verlauf</b> und <b>Logbuch</b>
 (<a href="#verlauf">Kapitel 16</a>) des gewählten Akkus, darunter Knöpfe für Pflege, LSD, Selbstentladung, Vergleich,
 Erstaufnahme und Auswertung.</li>
@@ -629,8 +684,8 @@ Kaufpreis, Händler, Einsatzort), <i>In eigenen Bestand übernehmen</i> (neue Nu
 <div class="bild"><img src="bilder/de_vorlagen.png" alt="Akkutypen"></div>
 <p class="bu">Akkutypen: links die durchsuchbare Liste, rechts der gewählte Typ.</p>
 <p>Felder: Name, Hersteller, Typbezeichnung, Bauform, Zellchemie, Häkchen <i>geringe Selbstentladung</i> (LSD),
-Ladeverfahren des Geräts, Zellenzahl, Nennkapazität, Profil und Ströme. Dazu <i>Intervalle …</i> für Pflege und Tests
-(<a href="#faellig">Kapitel 14</a>).</p>
+Ladeverfahren des Geräts, Zellenzahl, Nennkapazität, Profil und Ströme, Häkchen <i>Flachkopf (ohne Pluspol-Nippel)</i>
+(<a href="#flachkopf">unten</a>). Dazu <i>Intervalle …</i> für Pflege und Tests (<a href="#faellig">Kapitel 14</a>).</p>
 <ul>
 <li>Für NiCd-Akkus als Zellchemie „NiCd“ eintragen – nur dann gelten die NiCd-Regeln.</li>
 <li>Das LSD-Häkchen steuert die Ladeerinnerung (zwölf statt drei Monate). Auf dem Akku steht es selten – im Datenblatt
@@ -646,7 +701,7 @@ nachsehen oder messen lassen (<a href="#lsd">Kapitel 15</a>).</li>
 <tr><td>maximal</td><td>1 C / 1 C</td><td>1 C / 1 C</td><td>0,3 C / 0,25 C</td></tr>
 <tr><td>fest</td><td colspan="3">die im Typ eingetragenen Werte</td></tr>
 </table>
-<p>„C“ ist die Nennkapazität: Ein 1,9-Ah-Akku wird bei 0,5 C mit 0,95 A geladen. Schneller als 1 C lädt das Programm am
+<p>„C“ ist die Nennkapazität: Ein 1,9-Ah-Akku wird bei 0,5 C mit 0,95 A geladen (ausführlich im Kasten <a href="#c-rate">„Was heißt 1 C?“</a> in Kapitel 1). Schneller als 1 C lädt das Programm am
 ALC 7000 nie. Bei 1 C Entladestrom fällt die gemessene Kapazität etwas niedriger aus als bei 0,2 C – für Vergleiche über
 die Zeit immer dasselbe Profil nehmen. Bei geschwächten Akkus sperrt das Programm „schnell“ und „maximal“.</p>
 
@@ -661,7 +716,8 @@ Kapazität und vorsichtige Ströme (Profil „fest“). Alles bleibt änderbar; 
 7,2 V oder 8,4 V, 100–150 mAh. Der Aufdruck „9 V“ heißt oft sieben Zellen (8,4 V) – bitte die Zellzahl am Akku oder im
 Datenblatt prüfen. 9-V-Li-Ion-Blöcke kann das ALC 7000 nicht laden; diese Vorlage ist bei Geräten ohne Lithium gesperrt.</li>
 <li><b>Rundzellen</b> Mignon AA, Micro AAA, Baby C und Mono D je als NiMH (auch LSD) und NiCd; dazu Lady N, AAAA, 2/3-AA und
-Sub-C.</li>
+Sub-C. Für die gängigen Zellen (AA-NiMH 2000 mAh und AAA-NiMH 750 mAh) gibt es seit 0.9.3 eine Variante
+„… Flachkopf“ mit denselben Werten; andere Zellen markiert man im Akkutyp (<a href="#flachkopf">Flachkopf-Zellen</a>).</li>
 <li><b>Packs:</b> Schnurlostelefone (DECT, 2,4 V und 3,6 V), Modellbau (4,8 V bis 9,6 V), Werkzeugakkus (9,6 V bis 18 V),
 Notleuchten und Alarmanlagen (Hochtemperatur-NiCd), Ersatz für die 4,5-V-Flachbatterie aus drei NiMH-Zellen.</li>
 <li><b>Knopfzellen-Akkus und Pufferakkus</b> (z. B. 3/V80H 3,6 V): sehr kleiner Strom (höchstens 0,1 C, Ladung über 14–16
@@ -672,6 +728,16 @@ wiederaufladbar und lassen sich nicht übernehmen; RAM-Zellen nur mit einem Ger�
 </ul>
 <p>Die Werte sind vorsichtige Richtwerte (im Zweifel der kleinere Wert), keine Herstellerangaben. Ob eine Vorlage gesperrt ist,
 richtet sich nach den verbundenen und den gemerkten Ladegeräten.</p>
+
+<h3 id="flachkopf">Flachkopf-Zellen (ohne Pluspol-Nippel, seit 0.9.3)</h3>
+<p>Flachkopf-Zellen („Flat Top“, ohne Pluspol-Nippel) erreichen den versenkten Pluskontakt mancher Ladeschalen schlecht. Markieren Sie solche Akkus im Akkutyp mit <i>Flachkopf (ohne Pluspol-Nippel)</i>; die Akkus dieses Typs erben das Merkmal, am einzelnen Akku läßt es sich abweichend setzen (<i>wie Akkutyp</i>, <i>ja</i>, <i>nein</i>). Das geht im Programm, auf der Webseite, in der App und über die Schnittstelle.</p>
+<ul>
+<li><b>Beim Einlegen:</b> Der Ladelotse (Programm, Webseite, App und einfache Oberfläche) zeigt bei Flachkopf-Akkus schon
+beim Schritt „Akku einlegen“ den Hinweis, auf sicheren Kontakt zu achten.</li>
+<li><b>Kontakt-Hinweis:</b> Meldet das Gerät bei einem Flachkopf-Akku „kein Akku“, zeigt das Programm einen Hinweis – in der Kachel, im Logbuch, in Mitteilungen und Meldungen, auf der Webseite und in der App: einen kleinen Magneten (z. B. Neodym 5 × 2 mm, nicht über den Rand ragend) oder einen Messing-Aufsatz verwenden, <b>nicht auflöten</b> (Hitze, Sicherheitsventil).</li>
+<li><b>Etiketten:</b> Auf Etiketten von Flachkopf-Akkus steht ein kleines „FT“ vorn an der Kapazitätszeile (zum Beispiel „FT 2000 mAh“; ohne Kapazitätszeile als eigene kurze Zeile), damit man beim Einlegen sieht, daß die Zelle keinen Nippel hat (im Etikettendialog abschaltbar, <a href="#etiketten">Kapitel 17</a>). In den Akkulisten steht die Marke „FT“.</li>
+<li><b>Schnellvorlagen:</b> Für die gängigen Zellen AA-NiMH 2000 mAh und AAA-NiMH 750 mAh gibt es eine Variante „… Flachkopf“ (<a href="#schnellvorlagen">Akkutyp schnell anlegen</a>); andere Zellen bekommen das Merkmal im Akkutyp.</li>
+</ul>
 
 <h3 id="katalog">Akkuvorlagen-Katalog</h3>
 <p>Menü <i>Akkus → Akkuvorlagen-Katalog …</i> (oder im Fenster Akkutypen <i>Aus Katalog …</i>) zeigt Herstellerdaten von
@@ -872,12 +938,13 @@ merkt sich, wann jeder Akku zuletzt geladen, gepflegt und gemessen wurde, und er
 </ul>
 <table class="t">
 <tr><th>Zellchemie</th><th>Selbstentladung</th><th>nach dem Laden</th><th>liegt leer</th></tr>
-<tr><td>NiMH</td><td>etwa 20–30 % je Monat</td><td>alle 3 Monate nachladen</td><td>nach 1 Monat laden</td></tr>
+<tr><td>NiMH</td><td>etwa 15–30 % im ersten Monat, danach langsamer</td><td>alle 3 Monate nachladen</td><td>nach 1 Monat laden</td></tr>
 <tr><td>NiMH mit geringer Selbstentladung (LSD)</td><td>etwa 15 % im Jahr</td><td>alle 12 Monate</td><td>nach 1 Monat laden</td></tr>
 <tr><td>NiCd</td><td>etwa 10–20 % je Monat</td><td>alle 6 Monate Entladen/Laden</td><td>darf leer lagern</td></tr>
 <tr><td>Blei / Blei-Gel / AGM</td><td>etwa 3–5 % je Monat</td><td>alle 3 Monate nachladen</td><td>sofort laden (Erinnerung nach 1 Tag)</td></tr>
 <tr><td>Lithium</td><td>etwa 1–4 % je Monat</td><td>Lagerladung alle 6 Monate</td><td>bald auf Lagerspannung laden</td></tr>
 </table>
+<p class="bu">Die Werte zur Selbstentladung sind grobe Richtwerte bei Zimmertemperatur; sie schwanken je nach Quelle, Zelle und Alter erheblich (mehr im <a href="../lexikon/lexikon.de.html#selbstentladung">Ladelexikon</a>).</p>
 <ul>
 <li><b>Zuletzt geladen</b> ist das Ende des letzten Vorgangs, nach dem der Akku voll ist – außer bei Abbruch. War der
 letzte Vorgang „Entladen“ oder ein Abbruch, liegt der Akku vermutlich leer; dann gelten kürzere Abstände.</li>
@@ -1001,14 +1068,17 @@ Drucker und Etiketten sind <b>ungeprüft, Rückmeldung erwünscht</b> – bitte 
 <ul>
 <li><b>Akkus:</b> Nummern eintragen, <i>Hinzufügen …</i>, <i>Alle in Gebrauch</i>, oder eine <b>Serie</b> mit laufenden
 Nummern (Präfix, ab, Anzahl, Stellen; <i>Serie eintragen</i>) für Etiketten auf Vorrat.</li>
-<li><b>Bauform:</b> AAAA, AAA, AA, Sub-C, C, D, 9 V, 18650, 21700 und Packs. Sie wird aus dem Akkutyp vorgeschlagen.</li>
+<li><b>Bauform:</b> AAAA, AAA, AA, Sub-C, C, D, 9 V, 18650, 21700 und Packs. Sie wird seit 0.9.3 aus dem Akku bzw. seinem
+Akkutyp vorgewählt (z. B. 9-V-Block, AAA, C, D, Akkupack). Steht dort keine erkennbare Bauform, gilt AA (Mignon). Die Auswahl
+läßt sich jederzeit ändern.</li>
 <li><b>Art:</b> <i>Wickeletikett</i> (rundherum; Breite = Umfang), <i>Fahne</i> (ein Streifen, die Enden Rücken an Rücken)
 oder flacher <i>Aufkleber</i> (für Packs).</li>
 <li><b>Drucker-Vorgabe</b> und <b>Drucker / Etikett</b>: zum Beispiel „Dymo LabelWriter 320 (300 dpi)“ – sie wählt je
 Bauform Etikett und Art. <i>Vorhandene Etiketten …</i>: anhaken, welche Rollen und Bögen Du wirklich hast; dann werden nur
 diese angeboten.</li>
 <li><b>Inhalt:</b> Eigene Nummer, Name/Bezeichnung, Nennkapazität, Zuletzt gemessene Kapazität, Kaufdatum, Akkutyp,
-Einsatzort. Die Schrift wird automatisch verkleinert. Reicht der Platz nicht, fallen Felder weg (Einsatzort zuerst, dann
+Einsatzort; bei Flachkopf-Akkus zusätzlich ein kleines „FT“ vorn an der Kapazitätszeile (Häkchen <i>„FT“ auf Etiketten von Flachkopf-Akkus</i>, ab Werk an).
+Die Schrift wird automatisch verkleinert. Reicht der Platz nicht, fallen Felder weg (Einsatzort zuerst, dann
 Datum, Name, Typ, Kapazität); die Nummer bleibt immer.</li>
 <li><b>Code:</b> DataMatrix (Standard, kurzer Inhalt „AW:&lt;Nummer&gt;“) oder QR-Code. Beide werden ohne Netz im Programm
 erzeugt. Beim Scannen erkennt das Programm „AW:…“, „akkuwerkzeug://akku/…“, ältere Kennungen und die nackte Nummer.</li>
@@ -1175,7 +1245,9 @@ Erinnerungen → Einstellen …</i> lassen sie sich ganz oder je Art abschalten,
 <p>Seite <i>Meldungen</i>: hier stehen die Meldungen, die auch an Handys und an die Telefonanlage gehen. Welche Du
 bekommst, stellst Du unter <i>Einstellungen/Konto → Mein Profil</i> ein (<a href="#konto">Kapitel 23</a>).</p>
 <p>Meldungsarten: Vorgang fertig; Vorgang fehlgeschlagen / Fehler; Warnungen (Temperatur, Abweichung); Ladelotse:
-Umstecken, nächster Schritt; Ladeerinnerungen; Systemmeldungen.</p>
+Umstecken, nächster Schritt; Ladeerinnerungen; Systemmeldungen. Konten mit der Rolle „Einfach“ bekommen ab Werk nur
+„fertig“ und „fehlgeschlagen“.</p>
+<p><b>Mitteilungen im Browser (seit 0.9.3):</b> Unter <i>Einstellungen/Konto</i> „Mitteilungen erlauben“ antippen – der Browser fragt selbst. Solange eine Seite des Akku-Werkzeugs in einem Tab offen ist (auch im Hintergrund), erscheinen „Vorgang fertig“, Abbrüche (auch „kein Akku“ mit Flachkopf-Hinweis), Erinnerungen und Fehler als Mitteilung des Betriebssystems. Hat man einen Vorgang selbst gestoppt (im Programm, auf der Webseite, in der App oder beim Abbrechen im Ladelotsen), heißt die Mitteilung „gestoppt“ und ist kein Fehler; ein Abbruch ohne eigenen Stopp (am Gerät gestoppt, kein Akku) bleibt ein Fehler; ein Klick holt den Tab nach vorn. Beim ersten Einschalten zeigt der Browser eine Probe-Mitteilung; der Knopf „Probe-Mitteilung“ ersetzt eine noch sichtbare Probe, statt eine zweite daneben zu stellen. Welche Arten, stellt jeder Benutzer dort ein. Browser erlauben das nur über HTTPS oder direkt am Rechner (localhost); HTTPS schaltet der Verwalter ein (<a href="../einrichtung/einrichtung.de.html#webseite">Einrichtung und Verwaltung, Abschnitt 6.3</a>). Es gibt keinen Push-Dienst: Ist kein Tab offen, kommen keine Mitteilungen.</p>
 
 <h3>In der App</h3>
 <p>Reiter <i>Meldungen</i>: Die App holt die Meldungen im Heimnetz selbst ab – es gibt keinen Push-Dienst und kein
@@ -1264,13 +1336,17 @@ ein eigener Ordner mit Datenblättern, die der Katalog dann verlinkt.</li>
 <ul>
 <li><span class="wo">Programm:</span> <i>Einstellungen → Sprache / Language</i>: wie das System, Deutsch oder English. Gilt
 nach dem Neustart. Auf Englisch werden Fenster, Knöpfe, Menüs, Spaltenköpfe und Meldungen übersetzt; einige Auswahllisten
-und eingetragene Daten bleiben deutsch.</li>
-<li><span class="wo">Webseite:</span> <i>Einstellungen/Konto → Sprache</i> (wie der Browser, Deutsch, Englisch),
+und eingetragene Daten bleiben deutsch. Seit 0.9.3 sind auch das Menü des Ladegeräts und die Statuszeile („serial no.“)
+englisch, und Temperaturen stehen mit Dezimalpunkt.</li>
+<li><span class="wo">Webseite:</span> <i>Einstellungen/Konto → Sprache / Language</i> (wie der Browser, Deutsch, English),
 <i>Speichern</i>; oder der Knopf <i>EN</i>/<i>DE</i> oben. Mit Benutzerkonto gilt die Wahl für das Konto, sonst nur für
 diesen Browser.</li>
-<li><span class="wo">App:</span> <i>Einstellungen/Konto → Sprache</i> (wie das System, Deutsch, English).</li>
+<li><span class="wo">App:</span> <i>Einstellungen/Konto → Sprache / Language</i> (wie das System, Deutsch, English).</li>
 <li>Meldungen gehen in der Sprache des Empfängers hinaus.</li>
 </ul>
+<p>Seit 0.9.3 heißt die Sprachwahl in jeder Oberfläche „Sprache / Language“ (bei einer weiteren Sprache zusätzlich deren Wort,
+z. B. „Sprache / Language / Langue“), und die Sprachen stehen mit ihrem eigenen Namen („Deutsch“, „English“) – so findet man
+sie auch in einer Oberfläche, die man nicht lesen kann.</p>
 <p>Der Programmname bleibt in beiden Sprachen deutsch.</p>
 
 <h3 id="programmsperre">Programmsperre (ab Werk aus)</h3>
@@ -1301,10 +1377,11 @@ Akku-Werkzeug neu starten</i> (⌥⌘R) startet das Programm neu.</p>
 <li><b>Mein Profil</b> (mit Benutzerkonto): Mein Systemtelefon (Nebenstelle), <i>Welche Meldungen möchtest Du
 bekommen?</i>, nur bestimmte Geräte, Ruhezeit; <i>Profil speichern</i>.</li>
 <li><b>Meine Handys</b> mit Meldungsarten und Ruhe; <b>Handy per Code verbinden</b> – Code gilt zehn Minuten und nur einmal.</li>
-<li><b>Paßwort ändern</b> (mindestens zehn Zeichen), <b>Meine Anmeldungen</b> (einzeln widerrufbar, <i>Überall
+<li><b>Paßwort ändern</b> (die Paßwortregeln stehen über dem Feld, beim Tippen erscheint ein Hinweis; ab Werk sind zehn
+Zeichen nur empfohlen, <a href="../einrichtung/einrichtung.de.html#passwortregeln">Einrichtung und Verwaltung</a>), <b>Meine Anmeldungen</b> (einzeln widerrufbar, <i>Überall
 abmelden</i>), <i>Auf diesem Gerät abmelden</i>.</li>
-<li>Für Verwalter: <i>Benutzer verwalten</i> und Einrichtung – siehe
-<a href="../einrichtung/einrichtung.de.html#benutzer">Einrichtung und Verwaltung</a>.</li>
+<li>Für Verwalter: <i>Benutzer verwalten</i> (mit <i>Paßwortregeln</i>), <i>Zugänge und Handys</i> (<code>/zugaenge</code>) und
+Einrichtung – siehe <a href="../einrichtung/einrichtung.de.html#benutzer">Einrichtung und Verwaltung</a>.</li>
 <li>Karte „Über …“: Dank und Ursprung, Beta-Hinweis, Prüfstand (<a href="#ueber">Kapitel 24</a>).</li>
 <li>Lizenz (GNU GPL) und Bedienfeld.</li>
 </ul>
@@ -1373,9 +1450,15 @@ suchen …</i>); danach läßt sie sich in der App installieren.</li>
 </ul>
 
 <h3 id="aktualisierung-dienst">Raspberry Pi und Dienst ohne Bildschirm</h3>
-<p>Der Dienst ohne Bildschirm prüft (noch) nicht selbst auf Aktualisierungen; das ist für eine spätere Fassung vorgesehen. Dort
-wird wie bisher von Hand aktualisiert (<a href="../einrichtung/einrichtung.de.html#aktualisieren">Einrichtung und
-Verwaltung</a>). Die zugehörigen Schnittstellen stehen in
+<p><b>Raspberry Pi (seit dem Pi-Paket 0.9.3):</b> Aktualisierungen gehen ohne neue SD-Karte über die Einrichtungsseite
+(<i>Einrichtung → Aktualisierung</i>): Die geprüfte Datei „… Pi.akkuupdate“ wird mit <i>Jetzt einspielen</i> installiert,
+vorher werden Einstellungen, Akkudatenbank, Benutzer und Kopplungen gesichert. Kommt der Dienst danach nicht hoch, wird die
+vorige Fassung selbsttätig wiederhergestellt; <i>Zurück auf …</i> geht auch von Hand. <i>Nach Updates suchen</i> ist ab Werk
+aus und meldet eingeschaltet nur; installiert wird nie von selbst. Von 0.9.0 aus muß einmal von Hand aktualisiert werden.
+Einzelheiten: <a href="../einrichtung/einrichtung.de.html#pi-aktualisierung">Einrichtung und Verwaltung, Raspberry Pi
+aktualisieren</a>.</p>
+<p>Der Dienst ohne Bildschirm auf Mac, Windows und Linux prüft nicht selbst auf Aktualisierungen; dort wird wie bisher von
+Hand aktualisiert (<a href="../einrichtung/einrichtung.de.html#aktualisieren">Einrichtung und Verwaltung</a>). Die zugehörigen Schnittstellen stehen in
 <a href="../schnittstellen/schnittstellen.de.html#ep-aktualisierung">Schnittstellen und Treiber</a>.</p>
 
 <h3 id="ueber">Über-Fenster: Dank, Beta-Hinweis und Prüfstand</h3>
@@ -1421,7 +1504,8 @@ repariert werden. Bis dahin die anderen Kanäle nutzen.</td></tr>
 <tr><td>„Keine Antwort vom Gerät“</td><td>Gerät eingeschaltet? Kabel steckt? Richtige Schnittstelle in den Einstellungen?
 Dann <i>Datei → Neu verbinden</i>. Mehr: <a href="../einrichtung/einrichtung.de.html#anschluss">Anschluß</a>.</td></tr>
 <tr><td>Kanal „aktiv“, aber „kein Akku“, 0 A</td><td>Kontakt prüfen, Akku neu einsetzen. Der Schnellstart bietet an, den
-Kanal neu zu starten.</td></tr>
+Kanal neu zu starten. Bei Zellen ohne Pluspol-Nippel: Magnet oder Messing-Aufsatz, nicht auflöten
+(<a href="#flachkopf">Flachkopf-Zellen</a>).</td></tr>
 <tr><td>Kanal 1 oder 2 aktiv, aber kein Strom („wartet – Kanal … ist dran“)</td><td>Normal beim ALC 7000: Kanal 1 und 2
 arbeiten nacheinander (<a href="#nacheinander">Kapitel 3</a>).</td></tr>
 <tr><td>Gerät beendet ein Programm nach 1–2 Minuten selbst („kein Akku erkannt“)</td><td>Kontakt prüfen. Ein
@@ -1470,18 +1554,20 @@ Rückmeldung zu fehlenden Übersetzungen ist willkommen.</td></tr>
 <!-- ============================================================================================== 26 -->
 <h2 id="glossar">27. Begriffe</h2>
 <p>Programm, Webseite und App benutzen überall dieselben Wörter. In Klammern das englische Wort der englischen
-Oberfläche.</p>
+Oberfläche. Akku- und Ladewissen (C-Rate, Ladeverfahren, Chemien, Bauformen, Pflege, Sicherheit) erklärt ausführlich
+das <a href="../lexikon/lexikon.de.html">Ladelexikon</a> (im Programm unter <i>Hilfe</i>, auch als PDF; wie die Handbücher mit der
+Bezugsquelle auf der ersten Seite).</p>
 <table class="t">
 <tr><th>Begriff</th><th>Bedeutung</th></tr>
 <tr><td>Akku (battery)</td><td>ein einzelner Akku oder Pack mit eigener Nummer.</td></tr>
 <tr><td>Akkutyp (battery type)</td><td>Beschreibung einer Sorte Akku (Vorlage): Chemie, Zellen, Kapazität, Ströme.</td></tr>
 <tr><td>Ausgemustert (retired)</td><td>nicht mehr in Gebrauch; in Listen ausgeblendet.</td></tr>
 <tr><td>Auswertung (analysis)</td><td>Läufe vergleichen, messen, Trend.</td></tr>
-<tr><td>Bauform (form factor)</td><td>Größe bzw. Gehäuse: AA, AAA, 18650, Pack …</td></tr>
+<tr><td>Bauform (form factor)</td><td>Größe bzw. Gehäuse: AA, AAA, 18650, Pack … – <a href="../lexikon/lexikon.de.html#kat-bauformen">Ladelexikon</a></td></tr>
 <tr><td>Benutzer (user)</td><td>angemeldete Person an Webseite oder App, mit Rechten.</td></tr>
-<tr><td>C</td><td>Strom bezogen auf die Nennkapazität: 0,5 C bei 2 Ah = 1 A.</td></tr>
-<tr><td>Chemie (chemistry)</td><td>Zellchemie: NiMH, NiCd, Li-Ion, LiPo, LiFePO4, Blei …</td></tr>
-<tr><td>Delta-Peak, −ΔU</td><td>kleiner Spannungsabfall am Ladeende von NiCd/NiMH; daran erkennt das Gerät „voll“.</td></tr>
+<tr><td>C</td><td>Strom bezogen auf die Nennkapazität: 0,5 C bei 2 Ah = 1 A (<a href="#c-rate">Was heißt 1 C?</a>). – <a href="../lexikon/lexikon.de.html#c-rate">Ladelexikon</a></td></tr>
+<tr><td>Chemie (chemistry)</td><td>Zellchemie: NiMH, NiCd, Li-Ion, LiPo, LiFePO4, Blei … – <a href="../lexikon/lexikon.de.html#zellchemie">Ladelexikon</a></td></tr>
+<tr><td>Delta-Peak, −ΔU</td><td>kleiner Spannungsabfall am Ladeende von NiCd/NiMH; daran erkennt das Gerät „voll“. – <a href="../lexikon/lexikon.de.html#delta-peak">Ladelexikon</a></td></tr>
 <tr><td>Einsatzgerät (appliance)</td><td>Gerät, in dem Akkus stecken (Telefon, Taschenlampe …).</td></tr>
 <tr><td>Einsatzort (place of use)</td><td>freier Text, wo der Akku steckt.</td></tr>
 <tr><td>Einstellungen (settings)</td><td>Einstellungen des Programms bzw. der Seite.</td></tr>
@@ -1491,7 +1577,7 @@ Oberfläche.</p>
 <tr><td>fällig / überfällig (due / overdue)</td><td>eine Aufgabe steht an bzw. ist zu spät.</td></tr>
 <tr><td>Gastakku (guest battery)</td><td>fremder Akku mit Nummer G-…, zählt nicht in eigene Statistiken.</td></tr>
 <tr><td>Hersteller (manufacturer)</td><td>Hersteller des Akkus.</td></tr>
-<tr><td>Innenwiderstand (internal resistance, Ri)</td><td>Widerstand im Akku; steigt mit dem Alter.</td></tr>
+<tr><td>Innenwiderstand (internal resistance, Ri)</td><td>Widerstand im Akku; steigt mit dem Alter. – <a href="../lexikon/lexikon.de.html#innenwiderstand">Ladelexikon</a></td></tr>
 <tr><td>Kanal (channel)</td><td>Ladeplatz eines Ladegeräts.</td></tr>
 <tr><td>koppeln (pair)</td><td>Handy einmalig mit Programm oder Dienst verbinden.</td></tr>
 <tr><td>Konto (account)</td><td>eigene Einstellungen eines Benutzers auf Webseite und App.</td></tr>
@@ -1499,20 +1585,20 @@ Oberfläche.</p>
 <tr><td>Ladelotse (charging pilot)</td><td>geführter Ablauf vom Akku bis „Leg los“.</td></tr>
 <tr><td>Ladeplan (charging plan)</td><td>gemerkter Wunsch des Ladelotsen für einen Akku (laufend oder wartend).</td></tr>
 <tr><td>Lauf (run)</td><td>aufgezeichnete Kurve eines Vorgangs.</td></tr>
-<tr><td>LSD</td><td>„low self-discharge“: NiMH mit geringer Selbstentladung.</td></tr>
+<tr><td>LSD</td><td>„low self-discharge“: NiMH mit geringer Selbstentladung. – <a href="../lexikon/lexikon.de.html#lsd">Ladelexikon</a></td></tr>
 <tr><td>Meldung (notification)</td><td>Nachricht über ein Ereignis (fertig, Fehler, Erinnerung …).</td></tr>
 <tr><td>Meßdatei (.amw)</td><td>Textdatei mit den Meßwerten eines Laufs.</td></tr>
-<tr><td>Nennkapazität (nominal capacity)</td><td>Kapazität laut Aufdruck.</td></tr>
+<tr><td>Nennkapazität (nominal capacity)</td><td>Kapazität laut Aufdruck. – <a href="../lexikon/lexikon.de.html#nennkapazitaet">Ladelexikon</a></td></tr>
 <tr><td>Prüfprotokoll (test report)</td><td>PDF mit Zustand und Messungen eines Akkus.</td></tr>
 <tr><td>Recht (permission)</td><td>was ein Benutzer darf (ansehen, steuern, drucken, Akkus ändern …).</td></tr>
 <tr><td>Übersicht (overview)</td><td>Ansicht aller Geräte und Kanäle.</td></tr>
 <tr><td>Vorgang (process)</td><td>ein Programm an einem Akku: Laden, Entladen, Test …</td></tr>
 <tr><td>Zugangsschlüssel (access token)</td><td>geheimer Schlüssel für Programme und Hausautomation.</td></tr>
 <tr><td>Zustand (condition)</td><td>Bewertung eines Akkus: gut, gut mit Hinweisen, beobachten, auffällig.</td></tr>
-<tr><td>Zyklen (cycles)</td><td>Zahl der Lade-/Entladedurchgänge.</td></tr>
+<tr><td>Zyklen (cycles)</td><td>Zahl der Lade-/Entladedurchgänge. – <a href="../lexikon/lexikon.de.html#zyklus">Ladelexikon</a></td></tr>
 </table>
 
-<p style="margin-top:20pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Bedienungsanleitung · Fassung <span class="fassung">0.9.2</span> ·
+<p style="margin-top:20pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Bedienungsanleitung · Fassung <span class="fassung">0.9.3</span> ·
 Dezember 2026. Freie Software unter der GNU General Public License, Version 2 oder später. Hervorgegangen aus pyALC7T von
 Joachim Siebold (nach ALC7t von Frank Steinberg). Lizenztext: im Programm <i>Hilfe → Lizenz (GNU GPL) …</i>.</p>
 

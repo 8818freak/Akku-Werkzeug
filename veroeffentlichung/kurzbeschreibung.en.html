@@ -2,17 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- DE: Kurzbeschreibung 0.9.2 englisch, druckfertig (A4). PDF erzeugt der Koordinator (Chrome headless),
+<!-- DE: Kurzbeschreibung 0.9.3 englisch, druckfertig (A4). PDF erzeugt der Koordinator (Chrome headless),
          h1/h2/h3 werden zu PDF-Lesezeichen. Bilder relativ aus ../bilder/.
-     EN: short description 0.9.2 in English, print-ready (A4); headings become PDF bookmarks. -->
-<title>Mathias Akku-Werkzeug – Short description, version 0.9.2</title>
+     EN: short description 0.9.3 in English, print-ready (A4); headings become PDF bookmarks. -->
+<title>Mathias Akku-Werkzeug – Short description, version 0.9.3</title>
 <link rel="stylesheet" href="druck.css">
 </head>
 <body>
 <img class="kopf" src="../src/pyalc7t/Manual/gemeinsam/kopf.png" alt="telefonanleitungen.de">
-<h1>Mathias Akku-Werkzeug – Short description, version 0.9.2</h1>
+<h1>Mathias Akku-Werkzeug – Short description, version 0.9.3</h1>
 <div class="untertitel">Mathias Akku-Werkzeug (Mathias' battery tool) · control, data logger and
 battery management for chargers · program for macOS, Windows, Linux · web page · Android app · Raspberry Pi · beta · as of 27.12.2026</div>
+<p class="bezug"><b>Download:</b> <a href="https://github.com/8818freak/Akku-Werkzeug/releases">github.com/8818freak/Akku-Werkzeug/releases</a></p>
 <p>Especially useful for telephone collectors: backup batteries from PBXs and vintage telephones, DECT battery packs and emergency-power batteries can be added from ready-made templates, tested gently, reconditioned and labelled – so memory and emergency power never fail unnoticed and no leaking cell eats away a circuit board.</p>
 
 <div class="dank">
@@ -56,16 +57,20 @@ suggests program and currents and waits for a free channel.</li>
 <li><b>Analysis:</b> runs on top of each other, statistics, capacity trend with forecast, CSV/PNG/PDF, test report
 as PDF.</li>
 <li><b>Web page and service</b> with user accounts and rights, also without a screen (e.g. on a Raspberry Pi).</li>
+<li><b>Role “Simple”</b> (new in 0.9.3): a strongly simplified interface on the web page and in the app for occasional users – scan the battery, insert it into the suggested channel, start with the charging pilot’s program; channel tiles with a traffic light (colour, symbol and text), “battery removed”, label printing. Everything else is refused by the service for this role.</li>
+<li><b>Accesses under control</b> (0.9.3): configurable password rules – by default only a recommendation with a question instead of a block, strict rules only on request, every refusal names the reason; “Accesses and phones” lists all accesses (paired by code, signed-in users, token accesses) and lets you revoke each one; the “user sign-in” switch now really takes effect; the web page addresses are ready to copy.</li>
+<li><b>Update the Raspberry Pi without a new SD card</b> (0.9.3): install a checked update file via the setup page; settings, battery database, users and pairings are backed up first, and if the service does not come up afterwards it returns to the previous version by itself. “Search for updates” is off by default.</li>
 <li><b>Android app</b> without Google services and without internet – it only talks to your own computer.</li>
 <li><b>Own names and location</b> per charger and channel, with manufacturer · type · firmware below.</li>
 <li><b>Firmware notice:</b> if the device firmware is older than the newest known one, the program names where to get it (archived copy and manufacturer address), the update tool and warnings – nothing is ever installed.</li>
 <li><b>Caution built in:</b> writing with drivers not checked on a device is locked; before the first start with such a driver the program shows the values and asks once.</li>
-<li><b>Quick battery types:</b> ready-made, cautious templates (e.g. 9 V block NiMH/NiCd, round cells, DECT, model making).</li>
-<li><b>Labels:</b> the same from the computer, the web page and the phone – the label loaded in the printer is detected, “collect until the sheet is full”.</li>
+<li><b>Quick battery types:</b> ready-made, cautious templates (e.g. 9 V block NiMH/NiCd, round cells, DECT, model making), plus a flat-top variant for each AA and AAA.</li>
+<li><b>Flat-top cells</b> (0.9.3): attribute “no positive nub” on battery type and battery; if the device then reports “no battery”, a contact hint appears (magnet or brass cap, do not solder), and labels show a small “FT”.</li>
+<li><b>Labels:</b> the same from the computer, the web page and the phone – the label loaded in the printer is detected, “collect until the sheet is full”; the form factor (AA, AAA, 9 V block, C, D, pack …) is preselected from the battery.</li>
 <li><b>Documents per charger:</b> manuals of all versions, software/firmware and ELVjournal articles, each with archived copy and original.</li>
 <li><b>Driver test with guided practical test</b> and a report to copy (without personal data).</li>
 <li><b>Connections</b> (off by default): MQTT, Home Assistant, IP-Symcon, AGFEO, webhook; temperature sensors.</li>
-<li>German and English; more languages can be added as text files.</li>
+<li>German and English (since 0.9.3 the charger menu is fully English too); more languages can be added as text files.</li>
 </ul>
 
 <div class="bildzeile"><img src="../bilder/desktop_main_window_en.png" alt="Main window"><img src="../bilder/app_overview_en.png" alt="App: overview"><img src="../bilder/app_pilot_en.png" alt="App: charging pilot"></div>
@@ -124,6 +129,8 @@ with real data from the Mac: all tabs, battery details, type search, language, a
 <tr><td>Windows</td><td><span class="stufe emu">emulator / test data</span></td><td>virtual machine with an emulated charger</td></tr>
 <tr><td>Linux</td><td><span class="stufe emu">emulator / test data</span></td><td>only reproduced on the Mac</td></tr>
 <tr><td>Raspberry Pi (package, image)</td><td><span class="stufe emu">emulator / test data</span></td><td>built and checked on the Mac; real Pi hardware not tested</td></tr>
+<tr><td>Raspberry Pi: update with backup and roll-back (0.9.3)</td><td><span class="stufe emu">emulator / test data</span></td><td>simulated only; installing on a real Pi not tested</td></tr>
+<tr><td>Simple interface (role “Simple”, 0.9.3)</td><td><span class="stufe emu">emulator / test data</span></td><td>web page and service on the Mac; in the app on a phone not tested</td></tr>
 <tr><td>MQTT, Home Assistant, IP-Symcon, AGFEO, webhook</td><td><span class="stufe emu">emulator / test data</span></td><td>own test broker; real installations not tested</td></tr>
 <tr><td>Other label printers and formats</td><td><span class="stufe nicht">not tested</span></td><td>preview and PDF only</td></tr>
 <tr><td>Printing under Windows</td><td><span class="stufe nicht">not tested</span></td><td>print dialog and PDF only</td></tr>
@@ -178,11 +185,11 @@ Please do not attach files to GitHub issues (public) – use them only for hints
 <h2 id="k-systeme">Systems and download</h2>
 <table>
 <tr><th>System</th><th>File / way</th><th>Note</th></tr>
-<tr><td>macOS 11 or later</td><td>… Ver. 0.9.2 Mac.dmg</td><td>self-signed, not notarised: on first launch choose
+<tr><td>macOS 11 or later</td><td>… Ver. 0.9.3 Mac.dmg</td><td>self-signed, not notarised: on first launch choose
 “Open Anyway” under System Settings → Privacy &amp; Security</td></tr>
-<tr><td>Windows 10/11 (64 bit)</td><td>… Ver. 0.9.2 Win.zip</td><td>unpack and start; on SmartScreen choose “More info
+<tr><td>Windows 10/11 (64 bit)</td><td>… Ver. 0.9.3 Win.zip</td><td>unpack and start; on SmartScreen choose “More info
 → Run anyway”</td></tr>
-<tr><td>Android</td><td>Akku-Werkzeug-0.9.2.apk</td><td>needs the program or the service on a computer in the home network</td></tr>
+<tr><td>Android</td><td>Akku-Werkzeug-0.9.3.apk</td><td>needs the program or the service on a computer in the home network</td></tr>
 <tr><td>Linux, Raspberry Pi</td><td>from source</td><td>start script or Debian package for the service</td></tr>
 </table>
 <p><b>Download:</b> from the GitHub releases
@@ -191,16 +198,19 @@ Please do not attach files to GitHub issues (public) – use them only for hints
 telefonanleitungen.de: <a href="https://www.telefonanleitungen.de/akku-werkzeug">program page</a> (program after logging in); manuals as PDF
 freely in the <a href="https://www.telefonanleitungen.de/downloads/Verschiedenes/Mathias%20Akku-Werkzeug">download area “Verschiedenes/Mathias Akku-Werkzeug”</a>.</p>
 <p><b>Manuals</b> (German and English each): user manual · setup and administration · interfaces and drivers (with
-test status per device) · this short description.</p>
+test status per device) · charging lexicon · this short description.</p>
 <p><b>Update check:</b> off by default, only after consent; program, app and every manual PDF per language can be
 chosen individually. It only reports – downloading happens only after you confirm, nothing is ever installed
-automatically.</p>
+automatically. <b>Raspberry Pi:</b> from Pi package 0.9.3 on, update via the setup page (file “… Pi.akkuupdate” from the
+release page); from 0.9.0 once by hand with <code>apt</code>, details in the manual “Setup and administration”.</p>
+<p><b>HTTPS and browser notifications</b> (since 0.9.3): on request the built-in web page runs encrypted (off by default), with an own certificate authority valid only for home network names. The browser then shows notifications as operating-system notifications while a tab is open – without push services.
+<b>Web page</b> in the program’s look, user management as a rights matrix, link “Charging lexicon” in every page header.</p>
 
 <h2 id="k-lizenz">License</h2>
 <p>Free software under the GNU General Public License, version 2 or later – like the original. Original parts
 © Joachim Siebold (pyALC7T) and Frank Steinberg (ALC7t); the copyright notices remain in the source files.</p>
 
-<div class="fuss">Mathias Akku-Werkzeug 0.9.2 (beta) – a program by Mathias, provided free of charge by
+<div class="fuss">Mathias Akku-Werkzeug 0.9.3 (beta) – a program by Mathias, provided free of charge by
 Telefonanleitungen.de · GPL v2 or later · © 2026 Mathias Herbers (8818freak) · please report bugs and feedback as a
 GitHub issue</div>
 </body>

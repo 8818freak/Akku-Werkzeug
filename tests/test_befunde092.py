@@ -44,7 +44,7 @@ class Handbuecher(unittest.TestCase):
 
    def setUp(self):
       self.basis = os.path.join(os.environ["HOME"], "Manual092", self.id().rsplit(".", 1)[-1])
-      for o in ("bedienung", "einrichtung", "schnittstellen"):
+      for o in ("bedienung", "einrichtung", "schnittstellen", "lexikon"):          # 0.9.3: + lexikon
          os.makedirs(os.path.join(self.basis, o), exist_ok=True)
 
    def _attrappe(self, ordner, name):
@@ -59,7 +59,9 @@ class Handbuecher(unittest.TestCase):
       name = re.search(r'^N="([^"]+)"', sh, re.M).group(1)
       self.assertEqual(name, M.HANDBUCH_NAME)
       titel = dict(re.findall(r'(\w+):"?([^" ]+(?: und [^" ]+)?)"?', sh.split("for d in", 1)[1].split(";", 1)[0]))
-      self.assertEqual(titel, M.HANDBUCH_TITEL)
+      # Mac-App 0.9.3: das Ladelexikon erzeugt werkzeuge/lexikon_erzeugen.py (gleiches Namensschema)
+      # 0.9.3: the charging lexicon is made by werkzeuge/lexikon_erzeugen.py (same naming scheme)
+      self.assertEqual(titel, {o: t for o, t in M.HANDBUCH_TITEL.items() if o != "lexikon"})
       self.assertIn('"$M/$o/$N $t V $V $D.pdf"', sh)
       self.assertIn('"$M/$o/$N $t V $V [EN] $D.pdf"', sh)
       for o, t in M.HANDBUCH_TITEL.items():
@@ -87,7 +89,7 @@ class Handbuecher(unittest.TestCase):
       """Sechs Menüpunkte; fehlt die PDF, trägt der Hinweis den Titel DIESES Handbuchs (nie „Treiberanleitung“).
       six menu items; if the PDF is missing, the notice carries THIS manual's title (never "driver manual")."""
       from pyalc7t import pyalc7tmain as M
-      self.assertEqual(len(M.HANDBUECHER_MENUE), 6)
+      self.assertEqual(len(M.HANDBUECHER_MENUE), 8)                     # 0.9.3: + Ladelexikon DE/EN
       self.assertEqual({(o, s) for _t, o, s in M.HANDBUECHER_MENUE},
                        {(o, s) for o in M.HANDBUCH_TITEL for s in ("de", "en")})
       gezeigt, geoeffnet = [], []
@@ -99,10 +101,10 @@ class Handbuecher(unittest.TestCase):
          with _Sprache("en"):
             M.cls_alc7t.do_Handbuch(fake, "einrichtung", "de", "Einrichtung und Verwaltung (PDF)")
       titel = [g[0] for g in gezeigt]
-      self.assertEqual(titel[:6], [t for t, _o, _s in M.HANDBUECHER_MENUE])
+      self.assertEqual(titel[:8], [t for t, _o, _s in M.HANDBUECHER_MENUE])   # 0.9.3: acht / eight
       self.assertTrue(all("Treiber" not in g[0] or "Schnittstellen" in g[0] for g in gezeigt))
-      self.assertEqual(gezeigt[6][0], "Setup and administration (PDF, German)")
-      self.assertIn("is not included", gezeigt[6][1])
+      self.assertEqual(gezeigt[8][0], "Setup and administration (PDF, German)")
+      self.assertIn("is not included", gezeigt[8][1])
       # vorhandene Datei wird geöffnet (Öffnen abgefangen) / an existing file is opened (opening intercepted)
       from pyalc7t import plattform
       import pyalc7t

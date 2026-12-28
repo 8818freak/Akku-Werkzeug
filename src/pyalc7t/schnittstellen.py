@@ -24,7 +24,10 @@ STANDARD = {
             # Mac-App 0.8.8: Akkus/Akkutypen über HTTP mit dem Token anlegen, ab Werk aus (Benutzer brauchen das
             # Recht „akkus“) / 0.8.8: create batteries/types with the token, off by default (users need "akkus")
             "akkus": False,
-            "benutzer": False},      # Mac-App 0.8.5: Benutzeranmeldung im Programm, ab Werk aus / user sign-in, off
+            "benutzer": False,       # Mac-App 0.8.5: Benutzeranmeldung im Programm, ab Werk aus / user sign-in, off
+            # Mac-App 0.9.3: HTTPS mit eigener Zertifizierungsstelle (zertifikat.py), ab Werk aus; https_port eigener
+            # Port, nur_https = http abschalten (sonst beides) / HTTPS with own CA, off by default; own port; https only
+            "https": False, "https_port": 8658, "nur_https": False},
    "mqtt": {"an": False, "host": "", "port": 1883, "benutzer": "", "passwort": "", "tls": False,
             "praefix": "akkuwerkzeug", "ha_discovery": True, "ha_praefix": "homeassistant", "einheiten": "si",
             "steuern": False, "json_schluessel": "value", "client_id": ""},
@@ -104,6 +107,7 @@ def pruefen(cfg):
          f.append("HTTP: Token fehlt oder ist zu kurz (mindestens 12 Zeichen)")
       if not (1024 <= int(h.get("port") or 0) <= 65535 or h.get("port") == 0):     # 0 = frei (Tests) / any (tests)
          f.append("HTTP: Port muß zwischen 1024 und 65535 liegen")
+      f += https_pruefen(h)
    if m["an"]:
       if not str(m.get("host") or "").strip():
          f.append("MQTT: Broker-Adresse fehlt")
@@ -119,6 +123,32 @@ def pruefen(cfg):
    from . import meldungen
    f += meldungen.pruefen(cfg)
    return f
+
+
+def https_pruefen(h):
+   """Mac-App 0.9.3: Fehlerliste der HTTPS-Einstellungen (eigener Port 1024–65535, bei „beides“ ungleich dem
+   http-Port). / 0.9.3: errors of the HTTPS settings (own port, different from the http port when both run)."""
+   if not h.get("https"):
+      return []
+   try:
+      sp = int(h.get("https_port") if h.get("https_port") not in (None, "") else 8658)
+   except (TypeError, ValueError):
+      return ["HTTPS: Port ungültig"]
+   if not (1024 <= sp <= 65535 or sp == 0):                                # 0 = frei (Tests) / any (tests)
+      return ["HTTPS: Port muß zwischen 1024 und 65535 liegen"]
+   if sp and not h.get("nur_https") and sp == int(h.get("port") or 0):
+      return ["HTTPS: Port muß sich vom HTTP-Port unterscheiden (oder „nur HTTPS“ wählen)"]
+   return []
+
+
+def benutzeranmeldung_umstellen(alt_http, neu_http, konto_obj):
+   """Mac-App 0.9.3: Wird der Schalter „Benutzeranmeldung“ ausgeschaltet (gespeichert), enden alle mit Paßwort
+   angemeldeten Sitzungen; per Code gekoppelte Handys bleiben eingetragen und ruhen (aus = nur Token). → Anzahl.
+   0.9.3: when the "user sign-in" switch is turned off (saved), all password sessions end; phones paired by code stay
+   listed and are dormant (off = token only). → count."""
+   if konto_obj is None or not (alt_http or {}).get("benutzer") or (neu_http or {}).get("benutzer"):
+      return 0
+   return konto_obj.passwort_sitzungen_beenden()
 
 
 class Verwaltung(object):

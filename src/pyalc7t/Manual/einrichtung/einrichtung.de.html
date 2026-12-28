@@ -37,8 +37,9 @@ img { max-width: 100%; height: auto; }
 <p class="kopf"><img src="../gemeinsam/kopf.png" alt="" style="height:22mm;width:auto"></p>
 <h1>Mathias Akku-Werkzeug</h1>
 <p style="margin-top:-8px;color:#555">Handbuch „Einrichtung und Verwaltung“ · für macOS, Windows, Linux, Raspberry Pi und Android</p>
-<p>Fassung <span class="fassung">0.9.2</span> · Stand: 27.12.2026<br>
+<p>Fassung <span class="fassung">0.9.3</span> · Stand: 27.12.2026<br>
 Lizenz: GNU General Public License, Version 2 oder später (GPL v2+), wie das Original. Das Programm ist aus pyALC7T von Joachim Siebold hervorgegangen, das auf ALC7t von Frank Steinberg beruht (<a href="#dank">Dank und Ursprung</a>). Es gibt keine Gewährleistung.</p>
+<p class="download" style="font-size:12pt;margin:6pt 0;padding:4pt 8pt;background:#eef5ec;border-left:4px solid #3a8a3a"><b>Herunterladen:</b> <a href="https://github.com/8818freak/Akku-Werkzeug/releases">github.com/8818freak/Akku-Werkzeug/releases</a></p>
 
 <p>Dieses Handbuch ist für die Person gedacht, die das Akku-Werkzeug aufstellt, einrichtet und verwaltet: Installation, Ladegeräte anschließen, Dienst ohne Bildschirm, Webseite, Benutzer und Rechte, Handy koppeln, Etikettendrucker, Hausautomation, Sicherung und Störungen. Wie man Akkus lädt, pflegt und auswertet, steht im Handbuch „Bedienung“ (<a href="../bedienung/bedienung.de.html">bedienung.de.html</a>). Die technischen Einzelheiten der Schnittstelle und der Treiber stehen im Handbuch „Schnittstellen und Treiber“ (<a href="../schnittstellen/schnittstellen.de.html">schnittstellen.de.html</a>).</p>
 
@@ -89,6 +90,8 @@ Lizenz: GNU General Public License, Version 2 oder später (GPL v2+), wie das Or
   <li><a href="#sprache">Sprache je Benutzer</a></li>
   <li><a href="#neue-sprache">Neue Sprache hinzufügen</a></li>
   <li><a href="#programmsperre">Programmsperre am Rechner</a></li>
+  <li><a href="#passwortregeln">Paßwortregeln</a></li>
+  <li><a href="#zugaenge">Zugänge und Handys</a></li>
   </ol></li>
 <li><a href="#kopplung">Handy per Code koppeln</a>
   <ol>
@@ -125,7 +128,7 @@ Lizenz: GNU General Public License, Version 2 oder später (GPL v2+), wie das Or
   <li><a href="#sicherung-ordner">Sicherungsordner</a></li>
   <li><a href="#sicherung-pi">Sicherung am Pi</a></li>
   <li><a href="#geraetesicherung">Geräteeinstellungen sichern</a></li>
-  <li><a href="#aktualisieren">Aktualisieren</a></li>
+  <li><a href="#aktualisieren">Aktualisieren</a> (<a href="#pi-aktualisierung">Raspberry Pi über die Einrichtungsseite</a>)</li>
   <li><a href="#deinstallieren">Deinstallieren</a></li>
   <li><a href="#datenschutz">Datenschutz</a></li>
   </ol></li>
@@ -201,7 +204,7 @@ geprüft ist, steht in der <a href="../bedienung/bedienung.de.html#pruefstand">�
 </ul>
 
 <h3 id="pruefstand">1.4 Was auf echter Hardware geprüft ist</h3>
-<p>Fassung <span class="fassung">0.9.2</span> ist eine Beta. Viele Teile sind nur nachgestellt geprüft (Emulator, Attrappen, VM). Ehrlich aufgelistet (der Prüfstand je Ladegerät steht in der <a href="../bedienung/bedienung.de.html#pruefstand">Bedienungsanleitung</a> und ausführlich in <a href="../schnittstellen/schnittstellen.de.html#geraete">Schnittstellen und Treiber</a>):</p>
+<p>Fassung <span class="fassung">0.9.3</span> ist eine Beta. Viele Teile sind nur nachgestellt geprüft (Emulator, Attrappen, VM). Ehrlich aufgelistet (der Prüfstand je Ladegerät steht in der <a href="../bedienung/bedienung.de.html#pruefstand">Bedienungsanleitung</a> und ausführlich in <a href="../schnittstellen/schnittstellen.de.html#geraete">Schnittstellen und Treiber</a>):</p>
 <table class="t">
 <tr><th>Teil</th><th>Stand</th></tr>
 <tr><td>Programm am Mac mit ALC 7000 Expert</td><td>im Alltag benutzt</td></tr>
@@ -238,7 +241,7 @@ geprüft ist, steht in der <a href="../bedienung/bedienung.de.html#pruefstand">�
 <li>Den ganzen Projektordner in Windows sichtbar machen (z. B. als geteilten Ordner der VM, mit Lese- und Schreibrecht).</li>
 <li>Python 3.12 (64 Bit) installieren, z. B. 3.12.10 „Windows installer (64-bit)“, mit Haken <b>„Add python.exe to PATH“</b>. Python 3.13 geht auch.</li>
 <li>Im Projektordner <code>windows\bauen.bat</code> doppelklicken. Warnungen von Windows („Run“ bzw. „More info“ → „Run anyway“) bestätigen.</li>
-<li>Das Skript baut lokal in <code>C:\Akku-Werkzeug-Bau</code>, lädt die Bausteine in festen Fassungen von pypi.org (dafür braucht der Bau Internet), probiert das Ergebnis kurz unsichtbar aus und meldet grün <b>FERTIG</b> oder rot <b>FEHLER</b>. Beim ersten Mal dauert das 20 bis 30 Minuten.</li>
+<li>Das Skript baut lokal in <code>C:\Akku-Werkzeug-Bau</code>, lädt die Bausteine in festen Fassungen von pypi.org (dafür braucht der Bau Internet), probiert das Ergebnis kurz unsichtbar aus (seit 0.9.3 mit umgelenkten Ordnern: <code>APPDATA</code>, <code>LOCALAPPDATA</code>, <code>USERPROFILE</code>, <code>HOMEDRIVE</code>/<code>HOMEPATH</code> und <code>HOME</code> zeigen auf einen Wegwerf-Ordner, der danach gelöscht wird – der echte Benutzerordner, auch der Dokumente-Ordner, bleibt unberührt) und meldet grün <b>FERTIG</b> oder rot <b>FEHLER</b>. Beim ersten Mal dauert das 20 bis 30 Minuten.</li>
 <li>Ergebnis: <code>C:\Akku-Werkzeug-Bau\Ergebnis &lt;Fassung&gt;\</code> mit dem Programmordner, einem ZIP und dem Bauprotokoll.</li>
 </ol>
 <p>Schritt für Schritt steht das in <code>windows/LIESMICH.md</code>, von Hand in <code>BAUEN.md</code>.</p>
@@ -265,8 +268,8 @@ cd ALC7000-Mac
 <p><b>Zugriff auf die Schnittstelle:</b> Adapter heißen <code>/dev/ttyUSB0</code>, <code>/dev/ttyACM0</code> usw. Der Benutzer muß in der Gruppe <code>dialout</code> sein (Arch: <code>uucp</code>):</p>
 <pre><code>sudo usermod -aG dialout $USER     # danach ab- und wieder anmelden</code></pre>
 <p>Feste Namen: <code>/dev/serial/by-id/…</code> eintragen. Dieser Name bleibt gleich, auch wenn mehrere Adapter stecken. Alternativ eine udev-Regel (Beispiel in <code>BAUEN.md</code>). Zu <code>brltty</code> und <code>ModemManager</code> siehe <a href="#stoerungen">Kapitel 13</a>.</p>
-<p><b>Debian-Paket (Dienst ohne Bildschirm).</b> Für Server, VMs und den Raspberry Pi gibt es das Paket <code>akkuwerkzeug_&lt;Fassung&gt;-1_all.deb</code>. Es enthält nur den Dienst (reines Python, ohne Qt) und paßt auf jeden Debian-Rechner (Pi, PC, VM):</p>
-<pre><code>sudo apt install ./akkuwerkzeug_0.9.2-1_all.deb</code></pre>
+<p><b>Debian-Paket (Dienst ohne Bildschirm).</b> Für Server, VMs und den Raspberry Pi gibt es das Paket <code>akkuwerkzeug_&lt;Fassung&gt;-1_all.deb</code>. Es enthält nur den Dienst (reines Python, ohne Qt) und paßt auf jeden Debian-Rechner (Pi, PC, VM); seit 0.9.3 braucht es <code>python3-cryptography</code>, das apt mitinstalliert:</p>
+<pre><code>sudo apt install ./akkuwerkzeug_0.9.3-1_all.deb</code></pre>
 <ul>
 <li>Abhängigkeiten nur <code>python3 (&gt;= 3.11)</code> und <code>python3-serial</code>; empfohlen <code>avahi-daemon</code> (Name <code>&lt;rechner&gt;.local</code>).</li>
 <li>Legt den Systembenutzer <code>akkuwerkzeug</code> an (Gruppe <code>dialout</code>), Daten in <code>/var/lib/akkuwerkzeug</code>.</li>
@@ -304,14 +307,14 @@ meldet sie „ABBRUCH“ und tut nichts. Eine falsche Nummer kann so kein andere
 <h3 id="pi-assistent">3.3 Einrichtungsassistent im Browser</h3>
 <ol>
 <li>Im Browser öffnen: <b><code>http://akkuwerkzeug.local:8657/</code></b>. Geht der Name nicht, im Router die IP-Adresse des Geräts „akkuwerkzeug“ suchen und <code>http://192.168.1.50:8657/</code> (mit der echten Adresse) öffnen.</li>
-<li><b>Willkommen:</b> Benutzername (Vorgabe <code>admin</code>) und ein eigenes Paßwort, mindestens zehn Zeichen, zweimal eingeben, „Paßwort festlegen“. Vorher läßt sich nichts anderes einstellen. Dieser erste Benutzer wird <b>Verwalter</b>. Das Paßwort ist zugleich die Einwilligung zu den Schnittstellen.</li>
+<li><b>Willkommen:</b> Benutzername (Vorgabe <code>admin</code>) und ein eigenes Paßwort zweimal eingeben (empfohlen sind ab Werk mindestens zehn Zeichen; kürzere gehen nach einer Rückfrage, <a href="#passwortregeln">Abschnitt 7.8</a>), „Paßwort festlegen“. Vorher läßt sich nichts anderes einstellen. Dieser erste Benutzer wird <b>Verwalter</b>. Das Paßwort ist zugleich die Einwilligung zu den Schnittstellen.</li>
 <li><b>1. Ladegeräte:</b> Ladegerät per USB-Seriell-Adapter anstecken, Gerätesuche. Die gefundenen Anschlüsse werden nur aufgezählt, nichts wird geöffnet. Den Eintrag <code>/dev/serial/by-id/usb-…</code> nehmen (bleibt immer gleich), Modell prüfen, „Gerät hinzufügen“.</li>
 <li><b>2. Drucker:</b> überspringen oder einen USB-Etikettendrucker einrichten (<a href="#drucker">Kapitel 9</a>).</li>
 <li><b>3. Netzwerk:</b> LAN mit Adresse vom Router (DHCP) braucht keine Einstellung. WLAN und feste Adresse sind freiwillig.</li>
 <li><b>4. Schnittstellen:</b> so lassen oder MQTT, AGFEO, Home Assistant und Rechte einstellen (<a href="#schnittstellen">Kapitel 10</a>).</li>
 <li><b>5. Fertig:</b> Der Dienst lädt die Einstellungen neu und fragt die Ladegeräte ab.</li>
 </ol>
-<p>Danach bleibt <code>/einrichtung</code> als Einstellungsseite (Ladegeräte, Drucker, Netzwerk, Schnittstellen, Sicherheit, Aktualisierung). Weitere Benutzer legt der Verwalter unter <i>Konto → Benutzer verwalten</i> an (<a href="#benutzer">Kapitel 7</a>), das Handy koppelt man unter <i>Konto → Handy per Code verbinden</i> (<a href="#kopplung">Kapitel 8</a>).</p>
+<p>Danach bleibt <code>/einrichtung</code> als Einstellungsseite (Ladegeräte, Drucker, Netzwerk, Schnittstellen, Sicherheit, Aktualisierung). Weitere Benutzer legt der Verwalter unter <i>Konto → Benutzer verwalten</i> an (<a href="#benutzer">Kapitel 7</a>); Aktualisierungen spielt man unter <i>Einrichtung → Aktualisierung</i> ein (<a href="#pi-aktualisierung">Abschnitt 12.5</a>), das Handy koppelt man unter <i>Konto → Handy per Code verbinden</i> (<a href="#kopplung">Kapitel 8</a>).</p>
 <p>Start und Stopp über die Webseite sind ab Werk aus. Ohne Freigabe des Treibers im Programmfenster gilt auf dem Pi: Lesen und Aufzeichnen immer, Steuern nur mit Freigabe.</p>
 
 <h3 id="pi-netzdienste">3.4 Abgeschaltete Netzdienste</h3>
@@ -351,7 +354,7 @@ sudo systemctl enable --now apt-daily.timer apt-daily-upgrade.timer</code></pre>
 <li><b>Verbinden, einfachster Weg:</b> In der App <i>Einstellungen/Konto → Verbindung zum Akku-Werkzeug → „Mit Code verbinden (scannen)“</i> und den Code am Rechner scannen (<a href="#kopplung">Kapitel 8</a>).</li>
 <li><b>Verbinden von Hand:</b> Adresse eintragen, z. B. <code>akkuwerkzeug.local</code>, <code>192.168.1.50</code> oder <code>http://rechner:8657</code> (ohne Angabe Port 8657). Dann mit Benutzer und Paßwort anmelden oder den Zugangsschlüssel (Token) eintragen.</li>
 </ol>
-<p>Die App fragt ihre Rechte erst, wenn sie sie braucht: Kamera beim Scannen, Benachrichtigungen für Meldungen. Die Abholung der Meldungen im Hintergrund ist ab Werk aus; „Sparsam“ fragt etwa alle fünfzehn Minuten nur im WLAN, „Schnell“ jede Minute mit Daueranzeige (braucht mehr Akku). Sprache: wie Handy, Deutsch oder English unter <i>Einstellungen/Konto → Sprache</i>; mit Benutzeranmeldung wird die Wahl im Konto gespeichert.</p>
+<p>Die App fragt ihre Rechte erst, wenn sie sie braucht: Kamera beim Scannen, Benachrichtigungen für Meldungen. Die Abholung der Meldungen im Hintergrund ist ab Werk aus; „Sparsam“ fragt etwa alle fünfzehn Minuten nur im WLAN, „Schnell“ jede Minute mit Daueranzeige (braucht mehr Akku). Sprache: wie Handy, Deutsch oder English unter <i>Einstellungen/Konto → Sprache / Language</i>; mit Benutzeranmeldung wird die Wahl im Konto gespeichert.</p>
 <p><b>Signatur:</b> Die zum Testen gebaute App ist mit einem Testschlüssel signiert. Eine mit dem echten Schlüssel signierte Fassung läßt sich nicht darüber installieren (und umgekehrt): vorher die alte App deinstallieren.</p>
 <p>Die Bedienung der App steht im Handbuch „Bedienung“.</p>
 
@@ -444,7 +447,10 @@ journalctl -u akkuwerkzeug -f</code></pre>
 <li><b>Heimnetz:</b> Ab Werk lauscht die Schnittstelle nur auf diesem Rechner (127.0.0.1). Für Handy, Tablet und andere Rechner <b>„auch aus dem Heimnetz erreichbar (sonst nur dieser Rechner)“</b> anhaken. Angenommen werden dann nur Anfragen aus privaten Adreßbereichen; Benutzeranmeldung und Kopplung gehen nur aus dem Heimnetz.</li>
 <li>„Speichern“ startet die Schnittstellen neu. „Webseite im Browser öffnen“ übergibt das Token in der Adresse hinter dem <code>#</code> (es geht nicht an den Server).</li>
 </ol>
-<p>Weitere Schalter im selben Reiter (alle ab Werk aus) gehören zum Zugangsschlüssel und sind in <a href="#token">Abschnitt 7.3</a> erklärt. Im Dienst entsprechen sie dem Abschnitt <code>[http]</code>. Seiten der Webseite: <code>/</code> (Übersicht), <code>/lotse</code>, <code>/akkus</code>, <code>/auswertung</code>, <code>/meldungen</code>, <code>/konto</code> (Einstellungen/Konto), <code>/einrichtung</code> (nur Dienst), <code>/kiosk</code> (Bedienfeld), <code>/hilfe</code> (Handbücher, ohne Anmeldung).</p>
+<p><b>Adressen der Webseite (seit 0.9.3):</b> Im Reiter „HTTP / Webseite“ stehen unter „Adressen der Webseite“ alle Adressen, unter denen Handys und andere Rechner die Webseite erreichen, je mit „kopieren“ und „im Browser öffnen“. Es gelten die gespeicherten Einstellungen. Ohne „auch aus dem Heimnetz erreichbar“ steht dort nur 127.0.0.1.</p>
+<p><b>HTTPS (seit 0.9.3, ab Werk aus):</b> Im selben Reiter „HTTPS einschalten (eigenes Zertifikat)“ anhaken (Pi: <i>Einrichtung → Schnittstellen</i>). Das Programm erzeugt eine eigene kleine Zertifizierungsstelle (CA); sie darf nur Namen auf <code>.local</code>, <code>localhost</code> und private Heimnetz-Adressen bestätigen. Dazu entsteht ein Serverzertifikat für alle eigenen Adressen. Mit „Zertifikat sichern …“ bzw. dem Link „CA-Zertifikat herunterladen“ (Adresse <code>/ca.crt</code>) die Datei holen, vorher den Fingerabdruck vergleichen und ihr auf jedem Gerät einmal vertrauen (Anleitung für Mac, Windows, Android, iPhone und Firefox über „Anleitung: Zertifikat vertrauen“). Vorgabe-Port <b>8658</b>; wahlweise „http und https (zwei Ports)“ oder „nur https“ (ältere App-Fassungen verbinden dann nicht mehr). Ändern sich die Adressen des Rechners, entsteht beim nächsten Start ein neues Serverzertifikat; das Vertrauen bleibt. „Neue Zertifizierungsstelle …“ verlangt neues Vertrauen auf allen Geräten und neues Koppeln der Handys. Mit HTTPS gehen Paßwort und Token verschlüsselt durchs Heimnetz, und Browser erlauben Kamera und Mitteilungen auch über die Heimnetz-Adresse.</p>
+<p>Weitere Schalter im selben Reiter (alle ab Werk aus) gehören zum Zugangsschlüssel und sind in <a href="#token">Abschnitt 7.3</a> erklärt. Im Dienst entsprechen sie dem Abschnitt <code>[http]</code>. Seiten der Webseite: <code>/</code> (Übersicht), <code>/lotse</code>, <code>/akkus</code>, <code>/auswertung</code>, <code>/meldungen</code>, <code>/konto</code> (Einstellungen/Konto), <code>/zugaenge</code> (Zugänge und Handys, <a href="#zugaenge">Abschnitt 7.9</a>), <code>/einfach</code> (einfache Oberfläche der Rolle „Einfach“, <a href="#rollen">Abschnitt 7.2</a>), <code>/einrichtung</code> (nur Dienst), <code>/kiosk</code> (Bedienfeld), <code>/hilfe</code> (Handbücher, ohne Anmeldung).</p>
+<p><b>Einrichtung von der Webseite aus (seit 0.9.3):</b> Im Dienst (Raspberry Pi) steht „Einrichtung“ im Menü der Webseite, sobald man das Recht „Einstellungen“ oder „Aktualisieren“ hat; mit nur „Aktualisieren“ erscheint dort nur der Schritt Aktualisierung. Die Schritte der Einrichtung stehen als Reiter nebeneinander. Läuft das Programm auf dem Rechner, führt „Einrichtung“ zu einem Hinweis auf <i>Einstellungen/Konto</i>: Ladegeräte unter „Einstellungen …“, Etiketten und Drucker unter <i>Akkus → „Akku-Etiketten drucken …“</i>, Schnittstellen und Benutzer unter <i>Datei → „Schnittstellen …“</i>. Die Webseite hat seit 0.9.3 das Erscheinungsbild des Programms (Gruppen als Rahmen mit dem Titel darüber wie am Mac, Kanalkacheln wie im Programm, einheitliche Knöpfe; Gefährliches in Rot); im Kopf jeder Seite steht neben dem „?“ der Link „Ladelexikon“.</p>
 <p>Ausschalten: Haken entfernen und speichern. Beim Beenden des Programms enden auch die Schnittstellen. Die Programmierschnittstelle selbst (API v1) ist im Handbuch „Schnittstellen und Treiber“ beschrieben (<a href="../schnittstellen/schnittstellen.de.html#api">API</a>).</p>
 
 <!-- ================================================================== -->
@@ -458,23 +464,36 @@ journalctl -u akkuwerkzeug -f</code></pre>
 <h3 id="benutzer-einschalten">7.1 Benutzeranmeldung einschalten</h3>
 <ul>
 <li><b>Dienst mit Einrichtung (Pi, Debian-Paket):</b> immer an. Den ersten Benutzer (Verwalter) legt der Einrichtungsassistent an (<a href="#pi-assistent">Abschnitt 3.3</a>).</li>
-<li><b>Programm am Rechner:</b> ab Werk aus. <i>Datei → Schnittstellen … → Reiter „HTTP / Webseite“</i> → „Benutzeranmeldung (Benutzer und Paßwort, z. B. für die Android-App; das Token gilt weiter)“ anhaken, dann mit <b>„Benutzer …“</b> den ersten Benutzer anlegen. Er wird Verwalter. Solange noch kein Benutzer angelegt ist, gilt nur das Token.</li>
+<li><b>Programm am Rechner:</b> ab Werk aus. <i>Datei → Schnittstellen … → Reiter „HTTP / Webseite“</i> → „Benutzeranmeldung (Benutzer und Paßwort, z. B. für die Android-App; das Token gilt weiter)“ anhaken und <b>„Speichern“</b>, dann mit <b>„Benutzer …“</b> den ersten Benutzer anlegen. Er wird Verwalter. Solange noch kein Benutzer angelegt ist, gilt nur das Token.</li>
 </ul>
-<p>Im Fenster „Benutzer der Anmeldung“ gibt es „Anlegen …“, „Paßwort …“, „Rolle …“, „Löschen“, „Überall abmelden“, „Handy per Code koppeln …“ und „Gekoppelte Handys …“. Auf der Webseite verwaltet ein Verwalter die Benutzer unter <i>Konto → Benutzer verwalten</i>; dort lassen sich auch Einzelrechte setzen und Benutzer sperren.</p>
+<p><b>Seit 0.9.3 wirkt der Schalter wirklich:</b> Der Schalter „Benutzeranmeldung“ wirkt erst nach „Speichern“ (das Fenster sagt es dazu); Benutzer anlegen oder ändern wirkt sofort. Ist er aus, gelten nur das Token und per Code gekoppelte Handys; eine Anmeldung mit Paßwort wird mit klarer Meldung abgelehnt („Die Benutzeranmeldung ist am Rechner ausgeschaltet …“). Beim Ausschalten enden alle Paßwort-Anmeldungen; für Benutzer gekoppelte Handys ruhen, bis die Benutzeranmeldung wieder an ist. Im Dienst auf dem Raspberry Pi ist die Benutzeranmeldung immer an.</p>
+<p>Im Fenster „Benutzer der Anmeldung“ gibt es „Anlegen …“, „Paßwort …“, „Rolle …“, „Löschen“, „Überall abmelden“, „Handy per Code koppeln …“, „Zugänge und Handys …“ (früher „Gekoppelte Handys …“, <a href="#zugaenge">Abschnitt 7.9</a>) und „Paßwortregeln …“ (<a href="#passwortregeln">Abschnitt 7.8</a>). Auf der Webseite verwaltet ein Verwalter die Benutzer unter <i>Konto → Benutzer verwalten</i>; dort lassen sich auch Einzelrechte setzen und Benutzer sperren.</p>
 
 <h3 id="rollen">7.2 Rollen und Rechte</h3>
+<p>Es gibt vier Rollen: <b>Betrachter</b> (nur ansehen), <b>Einfach</b> (vereinfachte Oberfläche, seit 0.9.3), <b>Bediener</b> (starten, stoppen, drucken, Akkus pflegen) und <b>Verwalter</b> (alles). In der englischen Oberfläche heißen sie Viewer, Simple, Operator und Administrator (Programm, Webseite und App; seit 0.9.3).</p>
 <table class="t">
-<tr><th>Recht</th><th>Bedeutung</th><th>Betrachter</th><th>Bediener</th><th>Verwalter</th></tr>
-<tr><td><code>lesen</code></td><td>Status, Kurven und Akkus ansehen</td><td>ja</td><td>ja</td><td>ja</td></tr>
-<tr><td><code>steuern</code></td><td>Kanäle starten und stoppen</td><td>–</td><td>ja</td><td>ja</td></tr>
-<tr><td><code>drucken</code></td><td>Etiketten drucken</td><td>–</td><td>ja</td><td>ja</td></tr>
-<tr><td><code>akkus</code></td><td>Akkus anlegen und ändern</td><td>–</td><td>ja</td><td>ja</td></tr>
-<tr><td><code>einstellungen</code></td><td>Geräte, Schnittstellen, Netz und Drucker einrichten</td><td>–</td><td>–</td><td>ja</td></tr>
-<tr><td><code>aktualisieren</code></td><td>Programm-Aktualisierung einspielen</td><td>–</td><td>–</td><td>ja</td></tr>
-<tr><td><code>benutzer</code></td><td>Benutzer verwalten</td><td>–</td><td>–</td><td>ja</td></tr>
+<tr><th>Recht</th><th>Bedeutung</th><th>Betrachter</th><th>Einfach</th><th>Bediener</th><th>Verwalter</th></tr>
+<tr><td><code>lesen</code></td><td>Status, Kurven und Akkus ansehen</td><td>ja</td><td>ja</td><td>ja</td><td>ja</td></tr>
+<tr><td><code>steuern</code></td><td>Kanäle starten und stoppen</td><td>–</td><td>nur über den Ladelotsen</td><td>ja</td><td>ja</td></tr>
+<tr><td><code>drucken</code></td><td>Etiketten drucken</td><td>–</td><td>ja</td><td>ja</td><td>ja</td></tr>
+<tr><td><code>akkus</code></td><td>Akkus anlegen und ändern</td><td>–</td><td>–</td><td>ja</td><td>ja</td></tr>
+<tr><td><code>einstellungen</code></td><td>Geräte, Schnittstellen, Netz und Drucker einrichten</td><td>–</td><td>–</td><td>–</td><td>ja</td></tr>
+<tr><td><code>aktualisieren</code></td><td>Programm-Aktualisierung einspielen</td><td>–</td><td>–</td><td>–</td><td>ja</td></tr>
+<tr><td><code>benutzer</code></td><td>Benutzer verwalten</td><td>–</td><td>–</td><td>–</td><td>ja</td></tr>
 </table>
-<p>Die Rolle gibt die Grundrechte vor. Einzelne Rechte lassen sich je Benutzer zusätzlich geben oder entziehen. Es muß immer mindestens ein aktiver Benutzer mit dem Recht „Benutzer verwalten“ übrig bleiben; das Programm verhindert, daß man sich selbst aussperrt.</p>
+<p>Die Rolle gibt die Grundrechte vor. Einzelne Rechte lassen sich je Benutzer zusätzlich geben oder entziehen (Ausnahme: Rolle „Einfach“, siehe unten). Es muß immer mindestens ein aktiver Benutzer mit dem Recht „Benutzer verwalten“ übrig bleiben; das Programm verhindert, daß man sich selbst aussperrt.</p>
 <div class="hinweis">Ein Recht allein genügt nicht immer: Starten und Stoppen über die Webseite geht nur, wenn zusätzlich der Schalter „Start/Stopp über HTTP erlauben“ an und der Treiber freigegeben ist. Drucken braucht zusätzlich den Schalter „Etiketten über HTTP/Webseite drucken erlauben (CUPS)“.</div>
+<h4 id="rolle-einfach">Rolle „Einfach“ (seit 0.9.3)</h4>
+<p>Für Gelegenheitsnutzer, die nur Akkus laden sollen. Wer diese Rolle hat, sieht auf der Webseite (<code>/einfach</code>) und in der Android-App nach der Anmeldung nur eine einzige Seite: Akku scannen, in den vorgeschlagenen Kanal einlegen, Start – immer mit dem Programm des Ladelotsen –, fertige Akkus mit „Akku herausgenommen“ quittieren, Etikett drucken (Bedienung: <a href="../bedienung/bedienung.de.html#einfach">Einfache Oberfläche</a>). Die Rechte sind lesen, steuern (nur über den Ladelotsen mit dessen Programm) und drucken. Freie Programme, eigene Ströme, Einstellungen, Kurven und das Bearbeiten von Akkus lehnt der Dienst für diese Rolle ab, nicht nur die Oberfläche.</p>
+<ul>
+<li>Einzelrechte lassen sich bei dieser Rolle nur <b>entziehen</b> (z. B. drucken), nicht hinzufügen. Wer mehr braucht, bekommt die Rolle „Bediener“.</li>
+<li>Neue Konten mit dieser Rolle bekommen ab Werk die Meldungen „fertig“, „fehlgeschlagen“ und „Ladelotse“ (Umstecken, nächster Schritt), weil diese Nutzer nur über den Ladelotsen arbeiten (<a href="#meldungen-ziele">Abschnitt 10.6</a>). Andere Rollen bekommen wie bisher nur „fertig“ und „fehlgeschlagen“.</li>
+<li>Zeigt die Spannungsprüfung vor dem Start eine <b>Warnung</b> (z. B. „ziemlich leer“, tiefentladen), startet der Akku in dieser Rolle nicht; die Meldung nennt den Grund und „bitte einen Verwalter fragen“. Ein Verwalter oder Bediener kann ihn über den normalen Ladelotsen trotzdem starten (dort ist es nur eine Warnung).</li>
+<li>Bestehende Konten bleiben beim Update unverändert. Eine ältere Programmfassung behandelt die Rolle wie „Betrachter“.</li>
+<li>Start und Druck brauchen wie bei allen Rollen zusätzlich die Schalter „Start/Stopp über HTTP erlauben“ bzw. „Etiketten … drucken erlauben“ und einen freigegebenen Treiber.</li>
+</ul>
+
+<p><b>Benutzer verwalten (Webseite, seit 0.9.3):</b> Die Tabelle hat je Recht eine Spalte (Lesen, Steuern, Drucken, Akkus, Einstellungen, Aktualisieren, Benutzer) und je Benutzer eine Zeile. Die Rolle gibt die Häkchen vor; ein Klick auf ein Kästchen gibt oder entzieht ein einzelnes Recht sofort. Abweichungen von der Rolle sind gelb markiert: ＋ = zusätzlich gegeben, − = entzogen. Bei der Rolle „Einfach“ lassen sich Rechte nur entziehen. „Aktiv“ ist ein Schalter; aus = gesperrt. Darunter: Paßwort, Handy koppeln, Abmelden und (rechts, mit Rückfrage) Löschen. Auf dem Handy erscheint je Benutzer eine Karte.</p>
 
 <h3 id="token">7.3 Zugangsschlüssel (Token) und seine Schalter</h3>
 <p>Das Token ist der Maschinenzugang. Es hat mindestens zwölf Zeichen; „Neues Token“ erzeugt ein zufälliges. Mitgeschickt wird es als Kopfzeile <code>Authorization: Bearer &lt;token&gt;</code>, als <code>X-Token</code> oder, für Geräte, die nur eine Adresse aufrufen können, als <code>?token=…</code>.</p>
@@ -490,8 +509,8 @@ journalctl -u akkuwerkzeug -f</code></pre>
 
 <h3 id="sitzungen">7.4 Anmeldungen, Sperre, alle abmelden</h3>
 <ul>
-<li><b>Paßwörter:</b> mindestens zehn Zeichen. Gespeichert werden nur Prüfwerte (scrypt), nie die Paßwörter selbst (<code>Konto.json</code>, nur für den eigenen Benutzer lesbar).</li>
-<li><b>Sitzungen:</b> Jede Anmeldung ist eine Sitzung je Gerät. Ohne „angemeldet bleiben“ gilt sie zwölf Stunden. Unter <i>Konto</i> sieht jeder seine Anmeldungen und kann sie einzeln widerrufen oder <b>„Überall abmelden“</b>.</li>
+<li><b>Paßwörter:</b> ab Werk empfohlen mindestens zehn Zeichen; was genau gilt, stellt der Verwalter unter „Paßwortregeln“ ein (<a href="#passwortregeln">Abschnitt 7.8</a>). Gespeichert werden nur Prüfwerte (scrypt), nie die Paßwörter selbst (<code>Konto.json</code>, nur für den eigenen Benutzer lesbar).</li>
+<li><b>Sitzungen:</b> Jede Anmeldung ist eine Sitzung je Gerät. Ohne „angemeldet bleiben“ gilt sie zwölf Stunden. Unter <i>Konto</i> sieht jeder seine Anmeldungen und kann sie einzeln widerrufen oder <b>„Überall abmelden“</b>. Alle Zugänge aller Benutzer sieht der Verwalter unter „Zugänge und Handys“ (<a href="#zugaenge">Abschnitt 7.9</a>).</li>
 <li><b>Sperre nach Fehlversuchen:</b> Nach fünf falschen Paßwörtern von einer Adresse sperrt der Dienst diese Adresse eine Minute; nach fünfzehn Fehlversuchen für einen Benutzer über alle Adressen ebenso diesen Benutzer.</li>
 <li><b>Alle abmelden:</b> Ein Verwalter kann unter <i>Konto → Benutzer verwalten</i> einen Benutzer abmelden oder „Alle Benutzer überall abmelden“. Ein neues Paßwort beendet die Sitzungen dieses Benutzers.</li>
 <li>Startet ein Benutzer einen Vorgang, merkt sich der Dienst, wer gestartet hat (für die Meldungen, <a href="#meldungen-ziele">Abschnitt 10.6</a>).</li>
@@ -499,10 +518,12 @@ journalctl -u akkuwerkzeug -f</code></pre>
 
 <h3 id="sprache">7.5 Sprache je Benutzer</h3>
 <p>Programm, Webseite und App gibt es auf Deutsch und Englisch; weitere Sprachen lassen sich als Textdateien ergänzen
-(<a href="#neue-sprache">Abschnitt 7.6</a>). Die Auswahllisten zeigen immer alle vorhandenen Sprachen.</p>
+(<a href="#neue-sprache">Abschnitt 7.6</a>). Die Auswahllisten zeigen immer alle vorhandenen Sprachen, jede mit ihrem eigenen
+Namen („Deutsch“, „English“). Die Sprachwahl heißt seit 0.9.3 überall „Sprache / Language“, bei weiteren Sprachen zusätzlich
+mit deren Wort (z. B. „Sprache / Language / Langue“).</p>
 <ul>
 <li><b>Programm:</b> <i>Einstellungen → „Sprache / Language“</i>: wie das System oder eine der vorhandenen Sprachen. Gilt nach dem Neustart. Auswahllisten zeigen die gewählte Sprache, gespeichert wird weiter der deutsche Wert; Gerätebezeichnungen bleiben unverändert.</li>
-<li><b>Webseite und App:</b> Sprache je Benutzerkonto (<i>Konto → Sprache</i>); ohne Konto merken sich Browser bzw. Handy die Wahl. Ohne Wahl gilt die Browser- bzw. Handysprache, wenn es sie gibt, sonst Englisch (Webseite: sonst Deutsch).</li>
+<li><b>Webseite und App:</b> Sprache je Benutzerkonto (<i>Konto → Sprache / Language</i>); ohne Konto merken sich Browser bzw. Handy die Wahl. Ohne Wahl gilt die Browser- bzw. Handysprache, wenn es sie gibt, sonst Englisch (Webseite: sonst Deutsch).</li>
 <li><b>Meldungen</b> gehen in der Sprache des Empfängers hinaus (<a href="#meldungen-ziele">Abschnitt 10.6</a>).</li>
 </ul>
 <p>Der Programmname bleibt in allen Sprachen deutsch.</p>
@@ -520,7 +541,9 @@ Quelltext <code>python3 werkzeuge/sprachen_pruefen.py --neu fr</code>. Ordner mi
 <li><b>Texte übersetzen:</b> In <code>katalog.toml</code>, <code>web.toml</code> und <code>app.toml</code> steht über jeder Zeile
 als Kommentar der deutsche Text, im Wert der englische. Nur den Text rechts vom „=“ übersetzen; Schlüssel links und Platzhalter
 wie <code>{nummer}</code> oder <code>%s</code> unverändert lassen. In den Dateien <code>uebersetzung_*.toml</code> steht links der
-deutsche Text (nie ändern), rechts die Übersetzung. Nicht übersetzte Zeilen dürfen gelöscht werden.</li>
+deutsche Text (nie ändern), rechts die Übersetzung. Nicht übersetzte Zeilen dürfen gelöscht werden. Der Schlüssel
+<code>konto.sprache_eigen</code> ist das eigene Wort für „Sprache“ (z. B. „Langue“); es erscheint in der Beschriftung
+„Sprache / Language / …“.</li>
 <li><b>Prüfen:</b> <code>python3 werkzeuge/sprachen_pruefen.py fr</code> zeigt fehlende und überzählige Schlüssel, ungleiche
 Platzhalter und leere Texte. Fehlende Schlüssel sind kein Fehler (Rückfall Englisch), überzählige und ungleiche Platzhalter
 schon.</li>
@@ -531,9 +554,26 @@ nächsten Bau (<code>werkzeuge/gemeinsam_erzeugen.py</code>) oder lädt den Kata
 Fertige Übersetzungen nimmt das Projekt gern auf.</p>
 
 <h3 id="programmsperre">7.7 Programmsperre am Rechner</h3>
-<p><i>Datei → Programmsperre …</i> legt ein Paßwort (mindestens zehn Zeichen) fest, nach dem das Programm beim Start fragt (auf Wunsch auch nach Leerlauf). <b>Ab Werk aus.</b> Die Ladegeräte laufen davon unberührt weiter, Meßdaten werden weiter aufgezeichnet.</p>
+<p><i>Datei → Programmsperre …</i> legt ein Paßwort fest (es gelten die Paßwortregeln, <a href="#passwortregeln">Abschnitt 7.8</a>), nach dem das Programm beim Start fragt (auf Wunsch auch nach Leerlauf). <b>Ab Werk aus.</b> Die Ladegeräte laufen davon unberührt weiter, Meßdaten werden weiter aufgezeichnet.</p>
 <p>Die Sperre schützt vor neugierigen Mitbenutzern am gemeinsamen Rechner, <b>nicht</b> vor jemandem mit Zugriff auf Dein Benutzerkonto. Sie hat nichts mit der Benutzeranmeldung der Webseite zu tun.</p>
 <div class="tip"><b>Notfallweg bei vergessenem Paßwort:</b> Programm beenden und die Datei <code>Programmsperre.json</code> löschen – Mac: <code>~/Library/Application Support/pyalc7t/</code>, Windows: <code>%APPDATA%\pyalc7t\</code>, Linux: <code>~/.local/share/pyalc7t/</code>. Danach startet das Programm ohne Sperre.</div>
+
+<h3 id="passwortregeln">7.8 Paßwortregeln</h3>
+<p>Unter <i>Schnittstellen → HTTP / Webseite → „Benutzer …“ → „Paßwortregeln …“</i> (bzw. auf der Webseite unter <i>Konto → Benutzer verwalten</i>) stellt der Verwalter ein, was ein Paßwort erfüllen soll: Mindestlänge, Ziffer, Sonderzeichen sowie Groß- und Kleinbuchstaben.</p>
+<ul>
+<li><b>Ab Werk nur eine Empfehlung</b> (zehn Zeichen): Wer davon abweicht, wird gefragt, aber nicht gehindert. Erst mit „hart durchsetzen“ werden Paßwörter abgelehnt.</li>
+<li>Die Regeln stehen vor jeder Paßworteingabe; beim Tippen erscheint ein Hinweis („✓ erfüllt die Regeln“ oder was fehlt). Eine Ablehnung nennt immer den Grund.</li>
+<li>Die Regeln gelten nur für <b>neue</b> Paßwörter – für Benutzer und für die Programmsperre (<a href="#programmsperre">Abschnitt 7.7</a>). Bestehende, auch kürzere Paßwörter funktionieren weiter.</li>
+</ul>
+
+<h3 id="zugaenge">7.9 Zugänge und Handys</h3>
+<p>„Zugänge und Handys …“ (im Reiter „HTTP / Webseite“ und im Benutzerfenster; früher „Gekoppelte Handys …“) zeigt seit 0.9.3 alle Zugänge auf einen Blick, auf der Webseite unter <code>/zugaenge</code> (Recht „Benutzer verwalten“):</p>
+<ul>
+<li><b>per Code gekoppelte Handys</b> (wie Token oder für einen bestimmten Benutzer, <a href="#kopplung">Kapitel 8</a>),</li>
+<li><b>angemeldete Benutzer</b> (Sitzungen je Gerät),</li>
+<li><b>Zugriffe mit dem Token</b> – sie werden nur mit Adresse, Programmkennung und Zeit vermerkt, nie mit dem Token selbst.</li>
+</ul>
+<p>Jeder Eintrag läßt sich mit „Entziehen / abmelden …“ entziehen; das Gerät muß sich danach neu anmelden bzw. neu koppeln. Weil es nur <b>ein</b> Token gibt, heißt „entziehen“ beim Token: ein neues Token erzeugen („Token neu erzeugen …“) und in allen Programmen und Handys, die es benutzen (Home Assistant, Skripte …), neu eintragen. Ist die Benutzeranmeldung aus, stehen für Benutzer gekoppelte Handys als „ruht“ in der Liste.</p>
 
 <!-- ================================================================== -->
 <h2 id="kopplung">8. Handy per Code koppeln</h2>
@@ -558,7 +598,7 @@ Fertige Übersetzungen nimmt das Projekt gern auf.</p>
 <li>Inhalt: <code>AWV1:&lt;adresse&gt;[,&lt;adresse&gt;…]:&lt;port&gt;:&lt;einmalcode&gt;</code>. Die Adressen sind die Heimnetz-Adressen des Rechners, zuletzt <code>&lt;rechner&gt;.local</code>; Netze von VMs und VPN werden ausgelassen.</li>
 <li><b>Der Code gilt zehn Minuten und nur einmal</b> und funktioniert nur aus dem Heimnetz. Das Token und das Paßwort stehen nicht darin. Offene Codes verfallen beim Beenden.</li>
 <li>Wer ihn einlöst, bekommt einen eigenen Schlüssel für genau dieses Handy. Nach fünf Fehlversuchen je Minute und Adresse sperrt der Dienst.</li>
-<li><b>Widerrufen:</b> im Programm unter „Gekoppelte Handys …“ (Reiter HTTP und Benutzerdialog), auf der Webseite unter <i>Konto</i> (eigene Anmeldungen; für Verwalter „Per Code gekoppelte Handys“). Ein neues Token macht gekoppelte Handys <b>nicht</b> ungültig – dafür „Widerrufen“ verwenden.</li>
+<li><b>Widerrufen:</b> im Programm unter „Zugänge und Handys …“ (Reiter HTTP und Benutzerdialog, <a href="#zugaenge">Abschnitt 7.9</a>), auf der Webseite unter <i>Konto</i> (eigene Anmeldungen) bzw. für Verwalter unter <code>/zugaenge</code>. Ein neues Token macht gekoppelte Handys <b>nicht</b> ungültig – dafür „Widerrufen“ verwenden.</li>
 </ul>
 
 <!-- ================================================================== -->
@@ -781,7 +821,7 @@ SELECT k.*
 <tr><td>macOS</td><td><code>~/Library/Application Support/pyalc7t</code></td><td>dort</td><td><code>~/Library/Logs</code></td><td rowspan="3">„Akku-Werkzeug Sicherungen“ im Dokumente-Ordner (ein vorhandener alter Ordner „ALC 7000 Sicherungen“ wird weiter benutzt)</td></tr>
 <tr><td>Windows</td><td><code>%APPDATA%\pyalc7t</code></td><td>dort</td><td><code>%LOCALAPPDATA%\pyalc7t\Logs</code></td></tr>
 <tr><td>Linux</td><td><code>~/.local/share/pyalc7t</code></td><td><code>~/.config/pyalc7t</code></td><td><code>~/.local/state/pyalc7t</code></td></tr>
-<tr><td>Pi / Debian-Paket</td><td><code>/var/lib/akkuwerkzeug/daten/pyalc7t</code> (mit RAM-Puffer <code>/run/akkuwerkzeug/daten</code>)</td><td><code>/var/lib/akkuwerkzeug/konfig</code>, Schalter <code>/etc/akkuwerkzeug/pi.conf</code></td><td><code>journalctl -u akkuwerkzeug</code></td><td>keine automatische Sicherung, siehe unten</td></tr>
+<tr><td>Pi / Debian-Paket</td><td><code>/var/lib/akkuwerkzeug/daten/pyalc7t</code> (mit RAM-Puffer <code>/run/akkuwerkzeug/daten</code>)</td><td><code>/var/lib/akkuwerkzeug/konfig</code>, Schalter <code>/etc/akkuwerkzeug/pi.conf</code></td><td><code>journalctl -u akkuwerkzeug</code></td><td>keine tägliche Sicherung, siehe unten; vor jeder Aktualisierung <code>/var/lib/akkuwerkzeug-aktualisierung</code></td></tr>
 </table>
 <p>Wichtige Dateien im Datenordner: <code>akkus.sqlite</code> (Akku-Datenbank), <code>Schnittstellen.toml</code> (Schnittstellen, Token), <code>Konto.json</code> (Benutzer, nur Prüfwerte), <code>Kopplungen.json</code> (gekoppelte Handys), <code>Geraete.json</code> (gemerkte Ladegeräte), <code>Dienst.toml</code> (Dienst), <code>Programmsperre.json</code>. Meßkurven liegen im Arbeitsordner (Einstellungen) im Unterordner <code>Akkus</code>, im Dienst in <code>Dienst-Messungen</code>.</p>
 
@@ -796,6 +836,7 @@ SELECT k.*
 <pre><code>sudo systemctl stop akkuwerkzeug
 sudo tar czf ~/akkuwerkzeug-sicherung.tar.gz -C /var/lib/akkuwerkzeug daten konfig
 sudo systemctl start akkuwerkzeug</code></pre></li>
+<li><b>Vor jeder Aktualisierung</b> (über die Einrichtungsseite oder von Hand mit <code>apt</code>) sichert das Paket seit 0.9.3 Einstellungen, Akkudatenbank, Benutzer, Kopplungen und <code>/etc/akkuwerkzeug</code> selbst nach <code>/var/lib/akkuwerkzeug-aktualisierung</code>; die letzten fünf Sicherungen bleiben (<a href="#pi-aktualisierung">Abschnitt 12.5</a>). Das ersetzt keine eigene Sicherung auf einem anderen Datenträger.</li>
 <li>Wiederherstellen: Dienst anhalten, Archiv nach <code>/var/lib/akkuwerkzeug</code> zurückspielen, Besitzer setzen (<code>sudo chown -R akkuwerkzeug:akkuwerkzeug /var/lib/akkuwerkzeug</code>), Dienst starten.</li>
 </ul>
 
@@ -807,12 +848,25 @@ sudo systemctl start akkuwerkzeug</code></pre></li>
 <li><b>Mac:</b> Programm beenden, neue „Mathias Akku-Werkzeug.app“ in den Ordner Programme ziehen (ersetzen). Daten bleiben. Laufende Aufzeichnungen werden nach dem Start fortgesetzt.</li>
 <li><b>Windows:</b> Programm beenden, den Programmordner durch den neuen ersetzen. Daten in <code>%APPDATA%\pyalc7t</code> bleiben.</li>
 <li><b>Linux:</b> Quelltext ersetzen und <code>./alc7000-linux.sh</code> starten bzw. den neuen Ordner verwenden.</li>
-<li><b>Pi / Debian-Paket:</b> <code>sudo apt install ./akkuwerkzeug_&lt;Fassung&gt;-1_all.deb</code>. Daten und Konfiguration bleiben. Auf der Webseite gibt es unter <i>Einrichtung → Aktualisierung</i> eine „Aktualisierung ohne Internet“ (Recht „Programm-Aktualisierung einspielen“): Eine signierte Datei <code>.akkuupdate</code> wird hochgeladen, geprüft (Signatur, Prüfsumme, neuere Fassung) und bereitgelegt. Solange das Paket keinen Aktualisierungshelfer mitbringt, wird von Hand eingespielt.</li>
+<li><b>Pi / Debian-Paket:</b> <code>sudo apt install ./akkuwerkzeug_&lt;Fassung&gt;-1_all.deb</code>. Daten und Konfiguration bleiben; seit 0.9.3 sichert das Paket vorher selbst. Ab dem Pi-Paket 0.9.3 geht es bequemer über die Einrichtungsseite, ohne neue SD-Karte (unten).</li>
 </ul>
 <p>Vor jeder Aktualisierung eine Sicherung anlegen. Ohne Einwilligung sucht das Programm nie selbst nach neuen Fassungen; mit
 Einwilligung meldet es sie über <i>Hilfe → Nach Aktualisierungen suchen …</i> und lädt sie auf Wunsch herunter – installiert
 wird trotzdem von Hand wie oben (<a href="../bedienung/bedienung.de.html#aktualisierung">Bedienungsanleitung, Aktualisierungen</a>).
-Der Dienst ohne Bildschirm und der Pi prüfen nicht selbst.</p>
+Der Dienst ohne Bildschirm prüft nicht selbst; der Pi nur, wenn man es auf der Einrichtungsseite erlaubt (unten).</p>
+
+<h4 id="pi-aktualisierung">Raspberry Pi: Aktualisierung über die Einrichtungsseite (seit 0.9.3)</h4>
+<p>Ab dem Pi-Paket 0.9.3 spielt die Einrichtungsseite Aktualisierungen selbst ein (Recht „Programm-Aktualisierung einspielen“).</p>
+<ol>
+<li>Unter <i>Einrichtung → Aktualisierung</i> die Datei „Mathias Akku-Werkzeug Ver. X Pi.akkuupdate“ wählen (von der <a href="https://github.com/8818freak/Akku-Werkzeug/releases">Release-Seite</a>) und „Prüfen und bereitlegen“. Geprüft werden Signatur, Prüfsumme, Paket und Fassung.</li>
+<li>„Jetzt einspielen“ sichert zuerst Einstellungen, Akkudatenbank, Benutzer, Kopplungen und <code>/etc/akkuwerkzeug</code> mit Zeitstempel (in <code>/var/lib/akkuwerkzeug-aktualisierung</code>, die letzten fünf bleiben), bewahrt das bisherige Paket auf und spielt dann ein. Der Dienst ist ein bis drei Minuten nicht erreichbar; die Seite lädt danach von selbst.</li>
+<li>Antwortet der Dienst danach nicht mit der neuen Fassung, wird die vorige Fassung samt Sicherung <b>selbsttätig wiederhergestellt</b>.</li>
+</ol>
+<p>Jede Sicherung hat einen Knopf „Zurück auf …“ (der jetzige Stand wird vorher ebenfalls gesichert). Das Protokoll steht aufklappbar darunter. Mit eingeschaltetem „SD-Karte schonen“ (<a href="#pi-schalter">Abschnitt 3.5</a>) geht das nicht, weil das Update nach dem nächsten Neustart wieder weg wäre: Der Knopf „Jetzt einspielen“ ist dann gesperrt, und der Grund steht rot daneben. Vorher <code>sudo akkuwerkzeug-sd-schonen aus</code> und neu starten.</p>
+<p><b>Laufende Ladevorgänge:</b> Läuft beim Klick auf „Jetzt einspielen“ noch ein Kanal, wird das Einspielen nur <b>vorgemerkt</b> (die Rückfrage sagt das). Die Seite zeigt „Wartet, bis alle Vorgänge fertig sind“ mit den noch belegten Kanälen und dem Knopf „Vormerkung aufheben“. Sind alle Kanäle eine Minute lang frei, beginnt das Einspielen selbsttätig (mit Sicherung wie oben). Kann es dann nicht beginnen (z. B. weil inzwischen „SD-Karte schonen“ an ist), steht der Grund in der Vormerkung; es wird nicht weiter versucht. „Verwerfen“ entfernt die Datei samt Vormerkung.</p>
+<div class="hinweis"><b>Von 0.9.0 aus einmal von Hand:</b> Das Pi-Paket 0.9.0 hat noch keinen Aktualisierungshelfer. Das Paket <code>akkuwerkzeug_0.9.3-1_all.deb</code> auf den Pi kopieren (z. B. mit <code>scp</code>) und per SSH <code>sudo apt install ./akkuwerkzeug_0.9.3-1_all.deb</code> ausführen (kein Internet nötig) – auch dabei wird vorher gesichert. Danach gehen alle weiteren Aktualisierungen im Browser.</div>
+<p><b>Nach Updates suchen:</b> ist ab Werk <b>aus</b>. Eingeschaltet (mit Rückfrage) fragt der Pi nur auf Knopfdruck bzw. – wenn so gewählt – einmal täglich die öffentliche Liste der Fassungen bei GitHub ab, ohne Daten über Rechner, Akkus oder Geräte, und meldet nur. Heruntergeladen wird erst nach Rückfrage, eingespielt erst nach einer weiteren; selbsttätig installiert wird nie.</p>
+<div class="ungeprueft"><b>Ungeprüft:</b> Der Aktualisierungshelfer ist nur nachgestellt geprüft (simuliert), noch nicht am echten Pi.</div>
 
 <h3 id="deinstallieren">12.6 Deinstallieren</h3>
 <ul>
@@ -832,11 +886,12 @@ Aktualisierungen suchen …</i> stellt das Programm eine einzige Anfrage an GitH
 Liste der veröffentlichten Fassungen ab. Dabei werden keine Daten über Rechner, Akkus oder Ladegeräte gesendet; GitHub sieht wie
 bei jedem Webseitenaufruf die IP-Adresse. Die Einwilligung ist jederzeit zurücknehmbar (das schaltet auch die Automatik aus).
 Programm, Android-App und jede Anleitung je Sprache sind einzeln wählbar; geladen wird nur nach Rückfrage, installiert nie von
-selbst. Die App fragt nicht selbst im Internet nach, sondern erfährt über den Mac von einer neuen Fassung. Dienst und Pi prüfen
-nicht selbst. Einzelheiten: <a href="../bedienung/bedienung.de.html#aktualisierung">Bedienungsanleitung, Aktualisierungen</a>.</li>
+selbst. Die App fragt nicht selbst im Internet nach, sondern erfährt über den Mac von einer neuen Fassung. Der Dienst prüft nicht
+selbst; der Pi nur nach eigener Einwilligung auf der Einrichtungsseite (seit 0.9.3, ab Werk aus, <a href="#pi-aktualisierung">Abschnitt 12.5</a>). Einzelheiten: <a href="../bedienung/bedienung.de.html#aktualisierung">Bedienungsanleitung, Aktualisierungen</a>.</li>
 <li>Angesprochen werden nur Ziele, die Du einträgst: MQTT-Broker, AGFEO-Anlage, Webhook, Netzablage. Die App spricht nur mit der eingetragenen Adresse.</li>
-<li>Auf dem Pi geht nach der Ersteinrichtung nur noch der Zeitabgleich (NTP) ungefragt ins Netz. Internet braucht man nur für bewußte Schritte wie <code>akkuwerkzeug-drucker an</code> oder <code>apt upgrade</code>.</li>
-<li>Paßwörter werden nur als Prüfwerte gespeichert. Dateien mit Zugangsdaten sind nur für den eigenen Benutzer lesbar.</li>
+<li>Auf dem Pi geht nach der Ersteinrichtung nur noch der Zeitabgleich (NTP) ungefragt ins Netz (dazu, nur wenn eingeschaltet, die Updatesuche). Internet braucht man nur für bewußte Schritte wie <code>akkuwerkzeug-drucker an</code> oder <code>apt upgrade</code>.</li>
+<li>Paßwörter werden nur als Prüfwerte gespeichert. Dateien mit Zugangsdaten sind nur für den eigenen Benutzer lesbar. Zugriffe mit dem Token werden nur mit Adresse, Programmkennung und Zeit vermerkt.</li>
+<li><b>HTTPS (seit 0.9.3, ab Werk aus):</b> Schlüssel und Zertifikate entstehen auf dem eigenen Rechner (Ordner nur für den eigenen Benutzer lesbar, Schlüssel 0600); sie gehen nicht in Sicherungen oder Infoausgaben. Die eigene Zertifizierungsstelle gilt nur für Heimnetz-Namen. Auf dem Raspberry Pi liegen die Zertifikate in <code>/var/lib/akkuwerkzeug/zertifikate</code> auf der SD-Karte und werden auch bei Netzablage oder RAM-Puffer nie abgeglichen – der private Schlüssel der Zertifizierungsstelle verläßt das Gerät nicht; „SD-Karte schonen“ legt die Zertifizierungsstelle vorher an. Mitteilungen im Browser holt die geöffnete Seite selbst beim Rechner ab – es gibt keinen Push-Dienst und keinen Umweg über das Internet.</li>
 <li>Die Daten bleiben auf Deinen Geräten. Der Code für die Handy-Kopplung enthält weder Token noch Paßwort.</li>
 </ul>
 
@@ -864,6 +919,9 @@ nicht selbst. Einzelheiten: <a href="../bedienung/bedienung.de.html#aktualisieru
 <tr><td><b>Schnittstellen bleiben aus</b></td><td>Einwilligung im Reiter „Allgemein“ fehlt, oder das Token ist kürzer als 12 Zeichen. Die Statuszeile im Reiter „Allgemein“ nennt den Grund.</td></tr>
 <tr><td><b>Start über Webseite oder App geht nicht</b></td><td>„Start/Stopp über HTTP erlauben“ aus, Treiber nicht freigegeben, Recht „steuern“ fehlt oder Startprüfung nicht bestanden. Die Meldung nennt den Grund.</td></tr>
 <tr><td><b>Drucken über Webseite geht nicht</b></td><td>Schalter „drucken“ bzw. Recht „drucken“ fehlt; Drucker nicht in CUPS (<code>lpstat -p</code>) bzw. am Pi <code>akkuwerkzeug-drucker an</code> noch nicht ausgeführt.</td></tr>
+<tr><td><b>Anmeldung mit Paßwort abgelehnt</b> („Die Benutzeranmeldung ist am Rechner ausgeschaltet“)</td><td>Am Rechner unter <i>Schnittstellen → HTTP / Webseite</i> „Benutzeranmeldung“ anhaken und <b>speichern</b> – oder mit dem Token bzw. per Code koppeln (<a href="#benutzer-einschalten">Abschnitt 7.1</a>).</td></tr>
+<tr><td><b>Paßwort nicht angenommen</b></td><td>Der Verwalter hat die Paßwortregeln hart eingestellt; die Meldung nennt, was fehlt (<a href="#passwortregeln">Abschnitt 7.8</a>).</td></tr>
+<tr><td><b>Pi-Aktualisierung abgelehnt</b></td><td>„SD-Karte schonen“ ist an, Signatur oder Prüfsumme stimmen nicht, oder die Datei ist nicht neuer. Die Meldung nennt den Grund; das Protokoll steht unter <i>Einrichtung → Aktualisierung</i> (<a href="#pi-aktualisierung">Abschnitt 12.5</a>).</td></tr>
 <tr><td><b>Anmeldung gesperrt</b></td><td>Nach 5 Fehlversuchen ist die Adresse eine Minute gesperrt. Warten, Paßwort prüfen. Vergessenes Paßwort: ein anderer Verwalter setzt ein neues.</td></tr>
 <tr><td><b>Programmsperre-Paßwort vergessen</b></td><td><code>Programmsperre.json</code> löschen (<a href="#programmsperre">Abschnitt 7.7</a>).</td></tr>
 <tr><td><b>MQTT verbindet nicht</b></td><td>Broker-Adresse, Port, Benutzer, TLS prüfen; der Reiter „Allgemein“ zeigt „MQTT nicht verbunden (…)“ mit Grund. Präfix nur a–z, 0–9 und „_“.</td></tr>
@@ -872,6 +930,6 @@ nicht selbst. Einzelheiten: <a href="../bedienung/bedienung.de.html#aktualisieru
 </table>
 <p>Hilfreiche Protokolle: Programm in <code>~/Library/Logs</code> bzw. den Ordnern aus <a href="#datenorte">Abschnitt 12.1</a>; Windows-Fehlermeldungen mit <code>Akku-Werkzeug-Konsole.exe</code>; Dienst unter Linux mit <code>journalctl -u akkuwerkzeug -n 100 --no-pager</code>; Pi-Erststart in <code>/var/log/akkuwerkzeug-erststart.log</code>. Die Gerätekommunikation zeigt der Datenmonitor (<i>Akkus → Datenmonitor (Gerätekommunikation) …</i>).</p>
 
-<p style="margin-top:24pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Einrichtung und Verwaltung · Fassung <span class="fassung">0.9.2</span> · Dezember 2026 · GPL v2 oder später</p>
+<p style="margin-top:24pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Einrichtung und Verwaltung · Fassung <span class="fassung">0.9.3</span> · Dezember 2026 · GPL v2 oder später</p>
 </body>
 </html>

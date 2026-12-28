@@ -3,7 +3,7 @@ Version: @VERSION@
 Architecture: all
 Maintainer: Mathias (Akku-Werkzeug) <noreply@invalid>
 Installed-Size: @GROESSE@
-Depends: python3 (>= 3.11), python3-serial, adduser, systemd
+Depends: python3 (>= 3.11), python3-serial, python3-cryptography, adduser, systemd
 Recommends: avahi-daemon
 Suggests: network-manager, python3-hid, python3-bleak, cups, printer-driver-dymo, gpiod, cifs-utils, nfs-common, rsync
 Section: misc

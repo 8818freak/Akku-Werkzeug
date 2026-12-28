@@ -24,6 +24,10 @@ MIN_MODUL_MM = 0.3         # kleinere Module druckt ein 180/300-dpi-Thermodrucke
 MIN_TEXT_MM = 1.8          # kleinste Zeilenhöhe (≈ 5 pt) / smallest line height
 MAX_TEXT_MM = 4.5          # größte Zeilenhöhe für Nebenfelder / largest line height for secondary fields
 PRIORITAET = dict(nummer=0, kapazitaet=1, typ=2, name=3, gemessen=4, kaufdatum=5, einsatzort=6)   # 0.6.0: Weglass-Reihenfolge
+# Mac-App 0.9.3: Kennzeichen „FT“ (Flachkopf) bleibt so lange wie möglich, gleich nach der Nummer
+# 0.9.3: the "FT" (flat top) mark stays as long as possible, right after the number
+PRIORITAET["flachkopf"] = 0.5
+FT_TEXT = "FT"
 MAX_NUMMER_MM = 8.0        # größte Zeilenhöhe der Nummer / largest line height of the number
 QR_RUHEZONE = 4
 POL_ABZUG = 5.0            # Rundzellen: Länge minus Pole und Ränder (vorsichtig) / length minus poles (cautious)
@@ -192,7 +196,10 @@ DPI_STANDARD = 300                # wenn Medium/Drucker nichts sagt / if media/p
 
 STANDARD = dict(bauform="AA", art="wickel", medium="ptouch12", frei_b=50.0, frei_h=20.0, fahne_b=20.0,
                 fahne_h=12.0, flach_b=40.0, flach_h=20.0, felder=list(STD_FELDER), code="auto", inhalt="auto",
-                falz=True)
+                falz=True,
+                # Mac-App 0.9.3: „FT“ auf Etiketten von Flachkopf-Akkus (ab Werk an; erscheint nur bei markierten Akkus)
+                # 0.9.3: "FT" on labels of flat-top batteries (on by default; appears only on marked batteries)
+                ft=True)
 
 
 # --------------------------------------------------------------------------- Maße / dimensions
@@ -357,8 +364,31 @@ def code_waehlen(nummer, seite_mm, code="auto", inhalt="auto", modul_min=None):
 
 
 # --------------------------------------------------------------------------- Inhalt / content
+def _englisch():
+   """Mac-App 0.9.3: True, wenn die Programmsprache nicht Deutsch ist (Etikettentexte, Dezimalzeichen).
+   0.9.3: True if the program language is not German (label texts, decimal mark)."""
+   try:
+      from . import texte as _T
+      return _T.sprache() != "de"
+   except Exception:
+      return False
+
+
+def _wort(text):
+   """Mac-App 0.9.3: kurzer Etikettentext in der Programmsprache (Katalog). / short label text in the program language."""
+   try:
+      from . import texte as _T
+      return _T.uebersetzen(text)
+   except Exception:
+      return text
+
+
 def _mah(ah):
-   return "%d mAh" % round(ah * 1000) if ah < 10 else ("%s Ah" % ("%.1f" % ah).replace(".", ","))
+   # Mac-App 0.9.3: Dezimalzeichen nach Programmsprache / decimal mark per program language
+   if ah < 10:
+      return "%d mAh" % round(ah * 1000)
+   t = "%.1f" % ah
+   return "%s Ah" % (t if _englisch() else t.replace(".", ","))
 
 
 def werte(nummer, felder, daten=None):
@@ -376,9 +406,9 @@ def werte(nummer, felder, daten=None):
       elif f == "kapazitaet" and daten.get("cnenn"):
          t = _mah(daten["cnenn"])
       elif f == "gemessen" and daten.get("gemessen"):
-         t = "gem. " + _mah(daten["gemessen"]) + ((" " + daten["gemessen_am"]) if daten.get("gemessen_am") else "")
+         t = _wort("gem.") + " " + _mah(daten["gemessen"]) + ((" " + daten["gemessen_am"]) if daten.get("gemessen_am") else "")
       elif f == "kaufdatum" and daten.get("kaufdatum"):
-         t = "Kauf " + daten["kaufdatum"]
+         t = _wort("Kauf") + " " + daten["kaufdatum"]
       elif f == "typ":
          t = daten.get("typ") or ""
       elif f == "einsatzort":
@@ -386,6 +416,27 @@ def werte(nummer, felder, daten=None):
       if t:
          aus.append((f, t))
    return aus
+
+
+def ft_einfuegen(texte, cfg, daten):
+   """Mac-App 0.9.3: „FT“ vorn an die Kapazitätszeile setzen („FT 2.000 mAh“), wenn eingeschaltet (cfg „ft“) und der
+   Akku als Flachkopf markiert ist (daten „flachkopf“) – keine eigene Zeile mehr, damit auf kleinen Etiketten (11353)
+   nicht der Name verdrängt wird. Gibt es keine Kapazitätszeile (Feld abgewählt oder Kapazität unbekannt), bleibt
+   „FT“ als eigene kurze Zeile hinter der Nummer, damit das Merkmal nicht verlorengeht. Sonst unverändert.
+   0.9.3: put "FT" in front of the capacity line ("FT 2.000 mAh") if switched on and the battery is marked as flat
+   top – no separate line any more so the name is not pushed off small labels (11353). Without a capacity line
+   (field deselected or capacity unknown) "FT" stays a short line of its own after the number so the mark is not
+   lost. Otherwise unchanged."""
+   if not (cfg.get("ft", True) and (daten or {}).get("flachkopf")):
+      return texte
+   texte = list(texte)
+   k = next((j for j, (f, _t) in enumerate(texte) if f == "kapazitaet"), None)
+   if k is not None:
+      texte[k] = ("kapazitaet", FT_TEXT + " " + texte[k][1])
+      return texte
+   i = next((j + 1 for j, (f, _t) in enumerate(texte) if f == "nummer"), 0)
+   texte.insert(i, ("flachkopf", FT_TEXT))
+   return texte
 
 
 def akkudaten(nummer):
@@ -397,6 +448,7 @@ def akkudaten(nummer):
       if a is None:
          return d
       d["name"] = a["bezeichnung"] or a["vname"] or ""
+      d["vorlage"] = a["vname"] or ""            # Mac-App 0.9.3: für bauform_vorschlag / for bauform_vorschlag
       d["cnenn"] = a["cnenn"]
       kd = (a["kaufdatum"] if "kaufdatum" in a.keys() else "") or ""
       if len(kd) >= 7 and kd[4] == "-":
@@ -411,6 +463,8 @@ def akkudaten(nummer):
       d["typ"] = ch
       d["bauform"] = (a["bauform"] if "bauform" in a.keys() else "") or ""
       d["einsatzort"] = (a["einsatzort"] if "einsatzort" in a.keys() else "") or ""
+      from . import flachkopf as FK
+      d["flachkopf"] = FK.von_zeile(a)          # Mac-App 0.9.3 / 0.9.3
       g, am = akkudb.gemessene_kapazitaet(nummer)
       if g:
          d["gemessen"] = g
@@ -420,9 +474,55 @@ def akkudaten(nummer):
    return d
 
 
+# Mac-App 0.9.3 (N7): Bauform-Texte, wie sie Akkutyp-Fenster und Schnellvorlagen speichern („9V-Block“,
+# „AA (Mignon)“, „Akkupack“ …), und Alltagsnamen → Schlüssel. Vorher kannte bauform_vorschlag nur die Texte der
+# Akkuvorlagen-Dateien, ein 9-V-Block aus den Schnellvorlagen bekam deshalb „AA (Mignon)“.
+# 0.9.3 (N7): cell size texts as stored by the battery type window and quick templates ("9V-Block", "AA (Mignon)",
+# "Akkupack" …) and everyday names → key. Before, bauform_vorschlag only knew the texts of the template files, so a
+# 9 V block from the quick templates got "AA (Mignon)".
+_BAUFORM_NAMEN = {"9vblock": "9V", "9v": "9V", "eblock": "9V", "6f22": "9V", "6lr61": "9V", "6hr61": "9V",
+                  "pp3": "9V", "mignon": "AA", "micro": "AAA", "mikro": "AAA", "mini": "AAAA", "baby": "C",
+                  "mono": "D", "subc": "SubC", "akkupack": "Pack", "pack": "Pack", "bleiakku": "Pack",
+                  "hr6": "AA", "lr6": "AA", "hr03": "AAA", "lr03": "AAA", "hr14": "C", "lr14": "C", "hr20": "D",
+                  "lr20": "D"}
+# eindeutige Wörter im Namen eines Akkus (nur als letzter Rückgriff) / unambiguous words in a battery's name
+_RE_NAME_BAUFORM = ((re.compile(r"\b(?:9[\s-]?V[\s-]?Block|E[\s-]?Block|6F22|6[HL]R61)\b", re.I), "9V"),
+                    (re.compile(r"\bMignon\b", re.I), "AA"), (re.compile(r"\bMi[ck]ro\b", re.I), "AAA"),
+                    (re.compile(r"\bBaby\b", re.I), "C"), (re.compile(r"\bMono\b", re.I), "D"))
+
+
+def bauform_schluessel(text):
+   """Mac-App 0.9.3: Bauform-Schlüssel (BAUFORMEN) aus einem gespeicherten Bauform-Text oder None.
+   0.9.3: cell size key (BAUFORMEN) from a stored cell size text, or None."""
+   t = (text or "").strip()
+   if not t:
+      return None
+   if t in BAUFORM_AUS_VORLAGE:
+      return BAUFORM_AUS_VORLAGE[t]
+   kern = t.split("(")[0].strip()                  # „AA (Mignon)“ → „AA“
+   if kern in BAUFORM_AUS_VORLAGE:
+      return BAUFORM_AUS_VORLAGE[kern]
+   for teil in (t, kern) + tuple(x.strip() for x in t[len(kern):].strip("() ").split(",") if x.strip()):
+      k = re.sub(r"[\s\-_/.]", "", teil.lower())
+      if k in _BAUFORM_NAMEN:
+         return _BAUFORM_NAMEN[k]
+   return None
+
+
 def bauform_vorschlag(nummer):
-   """Bauform-Schlüssel aus der Akkuvorlage oder None. / cell size key from the battery template or None."""
-   return BAUFORM_AUS_VORLAGE.get(akkudaten(nummer).get("bauform", ""))
+   """Bauform-Schlüssel aus der Bauform des Akkus bzw. seiner Vorlage, sonst aus eindeutigen Wörtern im Namen
+   (9-V-Block, Mignon …), sonst None (dann gilt die Vorgabe AA). Mac-App 0.9.3: auch „9V-Block“, „AA (Mignon)“ …
+   cell size key from the battery's (template's) cell size, else from unambiguous words in the name, else None
+   (then the default AA applies). 0.9.3: also "9V-Block", "AA (Mignon)" …"""
+   d = akkudaten(nummer)
+   k = bauform_schluessel(d.get("bauform", ""))
+   if k:
+      return k
+   for name in (d.get("name", ""), d.get("vorlage", "")):
+      for rx, schl in _RE_NAME_BAUFORM:
+         if name and rx.search(name):
+            return schl
+   return None
 
 
 def serie(praefix, start, anzahl, stellen=0):
@@ -569,7 +669,9 @@ def anordnen(nummer, cfg, daten=None):
    b, h, hinweise, _ = groesse(cfg)
    cfg["modul_min"] = MEDIEN[cfg["medium"]].get("modul_min") or MIN_MODUL_MM
    bf, art = cfg["bauform"], cfg["art"]
-   texte = werte(nummer, cfg["felder"], daten)
+   if daten is None:
+      daten = akkudaten(nummer)
+   texte = ft_einfuegen(werte(nummer, cfg["felder"], daten), cfg, daten)
    items, code, weg = [], None, []
    if art == "fahne":
       fb = max(5.0, min(float(cfg["fahne_b"]), (b - 4.0) / 2))
@@ -595,7 +697,7 @@ def anordnen(nummer, cfg, daten=None):
       hinweise.append("Code sehr klein (Modul %s mm) – Scannen evtl. unsicher; größeres Etikett oder „nur die Nummer“."
                       % ("%.2f" % code["modul"]).replace(".", ","))
    if weg:
-      namen = dict(FELDER)
+      namen = dict(FELDER, flachkopf=FT_TEXT)
       hinweise.append("Kein Platz für: %s." % ", ".join(namen.get(f, f) for f in weg))
    return dict(b=b, h=h, items=items, code=code, weg=weg, hinweise=hinweise)
 

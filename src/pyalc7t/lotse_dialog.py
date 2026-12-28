@@ -14,6 +14,70 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from .alccore import *
 from . import lotse as L, lotse_quelle as LQ
+from . import texte as _TX
+
+
+# DE: Mac-App 0.9.3 (neunter Windows-Test): alle zusammengesetzten Texte des Fensters in der Sprache der Oberfläche –
+#     Satzbau aus dem Katalog [lotse_dlg], Bausteine aus lotse.py (Gründe, Prüftexte, Kanalnamen) über die
+#     Rückwärtssuche (_TX.uebersetzen), Zahlen mit dem Dezimalzeichen der Sprache. Nutzerdaten (Typname) bleiben.
+# EN: 0.9.3 (ninth Windows test): all composed texts of the window in the UI language – sentence structure from the
+#     catalogue [lotse_dlg], building blocks from lotse.py via the reverse lookup, numbers with the language's
+#     decimal sign. User data (type name) stays as entered.
+def _en():
+   """True, wenn die Oberfläche nicht deutsch ist. / True if the UI is not German."""
+   return _TX.sprache() != "de"
+
+
+def _t(schluessel, **werte):
+   """Katalogtext aus [lotse_dlg] in der Sprache der Oberfläche. / catalogue text from [lotse_dlg] in the UI language."""
+   return _TX.t("lotse_dlg." + schluessel, **werte)
+
+
+def _u(text):
+   """Deutschen Baustein (aus lotse.py) übersetzen; leer bleibt leer. / translate a German building block."""
+   return _TX.uebersetzen(text) if text else text
+
+
+def _gross(text):
+   """Erster Buchstabe groß (Fachwortliste schreibt z. B. „first check-in“ klein). / first letter upper case."""
+   return text[:1].upper() + text[1:] if text else text
+
+
+def _zahl(x, n=3):
+   """Zahl wie lotse._z, im Englischen mit Punkt. / number as lotse._z, with a point in English."""
+   t = L._z(x, n)
+   return t.replace(",", ".") if _en() else t
+
+
+def _dauer(sek):
+   """Grobe Dauer („ca. 2 h 05 min“) in der Sprache der Oberfläche. / rough duration in the UI language."""
+   return _u(L.dauer_text(sek))
+
+
+def _kanal(x):
+   """Gerät · Kanal eines Kanaleintrags in der Sprache der Oberfläche. / device · channel in the UI language."""
+   if x is None:
+      return ""
+   return (x.get("titel_en") or _u(x.get("titel", ""))) if _en() else x.get("titel", "")
+
+
+def _wert(text):
+   """Wert mit Dezimalkomma (z. B. „0,5 A“) im Englischen mit Punkt, Wörter übersetzt. / value in the UI language."""
+   import re
+   w = _u(text)
+   return re.sub(r"(\d),(\d)", r"\1.\2", w) if _en() and isinstance(w, str) else w
+
+
+def _meldung(parent, text):
+   """DE: Nicht-modaler Hinweis mit dem Fenster als Eltern: Wird das Fenster geschlossen, während der Hinweis offen
+   ist, verschwindet er mit (kein verschachtelter Ereignisschleifen-Lauf über einem gelöschten Fenster – Absturz
+   0xc0000374 im neunten Windows-Test). EN: non-modal note parented to the window: closing the window while the note
+   is open removes it too (no nested event loop over a deleted window – crash 0xc0000374 in the ninth Windows test)."""
+   box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Information, L.NAME, text, QtWidgets.QMessageBox.Ok, parent)
+   box.setAttribute(QtCore.Qt.WA_DeleteOnClose)
+   box.setWindowModality(QtCore.Qt.NonModal)
+   box.show()    # nicht open(): das wäre fenstermodal / not open(): that would be window-modal
+   return box
 
 
 def _akku(nr):
@@ -106,30 +170,40 @@ class LotseDialog(QtWidgets.QDialog):
       # --- Einlegen / insertion
       self.einleg_box = QtWidgets.QGroupBox("Einlegen")
       el = QtWidgets.QGridLayout(self.einleg_box)
+      # Mac-App 0.9.3: Flachkopf-Akku → Kontakt-Hinweis schon beim Einlegen (sonst unsichtbar)
+      # 0.9.3: flat-top battery → contact hint already when inserting (hidden otherwise)
+      self.fk_text = QtWidgets.QLabel(""); self.fk_text.setWordWrap(True)
+      self.fk_text.setStyleSheet("color:#b35c00; font-weight:600")
+      self.fk_text.setVisible(False)
+      el.addWidget(self.fk_text, 0, 0, 1, 2)
       self.k_liegt = QtWidgets.QPushButton("Liegt im vorgeschlagenen Kanal – Spannung prüfen")
       self.k_liegt.clicked.connect(self.pruefen)
-      el.addWidget(self.k_liegt, 0, 0, 1, 2)
+      el.addWidget(self.k_liegt, 1, 0, 1, 2)
       self.pruef_text = QtWidgets.QLabel(""); self.pruef_text.setWordWrap(True)
-      el.addWidget(self.pruef_text, 1, 0, 1, 2)
+      el.addWidget(self.pruef_text, 2, 0, 1, 2)
       self.k_los = QtWidgets.QPushButton("Leg los")
       self.k_los.setMinimumHeight(48)
       f = self.k_los.font(); f.setPointSize(f.pointSize() + 4); f.setBold(True); self.k_los.setFont(f)
       self.k_los.clicked.connect(self.leg_los)
-      el.addWidget(self.k_los, 2, 0, 1, 2)
+      el.addWidget(self.k_los, 3, 0, 1, 2)
       lay.addWidget(self.einleg_box)
 
       # --- Mac-App 0.8.7: laufende und wartende Pläne mit klarem Zustand („wartet, bis … frei ist“)
       # 0.8.7: running and waiting plans with a clear state ("waiting until … is free")
       self.plan_box = QtWidgets.QGroupBox("Laufende und wartende Pläne")
       pl = QtWidgets.QVBoxLayout(self.plan_box)
-      self.planliste = QtWidgets.QListWidget(); self.planliste.setMaximumHeight(130)   # 0.9.2: Platz für „Am Ladegerät“ / room for "at the charger"
-      pl.addWidget(self.planliste)
+      # DE: Mac-App 0.9.3 (achter Windows-Test): Die Liste füllt die Gruppe (vorher höchstens 130 px hoch und mittig
+      #     mit Leerraum darüber und darunter, sobald das Fenster größer war); Platz für „Am Ladegerät“ bleibt.
+      # EN: 0.9.3 (eighth Windows test): the list fills the group (before at most 130 px, centred with empty space
+      #     above and below once the window was larger); room for "at the charger" stays.
+      self.planliste = QtWidgets.QListWidget(); self.planliste.setMinimumHeight(90)
+      pl.addWidget(self.planliste, 1)
       self.k_plan_weg = QtWidgets.QPushButton("Gewählten Plan beenden …")
       self.k_plan_weg.setToolTip("Beendet nur den Plan; ein laufender Kanal läuft weiter (Stoppen am Gerät bzw. "
                                  "in der Kachel).")
       self.k_plan_weg.clicked.connect(self.plan_beenden)
       pl.addWidget(self.k_plan_weg, 0, QtCore.Qt.AlignLeft)
-      lay.addWidget(self.plan_box)
+      lay.addWidget(self.plan_box, 1)
 
       # --- Meldungen und Einstellungen / notes and settings
       self.meldliste = QtWidgets.QListWidget(); self.meldliste.setMaximumHeight(110)
@@ -188,7 +262,9 @@ class LotseDialog(QtWidgets.QDialog):
       EN: shows the latest pilot messages (for the battery), refills the list only when it changed."""
       nr = self.a["nummer"] if self.a is not None else None
       m = [x for x in L.meldungen(30) if not nr or x.get("akku") in (nr, "")][-8:]
-      texte = ["%s  %s" % (x.get("zeit", "")[11:16], x.get("text", "")) for x in m]
+      # Mac-App 0.9.3: Meldungen werden deutsch gemerkt und in der Sprache der Oberfläche gezeigt
+      # 0.9.3: notes are stored in German and shown in the UI language
+      texte = ["%s  %s" % (x.get("zeit", "")[11:16], _TX.uebersetzen(x.get("text", ""))) for x in m]
       if texte != [self.meldliste.item(i).text() for i in range(self.meldliste.count())]:
          self.meldliste.clear(); self.meldliste.addItems(texte); self.meldliste.scrollToBottom()
       self.plaene_laden()
@@ -202,8 +278,12 @@ class LotseDialog(QtWidgets.QDialog):
       except Exception:
          pass
       pl = L.plaene()
-      texte = ["Akku %s · %s · %s" % (p.get("nummer"), L.ZWECKE.get(p.get("zweck"), (p.get("zweck"),))[0],
-                                      L.plan_status(p)) for p in pl]
+      # Mac-App 0.9.3 (achter Windows-Test): Zeile in der Sprache der Oberfläche (vorher immer deutsch)
+      # 0.9.3 (eighth Windows test): line in the UI language (before always German)
+      en = _TX.sprache() != "de"
+      texte = ["%s · %s · %s" % (_TX.uebersetzen("Akku %s" % p.get("nummer")),
+                                 _TX.uebersetzen(L.ZWECKE.get(p.get("zweck"), (p.get("zweck"),))[0]),
+                                 L.plan_status(p, en)) for p in pl]
       # Mac-App 0.9.2: Schritte am Ladegerät als eigene, fette Zeile mit Symbol (Text aus dem Katalog)
       # Mac app 0.9.2: steps at the charger as an extra bold line with a symbol (text from the catalogue)
       ag = [L.am_geraet(p) for p in pl]
@@ -228,11 +308,10 @@ class LotseDialog(QtWidgets.QDialog):
       running)."""
       it = self.planliste.currentItem()
       if it is None:
-         QtWidgets.QMessageBox.information(self, L.NAME, "Bitte zuerst einen Plan in der Liste wählen."); return
+         self._hinweis = _meldung(self, _t("plan_waehlen")); return
       nr = it.data(QtCore.Qt.UserRole)
-      if QtWidgets.QMessageBox.question(self, L.NAME, "Plan für Akku %s beenden?\n\nEin laufender Kanal läuft "
-                                        "weiter; stoppen bitte am Gerät bzw. in der Kachel." % nr) != \
-            QtWidgets.QMessageBox.Yes:
+      if QtWidgets.QMessageBox.question(self, L.NAME, _t("plan_beenden_frage", nr=nr)) != QtWidgets.QMessageBox.Yes \
+            or not self.isVisible():          # Mac-App 0.9.3: inzwischen geschlossen / closed meanwhile
          return
       L.plan_entfernen(nr)
       L.melden("%s: Akku %s – Vorgang abgebrochen" % (L.NAME, nr), nr)
@@ -261,23 +340,23 @@ class LotseDialog(QtWidgets.QDialog):
          if w is not None:
             w.deleteLater()
       if self.a is None:
-         self.akkutext.setText("Akku „%s“ ist nicht erfaßt." % nr if nr else "")
+         self.akkutext.setText(_t("akku_nicht_erfasst", nr=nr) if nr else "")
          self._zeigen_fuer(None); return
       if self.a["vorlage_id"] is None or self.a["vname"] is None:
-         self.akkutext.setText("Akku %s hat keinen Akkutyp – bitte zuerst in der Akku-Liste zuordnen." % self.a["nummer"])
+         self.akkutext.setText(_t("ohne_typ", nr=self.a["nummer"]))
          self.a = None; self._zeigen_fuer(None); return
-      gast = " (Gastakku)" if str(self.a["nummer"]).startswith("G-") else ""
-      self.akkutext.setText("<b>Akku %s</b>%s: %s – %d Zelle(n) %s, %s Ah" % (
-         self.a["nummer"], gast, self.a["vname"], self.a["zellen"] or 0, dict_akku_typ.get(self.a["akkutyp"], "?"),
-         L._z(self.a["cnenn"] or 0, 3)))
+      gast = _t("gast") if str(self.a["nummer"]).startswith("G-") else ""
+      self.akkutext.setText(_t("akkuzeile", nr=self.a["nummer"], gast=gast, name=self.a["vname"],
+                               zellen=self.a["zellen"] or 0, typ=_u(dict_akku_typ.get(self.a["akkutyp"], "?")),
+                               cnenn=_zahl(self.a["cnenn"] or 0, 3)))
       self.akkutext.setTextFormat(QtCore.Qt.RichText)
       o = L.offener_schritt(self.a["nummer"])
       if o:
-         b = QtWidgets.QPushButton("Nächster Schritt: %s" % L.ZWECKE.get(o[0], (o[0],))[0])
+         b = QtWidgets.QPushButton(_t("naechster_schritt", zweck=_u(L.ZWECKE.get(o[0], (o[0],))[0])))
          b.clicked.connect(lambda _=False, zz=o[0]: self.zweck_waehlen(zz))
          self.vorschlag_lay.addWidget(b)
       for v in L.vorschlaege(self.a):
-         b = QtWidgets.QPushButton("%s – %s" % (v["name"], v["grund"]))
+         b = QtWidgets.QPushButton("%s – %s" % (_gross(_u(v["name"])), _u(v["grund"])))
          b.setStyleSheet("text-align:left; padding:4px 8px")
          b.clicked.connect(lambda _=False, zz=v["zweck"]: self.zweck_waehlen(zz))
          self.vorschlag_lay.addWidget(b)
@@ -291,7 +370,8 @@ class LotseDialog(QtWidgets.QDialog):
          return
       if zweck == "leer_voll":
          text, frage = L.leer_voll_hinweis(self.a)
-         if frage and QtWidgets.QMessageBox.question(self, L.NAME, text) != QtWidgets.QMessageBox.Yes:
+         if frage and (QtWidgets.QMessageBox.question(self, L.NAME, _u(text)) != QtWidgets.QMessageBox.Yes
+                       or not self.isVisible()):      # Mac-App 0.9.3: inzwischen geschlossen / closed meanwhile
             return
       self.zweck = zweck
       o = L.offener_schritt(self.a["nummer"])
@@ -300,38 +380,40 @@ class LotseDialog(QtWidgets.QDialog):
       self.wahl = self.erg["vorschlag"]
       self.andere.clear()
       for x in self.erg["alle"]:
-         self.andere.addItem("%s – %s%s" % (x["titel"], x["programm_name"],
-                                           (", belegt (frei in %s)" % L.dauer_text(x["restzeit_s"])
-                                            if x.get("restzeit_s") else ", belegt") if x["belegt"] else ""), x)
+         self.andere.addItem("%s – %s%s" % (_kanal(x), _u(x["programm_name"]),
+                                           (_t("belegt_frei", dauer=_dauer(x["restzeit_s"]))
+                                            if x.get("restzeit_s") else _t("belegt")) if x["belegt"] else ""), x)
       self._kanal_zeigen()
 
    def _kanal_zeigen(self):
       """Gewählten Kanal mit Begründung zeigen; Hinweis, wenn ein besserer belegt oder nicht verbunden ist.
       EN: shows the chosen channel with reasons; a hint if a better one is busy or not connected."""
       e, w = self.erg, self.wahl
-      zn = L.ZWECKE.get(self.zweck, (self.zweck,))[0]
+      zn = _gross(_u(L.ZWECKE.get(self.zweck, (self.zweck,))[0]))
       teile = []
       nv = e.get("nicht_verbunden_besser")
       if nv is not None:
-         teile.append("<span style='color:#c60'>Am besten wäre <b>%s</b> (%s, etwa %s), aber das Gerät ist nicht "
-                      "verbunden. <b>%s</b></span>" % (nv["titel"], nv["programm_name"], L.dauer_text(nv["dauer_s"]),
-                                                     nv["aufforderung"]))
+         teile.append(_t("nv_besser", titel=_kanal(nv), programm=_u(nv["programm_name"]), dauer=_dauer(nv["dauer_s"]),
+                         aufforderung=nv.get("aufforderung_en") if _en() and nv.get("aufforderung_en")
+                         else nv["aufforderung"]))
       if e["belegt_besser"] is not None:
          b = e["belegt_besser"]
-         teile.append("Am besten wäre <b>%s</b>, aber belegt%s." % (
-            b["titel"], (" – frei in etwa %s" % L.dauer_text(b["restzeit_s"])) if b.get("restzeit_s") else ""))
+         # Mac-App 0.9.3: „frei in ca. …“ statt „frei in etwa ca. …“ / without the doubled "about"
+         teile.append(_t("belegt_besser", titel=_kanal(b),
+                         frei=_t("frei_in", dauer=_dauer(b["restzeit_s"])) if b.get("restzeit_s") else ""))
       if w is None and nv is not None:
-         teile.append("Zur Zeit ist kein verbundener Kanal passend frei.")
+         teile.append(_t("kein_verbunden"))
       elif w is None:
-         teile.append("Zur Zeit ist kein passender Kanal frei." if e["alle"] else
-                      "Kein Kanal paßt: " + "; ".join("%s: %s" % (u["titel"], u["grund"]) for u in e["ungeeignet"][:6]))
+         teile.append(_t("kein_frei") if e["alle"] else
+                      _t("kein_passt", liste="; ".join("%s: %s" % (_kanal(u), _u(u["grund"]))
+                                                       for u in e["ungeeignet"][:6])))
       else:
-         teile.append("<b>%s:</b> %s mit %s (Laden %s A, Entladen %s A, etwa %s)." % (
-            zn, w["titel"], w["programm_name"], L._z(w["ilad"], 3), L._z(w["ientl"], 3), L.dauer_text(w["dauer_s"])))
+         teile.append(_t("wahl", zweck=zn, titel=_kanal(w), programm=_u(w["programm_name"]), ilad=_zahl(w["ilad"], 3),
+                         ientl=_zahl(w["ientl"], 3), dauer=_dauer(w["dauer_s"])))
          if w.get("gruende_schlechter"):
-            teile.append("Schlechter als der beste: " + ", ".join(w["gruende_schlechter"]))
+            teile.append(_t("schlechter", liste=", ".join(_u(g) for g in w["gruende_schlechter"])))
          if w.get("hinweise"):
-            teile.append("Hinweis: " + "; ".join(w["hinweise"]))
+            teile.append(_t("hinweis", liste="; ".join(_u(h) for h in w["hinweise"])))
       self.kanaltext.setText("<br>".join(teile))
       self.k_warten.setVisible(e["belegt_besser"] is not None)
       self.k_naechst.setVisible((e["belegt_besser"] is not None or nv is not None) and w is not None)
@@ -340,7 +422,11 @@ class LotseDialog(QtWidgets.QDialog):
       if w is not None:
          for sp, wert in ((self.ilad, w["ilad"]), (self.ientl, w["ientl"])):
             sp.blockSignals(True); sp.setRange(0.0, max(wert, 0.001) * 4); sp.setValue(wert); sp.blockSignals(False)
-         self.k_liegt.setText("Liegt in %s – Spannung prüfen" % w["titel"])
+         self.k_liegt.setText(_t("liegt_in", titel=_kanal(w)))
+      # Mac-App 0.9.3: Flachkopf-Hinweis beim Einlegen / flat-top hint when inserting
+      from . import flachkopf as FK, texte as TX
+      fk = FK.einlegen_hinweis(self.a["nummer"] if self.a is not None else "", TX.sprache())
+      self.fk_text.setText(("⚠ " + fk) if fk else ""); self.fk_text.setVisible(bool(fk))
       self.pruef_ok = False; self.pruef_text.setText("")
       self._zeigen_fuer("kanal")
 
@@ -351,11 +437,13 @@ class LotseDialog(QtWidgets.QDialog):
       try:
          L.warten_anlegen(self.a["nummer"], self.zweck, b["gid"], b["kanal"])
       except L.PlanVorhanden as x:
-         QtWidgets.QMessageBox.information(self, L.NAME, x.text); return
+         self._hinweis = _meldung(self, _u(x.text)); return
       finally:
          self.k_warten.setEnabled(True)
       self.meldungen_laden()
-      QtWidgets.QMessageBox.information(self, L.NAME, "Sobald %s frei ist, kommt eine Meldung." % b["titel"])
+      # Mac-App 0.9.3 (neunter Windows-Test): nicht modal – Schließen des Fensters bei offener Box stürzte ab
+      # 0.9.3 (ninth Windows test): non-modal – closing the window with the box open crashed
+      self._hinweis = _meldung(self, _t("warten_info", titel=_kanal(b)))
 
    def naechstbester(self):
       """Den nächstbesten freien Kanal nehmen statt zu warten. / takes the next best free channel instead of waiting."""
@@ -376,7 +464,7 @@ class LotseDialog(QtWidgets.QDialog):
       try:
          g.do_Reconnect()
       except Exception as x:
-         QtWidgets.QMessageBox.warning(self, L.NAME, "Verbinden nicht möglich: %s" % x); return
+         self._hinweis = _meldung(self, _t("verbinden_nicht", fehler=x)); return
       QtCore.QTimer.singleShot(2500, lambda: self.zweck_waehlen(self.zweck) if self.zweck else None)
 
    def warten_verbindung(self):
@@ -387,10 +475,9 @@ class LotseDialog(QtWidgets.QDialog):
       try:
          L.warten_anlegen(self.a["nummer"], self.zweck, nv["gid"], nv["kanal"], True, nv.get("geraet_name") or "")
       except L.PlanVorhanden as x:
-         QtWidgets.QMessageBox.information(self, L.NAME, x.text); return
+         self._hinweis = _meldung(self, _u(x.text)); return
       self.meldungen_laden()
-      QtWidgets.QMessageBox.information(self, L.NAME, "Sobald %s verbunden ist, kommt eine Meldung."
-                                        % (nv.get("geraet_name") or nv["titel"]))
+      self._hinweis = _meldung(self, _t("verbunden_info", name=nv.get("geraet_name") or _kanal(nv)))
 
    def anderer_kanal(self, i):
       """Vorschlag überstimmen: anderen (freien) Kanal aus der Liste nehmen. / overrides with another free channel."""
@@ -398,14 +485,34 @@ class LotseDialog(QtWidgets.QDialog):
       if x is None:
          return
       if x["belegt"]:
-         QtWidgets.QMessageBox.information(self, L.NAME, "%s ist belegt." % x["titel"]); return
+         # DE: Mac-App 0.9.3 (zehnter Windows-Test): Der Hinweis kam direkt aus „activated“, während die Liste des
+         #     Auswahlfelds noch die Maus hielt – unter Windows wirkten danach Mausklicks im Lotsen nicht, solange der
+         #     Hinweis offen war. Darum erst nach dem Schließen der Liste zeigen (nächster Ereignisdurchlauf).
+         # EN: 0.9.3 (tenth Windows test): the note came straight from "activated" while the combo box popup still
+         #     held the mouse – on Windows, mouse clicks in the pilot then did nothing while the note was open. So
+         #     show it only after the popup has closed (next event loop pass).
+         text = _t("ist_belegt", titel=_kanal(x))
+         QtCore.QTimer.singleShot(0, self, lambda: self._belegt_hinweis(text))
+         return
       self.wahl = x
       self.erg = dict(self.erg, belegt_besser=None, nicht_verbunden_besser=None)
       self._kanal_zeigen()
 
+   def _belegt_hinweis(self, text):
+      """DE: Hinweis „… ist belegt.“ nicht-modal zeigen, nachdem die Liste des Auswahlfelds zu ist; die Liste wird
+      vorher sicher geschlossen und das Lotsenfenster bleibt aktiv bedienbar.
+      EN: shows the note "… is busy." non-modally after the combo box popup has closed; the popup is closed for
+      sure first and the pilot window stays usable with the mouse."""
+      if not self.isVisible():
+         return
+      self.andere.hidePopup()
+      if QtWidgets.QWidget.mouseGrabber() is not None:
+         QtWidgets.QWidget.mouseGrabber().releaseMouse()
+      self._hinweis = _meldung(self, text)
+
    def _ueberstimmt(self):
       self.pruef_ok = False; self.k_los.setEnabled(False)
-      self.pruef_text.setText("Ströme geändert – bitte erneut prüfen.")
+      self.pruef_text.setText(_t("stroeme_geaendert"))
 
    def pruefen(self):
       """Einlegen bestätigt: Kanal + Werte neu prüfen (Startprüfung), Spannung lesen.
@@ -415,16 +522,17 @@ class LotseDialog(QtWidgets.QDialog):
       x, fehler, abw = LQ.plan_pruefen(self.a["nummer"], self.zweck, w["gid"], w["kanal"], geraete,
                                        self.ilad.value(), self.ientl.value())
       if x is None:
-         self.pruef_ok = False; self.pruef_text.setText("Nicht möglich: %s" % fehler); self._zeigen_fuer("kanal"); return
+         self.pruef_ok = False; self.pruef_text.setText(_t("nicht_moeglich", fehler=_u(fehler)))
+         self._zeigen_fuer("kanal"); return
       u = LQ.spannung_von(geraete, w["gid"], w["kanal"])
       ok, stufe, text = L.spannung_pruefen(self.a, u)
+      text = _u(text)
       self._abw = abw
       self._u = u
       if abw:
-         text += "  Abweichend vom Vorschlag: " + ", ".join("%s %s" % kv for kv in abw.items())
+         text += _t("abweichend", liste=", ".join("%s %s" % (_u(k), _wert(v)) for k, v in abw.items()))
       if x["ilad"] < self.ilad.value() - 0.0005 or x["ientl"] < self.ientl.value() - 0.0005:
-         text += "  Ströme auf die Kanalgrenze begrenzt (Laden %s A, Entladen %s A)." % (L._z(x["ilad"], 3),
-                                                                                     L._z(x["ientl"], 3))
+         text += _t("begrenzt", ilad=_zahl(x["ilad"], 3), ientl=_zahl(x["ientl"], 3))
       self._x = x
       self.pruef_ok = bool(ok)
       self.pruef_text.setText(("✔ " if stufe == "ok" else "⚠ " if stufe == "warnung" else "✖ ") + text)
@@ -443,7 +551,7 @@ class LotseDialog(QtWidgets.QDialog):
       nr, zweck, abw, u = a["nummer"], self.zweck, dict(self._abw), self._u
       ri = LQ.ri_von(geraete, x["gid"], x["kanal"])
       self.k_los.setEnabled(False); self.pruef_ok = False
-      self.pruef_text.setText("Wird programmiert und gestartet …")
+      self.pruef_text.setText(_t("wird_gestartet"))
 
       def fertig(ok, text):
          # DE: Rückmeldung des Starts; bei Erfolg Plan anlegen. Das Fenster kann schon zu sein (RuntimeError).
@@ -452,7 +560,7 @@ class LotseDialog(QtWidgets.QDialog):
          if ok:
             L.plan_anlegen(nr, zweck, x["gid"], x["kanal"], "", abw, u_start=u, ri_mohm=ri)
          try:
-            self.pruef_text.setText(text)
+            self.pruef_text.setText(_u(text))
             self.meldungen_laden()
          except RuntimeError:
             pass

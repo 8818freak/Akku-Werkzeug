@@ -880,7 +880,12 @@ class LsdStart(QtWidgets.QDialog):
       self.resize(620, 0)
       a = akku(nummer)
       lay = QtWidgets.QVBoxLayout(self)
-      se_text = (
+      # Mac-App 0.9.3 (vierter Windows-Test): Vorlage erst übersetzen, dann befüllen
+      # 0.9.3 (fourth Windows test): translate the template first, then fill it in
+      from . import texte as _T
+      _u = _T.uebersetzen
+      kal = _u(", Kalendereintrag") if eingeschaltet() else ""
+      se_text = _u(
          "<p><b>Wieviel Ladung verliert Akku %s im Monat?</b> Geführter Ablauf für alle Zellchemien:</p>"
          "<ol><li><b>Laden:</b> „Test“ mißt die Kapazität und lädt den Akku danach voll.</li>"
          "<li><b>Ruhen:</b> den Akku unbenutzt liegen lassen – nicht laden. Die App erinnert am Fälligkeitstag "
@@ -890,8 +895,8 @@ class LsdStart(QtWidgets.QDialog):
          "verglichen (Akkutyp aus dem Katalog).</li></ol>"
          "<p style='color:gray'>Zimmertemperatur verwenden; Wärme beschleunigt die Selbstentladung. Bei Lithium und "
          "Blei ist der Verlust klein – längere Wartezeit gibt ein genaueres Ergebnis.</p>"
-         % (nummer, ", Kalendereintrag" if eingeschaltet() else ""))
-      t = QtWidgets.QLabel(se_text) if art == "selbstentladung" else QtWidgets.QLabel(
+         ) % (nummer, kal)
+      t = QtWidgets.QLabel(se_text) if art == "selbstentladung" else QtWidgets.QLabel(_u(
          "<p><b>Hat Akku %s geringe Selbstentladung (LSD)?</b> Auf dem Akku steht das oft nicht. "
          "Die App findet es heraus, indem sie mißt, wieviel Ladung nach einer Wartezeit noch drin ist:</p>"
          "<ol><li><b>Referenz:</b> „Test“ mißt die Kapazität und lädt den Akku danach voll "
@@ -902,7 +907,7 @@ class LsdStart(QtWidgets.QDialog):
          "<li><b>Ergebnis:</b> Restladung in %% der Referenz. LSD-Zellen behalten nach 90 Tagen meist über 85 %%, "
          "gewöhnliche NiMH nur 40–60 %%.</li></ol>"
          "<p style='color:gray'>Zimmertemperatur verwenden; Wärme beschleunigt die Selbstentladung.</p>"
-         % (nummer, ", Kalendereintrag" if eingeschaltet() else ""))
+         ) % (nummer, kal))
       t.setWordWrap(True); t.setTextFormat(QtCore.Qt.RichText)
       lay.addWidget(t)
       form = QtWidgets.QFormLayout()
@@ -918,7 +923,7 @@ class LsdStart(QtWidgets.QDialog):
       self.ref.addItem("Akku ist schon voll geladen und Kapazität bekannt – gleich warten", "vorhanden")
       form.addRow("Referenz:", self.ref)
       self.kal = QtWidgets.QCheckBox("Kalendereintrag am Fälligkeitstag anlegen (%s)" % (
-         "Programm „Kalender“" if plattform.kalender_direkt() else ".ics-Datei für Outlook, Thunderbird & Co."))
+         "Programm „Kalender“" if plattform.kalender_direkt() else ".ics-Datei für Outlook, Thunderbird && Co."))   # 0.9.3: „&&“ = sichtbares & (Qt-Kürzel) / visible &
       self.kal.setChecked(kalender_vorgabe() and eingeschaltet())
       self.kal.setEnabled(eingeschaltet())
       form.addRow("", self.kal)

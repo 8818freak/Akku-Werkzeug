@@ -5,7 +5,7 @@ set -u
 cd "$(dirname "$0")/../.."
 fehler=0
 echo "== Syntax der Shell-Skripte"
-for f in pi/deb/paket/usr/sbin/* pi/deb/paket/usr/bin/* pi/deb/paket/DEBIAN/postinst pi/deb/paket/DEBIAN/prerm \
+for f in pi/deb/paket/usr/sbin/* pi/deb/paket/usr/bin/* pi/deb/paket/DEBIAN/preinst pi/deb/paket/DEBIAN/postinst pi/deb/paket/DEBIAN/prerm \
          pi/deb/paket/DEBIAN/postrm pi/deb/paket/usr/lib/akkuwerkzeug/pi-gemeinsam.sh pi/abbild/boot/erststart.sh \
          pi/abbild/abbild_bauen.sh pi/test/pruefen.sh pi/test/erststart_probe.sh; do
     if bash -n "$f"; then echo "ok   $f"; else echo "FEHL $f"; fehler=1; fi
@@ -14,6 +14,7 @@ if command -v shellcheck >/dev/null; then shellcheck -S warning pi/deb/paket/usr
 else echo "(shellcheck nicht vorhanden – übersprungen)"; fi
 echo "== Python"
 python3 -m py_compile pi/deb/bauen.py pi/deb/paket/usr/lib/akkuwerkzeug/ram_abgleich.py pi/test/dienst_pi_probe.py \
+    pi/deb/paket/usr/lib/akkuwerkzeug/aktualisieren \
     pi/abbild/pakete_holen.py && echo "ok   py_compile" || fehler=1
 echo "== Paket bauen"
 python3 pi/deb/bauen.py || fehler=1
@@ -45,6 +46,13 @@ if [ -f "$IMG" ]; then
     MP=$(echo "$AUS" | awk -F'\t' '/Windows_FAT_32/{gsub(/^[ \t]+|[ \t]+$/,"",$NF); print $NF}')
     if [ -n "$MP" ] && ( cd "$MP/akkuwerkzeug" && shasum -a 256 -c SHA256SUMS >/dev/null ); then echo "ok   Prüfsummen im Abbild"; else echo "FEHL Prüfsummen im Abbild"; fehler=1; fi
     ls "$MP"/akkuwerkzeug/pakete/python3-serial_*_all.deb >/dev/null 2>&1 && echo "ok   python3-serial im Abbild" || { echo "FEHL python3-serial fehlt im Abbild"; fehler=1; }
+    # 0.9.3: python3-cryptography liegt bei oder ist schon im Grundabbild / is included or already in the base image
+    if ls "$MP"/akkuwerkzeug/pakete/python3-cryptography_*.deb >/dev/null 2>&1 || \
+       grep -q "python3-cryptography: im Grundabbild" "$MP/akkuwerkzeug/pakete/HERKUNFT.txt" 2>/dev/null; then
+        echo "ok   python3-cryptography im Abbild"
+    else
+        echo "FEHL python3-cryptography fehlt im Abbild"; fehler=1
+    fi
     cmp -s "$MP/akkuwerkzeug/erststart.sh" pi/abbild/boot/erststart.sh && echo "ok   erststart.sh im Abbild = Quelle" || { echo "FEHL erststart.sh im Abbild veraltet"; fehler=1; }
     hdiutil detach "$G" >/dev/null
 else

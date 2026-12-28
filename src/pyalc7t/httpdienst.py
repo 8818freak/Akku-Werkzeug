@@ -61,14 +61,48 @@
 #        Kanalnamen (Recht „steuern“; Token nur mit Schalter „steuern“) / own name, location, channel names
 #   Geräte-, Zustands- und Geräteantworten zusätzlich mit anzeigename, ort, kanalnamen, anzeige, anzeige_zeile1,
 #   anzeige_zeile2, hersteller, firmware (Kanäle: kanalname, kanal_anzeige) / additional display fields
+#   Ab 0.9.3 / from 0.9.3:
+#   Paßwortrichtlinie: einrichtung/stand, ich und benutzer liefern "passwortregeln" {laenge, ziffer, sonderzeichen,
+#   gross_klein, hart, text}; POST benutzer/passwortregeln (Recht „benutzer“). Paßwort setzen (einrichtung/passwort,
+#   ich/passwort, benutzer/anlegen|aendern) bei Verstoß: 400 mit code "passwort_warnung" (rueckfrage: true → mit
+#   "trotzdem": true erneut senden) bzw. "passwort_regel" (hart, abgelehnt, mit Grund).
+#   Benutzeranmeldung aus (Programm): POST anmelden → 403 code "benutzeranmeldung_aus"; einrichtung/stand ohne Token
+#   mit benutzeranmeldung: false. / password policy, warn code + retry with "trotzdem"; sign-in off → 403.
+#   GET  /api/v1/zugaenge               alle Zugänge (Kopplungen, Sitzungen, Token-Zugriffe), Recht „benutzer“
+#   POST /api/v1/zugaenge/entziehen {"art": "kopplung"|"sitzung", "id"} ; POST zugaenge/token_neu {"bestaetigt": true}
+#        (zusätzlich Recht „einstellungen“) / all accesses, revoke, create a new token
+#   Rolle „Einfach“ (ab 0.9.3) / role "Simple" (from 0.9.3): ich und ich/sprache liefern "einfach": true|false.
+#   Einfach-Benutzer bekommen 403 code "einfach" auf allem außer der Freigabeliste in einfach.py (Status, Ladelotse mit
+#   dessen Programm, eigene Pläne abbrechen, Etikett, eigenes Konto). / simple users get 403 except the allow list.
+#   GET  /api/v1/einfach/stand          Kanalkacheln mit Ampel (aus/frei/laeuft/fertig/problem), Symbol, Text,
+#                                       Handlungsanweisung, Zusatzhinweis aus dem Kanal; eigene Pläne / tiles + plans
+#   GET  /api/v1/einfach/vorschlag?akku=<Scan>   ein Kanal mit dem Programm des Lotsen, kurze Texte / one channel
+#   POST /api/v1/einfach/start {akku, geraet, kanal}   Spannung prüfen, dann Start wie lotse/start / check, then start
+#   POST /api/v1/einfach/quittieren {geraet, kanal}    „Akku fertig – herausnehmen“ bestätigen / acknowledge "remove"
 
 API_VERSION = 1
 
 import hmac
 import json
+import os
 import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+# DE: Mac-App 0.9.3 (Annahme): Zeitgrenzen je Verbindung. Ein Gegenüber, das verbindet und dann nichts (oder nur
+#     halb) schickt, hält höchstens seinen eigenen Faden so lange auf – nie die Annahme neuer Verbindungen.
+#     ZEIT_HANDSCHLAG gilt für den TLS-Handschlag, ZEIT_LESEN für jedes einzelne Lesen/Schreiben danach (Long-Polls
+#     warten im Server, nicht im Socket, und sind davon nicht betroffen). WARTESCHLANGE: Länge der Annahme-
+#     Warteschlange (Vorgabe von Python: 5 – zu knapp, wenn z. B. eine Firewall Verbindungen zurückhält).
+# EN: 0.9.3 (accept): per-connection time limits. A peer that connects and then sends nothing (or only half) holds at
+#     most its own thread that long – never the acceptance of new connections. ZEIT_HANDSCHLAG is for the TLS
+#     handshake, ZEIT_LESEN for every single read/write afterwards (long polls wait in the server, not in the socket).
+#     WARTESCHLANGE: length of the accept queue (Python's default 5 is too short, e.g. when a firewall holds
+#     connections back).
+ZEIT_HANDSCHLAG = 15.0
+ZEIT_LESEN = 30.0
+ZEIT_ANNAHME = 1.0
+WARTESCHLANGE = 64
 
 from . import zustand as Z
 
@@ -76,6 +110,20 @@ from . import zustand as Z
 class _Handler(BaseHTTPRequestHandler):
    server_version = "AkkuWerkzeug"
    sys_version = ""
+
+   def setup(self):
+      """Zeitgrenze je Verbindung setzen (zur Laufzeit gelesen, damit Tests sie verkürzen können).
+      set the per-connection time limit (read at run time so tests can shorten it)."""
+      self.timeout = ZEIT_LESEN
+      super().setup()
+
+   def handle(self):
+      """Wie BaseHTTPRequestHandler, aber Zeitüberschreitung und abgebrochene Verbindungen still beenden.
+      like BaseHTTPRequestHandler, but end quietly on time-outs and dropped connections."""
+      try:
+         super().handle()
+      except (TimeoutError, ConnectionError):
+         self.close_connection = True
 
    def log_message(self, fmt, *args):         # keine Ausgabe auf stderr / no stderr output
       pass
@@ -126,17 +174,22 @@ class _Handler(BaseHTTPRequestHandler):
       ist = ist or self.headers.get("X-Token", "") or (q.get("token") or [""])[0]
       e = self.server.einrichtung
       self._sitzung = None
+      adr = self.client_address[0]
       if e is not None and ist:
-         s = e.konto.sitzung(ist)
+         s = e.konto.sitzung(ist, adr)              # Mac-App 0.9.3: mit Adresse / with address
          if s:
             self._sitzung = s
             return True
       if hmac.compare_digest(ist.encode("utf-8"), soll.encode("utf-8")):
+         # Mac-App 0.9.3: Token-Zugriff vermerken (Adresse, Programmkennung, Zeit – nie das Token)
+         # 0.9.3: note the token access (address, user agent, time – never the token)
+         from . import zugriffe
+         zugriffe.vermerken(adr, self.headers.get("User-Agent", ""))
          return True
       # Mac-App 0.8.6: per Code gekoppeltes Handy ohne Benutzer – Rechte wie das Token
       # 0.8.6: phone paired by code without user – same rights as the token
       from . import kopplung
-      return kopplung.geraet_pruefen(ist)
+      return kopplung.geraet_pruefen(ist, adr)
 
    _sitzung = None
 
@@ -155,6 +208,17 @@ class _Handler(BaseHTTPRequestHandler):
          # 0.8.8: creating batteries with the token only with the "akkus" switch on
          return recht in ("lesen", "steuern", "drucken") or (recht == "akkus" and bool(self.server.cfg.get("akkus")))
       return recht in e.konto.rechte(self._benutzer())
+
+   def _einfach(self):
+      """Mac-App 0.9.3: angemeldeter Benutzer mit Rolle „Einfach“? / signed-in user with the role "Simple"?"""
+      e = self.server.einrichtung
+      return bool(self._sitzung) and e is not None and e.konto.einfach(self._benutzer())
+
+   def _einfach_gesperrt(self):
+      """Mac-App 0.9.3: 403 für Einfach-Benutzer mit Kennung „einfach“ und kurzer Erklärung.
+      0.9.3: 403 for simple users with code "einfach" and a short explanation."""
+      from . import texte as T
+      return self._senden(403, {"ok": False, "code": "einfach", "meldung": T.t("einfach.nicht_erlaubt", self._sp)})
 
    def _json(self):
       """Anfrage-Körper als JSON (leer = {}); ungültig → ValueError. / request body as JSON (empty = {});
@@ -175,8 +239,13 @@ class _Handler(BaseHTTPRequestHandler):
       adr = self.client_address[0]
       try:
          if rest == ["einrichtung", "stand"]:
-            return self._senden(200, e.stand())
+            # Mac-App 0.9.3: Regeln vor der Eingabe zeigen; Zustand der Benutzeranmeldung / rules before input
+            st = dict(e.stand())
+            st.update(passwortregeln=self._regeln(e), benutzeranmeldung=self._benutzeranmeldung_an())
+            return self._senden(200, st)
          if rest == ["anmelden"] and methode == "POST":
+            if not self._benutzeranmeldung_an():               # Mac-App 0.9.3: Schalter durchsetzen / enforce
+               return self._anmeldung_aus()
             d = self._json()
             s = e.konto.anmelden(str(d.get("benutzer") or ""), str(d.get("passwort") or ""), adr,
                                  d.get("name") or self.headers.get("User-Agent", "")[:60], bool(d.get("dauerhaft")))
@@ -190,10 +259,10 @@ class _Handler(BaseHTTPRequestHandler):
          if rest == ["einrichtung", "passwort"] and methode == "POST" and not e.konto.hat_passwort():
             d = self._json()
             name = str(d.get("benutzer") or "admin").strip()
-            e.passwort_erst(str(d.get("passwort") or ""), name)
+            e.passwort_erst(str(d.get("passwort") or ""), name, trotzdem=bool(d.get("trotzdem")))
             s = e.konto.anmelden(name, str(d.get("passwort")), adr, "Einrichtung", False)
             return self._senden(200, {"ok": True, "schluessel": s, "meldung": "Verwalter „%s“ angelegt" % name})
-         if rest[:1] not in (["einrichtung"], ["abmelden"], ["ich"], ["benutzer"]):
+         if rest[:1] not in (["einrichtung"], ["abmelden"], ["ich"], ["benutzer"], ["zugaenge"]):
             return None
          if not e.konto.hat_passwort():
             return self._senden(401, {"ok": False, "meldung": "Zuerst den ersten Benutzer anlegen"})
@@ -201,6 +270,10 @@ class _Handler(BaseHTTPRequestHandler):
             return self._senden(401, {"ok": False, "meldung": "Bitte anmelden"})
          eigen = self._sitzung
          self._sprache_benutzer(q)                 # Mac-App 0.8.10
+         # Mac-App 0.9.3: Rolle „Einfach“ – nur eigenes Konto (Sprache, Paßwort, Abmelden) / role "Simple": own account
+         from . import einfach as EF
+         if self._einfach() and not EF.erlaubt(methode, rest):
+            return self._einfach_gesperrt()
          if rest == ["abmelden"] and methode == "POST":
             if eigen:
                e.konto.widerrufen(eigen["id"])
@@ -209,8 +282,12 @@ class _Handler(BaseHTTPRequestHandler):
             return self._ich(e, eigen, methode, rest[1:])
          if rest[:1] == ["benutzer"]:
             return self._benutzerverwaltung(e, eigen, methode, rest[1:])
+         if rest[:1] == ["zugaenge"]:                     # Mac-App 0.9.3
+            return self._zugaenge(e, methode, rest[1:])
          r = rest[1:]
-         if r == ["aktualisierung"]:
+         # Mac-App 0.9.3: alles unter einrichtung/aktualisierung/… (Stand, Einspielen, Rückweg, Updatesuche) nur mit
+         # dem Recht „aktualisieren“ / 0.9.3: everything below einrichtung/aktualisierung/… needs "aktualisieren"
+         if r[:1] == ["aktualisierung"]:
             if not self._darf("aktualisieren"):
                return self._senden(403, {"ok": False, "meldung": "Recht „Aktualisierung einspielen“ fehlt"})
          elif not self._darf("einstellungen"):
@@ -224,16 +301,39 @@ class _Handler(BaseHTTPRequestHandler):
                return self._senden(200, e.netz())
             if r == ["sitzungen"]:
                return self._senden(200, {"sitzungen": e.konto.sitzungen(), "eigene": eigen["id"] if eigen else ""})
+            if r == ["aktualisierung", "stand"]:
+               return self._senden(200, e.aktualisierung_stand(self._sp))
             return self._senden(404, {"ok": False, "meldung": "unbekannt"})
          if methode != "POST":
             return self._senden(405, {"ok": False, "meldung": "Bitte POST"})
          if r == ["aktualisierung"]:
             n = int(self.headers.get("Content-Length") or 0)
             self._body_gelesen = True
-            return self._senden(200, e.aktualisierung_annehmen(self.rfile, n))
+            return self._senden(200, e.aktualisierung_annehmen(self.rfile, n, self._sp))
          d = self._json()
+         if r[:1] == ["aktualisierung"]:
+            # Mac-App 0.9.3: Einspielen/Rückweg schreiben nur einen Auftrag für den root-Helfer; die Updatesuche
+            # fragt nur mit Einwilligung im Netz nach / 0.9.3: install/roll-back only write an order for the root
+            # helper; the update search goes online only with consent
+            wer = self._benutzer() or "Token"
+            if r == ["aktualisierung", "einspielen"]:
+               return self._senden(200, e.aktualisierung_einspielen(wer, self._sp))
+            if r == ["aktualisierung", "verwerfen"]:
+               return self._senden(200, e.aktualisierung_verwerfen(self._sp))
+            if r == ["aktualisierung", "vormerkung_abbrechen"]:          # Mac-App 0.9.3
+               return self._senden(200, e.vormerkung_abbrechen(self._sp))
+            if r == ["aktualisierung", "zurueck"]:
+               return self._senden(200, e.aktualisierung_zurueck(d.get("sicherung"), wer, self._sp))
+            if r == ["aktualisierung", "suche"]:
+               return self._senden(200, e.suche_einstellen(d, self._sp))
+            if r == ["aktualisierung", "suchen"]:
+               return self._senden(200, e.suche_jetzt(self._sp))
+            if r == ["aktualisierung", "laden"]:
+               return self._senden(200, e.suche_laden(self._sp))
+            return self._senden(404, {"ok": False, "meldung": "unbekannt"})
          if r == ["passwort"]:
-            e.konto.passwort_setzen(str(d.get("neu") or ""), str(d.get("alt") or ""), self._benutzer() or None)
+            e.konto.passwort_setzen(str(d.get("neu") or ""), str(d.get("alt") or ""), self._benutzer() or None,
+                                    trotzdem=bool(d.get("trotzdem")))
             return self._senden(200, {"ok": True, "meldung": "Paßwort geändert – alle Geräte bitte neu anmelden"})
          if r == ["geraete"]:
             return self._senden(200, e.geraete_setzen(d.get("geraete")))
@@ -252,7 +352,61 @@ class _Handler(BaseHTTPRequestHandler):
             return self._senden(200, e.fertig())
          return self._senden(404, {"ok": False, "meldung": "unbekannt"})
       except ValueError as x:
+         from . import konto
+         if isinstance(x, konto.PasswortRegel):             # Mac-App 0.9.3: Warncode bzw. Grund / warn code or reason
+            return self._senden(400, x.antwort(self._sp))
          return self._senden(400, {"ok": False, "meldung": str(x)})
+
+   # ------------------------------------------------------------------ Mac-App 0.9.3: Richtlinie, Schalter, Zugänge
+   def _regeln(self, e):
+      """Paßwortregeln samt Text in der Sprache der Anfrage. / password rules with text in the request language."""
+      from . import konto
+      if e is None:                                # Programm ohne Anmeldung: Kontodatei / program: account file
+         return konto.regeln_json(konto.richtlinie_aus_datei(konto.app_konto_pfad()), self._sp)
+      return konto.regeln_json(e.konto.richtlinie(), self._sp)
+
+   def _benutzeranmeldung_an(self):
+      """Benutzeranmeldung wirksam? Im Dienst immer (normale Betriebsart, Erstverwalter im Browser); im Programm nur
+      mit gespeichertem Schalter „Benutzeranmeldung“ und mindestens einem Benutzer.
+      user sign-in effective? In the service always; in the program only with the saved switch and a user."""
+      e = self.server.einrichtung
+      if e is None:
+         return False
+      if getattr(e, "nur_anmeldung", False):
+         return bool(self.server.cfg.get("benutzer", True))   # fehlt nur in Tests / missing only in tests
+      return True
+
+   def _anmeldung_aus(self):
+      """403 mit klarer Meldung und Kennung für Webseite und App. / 403 with a clear message and code."""
+      from . import texte as T
+      return self._senden(403, {"ok": False, "code": "benutzeranmeldung_aus",
+                                "meldung": T.t("zugang.anmeldung_aus", self._sp)})
+
+   def _zugaenge(self, e, methode, r):
+      """Liste aller Zugänge (Recht „benutzer“), entziehen, Token neu (zusätzlich „einstellungen“).
+      list of all accesses (right "benutzer"), revoke, new token (additionally "einstellungen")."""
+      from . import texte as T, zugriffe
+      if not self._sitzung or not self._darf("benutzer"):
+         return self._senden(403, {"ok": False, "meldung": T.t("zugang.recht_fehlt", self._sp)})
+      if methode == "GET" and r == []:
+         return self._senden(200, {"zugaenge": zugriffe.alle(e.konto, self._benutzeranmeldung_an()),
+                                   "eigene": self._sitzung.get("id", ""), "token_max": zugriffe.MAX,
+                                   "hinweis": T.t("zugang.token_hinweis", self._sp, n=zugriffe.MAX)})
+      if methode != "POST":
+         return self._senden(405, {"ok": False, "meldung": "Bitte POST"})
+      d = self._json()
+      if r == ["entziehen"]:
+         ok = zugriffe.entziehen(str(d.get("art") or ""), str(d.get("id") or ""), e.konto)
+         return self._senden(200 if ok else 404, {"ok": ok, "meldung": T.t("zugang.entzogen" if ok else
+                                                                            "zugang.unbekannt", self._sp)})
+      if r == ["token_neu"]:
+         if not self._darf("einstellungen"):
+            return self._senden(403, {"ok": False, "meldung": "Recht „Einrichten“ fehlt"})
+         if d.get("bestaetigt") is not True:
+            return self._senden(400, {"ok": False, "rueckfrage": True, "meldung": T.t("zugang.frage_token", self._sp)})
+         zugriffe.token_neu(self.server.cfg, e)
+         return self._senden(200, {"ok": True, "meldung": T.t("zugang.token_neu_ok", self._sp)})
+      return self._senden(404, {"ok": False, "meldung": "unbekannt"})
 
    _HILFE_ARTEN = {".html": "text/html; charset=utf-8", ".css": "text/css", ".png": "image/png",
                    ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".pdf": "application/pdf"}
@@ -274,6 +428,7 @@ class _Handler(BaseHTTPRequestHandler):
               ("bedienung",): "/hilfe/bedienung/bedienung.%s.html" % sp,
               ("einrichtung",): "/hilfe/einrichtung/einrichtung.%s.html" % sp,
               ("schnittstellen",): "/hilfe/schnittstellen/schnittstellen.%s.html" % sp,
+              ("lexikon",): "/hilfe/lexikon/lexikon.%s.html" % sp,               # Mac-App 0.9.3
               ("treiber",): "/hilfe/schnittstellen/schnittstellen.%s.html#treiber" % sp}.get(tuple(teil))
       if ziel:                                  # Umleitung, damit relative Bilder/Anker passen / redirect
          self.send_response(302)
@@ -299,12 +454,13 @@ class _Handler(BaseHTTPRequestHandler):
       if not wer:
          return self._senden(403, {"ok": False, "meldung": "Nur mit Benutzeranmeldung (nicht per Token)"})
       if methode == "GET":
-         if r == ["sprache"]:                      # Mac-App 0.8.10
-            return self._senden(200, {"sprache": e.konto.sprache(wer)})
+         if r == ["sprache"]:                      # Mac-App 0.8.10; 0.9.3: mit Kennzeichen „einfach“ / with flag
+            return self._senden(200, {"sprache": e.konto.sprache(wer), "einfach": e.konto.einfach(wer)})
          if r == []:
-            d = e.konto.oeffentlich(wer)
+            d = e.konto.oeffentlich(wer, self._sp)          # Mac-App 0.9.3: Rollenname übersetzt / translated
             from . import konto
-            d.update(rechte_texte=dict(konto.RECHTE), meldungsarten=dict(konto.MELDUNGEN), filter_arten=dict(konto.FILTER_NUR))
+            d.update(rechte_texte=dict(konto.RECHTE), meldungsarten=dict(konto.MELDUNGEN), filter_arten=dict(konto.FILTER_NUR),
+                     passwortregeln=self._regeln(e))      # Mac-App 0.9.3
             if self._en:                          # Mac-App 0.8.5
                from . import api_texte as AT
                d.update(rechte_texte={k: AT.RECHTE_EN.get(k, v) for k, v in d["rechte_texte"].items()},
@@ -341,7 +497,7 @@ class _Handler(BaseHTTPRequestHandler):
          ok = MZ.geraet_entfernen(wer, str(d.get("id") or ""))
          return self._senden(200 if ok else 404, {"ok": ok, "meldung": "entfernt" if ok else "Gerät unbekannt"})
       if r == ["passwort"]:
-         e.konto.passwort_setzen(str(d.get("neu") or ""), str(d.get("alt") or ""), wer)
+         e.konto.passwort_setzen(str(d.get("neu") or ""), str(d.get("alt") or ""), wer, trotzdem=bool(d.get("trotzdem")))
          return self._senden(200, {"ok": True, "meldung": "Paßwort geändert – alle Geräte bitte neu anmelden"})
       if r == ["widerrufen"]:
          ok = e.konto.widerrufen(str(d.get("id") or ""), wer)
@@ -361,8 +517,10 @@ class _Handler(BaseHTTPRequestHandler):
       from . import konto
       if methode == "GET":
          if r == []:
-            return self._senden(200, dict(benutzer=e.konto.benutzer_liste(), rollen={k: v[0] for k, v in konto.ROLLEN.items()},
-                                          rechte=dict(konto.RECHTE), rollenrechte={k: sorted(v[1]) for k, v in konto.ROLLEN.items()}))
+            # Mac-App 0.9.3: Rollennamen in der Sprache der Anfrage / role names in the request's language
+            return self._senden(200, dict(benutzer=e.konto.benutzer_liste(self._sp), rollen=konto.rollen_namen(self._sp),
+                                          rechte=dict(konto.RECHTE), rollenrechte={k: sorted(v[1]) for k, v in konto.ROLLEN.items()},
+                                          passwortregeln=self._regeln(e)))          # Mac-App 0.9.3
          if r == ["sitzungen"]:
             return self._senden(200, {"sitzungen": e.konto.sitzungen()})
          return self._senden(404, {"ok": False, "meldung": "unbekannt"})
@@ -370,11 +528,17 @@ class _Handler(BaseHTTPRequestHandler):
       name = str(d.get("name") or "")
       if r == ["anlegen"]:
          return self._senden(200, dict(ok=True, benutzer=e.konto.benutzer_anlegen(
-            name, str(d.get("passwort") or ""), str(d.get("rolle") or "bediener"), d.get("rechte"))))
+            name, str(d.get("passwort") or ""), str(d.get("rolle") or "bediener"), d.get("rechte"),
+            trotzdem=bool(d.get("trotzdem")))))
       if r == ["aendern"]:
          pw = d.get("passwort")
          return self._senden(200, dict(ok=True, benutzer=e.konto.benutzer_aendern(
-            name, d.get("rolle"), d.get("rechte"), d.get("aktiv"), str(pw) if pw else None)))
+            name, d.get("rolle"), d.get("rechte"), d.get("aktiv"), str(pw) if pw else None,
+            trotzdem=bool(d.get("trotzdem")))))
+      if r == ["passwortregeln"]:                  # Mac-App 0.9.3: Richtlinie einstellen / set the policy
+         from . import texte as T
+         e.konto.richtlinie_setzen({k: d[k] for k in konto.RICHTLINIE_STANDARD if k in d})
+         return self._senden(200, dict(ok=True, passwortregeln=self._regeln(e), meldung=T.t("pw.gespeichert", self._sp)))
       if r == ["loeschen"]:
          if name.lower() == self._benutzer().lower():
             raise ValueError("Sich selbst kann man nicht löschen")
@@ -399,7 +563,10 @@ class _Handler(BaseHTTPRequestHandler):
       ok, grund = kopplung.verfuegbar(self.server.cfg)
       if not ok:
          return self._senden(409, {"ok": False, "meldung": grund})
-      k = kopplung.code_neu(self.server.server_address[1], benutzer, "Webseite")
+      # Mac-App 0.9.3: mit HTTPS https-Port und Pin der CA in den Code (rückwärtsverträglich, siehe kopplung)
+      # 0.9.3: with HTTPS put the https port and the CA pin into the code (backwards compatible)
+      hp, sp, pin = _kopplung_ports(self.server)
+      k = kopplung.code_neu(hp, benutzer, "Webseite", https_port=sp, pin=pin)
       k.update(ok=True, svg=kopplung.svg(k["inhalt"]),
                hinweis="In der Android-App unter „Verbindung“ → „Mit Code verbinden“ scannen. Gilt 10 Minuten und nur einmal.")
       return self._senden(200, k)
@@ -433,7 +600,7 @@ class _Handler(BaseHTTPRequestHandler):
             return self._senden(409, {"ok": False, "meldung": "Die Benutzeranmeldung ist ausgeschaltet – bitte einen "
                                                               "Code aus Schnittstellen → HTTP / Webseite verwenden"})
          try:
-            s = e.konto.sitzung_gekoppelt(k["benutzer"], name + " (per Code gekoppelt)")
+            s = e.konto.sitzung_gekoppelt(k["benutzer"], name + " (per Code gekoppelt)", adr)
          except ValueError as x:
             return self._senden(403, {"ok": False, "meldung": str(x)})
          meldung = "Gekoppelt als Benutzer „%s“" % k["benutzer"]
@@ -465,7 +632,10 @@ class _Handler(BaseHTTPRequestHandler):
       from . import api_texte as AT
       # Mac-App 0.9.1: jede vorhandene Sprache; Freitexte ohne Katalogschlüssel kommen bei weiteren Sprachen englisch
       # any available language; free texts without catalogue key come in English for further languages
-      self._sp = AT.sprache(self.headers.get("Accept-Language", ""), (q.get("lang") or q.get("sprache") or [""])[0])
+      # Mac-App 0.9.3: ohne Accept-Language/lang gilt die Programmsprache / without a language: the program's
+      from . import texte as _TX
+      self._sp = AT.sprache(self.headers.get("Accept-Language", ""), (q.get("lang") or q.get("sprache") or [""])[0],
+                            _TX.sprache())
       self._en = self._sp != "de"
       e = self.server.einrichtung
       if e is not None:
@@ -484,6 +654,10 @@ class _Handler(BaseHTTPRequestHandler):
       # 0.8.10: shared text catalogue, design (CSS) and program icon – without sign-in (no data)
       if teile in (["texte.json"], ["stil.css"], ["favicon.ico"], ["favicon.png"], ["symbol.png"], ["lizenz"]):
          return self._gemeinsam(teile[0], q)
+      # Mac-App 0.9.3: CA-Zertifikat zum Vertrauen (öffentlich, ohne Anmeldung; Fingerabdruck im Programm vergleichen)
+      # 0.9.3: CA certificate to trust (public, no sign-in; compare the fingerprint shown in the program)
+      if teile == ["ca.crt"]:
+         return self._ca_ausliefern()
       if teile in (["api", "v1", "koppeln"], ["api", "koppeln"]):     # Mac-App 0.8.6
          return self._koppeln(methode)
       # Mac-App 0.8.10: alle Seiten über webseiten.ausliefern() (gemeinsames CSS und Zustandssymbole aus
@@ -493,13 +667,29 @@ class _Handler(BaseHTTPRequestHandler):
       # account page also with plain token access (language only, kept in the browser); new pages.
       seiten = {"konto": "KONTO", "kiosk": "KIOSK", "lotse": "LOTSE", "akku-neu": "AKKU_NEU",
                 "auswertung": "AUSWERTUNG", "akkus": "AKKUS", "akku": "AKKU", "meldungen": "MELDUNGEN",
-                "geraete": "GERAETE"}      # Mac-App 0.9.2: Ladegeräte umbenennen / rename chargers
+                "geraete": "GERAETE",      # Mac-App 0.9.2: Ladegeräte umbenennen / rename chargers
+                "zugaenge": "ZUGAENGE",    # Mac-App 0.9.3: alle Zugänge (Verwalter) / all accesses (admins)
+                "einfach": "EINFACH"}      # Mac-App 0.9.3: Startseite der Rolle „Einfach“ / start page "Simple"
       if len(teile) == 1 and teile[0] in seiten:
          if not self.server.cfg.get("webseite", True) and not (teile == ["konto"] and e is not None):
             return self._senden(404, {"fehler": "Webseite ausgeschaltet"})
          from . import webseiten
          return self._senden(200, webseiten.ausliefern(getattr(webseiten, seiten[teile[0]])),
                              "text/html; charset=utf-8")
+      # Mac-App 0.9.3: Programm ohne Benutzeranmeldung – Anmeldeversuch mit klarer Meldung statt „Token falsch“,
+      # Stand ohne Token (die Webseite erkennt daran, daß nur das Token gilt).
+      # 0.9.3: program without user sign-in – sign-in attempt gets a clear message instead of "token wrong"; state
+      # without token (so the web page knows only the token works).
+      if teile[:1] == ["api"] and e is None:
+         rest0 = teile[2:] if teile[1:2] == ["v1"] else teile[1:]
+         if rest0 == ["anmelden"]:
+            return self._anmeldung_aus()
+         if rest0 == ["einrichtung", "stand"]:
+            from . import texte as T
+            from .alccore import MAC_VERSION
+            return self._senden(200, dict(passwort_gesetzt=False, fertig=True, desktop=True, version=MAC_VERSION,
+                                          benutzeranmeldung=False, meldung=T.t("zugang.anmeldung_aus", self._sp),
+                                          passwortregeln=self._regeln(None)))
       if teile[:1] == ["api"] and e is not None:
          rest0 = teile[1:]
          if rest0[:1] == ["v1"]:
@@ -525,6 +715,13 @@ class _Handler(BaseHTTPRequestHandler):
          rest = rest[1:]
       elif rest[:1] and rest[0].startswith("v") and rest[0][1:].isdigit():
          return self._senden(404, {"fehler": "API-Version %s gibt es nicht (vorhanden: v1)" % rest[0]})
+      # Mac-App 0.9.3: Rolle „Einfach“ – Freigabeliste (einfach.erlaubt); alles andere 403, auch neue Pfade
+      # 0.9.3: role "Simple" – allow list (einfach.erlaubt); everything else 403, new paths too
+      from . import einfach as _EF
+      if self._einfach() and not _EF.erlaubt(methode, rest):
+         return self._einfach_gesperrt()
+      if rest[:1] == ["einfach"]:
+         return self._einfach_api(methode, rest[1:], q)
       if rest == ["info"]:
          from .alccore import MAC_VERSION, APP_NAME
          return self._senden(200, {"app": APP_NAME, "version": MAC_VERSION, "api": API_VERSION,
@@ -629,6 +826,9 @@ class _Handler(BaseHTTPRequestHandler):
          return self._lotse(methode, rest[1:], q)
       if rest[:1] == ["gast"]:
          return self._gast(methode, rest[1:], q)
+      # Mac-App 0.9.3: Ereignisse für Browser-Mitteilungen, HTTPS-Zertifikat / browser notification events, HTTPS
+      if rest[:1] in (["ereignisse"], ["zertifikat"]):
+         return self._b10(methode, rest, q)
       # Mac-App 0.8.0: Meldungseingang (Handys), Auswertung, Temperaturfühler / inbox, analysis, sensors
       if rest == ["meldungen"] and methode == "GET":
          from . import meldungen as MZ
@@ -684,7 +884,8 @@ class _Handler(BaseHTTPRequestHandler):
             ks = []
             for k in g.get("kanaele", []):
                k = dict(k)
-               k["status_en"] = Z.STATUSCODES_EN.get(k.get("statuscode"), k.get("status", ""))
+               # Mac-App 0.9.3: gemerktes Ergebnis bringt sein status_en mit / a remembered result brings its status_en
+               k["status_en"] = k.get("status_en") or Z.STATUSCODES_EN.get(k.get("statuscode"), k.get("status", ""))
                # Mac-App 0.9.2: „Kanal 1 – Hochstrom“ in der Sprache des Aufrufers / in the caller's language
                try:
                   from . import geraetemerker as _GM092
@@ -884,6 +1085,15 @@ class _Handler(BaseHTTPRequestHandler):
          return self._senden(403, {"ok": False, "meldung": "%s ist ausgeschaltet" % L.NAME})
       d = self._daten(methode, q)
       nummer = _nummer_aufloesen(str(d.get("akku") or "")[:40])
+      # Mac-App 0.9.3: Rolle „Einfach“ – nur das Programm des Lotsen (eigene Ströme/Programm werden verworfen) und nur
+      # „Voll machen“ bzw. der vom Lotsen geplante nächste Schritt.
+      # 0.9.3: role "Simple" – only the pilot's program (own currents/program are dropped) and only "charge full" or
+      # the next step planned by the pilot.
+      if self._einfach():
+         d = {k: v for k, v in d.items() if k not in ("ilad", "ientl", "programm")}
+         if rest in (["pruefen"], ["start"], ["warten"], ["vorschlag"]) and \
+               str(d.get("zweck") or "voll") not in _einfach_zwecke(L, nummer):
+            return self._einfach_gesperrt()
       if rest == ["plaene"]:
          # Mac-App 0.8.7: mit Anzeigefeldern (Gerätename · Kanal, Zustand als Satz, DE und EN)
          # 0.8.7: with display fields (device name · channel, state as a sentence, DE and EN)
@@ -974,6 +1184,10 @@ class _Handler(BaseHTTPRequestHandler):
             if isinstance(v, dict):
                erg["einstellen"] = v["einstellen"]
                erg["einstellen_hinweis"] = L.einstellen_text(v["einstellen"], self._en)
+         # Mac-App 0.9.3: Flachkopf-Hinweis schon beim Einlegen (Webseite/App zeigen ihn beim Schritt „Einlegen“)
+         # 0.9.3: flat-top hint already when inserting (web page/app show it at the "insert" step)
+         from . import flachkopf as _FK
+         erg["flachkopf_hinweis"] = _FK.einlegen_hinweis(nummer, self._sp)
          return self._senden(200, erg)
       if rest in (["pruefen"], ["start"], ["warten"], ["plan_entfernen"], ["abbrechen"]):
          if methode != "POST":
@@ -1005,7 +1219,7 @@ class _Handler(BaseHTTPRequestHandler):
                   return self._senden(404, {"ok": False, "meldung": "Gerät unbekannt"})
                name = g.get("name") or gid
             try:
-               plan = L.warten_anlegen(nummer, zweck, gid, kanal, verb, name)
+               plan = L.warten_anlegen(nummer, zweck, gid, kanal, verb, name, self._benutzer())
             except L.PlanVorhanden as x:
                # Mac-App 0.8.7: zweiter offener Plan für denselben Akku → 409 mit verständlichem Text
                # 0.8.7: second open plan for the same battery → 409 with a clear text
@@ -1033,6 +1247,16 @@ class _Handler(BaseHTTPRequestHandler):
          if d.get("bestaetigt") is not True:
             return self._senden(400, {"ok": False, "meldung": "„Leg los“ muß ausdrücklich bestätigt werden "
                                                                "(bestaetigt: true)"})
+         # Mac-App 0.9.3: Rolle „Einfach“ – auch über lotse/start Spannung prüfen; Warnung sperrt (wie einfach/start)
+         # 0.9.3: role "Simple" – check the voltage via lotse/start too; a warning blocks (like einfach/start)
+         if self._einfach():
+            from . import texte as _T
+            try:
+               u_e = quelle.spannung(gid, kanal)
+            except Exception:
+               u_e = None
+            if self._einfach_spannung_sperre(L, _T, nummer, u_e):
+               return None                    # Ablehnung ist gesendet / refusal has been sent
          # Mac-App 0.8.7: Doppeltipp-Schutz – läuft für den Akku schon ein Plan oder gerade ein Start, 409
          # 0.8.7: double-tap guard – if a plan is already running or a start is in progress for the battery, 409
          lauf = next((x for x in L.plaene() if x.get("nummer") == nummer and x.get("zustand") == "laeuft"), None)
@@ -1071,6 +1295,10 @@ class _Handler(BaseHTTPRequestHandler):
       p = next((x for x in L.plaene() if x.get("nummer") == nummer), None)
       if p is None:
          return self._senden(404, {"ok": False, "meldung": "Kein Plan für Akku %s" % nummer})
+      # Mac-App 0.9.3: Rolle „Einfach“ bricht nur eigene Vorgänge ab / role "Simple" aborts only own processes
+      if self._einfach() and str(p.get("benutzer") or "").lower() != self._benutzer().lower():
+         from . import texte as T
+         return self._senden(403, {"ok": False, "code": "einfach", "meldung": T.t("einfach.nur_eigene", self._sp)})
       stoppen = d.get("stoppen") in (True, 1, "1", "true")
       gestoppt = False
       if stoppen and p.get("zustand") == "laeuft":
@@ -1091,6 +1319,161 @@ class _Handler(BaseHTTPRequestHandler):
                                                                else "")), nummer)
       return self._senden(200, {"ok": True, "gestoppt": gestoppt,
                                 "meldung": "Vorgang abgebrochen%s" % (" – Kanal gestoppt" if gestoppt else "")})
+
+   # ------------------------------------------------------------------ Mac-App 0.9.3: Rolle „Einfach“ / role "Simple"
+   def _einfach_api(self, methode, r, q):
+      """Startseite der Rolle „Einfach“ (Webseite und App): GET einfach/stand (Kacheln mit Ampel, eigene Pläne),
+      GET einfach/vorschlag?akku=<Scan> (ein Kanal mit dem Programm des Lotsen, kurze Texte), POST einfach/start
+      {akku, geraet, kanal} (Spannung prüfen, dann Start wie lotse/start), POST einfach/quittieren {geraet, kanal}.
+      Auch für andere Benutzer und das Token nutzbar (z. B. Bedienfeld); die Rechte gelten wie sonst.
+      start page of the role "Simple" (web page and app): stand, vorschlag, start, quittieren. Usable by other users
+      and the token too (e.g. kiosk); rights apply as usual."""
+      from . import einfach as EF, lotse as L, texte as T
+      from .akkudb import akku
+      sp = self._sp
+      z = self.server.zustand
+      quelle = getattr(z, "lotse", None)
+      if methode in ("GET", "HEAD") and r in ([], ["stand"]):
+         L.namen_merken((z.bild() or {}).get("geraete", []))
+         pl = []
+         for x in L.plaene():
+            x = L.plan_api(x)
+            if self._en:
+               x["status_text"], x["kanal_text"], x["zweck_name"] = x["status_text_en"], x["kanal_text_en"], \
+                  x["zweck_name_en"]
+               if x.get("am_geraet"):
+                  x["am_geraet_text"] = x["am_geraet_text_en"]
+            pl.append(x)
+         wer = self._benutzer() if self._einfach() else None
+         d = EF.stand(z, sp, wer, pl)
+         d.update(einfach=self._einfach(), benutzer=self._benutzer(),
+                  drucken=bool(self.server.cfg.get("drucken")) and self._darf("drucken"),
+                  steuern=bool(self.server.cfg.get("steuern")) and self._darf("steuern"),
+                  lotse=bool(L.einstellungen()["an"]) and quelle is not None)
+         if not d["steuern"]:
+            d["steuern_hinweis"] = T.t("einfach.steuern_aus", sp)
+         return self._senden(200, d)
+      if methode in ("GET", "HEAD") and r == ["vorschlag"]:
+         return self._einfach_vorschlag(L, EF, T, akku, quelle, q)
+      if methode != "POST":
+         return self._senden(405 if r in (["start"], ["quittieren"]) else 404, {"ok": False, "meldung": "unbekannt"})
+      d = self._daten(methode, q)
+      if r == ["quittieren"]:
+         if not self._darf("steuern"):
+            return self._senden(403, {"ok": False, "meldung": "Recht „Kanäle steuern“ fehlt"})
+         ok, k = EF.quittieren(z, str(d.get("geraet") or ""), d.get("kanal"), self._benutzer())
+         return self._senden(200 if ok else 409, {"ok": ok, "meldung": T.t(k, sp)})
+      if r == ["start"]:
+         nummer = _nummer_aufloesen(str(d.get("akku") or "")[:40])
+         try:
+            gid, kanal = str(d.get("geraet") or ""), int(d.get("kanal"))
+         except (TypeError, ValueError):
+            return self._senden(400, {"ok": False, "meldung": "geraet und kanal angeben"})
+         if akku(nummer) is None:
+            return self._senden(404, {"ok": False, "code": "nicht_im_bestand",
+                                      "meldung": T.t("einfach.nicht_im_bestand", sp)})
+         if quelle is None or not L.einstellungen()["an"]:
+            return self._senden(503, {"ok": False, "meldung": T.t("einfach.lotse_fehlt", sp)})
+         if not self._darf("steuern"):
+            return self._senden(403, {"ok": False, "meldung": "Recht „Kanäle steuern“ fehlt"})
+         if not self.server.cfg.get("steuern"):
+            return self._senden(403, {"ok": False, "meldung": T.t("einfach.steuern_aus", sp)})
+         zweck = _einfach_zwecke(L, nummer)[-1]
+         # Spannung prüfen wie „Liegt drin – Spannung prüfen“: Fehler → kein Start, klare Handlungsanweisung
+         # check the voltage like "it's in – check voltage": error → no start, clear instruction
+         try:
+            u = quelle.spannung(gid, kanal)
+         except Exception:
+            u = None
+         if self._einfach_spannung_sperre(L, T, nummer, u):
+            return None                       # Ablehnung ist gesendet / refusal has been sent
+         self._body = json.dumps(dict(akku=nummer, zweck=zweck, geraet=gid, kanal=kanal, bestaetigt=True)).encode()
+         return self._lotse("POST", ["start"], {})
+      return self._senden(404, {"ok": False, "meldung": "unbekannt"})
+
+   def _einfach_spannung_sperre(self, L, T, nummer, u):
+      """Mac-App 0.9.3: Spannungsprüfung vor dem Start für die Rolle „Einfach“. „fehler“ → 409 code „spannung“ (Akku
+      sitzt nicht richtig); „warnung“ (z. B. sehr leer, tiefentladen) SPERRT bei dieser Rolle ebenfalls → 409 code
+      „spannung_warnung“ mit dem Grund und „bitte einen Verwalter fragen“. Andere Rollen werden nur gewarnt.
+      Rückgabe True, wenn die Ablehnung schon gesendet ist, sonst None (Start erlaubt).
+      0.9.3: voltage check before the start for the role "Simple". "fehler" → 409 code "spannung"; "warnung" also
+      BLOCKS for this role → 409 code "spannung_warnung" with the reason and "please ask an administrator". Other
+      roles are only warned. Returns True if the refusal has been sent, otherwise None (start allowed)."""
+      from .akkudb import akku
+      ok_u, stufe, text_u = L.spannung_pruefen(akku(nummer), u)
+      if stufe not in ("fehler", "warnung"):
+         return None
+      if self._en:
+         from . import api_texte as AT
+         text_u = AT.en(text_u)
+      sp = self._sp
+      if stufe == "fehler":
+         self._senden(409, {"ok": False, "code": "spannung", "spannung_stufe": stufe, "spannung_text": text_u,
+                            "meldung": T.t("einfach.sitzt_nicht", sp), "anweisung": text_u})
+      else:
+         self._senden(409, {"ok": False, "code": "spannung_warnung", "spannung_stufe": stufe,
+                            "spannung_text": text_u, "anweisung": "",
+                            "meldung": T.t("einfach.spannung_gesperrt", sp, text=text_u)})
+      return True
+
+   def _einfach_vorschlag(self, L, EF, T, akku, quelle, q):
+      """Mac-App 0.9.3: Vorschlag für die einfache Oberfläche – Scan auflösen, Zweck festlegen („Voll machen“ oder
+      geplanter nächster Schritt), EIN Kanal mit dem Programm des Lotsen, kurze Texte mit Handlungsanweisung.
+      0.9.3: suggestion for the simple UI – resolve the scan, fix the purpose, ONE channel with the pilot's program,
+      short texts with an instruction."""
+      from . import scan
+      sp = self._sp
+      tx = (q.get("akku") or [""])[0][:200].strip()
+      if not tx:
+         return self._senden(400, {"ok": False, "meldung": T.t("einfach.scan_leer", sp)})
+      s = scan.aufloesen(tx)
+      if s.get("art") != "akku":
+         return self._senden(404, {"ok": False, "code": "nicht_im_bestand", "meldung": T.t("einfach.nicht_im_bestand", sp)})
+      nummer = s["nummer"]
+      a = akku(nummer)
+      if a is None or a["vorlage_id"] is None or a["vname"] is None:
+         return self._senden(400, {"ok": False, "code": "kein_akkutyp", "meldung": T.t("einfach.kein_akkutyp", sp)})
+      if quelle is None or not L.einstellungen()["an"]:
+         return self._senden(503, {"ok": False, "meldung": T.t("einfach.lotse_fehlt", sp)})
+      lauf = next((x for x in L.plaene() if x.get("nummer") == nummer and x.get("zustand") == "laeuft"), None)
+      bez = (s.get("akku") or {}).get("bezeichnung") or a["vname"] or ""
+      from . import flachkopf as _FK
+      # Mac-App 0.9.3: Flachkopf-Hinweis schon beim Schritt „Akku einlegen“ / flat-top hint at the "insert" step
+      erg = dict(ok=True, akku=nummer, bezeichnung=bez, kanal=None, warten=None, einstellen_hinweis="",
+                 flachkopf_hinweis=_FK.einlegen_hinweis(nummer, sp))
+      if lauf is not None:
+         erg.update(meldung=T.t("einfach.laeuft_schon", sp, titel=L.kanal_text(lauf.get("gid"), lauf.get("kanal"),
+                                                                               self._en)), laeuft=True)
+         return self._senden(200, erg)
+      zweck = _einfach_zwecke(L, nummer)[-1]
+      erg.update(zweck=zweck, zweck_name=L.ZWECKE.get(zweck, (zweck, zweck))[1 if self._en else 0])
+      try:
+         e = quelle.bewerten(a, zweck)
+      except Exception as x:
+         return self._senden(500, {"ok": False, "meldung": str(x)})
+      v = e.get("vorschlag")
+      tit = (lambda x: x.get("titel_en") or x.get("titel")) if self._en else (lambda x: x.get("titel"))
+      if isinstance(v, dict):
+         erg["kanal"] = dict(gid=v["gid"], kanal=v["kanal"], titel=tit(v), dauer_s=v.get("dauer_s"),
+                             programm_name=v.get("programm_name"), dauer_text=EF._dauer(v.get("dauer_s"), sp))
+         erg["meldung"] = T.t("einfach.einlegen", sp, titel=tit(v))
+         if not bool(getattr(quelle, "programmiert", True)) and hasattr(quelle, "einstellen"):
+            try:
+               erg["einstellen_hinweis"] = L.einstellen_text(quelle.einstellen(
+                  nummer, v["gid"], v["kanal"], v.get("programm"), v.get("ilad"), v.get("ientl")) or [], self._en)
+            except Exception:
+               pass
+      elif isinstance(e.get("belegt_besser"), dict) or (e.get("alle") or []):
+         b = e.get("belegt_besser") or (e.get("alle") or [None])[0]
+         erg["warten"] = dict(gid=b["gid"], kanal=b["kanal"], titel=tit(b), restzeit_s=b.get("restzeit_s"),
+                              zweck=zweck)
+         erg["meldung"] = T.t("einfach.kein_frei", sp)
+      elif isinstance(e.get("nicht_verbunden_besser"), dict):
+         nv = e["nicht_verbunden_besser"]
+         erg["meldung"] = T.t("einfach.geraet_aus", sp, titel=tit(nv))
+      else:
+         erg["meldung"] = T.t("einfach.kein_kanal_passt", sp)
+      return self._senden(200, erg)
 
    def _auswertung(self, methode, rest, q):
       """Mac-App 0.8.0: Auswertung lesen (Recht „ansehen“): Läufe eines Akkus, Statistik/Reihe/Zweipunkt/CSV je
@@ -1236,6 +1619,10 @@ class _Handler(BaseHTTPRequestHandler):
                   grund = _SV092.sperrgrund(v, _SV092.familien_der_treiber(_SV092.bekannte_treiber(bild)), self._sp)
                   if grund:
                      return self._senden(400, {"ok": False, "meldung": grund})
+                  # Mac-App 0.9.3: Flachkopf-Variante setzt das Merkmal, auch wenn der Aufrufer es nicht mitschickt
+                  # 0.9.3: a flat-top variant sets the attribute even if the caller does not send it
+                  if v.get("flachkopf") and "flachkopf" not in d:
+                     d["flachkopf"] = True
             t = AN.typ_anlegen(d)
             return self._senden(200, dict(ok=True, meldung=tr("Akkutyp angelegt"), typ=t))
          a = AN.akku_anlegen(d, wer)
@@ -1243,7 +1630,7 @@ class _Handler(BaseHTTPRequestHandler):
          return self._senden(400, {"ok": False, "meldung": tr(str(x))})
       et = AN.etikett_info(self._darf("drucken"), bool(self.server.cfg.get("drucken")))
       erg = dict(ok=True, meldung=tr("Akku %s angelegt") % a["nummer"] if not self._en else "Battery %s created" % a["nummer"],
-                 nummer=a["nummer"], vorlage=a["vorlage"], etikett=et)
+                 nummer=a["nummer"], vorlage=a["vorlage"], etikett=et, flachkopf=a.get("flachkopf", False))
       if d.get("etikett") and et["moeglich"]:
          from . import drucken
          ung = str(d.get("ungerade") or "") if d.get("ungerade") in ("doppelt", "sammeln", "leer") else None
@@ -1268,6 +1655,113 @@ class _Handler(BaseHTTPRequestHandler):
          from . import texte as T
          if s and s in T.sprachen():                  # Mac-App 0.9.1
             self._sp, self._en = s, s != "de"
+
+   # ------------------------------------------------------------------ Mac-App 0.9.3: HTTPS + Browser-Mitteilungen
+   def _ca_ausliefern(self):
+      """GET /ca.crt – CA-Zertifikat (PEM) zum Herunterladen, 404 solange keins erzeugt ist. Öffentlich: enthält
+      nur den öffentlichen Schlüssel. / CA certificate (PEM) for download, 404 until one exists. Public."""
+      from . import zertifikat
+      pem = zertifikat.ca_pem() if zertifikat.vorhanden() else ""
+      if not pem:
+         return self._senden(404, {"fehler": "Kein Zertifikat – HTTPS ist noch nicht eingeschaltet"})
+      roh = pem.encode("ascii")
+      self.send_response(200)
+      self.send_header("Content-Type", "application/x-x509-ca-cert")
+      self.send_header("Content-Length", str(len(roh)))
+      self.send_header("Content-Disposition", "attachment; filename=\"Akku-Werkzeug-CA.crt\"")
+      self.send_header("Cache-Control", "no-store")
+      self.send_header("X-Content-Type-Options", "nosniff")
+      self.send_header("X-Fingerabdruck-SHA256", zertifikat.zustand().get("fingerabdruck", ""))
+      self.end_headers()
+      if self.command != "HEAD":
+         self.wfile.write(roh)
+      self._fertig = True
+
+   def _b10(self, methode, rest, q):
+      """Mac-App 0.9.3: GET ereignisse?seit=&lauf= (Browser-Mitteilungen, je Benutzer nach Schalter „im Browser“),
+      GET/POST ereignisse/arten, GET zertifikat, POST zertifikat/einstellungen (Dienst) und zertifikat/neu (Recht
+      „einstellungen“).
+      0.9.3: events for browser notifications (per user after the "in the browser" switch), kinds, certificate info,
+      HTTPS settings (service) and new certificate (right "einstellungen")."""
+      from . import ereignisse, konto, zertifikat, kopplung
+      e = self.server.einrichtung
+      wer = self._benutzer()
+      if rest == ["ereignisse"] and methode == "GET":
+         arten, geraete = None, None
+         if wer and e is not None:
+            arten = e.konto.browser_arten(wer)
+            geraete = ((e.konto.oeffentlich(wer) or {}).get("filter") or {}).get("geraete") or None
+         seit = (q.get("seit") or ["0"])[0]
+         if (q.get("lauf") or [""])[0] not in ("", ereignisse.LAUF):
+            seit = 0                         # Programm neu gestartet: neu zählen / program restarted: count anew
+         erg = ereignisse.liste(seit, arten, geraete, self._en)
+         erg["arten"] = sorted(arten) if arten is not None else None
+         return self._senden(200, erg)
+      if rest == ["ereignisse", "arten"]:
+         namen = dict(konto.MELDUNGEN)
+         if self._en:
+            from . import api_texte as AT
+            namen = {k: AT.ARTEN_EN.get(k, v) for k, v in namen.items()}
+         if methode == "POST":
+            if not (wer and e is not None):
+               return self._senden(409, {"ok": False, "code": "nur_browser",
+                                         "meldung": "Ohne Benutzeranmeldung merkt sich dieser Browser die Auswahl selbst"})
+            try:
+               b = e.konto.browser_setzen(wer, self._json().get("browser"))
+            except ValueError as x:
+               return self._senden(400, {"ok": False, "meldung": str(x)})
+            return self._senden(200, {"ok": True, "browser": b, "meldung": "Gespeichert"})
+         b = (e.konto.oeffentlich(wer) or {}).get("browser") if (wer and e is not None) else None
+         return self._senden(200, {"arten": namen, "browser": b, "standard": dict(konto.BROWSER_STANDARD),
+                                   "benutzer": bool(wer and e is not None)})
+      if rest == ["zertifikat"] and methode == "GET":
+         c = self.server.cfg
+         d = zertifikat.zustand()
+         d.update(https=bool(c.get("https")), https_port=int(c.get("https_port") or 8658),
+                  nur_https=bool(c.get("nur_https")), http_port=int(c.get("port") or 8657),
+                  dienst=hasattr(e, "https_setzen"), adressen=self._b10_adressen(),
+                  darf_einstellen=self._darf("einstellungen"))
+         return self._senden(200, d)
+      if rest[:1] == ["zertifikat"] and methode == "POST":
+         if not self._darf("einstellungen"):
+            return self._senden(403, {"ok": False, "meldung": "Recht „Einstellungen“ fehlt"})
+         d = self._json()
+         if rest == ["zertifikat", "einstellungen"]:
+            if not hasattr(e, "https_setzen"):
+               return self._senden(409, {"ok": False, "meldung": "HTTPS bitte im Programm einstellen "
+                                                                 "(Schnittstellen → HTTP / Webseite)"})
+            try:
+               return self._senden(200, e.https_setzen(d))
+            except ValueError as x:
+               return self._senden(400, {"ok": False, "meldung": str(x)})
+         if rest == ["zertifikat", "neu"]:
+            if not d.get("bestaetigt"):
+               return self._senden(400, {"ok": False, "meldung": "Bitte bestätigen (bestaetigt: true)"})
+            erg = zertifikat.neu_erzeugen_alles() if d.get("alles") else zertifikat.sicherstellen(erzwingen=True)
+            tls = getattr(self.server.dienst_server, "httpd_tls", None) if hasattr(self.server, "dienst_server") else None
+            if tls is not None:
+               # DE: 0.9.3 (B4): neuen Kontext bauen und austauschen – einen Kontext, mit dem andere Fäden gerade
+               #     Handschläge machen, nie verändern (OpenSSL erlaubt das nicht gleichzeitig)
+               # EN: 0.9.3 (B4): build a new context and swap it – never modify a context other threads are using
+               try:
+                  tls.kontext = _tls_kontext(self.server.einrichtung)
+               except (OSError, ValueError):
+                  pass
+            erg.update(ok=True, meldung="Neue Zertifizierungsstelle erzeugt – bitte auf allen Geräten neu vertrauen"
+                       if d.get("alles") else "Serverzertifikat neu erzeugt")
+            return self._senden(200, erg)
+      return self._senden(404, {"ok": False, "meldung": "unbekannt"})
+
+   def _b10_adressen(self):
+      """Webadressen mit den tatsächlich laufenden Ports (http/https). / web addresses with the ports actually used."""
+      from . import kopplung
+      c = dict(self.server.cfg)
+      ds = getattr(self.server, "dienst_server", None)
+      if ds is not None:
+         hp, sp = ds.port_http(), ds.port_https()
+         c.update(https=bool(sp), https_port=sp or c.get("https_port"), nur_https=bool(sp) and not hp,
+                  port=hp or c.get("port"))
+      return kopplung.webadressen(c)["adressen"]
 
    def _gemeinsam(self, was, q):
       """/texte.json (Katalog einer Sprache bzw. ?alle=1 beide), /stil.css, /favicon.png. Keine Daten, ohne Token.
@@ -1563,7 +2057,9 @@ def _warten_max():
    return MZ.WARTEN_MAX_S
 
 
-_BEARBEITBAR = ("bezeichnung", "notiz", "herkunft", "kaufdatum", "haendler", "preis", "einsatzort")
+# Mac-App 0.9.3: dazu flachkopf (ja/nein/None = wie Akkutyp; eigener Weg über flachkopf.akku_setzen)
+# 0.9.3: plus flachkopf (yes/no/None = like the type; own path via flachkopf.akku_setzen)
+_BEARBEITBAR = ("bezeichnung", "notiz", "herkunft", "kaufdatum", "haendler", "preis", "einsatzort", "flachkopf")
 
 
 def _akku_bearbeiten(nr, d, wer):
@@ -1576,10 +2072,15 @@ def _akku_bearbeiten(nr, d, wer):
    if a is None:
       raise ValueError("Akku unbekannt")
    neu = {}
+   fk = "-"
    for k in _BEARBEITBAR:
       if k not in d:
          continue
       v = d.get(k)
+      if k == "flachkopf":
+         from . import flachkopf as FK
+         fk = FK.eingabe(v)          # ValueError bei Unsinn / ValueError on nonsense
+         continue
       if k == "preis":
          v = _zahl(v)
          if v is not None and not (0 <= v < 100000):
@@ -1594,16 +2095,24 @@ def _akku_bearbeiten(nr, d, wer):
          v = " ".join(str(v or "").split()) if k != "notiz" else str(v or "").strip()
          v = v[:400 if k == "notiz" else 120]
       neu[k] = v
+   if fk != "-":
+      from . import flachkopf as FK
+      alt = a["flachkopf"] if "flachkopf" in a.keys() else None
+      FK.akku_setzen(nr, fk, wer)
+      if alt != fk:
+         neu["flachkopf"] = fk
    if not neu:
       return dict(nummer=nr)
+   if set(neu) == {"flachkopf"}:
+      return dict(nummer=nr, **neu)          # Logbuch schrieb akku_setzen / logged by akku_setzen
    with db() as c:
       sp = {r[1] for r in c.execute("PRAGMA table_info(akkus)")}
-      felder = [k for k in neu if k in sp]
+      felder = [k for k in neu if k in sp and k != "flachkopf"]
       if felder:
          c.execute("UPDATE akkus SET %s WHERE nummer=?" % ", ".join("%s=?" % k for k in felder),
                    [neu[k] for k in felder] + [nr])
    try:
-      ereignis(nr, None, "notiz", "Geändert über Webseite/App (%s): %s" % (wer, ", ".join(sorted(neu))))
+      ereignis(nr, None, "notiz", "Geändert über Webseite/App (%s): %s" % (wer, ", ".join(sorted(k for k in neu if k != "flachkopf"))))
    except Exception:
       pass
    return dict(nummer=nr, **neu)
@@ -1630,6 +2139,21 @@ _STARTS = set()
 _STARTS_LOCK = threading.Lock()
 
 
+def _einfach_zwecke(L, nummer):
+   """Mac-App 0.9.3: Zwecke, die die Rolle „Einfach“ für diesen Akku starten darf – „voll“ und (als letzter Eintrag,
+   dann bevorzugt) der vom Lotsen geplante nächste Schritt.
+   0.9.3: purposes the role "Simple" may start for this battery – "voll" and (as last entry, then preferred) the next
+   step planned by the pilot."""
+   z = ["voll"]
+   try:
+      o = L.offener_schritt(nummer)
+      if o and o[0] in L.ZWECKE and o[0] != "voll":
+         z.append(o[0])
+   except Exception:
+      pass
+   return z
+
+
 def _lotse_an():
    """Ist der Ladelotse eingeschaltet? Fehler gelten als aus. / is the charging pilot on? Errors count as off."""
    try:
@@ -1637,6 +2161,119 @@ def _lotse_an():
       return L.einstellungen()["an"]
    except Exception:
       return False
+
+
+# --------------------------------------------------------------------------- Mac-App 0.9.3: HTTPS
+def _kopplung_ports(httpd):
+   """(http-Port, https-Port, Pin) für den Kopplungscode – aus dem laufenden Server. / ports and pin for pairing."""
+   ds = getattr(httpd, "dienst_server", None)
+   if ds is None:
+      return httpd.server_address[1], 0, ""
+   return kopplung_angaben(ds)
+
+
+def kopplung_angaben(ds):
+   """(http-Port, https-Port, Pin) eines laufenden Server-Objekts (auch für den Desktop-Dialog).
+   (http port, https port, pin) of a running Server object (also for the desktop dialog)."""
+   from . import zertifikat
+   sp = ds.port_https()
+   return ds.port_http(), sp, (zertifikat.zustand().get("pin", "") if sp else "")
+
+
+class _FadenMerker(object):
+   """Mac-App 0.9.3 (B4): merkt sich die Fäden der Anfragen, damit stoppen() auf sie warten kann (Python verfolgt
+   Fäden mit daemon_threads nicht). Ein Faden je Anfrage wie bisher, weiter als Daemon.
+   0.9.3 (B4): remembers the request threads so stoppen() can wait for them (Python does not track daemon threads)."""
+   daemon_threads = True
+   request_queue_size = WARTESCHLANGE
+
+   def server_activate(self):
+      """Lauschen mit größerer Warteschlange; accept() mit kurzer Zeitgrenze, damit eine zwischen poll() und accept()
+      verschwundene Verbindung den Annahme-Faden nie blockiert (serve_forever ignoriert den OSError).
+      listen with a longer queue; accept() with a short time limit so a connection that vanished between poll() and
+      accept() never blocks the accept thread (serve_forever ignores the OSError)."""
+      self.request_queue_size = WARTESCHLANGE
+      super().server_activate()
+      self.socket.settimeout(ZEIT_ANNAHME)
+
+   def get_request(self):
+      """Annehmen; die neue Verbindung bekommt sofort die Handschlag-Zeitgrenze (nie ohne Grenze).
+      accept; the new connection immediately gets the handshake time limit (never unlimited)."""
+      verbindung, adresse = self.socket.accept()
+      verbindung.settimeout(ZEIT_HANDSCHLAG)
+      return verbindung, adresse
+
+   def handle_error(self, request, client_address):
+      pass                               # keine Ausgabe auf stderr (im App-Bündel evtl. None) / no stderr output
+
+   def process_request(self, request, client_address):
+      """Wie ThreadingMixIn, aber mit gemerktem Faden. / like ThreadingMixIn, but the thread is remembered."""
+      t = threading.Thread(target=self.process_request_thread, args=(request, client_address), daemon=True)
+      with self._faeden_sperre():
+         self._faeden = [x for x in getattr(self, "_faeden", []) if x.is_alive()] + [t]
+      t.start()
+
+   def _faeden_sperre(self):
+      s = self.__dict__.get("_fs")
+      if s is None:
+         s = self.__dict__.setdefault("_fs", threading.Lock())
+      return s
+
+   def faeden_abwarten(self, frist=3.0):
+      """Wartet höchstens frist Sekunden auf laufende Anfragen; liefert die Zahl der noch laufenden.
+      waits at most frist seconds for running requests; returns how many are still running."""
+      import time
+      ende = time.monotonic() + frist
+      with self._faeden_sperre():
+         liste = list(getattr(self, "_faeden", []))
+      for t in liste:
+         if t is not threading.current_thread():
+            t.join(max(0.0, ende - time.monotonic()))
+      return sum(1 for t in liste if t.is_alive() and t is not threading.current_thread())
+
+
+class _HttpServer(_FadenMerker, ThreadingHTTPServer):
+   """http-Server mit gemerkten Anfrage-Fäden. / http server with remembered request threads."""
+
+
+class _TlsServer(_FadenMerker, ThreadingHTTPServer):
+   """HTTPS-Server: der TLS-Handschlag läuft im Faden der Anfrage (nie im Annahme-Faden, ein langsamer Gegenüber hält
+   so niemanden auf); mißlungene Handschläge (http auf den https-Port, nicht vertrautes Zertifikat) still verwerfen.
+   HTTPS server: the TLS handshake runs in the request's thread (never in the accept thread, so a slow peer blocks
+   nobody); failed handshakes (http on the https port, untrusted certificate) are dropped silently."""
+   daemon_threads = True
+
+   def __init__(self, adresse, handler, kontext):
+      self.kontext = kontext
+      super().__init__(adresse, handler)
+
+   def finish_request(self, request, client_address):
+      import ssl
+      kontext = self.kontext                  # einmal lesen (kann ausgetauscht werden) / read once (may be swapped)
+      # DE: Handschlag hier im Faden der Anfrage, mit Zeitgrenze; danach gilt ZEIT_LESEN (setzt der Handler).
+      # EN: handshake here in the request's thread, with a time limit; afterwards ZEIT_LESEN applies (set by handler).
+      try:
+         request.settimeout(ZEIT_HANDSCHLAG)
+         tls = kontext.wrap_socket(request, server_side=True)
+      except (OSError, ssl.SSLError, ValueError):
+         return
+      try:
+         tls.settimeout(ZEIT_LESEN)
+         self.RequestHandlerClass(tls, client_address, self)
+      finally:
+         try:
+            tls.close()
+         except OSError:
+            pass
+
+
+def _tls_kontext(einrichtung=None):
+   """SSL-Kontext mit dem eigenen Zertifikat; im Dienst (Pi) zusätzlich „akkuwerkzeug.local“ im Zertifikat.
+   SSL context with the own certificate; in the service (Pi) additionally "akkuwerkzeug.local"."""
+   from . import zertifikat, plattform
+   extra = ("akkuwerkzeug.local",) if (einrichtung is not None and hasattr(einrichtung, "konfig_pfad")
+                                        and plattform.ist_linux()) else ()
+   return zertifikat.ssl_kontext(extra)
 
 
 class Server(object):
@@ -1654,24 +2291,83 @@ class Server(object):
 
    def starten(self):
       """Lauscht nur auf 127.0.0.1, außer das Heimnetz ist ausdrücklich erlaubt (dann alle Adressen); Port 8657.
-         Listens on 127.0.0.1 only, unless the home network is explicitly allowed (then all addresses); port 8657."""
+         Mac-App 0.9.3: mit HTTPS zusätzlich (bzw. bei „nur HTTPS“ allein) ein TLS-Server auf https_port (8658)
+         mit dem eigenen Zertifikat (zertifikat.py); beide teilen sich Zustand, Einstellungen und Ereignisse.
+         Listens on 127.0.0.1 only, unless the home network is explicitly allowed (then all addresses); port 8657.
+         0.9.3: with HTTPS additionally (or alone with "https only") a TLS server on https_port with the own
+         certificate; both share state, settings and events."""
       host = "0.0.0.0" if self.cfg.get("heimnetz") else "127.0.0.1"
       p = self.cfg.get("port"); p = 8657 if p in (None, "") else int(p)
-      self.httpd = ThreadingHTTPServer((host, p), _Handler)
-      self.httpd.daemon_threads = True
-      self.httpd.zustand = self.zustand
-      self.httpd.cfg = self.cfg
-      self.httpd.einrichtung = self.einrichtung
-      self.httpd.beenden = threading.Event()  # Mac-App 0.8.5: beendet wartende Long-Polls / ends waiting long polls
+      beenden = threading.Event()             # Mac-App 0.8.5: beendet wartende Long-Polls / ends waiting long polls
+      tls = None
+      if self.cfg.get("https"):
+         sp = self.cfg.get("https_port"); sp = 8658 if sp in (None, "") else int(sp)
+         tls = _TlsServer((host, sp), _Handler, _tls_kontext(self.einrichtung))
+         self._einrichten(tls, beenden)
+         self.httpd_tls = tls
+      if not (tls is not None and self.cfg.get("nur_https")):
+         try:
+            self.httpd = _HttpServer((host, p), _Handler)
+         except OSError:
+            if tls is not None:
+               tls.server_close()
+               self.httpd_tls = None
+            raise
+         self.httpd.daemon_threads = True
+         self._einrichten(self.httpd, beenden)
+      else:
+         self.httpd = tls                     # „nur HTTPS“: Hauptserver ist der TLS-Server / https only
       self.faden = threading.Thread(target=self.httpd.serve_forever, name="HTTP-Schnittstelle", daemon=True)
       self.faden.start()
+      self.faden_tls = None
+      if tls is not None and tls is not self.httpd:
+         self.faden_tls = threading.Thread(target=tls.serve_forever, name="HTTPS-Schnittstelle", daemon=True)
+         self.faden_tls.start()
+      # Mac-App 0.9.3: Kanal-Übergänge für Browser-Mitteilungen beobachten / watch transitions for browser notices
+      from . import ereignisse
+      self._beobachter = ereignisse.Beobachter(self.zustand)
+      self._beobachter.starten()
+
+   httpd_tls = None
+   faden_tls = None
+   _beobachter = None
+
+   def _einrichten(self, httpd, beenden):
+      """Gemeinsame Angaben je Server (http und https). / shared attributes per server (http and https)."""
+      httpd.zustand = self.zustand
+      httpd.cfg = self.cfg
+      httpd.einrichtung = self.einrichtung
+      httpd.beenden = beenden
+      httpd.dienst_server = self              # Mac-App 0.9.3: Ports beider Server / ports of both servers
+
+   def port_http(self):
+      """Mac-App 0.9.3: Port des http-Servers (0, wenn nur HTTPS). / port of the http server (0 with https only)."""
+      h = self.httpd
+      return h.server_address[1] if h is not None and h is not self.httpd_tls else 0
+
+   def port_https(self):
+      """Mac-App 0.9.3: Port des https-Servers (0, wenn aus). / port of the https server (0 if off)."""
+      return self.httpd_tls.server_address[1] if self.httpd_tls is not None else 0
 
    def adresse(self):
       """Anzeigbare Adresse der Webseite (leer, wenn aus). / displayable address of the web page (empty if off)."""
       if not self.httpd:
          return ""
       h, p = self.httpd.server_address[:2]
-      return "http://%s:%d/" % ("127.0.0.1" if h in ("0.0.0.0", "") else h, p) + (" (auch im Heimnetz)" if self.cfg.get("heimnetz") else "")
+      # Mac-App 0.9.3: im Heimnetz die bevorzugte Heimnetz-Adresse zeigen (einmal ermittelt, gemeinsame Funktion)
+      # 0.9.3: with home network access show the preferred home address (determined once, shared function)
+      if self.cfg.get("heimnetz"):
+         if self._lan is None:
+            from . import kopplung
+            self._lan = next((x for x in kopplung.adressen(1) if not x.endswith(".local")), "")
+         if self._lan:
+            h = self._lan
+      h = "127.0.0.1" if h in ("0.0.0.0", "") else h
+      # Mac-App 0.9.3: https-Adresse zuerst, bei „beides“ dazu die http-Adresse / https address first, then http
+      teile = ["%s://%s:%d/" % (x, h, y) for x, y in (("https", self.port_https()), ("http", self.port_http())) if y]
+      return " · ".join(teile) + (" (auch im Heimnetz)" if self.cfg.get("heimnetz") else "")
+
+   _lan = None
 
    def port(self):
       return self.httpd.server_address[1] if self.httpd else 0
@@ -1686,9 +2382,28 @@ class Server(object):
             MZ.wecken()
          except Exception:
             pass
-         self.httpd.shutdown()
-         self.httpd.server_close()
+         # Mac-App 0.9.3: auch den https-Server und den Ereignis-Beobachter beenden / also stop https and watcher
+         if self._beobachter is not None:
+            self._beobachter.stoppen()
+            self._beobachter = None
+         # DE: 0.9.3 (B4): geordnet – Annahme beenden, Lauscher schließen, auf die Annahme-Fäden und die laufenden
+         #     Anfragen warten (höchstens 3 s), erst dann gilt der Server als gestoppt; jeder Server genau einmal.
+         # EN: 0.9.3 (B4): in order – stop accepting, close the listener, wait for the accept threads and the
+         #     running requests (at most 3 s); each server exactly once.
+         server = [x for x in (self.httpd_tls, self.httpd) if x is not None]
+         server = [x for i, x in enumerate(server) if x not in server[:i]]
          self.httpd = None
+         self.httpd_tls = None
+         for h in server:
+            h.shutdown()
+            h.server_close()
+         for f in (self.faden, self.faden_tls):
+            if f is not None and f is not threading.current_thread():
+               f.join(5)
+         self.faden = self.faden_tls = None
+         for h in server:
+            if hasattr(h, "faeden_abwarten"):
+               h.faeden_abwarten(3.0)
 
 
 # Mac-App 0.8.10: Übersicht mit gemeinsamer Kopfleiste/Gliederung, Texten aus dem Katalog und Gestaltung aus
@@ -1698,27 +2413,27 @@ class Server(object):
 from . import webseiten as _W                      # noqa: E402
 
 WEBSEITE = _W.seitenkopf("Übersicht", r"""
-main{padding:12px;display:flex;flex-wrap:wrap;gap:12px}
-main .karte{margin:0;width:300px;max-width:calc(100vw - 48px)}
-#scan{width:100%;max-width:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center}#scan input[type=text]{flex:1;min-width:160px}
+/* Mac-App 0.9.3: Kanalkacheln wie im Programm (Rand und Kopfband in der Zustandsfarbe), gleichmäßiges Raster
+   0.9.3: channel tiles as in the program (border and header band in the state colour), even grid */
+main{max-width:1400px}
+#scan{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#scan input[type=text]{flex:1;min-width:160px}
 #video{width:100%;max-width:420px;display:none;border-radius:6px}#scanerg{width:100%}
-main .karte h2{font-size:15px;margin:0 0 4px}main .karte .zeile{gap:16px}
-main .karte button{margin-top:6px;margin-right:6px}
+.kachel .werte{display:flex;justify-content:space-between;gap:12px;font-weight:700}
 #anmeldung{max-width:420px;margin:40px auto}
-svg{width:100%;height:70px;background:var(--hg);border:1px solid var(--rand);border-radius:4px}
+svg{width:100%;height:70px;background:var(--hg);border:1px solid var(--rand);border-radius:4px;margin-top:4px}
 """) + r"""<body data-titel="nav.uebersicht">
 """ + _W.kopf("uebersicht", "begriffe.programmname", "Mathias Akku-Werkzeug", "/hilfe",
               '<a href="/kiosk" data-t="nav.bedienfeld">Bedienfeld</a><button onclick="vollbild()" title="Vollbild" '
               'data-tt="web.vollbild">⛶</button>') + r"""
 """ + _W.ANMELDEKARTE + r"""
-<main id="oben"><div class="karte" id="scan"><b data-t="w_start.scannen">Akku scannen</b>
+<main id="oben"><div class="karte" id="scan_karte"><h2 data-t="w_start.scannen">Akku scannen</h2><div id="scan">
 <input id="scantext" type="text" placeholder="QR-Inhalt, Akkunummer oder Strichcode" data-tp="w_start.scan_eingabe" autocomplete="off" onkeydown="if(event.key==='Enter')scanFragen(this.value)">
 <button onclick="scanFragen(document.getElementById('scantext').value)" data-t="knopf.suchen">Suchen</button>
 <button id="kamera" hidden onclick="kameraStart()" data-t="web.kamera">Kamera</button>
 <span id="fotoknopf" hidden><button onclick="document.getElementById('foto').click()" data-t="w_start.foto">Foto</button></span>
 <input id="foto" type="file" accept="image/*" capture="environment" hidden onchange="fotoLesen(this)">
-<video id="video" playsinline muted></video><div id="scanerg" class="klein"></div></div></main>
-<main id="haupt"></main>
+<video id="video" playsinline muted></video><div id="scanerg" class="klein"></div></div></div>
+<div id="haupt" class="raster"></div></main>
 <script>
 "use strict";
 """ + _W.ANMELDEN_JS + _W.GEMEINSAM_JS + r"""
@@ -1750,12 +2465,17 @@ async function laden(){
   document.getElementById("stand").textContent = t("allgemein.stand", {zeit: zeit(d.zeit)}) + " · " + t("allgemein.version", {version: d.app});
   const h = document.getElementById("haupt"); let html = "";
   for (const g of d.geraete) for (const k of g.kanaele) {
-    const knoepfe = (d.steuern && g.schreiben_freigegeben) ? '<button onclick="steuern(\'' + g.id + '\',' + k.nr + ',\'start\')">' + esc(t("knopf.start")) + '</button><button onclick="steuern(\'' + g.id + '\',' + k.nr + ',\'stopp\')">' + esc(t("knopf.stopp")) + '</button>' : (g.schreibsperre ? '<div class="klein fehler">\u26a0 ' + esc(g.schreibsperre) + '</div>' : "");
+    const knoepfe = (d.steuern && g.schreiben_freigegeben) ? '<div class="knoepfe"><button onclick="steuern(\'' + g.id + '\',' + k.nr + ',\'start\')">' + esc(t("knopf.start")) + '</button><button onclick="steuern(\'' + g.id + '\',' + k.nr + ',\'stopp\')">' + esc(t("knopf.stopp")) + '</button></div>' : (g.schreibsperre ? '<div class="klein fehler">\u26a0 ' + esc(g.schreibsperre) + '</div>' : "");
     /* Mac-App 0.9.2: Zeile 1 eigener Name · Aufstellort, Zeile 2 Hersteller · Typ · Firmware, Kanalname; ✎ = umbenennen / own name, device data, channel name; ✎ = rename */
-    html += '<div class="karte"><h2>' + esc(g.anzeige_zeile1 || g.name) + ' · ' + esc(k.kanal_anzeige || t("w_start.kanal", {kanal: k.nr})) + ' <a class="klein" href="/geraete#' + encodeURIComponent(g.id) + '" title="' + esc(t("geraetename.namen_ort")) + '">\u270e</a> ' + zustandBadge(k.statuscode, k.status) + '</h2>' +
+    /* Mac-App 0.9.3: Kachel wie im Programm – Kopfband mit Kanal links und Zustand rechts / tile as in the program */
+    const code = Number(k.anzeige_code || k.statuscode || 0);  /* Mac-App 0.9.3: Farbe des letzten Ergebnisses / colour of the last result */
+    html += '<div class="kachel zs' + code + '"><div class="band"><span class="titel">' + esc(k.kanal_anzeige || t("w_start.kanal", {kanal: k.nr})) + ' <a href="/geraete#' + encodeURIComponent(g.id) + '" title="' + esc(t("geraetename.namen_ort")) + '">\u270e</a></span><span class="zst">' + esc(SYM["s" + code] || "") + " " + esc(k.status == null ? t("zustand." + "s" + code) : k.status) + '</span></div>' +
+      '<div><b>' + esc(g.anzeige_zeile1 || g.name) + '</b></div>' +
       '<div class="klein">' + esc((g.anzeige_zeile1 ? g.anzeige_zeile2 : g.modell) || g.modell) + (k.akku ? ' · <a href="/akku?nr=' + encodeURIComponent(k.akku) + '">' + esc(t("detail.titel", {nummer: k.akku})) + '</a>' : '') + ' · ' + esc(k.programm) + ' · ' + esc(k.akkutyp) + ' ' + esc(t("w_start.zellen_kurz", {zellen: k.zellen})) + ' · ' + z(k.kapazitaet_nenn_ah, 2) + ' Ah</div>' +
-      '<div class="zeile"><span class="wert">' + z(k.spannung_v, 3) + ' V</span><span class="wert">' + z(k.strom_a, 3) + ' A</span></div>' +
+      '<div class="werte"><span class="wert">' + z(k.spannung_v, 3) + ' V</span><span class="wert">' + z(k.strom_a, 3) + ' A</span></div>' +
       '<div class="klein">' + z(k.kapazitaet_mah, 0) + ' mAh · ' + esc(t("w_start.dauer_rest", {dauer: dauer(k.dauer_s), rest: dauer(k.restzeit_s)})) + (k.temperatur_c !== null ? ' · ' + z(k.temperatur_c, 1) + ' °C' : '') + '</div>' +
+      /* Mac-App 0.9.3: Kontakt-Hinweis bei Flachkopf-Akkus und „kein Akku“ / contact hint for flat-top cells */
+      (k.flachkopf_hinweis ? '<div class="klein fehler">' + esc(t("flachkopf.hinweis")) + '</div>' : '') +
       '<svg viewBox="0 0 300 70" preserveAspectRatio="none" id="kv_' + g.id + '_' + k.nr + '"></svg>' + knoepfe + '</div>';
   }
   h.innerHTML = html || '<p>' + esc(t("w_start.keine_geraete")) + '</p>';

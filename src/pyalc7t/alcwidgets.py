@@ -82,6 +82,20 @@ def zahl_ah(text, grenze):
       wert= wert/1000.0
    return wert
 
+
+def zahl_feld(wert, stellen=3):
+   """Mac-App 0.9.3 (fünfter Windows-Test): Zahl für ein Eingabefeld mit dem Dezimalzeichen der Programmsprache
+   (Deutsch Komma, sonst Punkt); zahl_ah liest beides. / number for an input field with the decimal mark of the
+   program language (German comma, otherwise point); zahl_ah reads both."""
+   t= "%.*f" % (stellen, wert)
+   try:
+      from . import texte as _T
+      if _T.sprache() != "de":
+         return t
+   except Exception:
+      pass
+   return t.replace(".", ",")
+
 #
 
 #
@@ -818,7 +832,8 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
       # DE: Mac-App 0.9.2: Satzbausteine in der Programmsprache / EN: Mac app 0.9.2: phrases in the program language
       from . import texte as _T
       _ue= _T.uebersetzen
-      t= _ue("%s: %d Kanäle, %s. Protokollquelle: %s.") % (m.name, m.kanaele, _ue(m.schnittstelle), m.quelle)
+      t= _ue("%s: %d Kanäle, %s. Protokollquelle: %s.") % (m.name, m.kanaele, _ue(m.schnittstelle),
+                                                            treiber.quelle_text(m.quelle))   # 0.9.3
       if not m.getestet:
          t= "<b>%s</b> " % _ue("Ungetestet – bitte Rückmeldung.") + t
       if m.hinweis:
@@ -1483,10 +1498,11 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
          self.config['AnzZellen']== 1
 ##
       self.UNenn=dict_akku_spannung[self.config['AKTyp']]* self.config['AnzZellen']
-      self.lineEdit_Nennspannung.setText("%4.1f" % self.UNenn)
-      self.lineEdit_Nennkapazitaet.setText(("%.3f" % self.config['CNenn']).replace(".",","))
-      self.lineEdit_Ladestrom.setText(("%.3f" % self.config['ILad']).replace(".",","))
-      self.lineEdit_Entladestrom.setText(("%.3f" % self.config['IEntl']).replace(".",","))
+      # Mac-App 0.9.3: Dezimalzeichen nach Programmsprache / decimal mark per program language
+      self.lineEdit_Nennspannung.setText(zahl_feld(self.UNenn, 1))
+      self.lineEdit_Nennkapazitaet.setText(zahl_feld(self.config['CNenn']))
+      self.lineEdit_Ladestrom.setText(zahl_feld(self.config['ILad']))
+      self.lineEdit_Entladestrom.setText(zahl_feld(self.config['IEntl']))
       self.spinBox_Zellenzahl.setValue(self.config['AnzZellen'])
       self.lbl_titel.setText("Konfiguration für Kanal %d" % self.kanalnr)
       self.button_Programmieren.setEnabled(True)   # Mac-App: Prüfen passiert beim Programmieren automatisch
@@ -1509,9 +1525,13 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
          e= None
       if not e or e.get("zustand") != "laeuft":
          self.lbl_laufzeit.setText(""); self.lbl_laufzeit.setToolTip(""); return
-      teile= " → ".join("%s %s" % (n, restzeit._kurz(t)) if t > 0 else n for n, t in e.get("schritte", []))
-      self.lbl_laufzeit.setText("<b>⏱ %s dauert %s</b><br><span style='color:gray'>%s</span>" % (
-         restzeit.NAME.get(prog, "Programm"), restzeit.vorab_text(e), teile))
+      # DE: Mac-App 0.9.3: Programm- und Schrittnamen in der Programmsprache (unter Englisch blieb „Laden“ stehen)
+      # EN: 0.9.3: program and step names in the program language ("Laden" stayed German in English)
+      from . import texte as _T
+      u= _T.uebersetzen
+      teile= " → ".join("%s %s" % (u(n), restzeit._kurz(t)) if t > 0 else u(n) for n, t in e.get("schritte", []))
+      self.lbl_laufzeit.setText("<b>⏱ %s</b><br><span style='color:gray'>%s</span>" % (
+         u("%s dauert %s" % (restzeit.NAME.get(prog, "Programm"), restzeit.vorab_text(e))), teile))
       self.lbl_laufzeit.setToolTip(e["tooltip"])
 #
 #  Action Script: Fenster schließen ---

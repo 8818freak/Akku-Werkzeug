@@ -29,6 +29,7 @@
 #
 # AM ECHTEN GERÄT UNGETESTET – bitte Rückmeldung. / UNTESTED ON REAL HARDWARE – feedback welcome.
 #
+import re
 import time
 import serial
 
@@ -275,7 +276,10 @@ class Alc8xxxTreiber(object):
          self.ser = serial.Serial(port=self.__device__, baudrate=self.BAUD,
                                   parity={"E": serial.PARITY_EVEN, "O": serial.PARITY_ODD}.get(sch.get("paritaet", "E"), serial.PARITY_NONE),
                                   bytesize=int(sch.get("datenbits", 8)), stopbits=int(sch.get("stopbits", 1)),
-                                  timeout=self.TIMEOUT, rtscts=False, dsrdtr=False)
+                                  timeout=self.TIMEOUT, write_timeout=2, rtscts=False, dsrdtr=False)
+         # Mac-App 0.9.3: Lebenszeichen für die Verbindungswache / sign of life for the connection watchdog
+         from .alcrs232 import io_beobachten
+         io_beobachten(self.ser)
          self._offen = True
          time.sleep(0.3)
       except Exception:
@@ -386,9 +390,18 @@ class Alc8xxxTreiber(object):
          fw = roh[:9]; sn = roh[9:19]
       self.version = bytes(x for x in fw if 32 <= x < 127).decode("ascii", "replace").strip()
       self.seriennummer = bytes(x for x in sn if 32 <= x < 127).decode("ascii", "replace").strip()
-      self.kennung = name
       kan = self.b.kanaele
       erlaubt = self.b.erkennung.get("kennbuchstaben", [])
+      # DE: Mac-App 0.9.3 (N4): Der Name kam bisher immer aus der Variantentabelle des Kennbuchstabens („h“ →
+      #     „ALC 8500-2 Expert“). Abgeleitete Treiber (basiert_auf, z. B. Voltcraft, robbe) erben diese Tabelle;
+      #     paßt der Kennbuchstabe zum gewählten Treiber, gilt deshalb dessen Name (ohne Klammerzusatz wie
+      #     „(Conrad 200850)“). Bei fremdem Kennbuchstaben bleibt der Name des gemeldeten Geräts (Hinweis unten).
+      # EN: Mac app 0.9.3 (N4): the name always came from the variant table of the identification letter ("h" →
+      #     "ALC 8500-2 Expert"). Derived drivers (basiert_auf, e.g. Voltcraft, robbe) inherit that table; if the
+      #     letter fits the chosen driver, its name is used (without a bracket suffix such as "(Conrad 200850)").
+      #     With a foreign letter the name of the reported device stays (notice below).
+      name = self._anzeigename(buchst, name, erlaubt)
+      self.kennung = name
       hinweis = ""
       if buchst not in erlaubt:
          hinweis = ("Eingestellt ist „%s“, das Gerät meldet sich aber als %s (Kennung %s). "
@@ -420,6 +433,17 @@ class Alc8xxxTreiber(object):
             hinweis += (" " if hinweis else "") + self.satz_hinweis
       return dict(kennung=name, version="FW %s, Serien-Nr. %s" % (self.version, self.seriennummer or "?"),
                   modell=name, kanaele=kan, hinweis=hinweis)
+
+   def _anzeigename(self, buchst, name, erlaubt):
+      """Mac-App 0.9.3 (N4): Gerätename nach dem Verbinden – bei abgeleitetem Treiber und passendem Kennbuchstaben
+      der Name des gewählten Treibers, sonst der Name aus der Variantentabelle.
+      0.9.3 (N4): device name after connecting – with a derived driver and a fitting letter the chosen driver's
+      name, else the name from the variant table."""
+      daten = getattr(self.b, "daten", None) or {}
+      if buchst in erlaubt and daten.get("basis") and self.b.name:
+         eigen = re.sub(r"\s*\([^()]*\)\s*$", "", self.b.name).strip()
+         return eigen or self.b.name
+      return name
 
    def read_ident(self):
       return self.kennung or self.b.name

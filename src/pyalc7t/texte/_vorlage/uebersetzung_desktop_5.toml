@@ -157,3 +157,6 @@
 "Dieser Akku wird nur angezeigt; der laufende Vorgang ist keinem Akku zugeordnet. Knopf „Akku …“ ordnet ihn zu." = "This battery is only shown; the running process is not assigned to any battery. The “Akku …” button assigns it."
 # --- Kachel, Nachtrag 0.9.2: Start nur mit Akku / tile, addendum 0.9.2: start only with a battery
 "Kein Akku zugeordnet – Start abgebrochen. Ohne Akku würde die Messung nirgends gespeichert." = "No battery assigned – start cancelled. Without a battery the measurement would not be stored anywhere."
+
+# Mac-App 0.9.3: Ladelexikon / charging lexicon
+"Ladelexikon (PDF)" = "Charging lexicon (PDF, German)"

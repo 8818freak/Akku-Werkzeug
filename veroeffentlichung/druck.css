@@ -67,3 +67,6 @@ table.pruef td:first-child { width: 30%; }
 /* DE: Bildzeile: Programm und App nebeneinander. EN: picture row: program and app side by side. */
 .bildzeile { display: flex; gap: 3mm; align-items: flex-start; margin: 2mm 0 1mm; page-break-inside: avoid; break-inside: avoid; }
 .bildzeile img { height: 62mm; width: auto; border: 1px solid var(--linie); border-radius: 3px; }
+/* DE: Bezugsquelle gleich unter dem Untertitel (Wunsch 0.9.3: sofort sichtbar). EN: download source right below the subtitle. */
+.bezug { font-size: 12pt; margin: -3mm 0 5mm; padding: 2mm 3mm; border-left: 3px solid #3a8a3a; background: #EEF5EC; }
+.bezug a { font-weight: bold; }

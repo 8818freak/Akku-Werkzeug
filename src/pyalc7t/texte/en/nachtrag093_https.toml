@@ -1,0 +1,67 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3: HTTPS mit eigenem Zertifikat, Mitteilungen im Browser – Englisch
+# Mathias Akku-Werkzeug – supplement 0.9.3: HTTPS with own certificate, browser notifications – English
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({port}, {name}, {bis}, {namen}, {pfad}, {fingerabdruck}, {art}, {adresse}).
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[https]
+titel = "HTTPS (encrypted connection)"
+einleitung = "With HTTPS the connection to the web page is encrypted (passwords and token do not cross the home network in plain text), and browsers allow system notifications. For this the program creates its own small certificate authority (CA). Each device has to be told once to trust it – otherwise the browser warns. The program never changes anything on your system by itself."
+schalter = "Switch on HTTPS (own certificate)"
+port = "HTTPS port:"
+modus = "Connection type:"
+modus_beides = "http and https (two ports)"
+modus_nur = "https only"
+aus = "HTTPS is off."
+an = "HTTPS is on (port {port})."
+fingerabdruck = "Fingerprint of the certificate authority (SHA-256):"
+fingerabdruck_sha1 = "SHA-1 (for comparing on Windows):"
+vergleichen = "Compare before trusting: the fingerprint the device shows when adding it must match this one."
+ca_name = "Certificate authority \"{name}\", valid until {bis}"
+server_bis = "Server certificate valid until {bis} for: {namen}"
+kein_zertifikat = "No certificate yet – it is created on the first start with HTTPS (or with \"Create certificate\")."
+erzeugen = "Create certificate"
+neu_erzeugen = "Create new server certificate"
+neu_erzeugt = "New server certificate created."
+ca_neu = "New certificate authority …"
+ca_neu_frage = "Really create a NEW certificate authority? All devices must then trust it again, and phones paired by code with HTTPS must be paired again."
+ca_neu_fertig = "New certificate authority created – please trust it again on all devices."
+ca_sichern = "Save certificate …"
+ca_laden = "Download CA certificate (Akku-Werkzeug-CA.crt)"
+gesichert = "Saved: {pfad}"
+anleitung_knopf = "Guide: trust the certificate"
+anleitung_titel = "Trust the certificate once"
+anl_mac = "Mac (Safari, Chrome, Edge): double-click the file \"Akku-Werkzeug-CA.crt\" – Keychain Access opens and stores the certificate in the \"login\" keychain. Double-click the entry \"Akku-Werkzeug CA …\", expand \"Trust\", set \"When using this certificate\" to \"Always Trust\", close the window and confirm with your Mac password. Compare the SHA-256 fingerprint at the bottom of the same window first."
+anl_windows = "Windows (Edge, Chrome): double-click the file \"Akku-Werkzeug-CA.crt\" → \"Install Certificate …\" → \"Current User\" → \"Place all certificates in the following store\" → \"Browse …\" → \"Trusted Root Certification Authorities\" → Next → Finish; confirm the security warning with \"Yes\". Windows shows the SHA-1 value under \"Details\" → \"Thumbprint\" – compare it with the SHA-1 value here."
+anl_android = "Android (Chrome): download the file, then Settings → Security (depending on the device \"Security & privacy\" → \"More security settings\") → \"Encryption & credentials\" → \"Install a certificate\" → \"CA certificate\" → confirm the warning → choose the file. Chrome then trusts the web page. The Akku-Werkzeug app does not need this when paired by code: it remembers the fingerprint and checks it on every connection. If it is connected to an https address without a code, the CA certificate must be installed as described."
+anl_ios = "iPhone/iPad: open the file in Safari → \"Profile Downloaded\" → Settings → General → \"VPN & Device Management\" → install the profile; then Settings → General → About → \"Certificate Trust Settings\" → switch on \"Akku-Werkzeug CA …\"."
+anl_firefox = "Firefox (all systems) has its own certificate store: Settings → Privacy & Security → Certificates → \"View Certificates …\" → tab \"Authorities\" → \"Import …\" → choose the file → \"Trust this CA to identify websites\". Alternatively Firefox on Mac and Windows takes over the system certificates with about:config → security.enterprise_roots.enabled = true."
+anl_danach = "Then reload the https address: the padlock appears without a warning. The certificate authority may only confirm names ending in .local, localhost and private home network addresses (name constraints) – it is useless for other web sites, even with a stolen key. If the computer's addresses change, the program creates a new server certificate at the next start; the certificate authority, and with it the trust, stays."
+nur_programm = "HTTPS is set up in the program (Interfaces → HTTP / web page)."
+nur_https_frage = "https only: afterwards the web page is reachable only at https://…:{port}, and older versions of the Android app (without HTTPS) no longer connect. Continue?"
+gespeichert_neustart = "Saved – the service restarts the web page. New addresses: {adressen}"
+adressen = "Addresses:"
+heimnetz_hinweis = "Without HTTPS password and token cross the home network unencrypted."
+app_gepinnt = "HTTPS: this connection checks the paired certificate (fingerprint {fingerabdruck})."
+app_hinweis = "HTTPS: when paired by code the app checks the computer's own certificate itself. For an https address without a code the Akku-Werkzeug's CA certificate must be installed in Android."
+
+[mitt]
+titel = "Notifications in the browser"
+einleitung = "Messages of the program (process finished, abort, \"no battery\", reminders, errors) as notifications of the operating system – as long as a page of the Akku-Werkzeug is open in a tab (also in the background). No push service is used; the browser itself asks whether it may show notifications."
+erlauben = "Allow notifications"
+ausschalten = "Switch off in this browser"
+probe = "Test notification"
+probe_text = "This is what a notification of the Akku-Werkzeug looks like."
+zustand_an = "Notifications are switched on in this browser."
+zustand_aus = "Notifications are off in this browser."
+zustand_verweigert = "The browser has blocked notifications for this page. Please allow them in the browser's site settings (padlock or \"i\" next to the address)."
+nicht_unterstuetzt = "This browser does not support web notifications."
+unsicher = "Browsers allow notifications only via HTTPS or directly on the computer (http://127.0.0.1 or localhost). Switch on HTTPS and open the page via https://… – see \"HTTPS\" below."
+arten = "Which messages in the browser?"
+arten_lokal = "Without a user account this browser remembers the choice."
+gespeichert = "Saved."
+titel_meldung = "Akku-Werkzeug: {art}"

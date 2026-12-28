@@ -58,6 +58,20 @@ case "${1:-status}" in
         mkdir -p "$(dirname "$JOURNAL_DROPIN")"
         printf '# Akku-Werkzeug: Protokolle nur im RAM / logs in RAM only\n[Journal]\nStorage=volatile\nRuntimeMaxUse=32M\n' > "$JOURNAL_DROPIN"
         ram_an
+        # 0.9.3: HTTPS-Zertifikat (CA) vor dem Overlay auf der SD-Karte anlegen – sonst entstünde nach jedem Neustart
+        # eine neue CA, der man wieder vertrauen müßte. Nur lokale Dateien, kein Netz.
+        # 0.9.3: create the HTTPS certificate (CA) on the SD card before the overlay – otherwise every reboot would
+        # make a new CA that has to be trusted again. Local files only, no network.
+        if [ ! -f "$DATEN/zertifikate/ca.key" ]; then
+            if runuser -u akkuwerkzeug -- env HOME="$DATEN" XDG_DATA_HOME="$DATEN/daten" AKKUWERKZEUG_OHNE_QT=1 \
+                   AKKUWERKZEUG_ZERTIFIKATE_ORDNER="$DATEN/zertifikate" /usr/bin/python3 -I -c \
+                   'import sys; sys.path.insert(0, "/usr/lib/akkuwerkzeug"); from pyalc7t import zertifikat; zertifikat.sicherstellen(extra=("akkuwerkzeug.local",))' \
+                   >/dev/null 2>&1; then
+                melden "HTTPS-Zertifikat auf der SD-Karte angelegt (bleibt mit Overlay erhalten)."
+            else
+                echo "Hinweis: HTTPS-Zertifikat konnte nicht vorab angelegt werden – mit Overlay entsteht es nach jedem Neustart neu." >&2
+            fi
+        fi
         if command -v raspi-config >/dev/null; then
             raspi-config nonint do_overlayfs 0     # 0 = einschalten / 0 = enable
         else

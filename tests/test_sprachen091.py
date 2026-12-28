@@ -67,7 +67,8 @@ class WeitereSprache(unittest.TestCase):
          f.write('[sprache]\ncode = "fr"\nname = "Français"\nname_de = "Französisch"\nname_en = "French"\n'
                  'dezimal = ","\ndatum = "%d/%m/%Y"\n')
       with open(os.path.join(fr, "katalog.toml"), "w", encoding="utf-8") as f:
-         f.write('[nav]\nakkus = "Batteries (fr)"\n[begriffe]\nakkus = "batteries"\n')
+         f.write('[nav]\nakkus = "Batteries (fr)"\n[begriffe]\nakkus = "batteries"\n'
+                 '[konto]\nsprache_eigen = "Langue"\n')                    # Mac-App 0.9.3
       with open(os.path.join(fr, "uebersetzung_api.toml"), "w", encoding="utf-8") as f:
          f.write('[uebersetzung]\n"Lagerladung" = "Charge de stockage"\n')
       T.ORDNER = neu
@@ -79,9 +80,20 @@ class WeitereSprache(unittest.TestCase):
       T.sprache_setzen(None)
       shutil.rmtree(self.tmp, ignore_errors=True)
 
+   def test_sprachwahl_beschriftung093(self):
+      """Mac-App 0.9.3: „Sprache / Language“ in de/en, bei Französisch mit „/ Langue“; Liste nur mit Eigennamen.
+      0.9.3: "Sprache / Language" in de/en, with "/ Langue" for French; list with native names only."""
+      self.assertEqual(T.t("konto.sprache", "de"), "Sprache / Language")
+      self.assertEqual(T.t("konto.sprache", "en"), "Sprache / Language")
+      self.assertEqual(T.t("konto.sprache", "fr"), "Sprache / Language / Langue")
+      for anzeige in ("de", "en", "fr"):
+         self.assertEqual(dict(T.sprachen_liste(anzeige)), {"de": "Deutsch", "en": "English", "fr": "Français"})
+      self.assertEqual(T.sprachwahl_beschriftung(""), "Sprache / Language")
+      self.assertEqual(T.sprachwahl_beschriftung("Language"), "Sprache / Language")
+
    def test_liste_und_rueckfall(self):
       self.assertEqual(T.sprachen(), ["de", "en", "fr"])
-      self.assertIn(("fr", "Français (Französisch)"), T.sprachen_liste("de"))
+      self.assertIn(("fr", "Français"), T.sprachen_liste("de"))        # 0.9.3: nur Eigenname / native name only
       self.assertEqual(T.t("nav.akkus", "fr"), "Batteries (fr)")
       # fehlt im Französischen → Englisch / missing in French → English
       self.assertEqual(T.t("nav.lotse", "fr"), T.t("nav.lotse", "en"))
@@ -98,7 +110,9 @@ class WeitereSprache(unittest.TestCase):
       k = T.katalog_json()
       self.assertIn("fr", k)
       self.assertEqual([s["code"] for s in k["sprachen"]], ["de", "en", "fr"])
-      self.assertEqual(k["fr"], {"nav.akkus": "Batteries (fr)", "begriffe.akkus": "batteries"})
+      self.assertEqual(k["fr"], {"nav.akkus": "Batteries (fr)", "begriffe.akkus": "batteries",
+                                "konto.sprache_eigen": "Langue",                       # Mac-App 0.9.3
+                                "konto.sprache": "Sprache / Language / Langue"})
 
    def test_fehler_ueberzaehlig_und_platzhalter(self):
       with open(os.path.join(T.ORDNER, "fr", "web.toml"), "w", encoding="utf-8") as f:

@@ -5,6 +5,14 @@
 from PySide6 import QtCore, QtGui, QtWidgets, QtCharts
 
 
+def x_achse_setzen(ax, lo, hi):
+   """Mac-App 0.9.3: Zahlenachse mit runder Teilung und passenden Nachkommastellen (keine doppelten Beschriftungen).
+   0.9.3: numeric axis with a nice division and matching decimals (no duplicate labels)."""
+   from .kurvenachse import teilung
+   von, bis, anzahl, stellen = teilung(lo, hi)
+   ax.setRange(von, bis); ax.setTickCount(anzahl); ax.setLabelFormat("%%.%df" % stellen)
+
+
 class ZoomAnsicht(QtCharts.QChartView):
    """QChartView mit Rechteck-Zoom (linke Maustaste ziehen) und Rechtsklick zurück zur Gesamtansicht.
    QChartView with rectangle zoom (drag with left button), right click back to the full view."""
@@ -65,5 +73,5 @@ def gradient_chart(werte_min):
    s.attachAxis(ax); s.attachAxis(ay)
    if g:
       ys = [v for _, v in g]; lo, hi = min(ys), max(ys); rand = (hi - lo) * 0.05 or 1.0
-      ax.setRange(g[0][0] / 60.0, max(g[-1][0] / 60.0, g[0][0] / 60.0 + 1)); ay.setRange(lo - rand, hi + rand)
+      x_achse_setzen(ax, g[0][0] / 60.0, max(g[-1][0] / 60.0, g[0][0] / 60.0 + 1)); ay.setRange(lo - rand, hi + rand)
    return chart

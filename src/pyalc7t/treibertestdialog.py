@@ -57,7 +57,8 @@ class TreibertestDialog(QtWidgets.QDialog):
       self._reiter_lesen(); self._reiter_schreiben(); self._reiter_punkte(); self._reiter_mitschnitt()
       self._reiter_praxis()
       kn = QtWidgets.QHBoxLayout()
-      for text, fn in (("Bericht speichern …", self.speichern), ("Teilen …", lambda: self.weitergeben("teilen")),
+      # Mac-App 0.9.3: speichern() ohne das Häkchen-Argument von clicked / without the checked argument of clicked
+      for text, fn in (("Bericht speichern …", lambda: self.speichern()), ("Teilen …", lambda: self.weitergeben("teilen")),
                        ("Per Mail …", lambda: self.weitergeben("mail")), ("Einreichen …", self.einreichen),
                        ("Als Text kopieren", self.kopieren)):
          b = QtWidgets.QPushButton(text); b.clicked.connect(fn); kn.addWidget(b)
@@ -224,17 +225,19 @@ class TreibertestDialog(QtWidgets.QDialog):
       """Kopfzeile: Treiber, gemeldete Kennung/Firmware, Kanalzahl und Anschluß.
          Header line: driver, reported id/firmware, number of channels and port."""
       b = self.co.b
-      teile = ["Angeschlossen: %s" % b.name]
+      # DE: Mac-App 0.9.3: jedes Teilstück in der Programmsprache / EN: 0.9.3: every piece in the program language
+      u = _T.uebersetzen
+      teile = [u("Angeschlossen: %s" % b.name)]
       kenn = fw = ""
       for e in self.ergebnisse:
          for f in e.get("felder") or []:
             if f[0] == "kennung": kenn = f[2]
             if f[0] == "version": fw = f[2]
       if kenn or fw:
-         teile.append("meldet sich als „%s“%s" % (kenn or "?", (", Firmware %s" % fw) if fw else ""))
+         teile.append(u("meldet sich als „%s“" % (kenn or "?")) + ((u(", Firmware %s" % fw)) if fw else ""))
       port = getattr(self.co, "port", "") or getattr(self.geraet, "port", "") or ""
-      zeile2 = "Treiber %s · %d Kanal/Kanäle%s" % (b.schluessel, int(getattr(b, "kanaele", 1) or 1),
-                                                 (" · Anschluß %s" % port) if isinstance(port, str) and port else "")
+      zeile2 = u("Treiber %s · %d Kanal/Kanäle" % (b.schluessel, int(getattr(b, "kanaele", 1) or 1))) + (
+         u(" · Anschluß %s" % port) if isinstance(port, str) and port else "")
       self.geraet_kopf.setText("%s<br><span style='font-size: 11pt; font-weight: normal'>%s</span>" % (" – ".join(teile), zeile2))
 
    def urteile(self):
@@ -436,7 +439,9 @@ class TreibertestDialog(QtWidgets.QDialog):
       self.p_tab.verticalHeader().setVisible(False); self.p_tab.horizontalHeader().setStretchLastSection(True)
       l.addWidget(self.p_tab, 1)
       kn = QtWidgets.QHBoxLayout()
-      self.p_start = QtWidgets.QPushButton(_T.t("praxistest.knopf_starten")); self.p_start.clicked.connect(self.praxis_start)
+      # Mac-App 0.9.3: ohne das Häkchen-Argument von clicked/triggered (sonst landet False im ersten Parameter)
+      # 0.9.3: without the checked argument of clicked/triggered (otherwise False ends up in the first parameter)
+      self.p_start = QtWidgets.QPushButton(_T.t("praxistest.knopf_starten")); self.p_start.clicked.connect(lambda *_: self.praxis_start())
       self.p_erledigt = QtWidgets.QPushButton(_T.t("praxistest.knopf_erledigt")); self.p_erledigt.clicked.connect(self.praxis_erledigt)
       self.p_ueber = QtWidgets.QPushButton(_T.t("praxistest.knopf_ueberspringen")); self.p_ueber.clicked.connect(self.praxis_ueberspringen)
       self.p_ab = QtWidgets.QPushButton(_T.t("praxistest.knopf_abbrechen")); self.p_ab.clicked.connect(lambda: self._praxis_abbrechen())

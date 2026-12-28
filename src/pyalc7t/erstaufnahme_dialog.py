@@ -32,6 +32,12 @@ class ErstaufnahmeDialog(QtWidgets.QDialog):
          "Kapazität unter 80 %% der Nennkapazität, gilt der Akku als auffällig – bei neuen Akkus reklamieren." % L.NAME)
       erkl.setWordWrap(True)
       lay.addWidget(erkl)
+      # Mac-App 0.9.3: Flachkopf-Zelle → Kontakt-Hinweis schon vor dem Messen / flat-top cell → contact hint up front
+      from . import flachkopf as FK
+      if self.a is not None and FK.von_zeile(self.a):
+         fk = QtWidgets.QLabel(FK.hinweis()); fk.setWordWrap(True); fk.setObjectName("flachkopf_hinweis")
+         fk.setStyleSheet("color: #c60")
+         lay.addWidget(fk)
       k = QtWidgets.QPushButton("Mit dem %s messen …" % L.NAME)
       k.clicked.connect(self.lotse)
       lay.addWidget(k)

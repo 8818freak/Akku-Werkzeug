@@ -136,6 +136,32 @@ _CACHE = {}
 _LOCK = threading.Lock()
 
 
+def teilung(lo, hi, ziel=5):
+   """Mac-App 0.9.3 (sechster Windows-Test): „runde“ Achsteilung für eine Zahlenachse (Minuten, mAh): (von, bis,
+   Anzahl Teilstriche, Nachkommastellen). Die Grenzen werden auf ein Vielfaches der Schrittweite erweitert und die
+   Nachkommastellen passen zur Schrittweite – so gibt es keine doppelten Beschriftungen mehr (vorher bei kurzen Läufen
+   „0, 0, 1, 1, 1“ Minuten, weil feste fünf Striche mit „%.0f“ beschriftet wurden).
+   0.9.3 (sixth Windows test): "nice" axis division for a numeric axis: (from, to, number of ticks, decimals). The
+   limits are widened to a multiple of the step and the decimals match the step – so no duplicate labels any more
+   (before, short runs showed "0, 0, 1, 1, 1" minutes because five fixed ticks were labelled with "%.0f")."""
+   import math
+   lo, hi = float(lo), float(hi)
+   if not (hi > lo):
+      hi = lo + 1.0
+   roh = (hi - lo) / max(1, ziel - 1)
+   e = math.floor(math.log10(roh))
+   f = roh / 10 ** e
+   schoen = next(n for n in (1.0, 2.0, 2.5, 5.0, 10.0) if n >= f - 1e-9)
+   schritt = schoen * 10 ** e
+   von = math.floor(lo / schritt + 1e-9) * schritt
+   bis = math.ceil(hi / schritt - 1e-9) * schritt
+   anzahl = max(2, int(round((bis - von) / schritt)) + 1)
+   stellen = max(0, -int(math.floor(math.log10(schritt) + 1e-9)))
+   if schoen == 2.5 and schritt < 10:
+      stellen += 1
+   return round(von, stellen + 3), round(bis, stellen + 3), anzahl, stellen
+
+
 def _kopfstrom(zeile):
    """Nennstrom aus einer Kopfzeile („Ladestrom: 1.0“) oder None. / nominal current from a header line or None."""
    for wort in ("Ladestrom:", "Entladestrom:"):

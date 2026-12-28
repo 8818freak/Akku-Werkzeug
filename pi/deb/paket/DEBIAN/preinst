@@ -1,0 +1,62 @@
+#!/bin/sh
+# preinst – Mathias Akku-Werkzeug 0.9.3
+# Vor jedem Update (auch von Hand mit apt/dpkg) Daten, RAM-Puffer und /etc/akkuwerkzeug mit Zeitstempel sichern.
+# Hat der Aktualisierungshelfer schon gesichert (AKKUWERKZEUG_SICHERUNG_GEMACHT=1), wird nichts doppelt gemacht.
+# Schlägt die Sicherung fehl, bricht das Update ab (Daten gehen vor); AKKUWERKZEUG_OHNE_SICHERUNG=1 übergeht das.
+# Before every upgrade (also by hand with apt/dpkg) back up data, RAM buffer and /etc/akkuwerkzeug with a time stamp.
+# Skipped if the update helper already did it. If the backup fails, the upgrade stops (data first);
+# AKKUWERKZEUG_OHNE_SICHERUNG=1 overrides this.
+set -e
+W=${AKKUWERKZEUG_WURZEL:-}
+ABLAGE=$W/var/lib/akkuwerkzeug-aktualisierung
+
+if [ "$1" = "upgrade" ] && [ -z "${AKKUWERKZEUG_SICHERUNG_GEMACHT:-}" ] && [ -d "$W/var/lib/akkuwerkzeug" ]; then
+    ALT=${2:-unbekannt}
+    NEU=${3:-}
+    ID=$(date +%Y%m%d-%H%M%S)_${ALT}_von_Hand
+    mkdir -p "$ABLAGE/sicherungen" "$ABLAGE/pakete"
+    if getent group akkuwerkzeug >/dev/null 2>&1 && [ -z "$W" ]; then
+        chgrp akkuwerkzeug "$ABLAGE" "$ABLAGE/sicherungen" "$ABLAGE/pakete" 2>/dev/null || true
+        chmod 2750 "$ABLAGE" "$ABLAGE/sicherungen" 2>/dev/null || true
+    fi
+    # Bisheriges Paket aus dem Abbild-/apt-Cache behalten (für den Rückweg) / keep the previous package
+    for c in "$W/var/cache/akkuwerkzeug" "$W/var/cache/apt/archives"; do
+        if [ -f "$c/akkuwerkzeug_${ALT}_all.deb" ] && [ ! -f "$ABLAGE/pakete/akkuwerkzeug_${ALT}_all.deb" ]; then
+            cp "$c/akkuwerkzeug_${ALT}_all.deb" "$ABLAGE/pakete/" || true
+        fi
+    done
+    LISTE=""
+    for d in var/lib/akkuwerkzeug run/akkuwerkzeug/daten etc/akkuwerkzeug; do
+        [ -e "$W/$d" ] && LISTE="$LISTE $d"
+    done
+    if ( umask 027; tar -C "$W/" --exclude=var/lib/akkuwerkzeug/aktualisierung -czf \
+            "$ABLAGE/sicherungen/$ID.tar.gz.neu" $LISTE ); then
+        mv "$ABLAGE/sicherungen/$ID.tar.gz.neu" "$ABLAGE/sicherungen/$ID.tar.gz"
+        # Beschreibung wie beim Helfer, damit „Zurück auf vorige Fassung“ sie anbietet
+        # description like the helper's, so that "back to the previous version" offers it
+        PK=""; PDA=false
+        if [ -f "$ABLAGE/pakete/akkuwerkzeug_${ALT}_all.deb" ]; then PK="akkuwerkzeug_${ALT}_all.deb"; PDA=true; fi
+        GR=$(wc -c < "$ABLAGE/sicherungen/$ID.tar.gz" | tr -d ' ')
+        SH=$(sha256sum "$ABLAGE/sicherungen/$ID.tar.gz" 2>/dev/null | cut -d' ' -f1)
+        [ -n "$SH" ] || SH=$(shasum -a 256 "$ABLAGE/sicherungen/$ID.tar.gz" | cut -d' ' -f1)
+        BER=""
+        for d in $LISTE; do
+            case $d in var/lib/akkuwerkzeug) b=daten;; run/akkuwerkzeug/daten) b=ram;; *) b=etc;; esac
+            BER="$BER${BER:+, }\"$b\""
+        done
+        ( umask 027; printf '{"id": "%s", "zeit": "%s", "fassung": "%s", "grund": "vor Aktualisierung (von Hand)", "nach": "%s", "archiv": "%s.tar.gz", "paket": "%s", "paket_da": %s, "groesse": %s, "sha256": "%s", "bereiche": [%s], "aufbau": "wurzel"}\n' \
+            "$ID" "$(date +%Y-%m-%dT%H:%M:%S)" "$ALT" "$NEU" "$ID" "$PK" "$PDA" "$GR" "$SH" "$BER" \
+            > "$ABLAGE/sicherungen/$ID.json" )
+        echo "Akku-Werkzeug: Sicherung vor dem Update: $ABLAGE/sicherungen/$ID.tar.gz"
+    else
+        rm -f "$ABLAGE/sicherungen/$ID.tar.gz.neu"
+        if [ -n "${AKKUWERKZEUG_OHNE_SICHERUNG:-}" ]; then
+            echo "Akku-Werkzeug: WARNUNG – Sicherung fehlgeschlagen, Update läuft trotzdem (AKKUWERKZEUG_OHNE_SICHERUNG)"
+        else
+            echo "Akku-Werkzeug: Sicherung fehlgeschlagen (Platz?) – Update abgebrochen, nichts verändert."
+            echo "Akku-Werkzeug: backup failed – upgrade stopped. Override: AKKUWERKZEUG_OHNE_SICHERUNG=1"
+            exit 1
+        fi
+    fi
+fi
+exit 0

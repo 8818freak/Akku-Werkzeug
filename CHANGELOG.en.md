@@ -1,6 +1,183 @@
-# Mathias Akku-Werkzeug (Mathias' battery tool) – Changes · Ver. 0.9.2 · as of 27.12.2026
+# Mathias Akku-Werkzeug (Mathias' battery tool) – Changes · Ver. 0.9.3 · as of 27.12.2026
 
 [Deutsch](CHANGELOG.md)
+
+## 0.9.3 – 27.12.2026
+
+### New
+
+- **Role “Simple” (Einfach):** a strongly simplified interface (web page /einfach and Android app) for occasional
+  users. Scan the battery, insert it into the suggested channel, start – always with the charging pilot's program.
+  Channel tiles with a traffic light (colour, symbol and text), a “battery removed” button, label printing. Everything
+  else (free programs, settings, curves, editing batteries) is refused by the service for this role. Single rights can
+  only be removed for this role. New accounts with this role get the “done”, “failed” and “charging pilot”
+  notifications (existing accounts stay unchanged). If the voltage check before the start shows a warning (e.g. very
+  empty or deeply discharged), the battery is not started in this role; the message names the reason and “please ask an
+  administrator”. Other roles are only warned as before.
+- **Flat-top cells:** new attribute “flat top (no positive nub)” on battery type and battery (inherited, can be
+  overridden per battery) – program, web page, app and API; quick templates “… flat top” for the common cells (AA
+  NiMH 2000 mAh and AAA NiMH 750 mAh).
+- Charging pilot (program, web page, app, simple interface): for flat-top batteries the contact hint is shown already
+  at the step “insert the battery”.
+- If the device reports “no battery” for a flat-top battery, a contact hint (magnet or brass cap, do not solder)
+  appears on the tile, in the log, notifications, deliveries, web page and app.
+- Labels: small “FT” in front of the capacity line for flat-top batteries (switchable, does not push a line off small
+  labels); “FT” mark in battery lists.
+- **Raspberry Pi: update without a new SD card** – the checked .akkuupdate file is installed with “Install now”;
+  settings, battery database, users, pairings and /etc are backed up with a time stamp first and the previous package is
+  kept. If the service does not come up afterwards, the previous version and the backup are restored automatically;
+  “back to the previous version” also works by hand. From 0.9.0, once by hand with apt. While charging processes are
+  running, installing is queued (“waiting until all processes have finished”, cancellable) and begins by itself once
+  all channels have been free for one minute. With “protect the SD card” the button is disabled and the reason is shown
+  next to it.
+- Raspberry Pi: “Search for updates” on the setup page (off by default, consent only, never installs by itself); a
+  manual update with apt now also backs up the data first.
+- **Password rules configurable** (users → “Password rules …”, web page “Manage users”): by default only a
+  recommendation (ten characters) with a question instead of a block; strict rules only on request. The rules are shown
+  before every password input, a hint appears while typing, a refusal always names the reason. Existing short passwords
+  keep working.
+- **“Paired phones …” is now “Accesses and phones …”** and shows all accesses: paired by code, signed-in users,
+  accesses with the token (address, program, time). Each entry can be revoked and the token recreated; on the web page
+  there is the new page /zugaenge.
+- The “HTTP / web page” tab lists the web page addresses with “copy” and “open in browser”.
+- Manuals: box “What does 1 C mean?” (formula, rough charging times, ALM notation C/10 … C/1); the download source
+  (GitHub releases) is now on the first page of all manuals and of the short description.
+- The language choice is labelled “Sprache / Language” in every interface (for further languages plus their own word),
+  and languages are listed by their own names (“Deutsch”, “English”) – so they can be found even in an unreadable
+  interface.
+- **HTTPS in the built-in web server** (off by default): own certificate authority valid only for own home network
+  names; server certificate for all own addresses; http and https side by side or https only; CA certificate download
+  with fingerprint and a guide to trusting it (Mac, Windows, Android, iPhone, Firefox).
+- **System notifications from the web page** while a tab is open: “Allow notifications”, kinds selectable per user, no
+  push services. If you stopped a process yourself (program, web page, app, charging pilot), the notification says
+  “stopped”; only an abort without an own stop counts as an error.
+- Android app: connection via HTTPS; when pairing by code the computer’s certificate is remembered and checked on every
+  connection.
+- **Web page in the program’s look:** groups as frames with the title above (as on the Mac), channel tiles with border and header band in the state
+  colour, uniform buttons (normal, highlighted, dangerous in red), even grids; light and dark as before.
+- “Manage users” as a rights matrix: one column per right, one row per user, rights differing from the role in yellow
+  with ＋/−, “active” as a switch, equally wide actions with “Delete” set apart on the right; on phones cards with rights
+  in two columns.
+- Menu item “Setup” on the web page: in the service for users with the right “Settings” or “Update” (update-only users
+  see the update step); in program mode a hint which program menu sets up chargers, printers and interfaces.
+- **New charging lexicon** (Help → Charging lexicon, PDF in German and English, on the web page under /hilfe/lexikon
+  and as link “Charging lexicon” in every page header); text under CC BY-SA 4.0; the download source is on the first
+  page.
+- Role names (viewer, simple, operator, administrator) appear in English in the English interface – in the program,
+  on the web page and in the app.
+- Manuals, short description and charging lexicon as PDF now in A4 format (previously US Letter).
+
+### Fixes
+
+- The “user sign-in” switch now really takes effect: when off, password sign-in is refused with a clear message, and
+  switching it off ends all password sign-ins. The dialog says the switch only applies after “Save”.
+- English UI: charger menu fully English; status bar with “serial no.”; temperatures with decimal point; “(nur
+  gelesen)” in the protocol source translated as “(read only, not run)”; final page of the check assistant without “&#x27;”.
+- Voltcraft and robbe drivers show their own device name after connecting instead of “ALC 8500-2 Expert”.
+- Without a stored size the main window starts large enough to show the tiles completely (at most 90 % of the
+  screen); a damaged stored window state no longer leads to a small “maximised” window.
+- Labels: the form factor is derived from the battery (9 V block, AAA, C, D, pack …), AA only if unknown.
+- Battery table: columns at least as wide as their content, full text as tooltip.
+- Windows build: the quick check no longer creates a backup in the real Documents folder.
+- Windows: the program occasionally crashed when closing (Windows error report). Before exiting, timers are now stopped
+  and open windows (help, questions, completer lists) hidden; Windows then ends the process without the error-prone
+  library teardown.
+- English interface: titles of message boxes ("new charger" etc.), "Serien-Nr.", readings window, pairing, energy sum
+  and reminder intervals are now English.
+- Battery table: on Windows 11 status and health were still cut off in the selected row; every column now has a small
+  allowance.
+- Web page: "allow notifications" shows the test notification only when switching on for the first time, and only once
+  (before up to two).
+- HTTPS certificates and the signature check of Pi updates use the proven "cryptography" package instead of own
+  cryptography (formats unchanged, existing certificates stay valid). Raspberry Pi: the private key of the own
+  certificate authority stays on the SD card and is never copied into the RAM buffer or to a network share; the
+  package now depends on python3-cryptography and ships a short guide (README).
+- Raspberry Pi: update files are signed with a new key. Pis running 0.9.0 therefore get 0.9.3 once by hand
+  (sudo apt install ./akkuwerkzeug_0.9.3-1_all.deb); afterwards updates work via the setup page.
+- Windows: shortly after switching HTTPS on for the first time the program could crash (heap error). Python's garbage
+  collection now runs only in the program thread, so window objects are never torn down in a web server thread; when
+  the interface settings are saved, the old web server is stopped completely (including running requests) before the
+  new one starts, and a new server certificate swaps the TLS settings instead of changing them while in use.
+- Remaining time right after the start: the ramp-up current was taken as the charging current (simple page "about
+  58:46 h left" instead of a little over two hours). Now "remaining time being determined …" is shown until the current
+  is stable, and an estimate is never more than twice as long as with the programmed current.
+- English interface: readings window (column heads, charts, axis, extra curve), interval dialog, summary in the
+  templates window, program name in the run-time line, label info lines, driver test header, parameter names from the
+  driver files and the note in the clock and transponder window are now English; numbers in pairing and energy costs
+  with a decimal point. The test record shows the serial number only once.
+- Windows: after "Save" with the web server switched on and then "Close" of the interfaces window, the program could
+  crash. The address list in the window now has a fixed layout (only texts are updated, nothing is torn down), the
+  result message no longer blocks, and closing cleanly disconnects the message and the buttons. On a hard crash the
+  program writes the stacks of all threads to the file "Akku-Werkzeug-absturz.log" in the log folder (local only).
+  Only what belongs to a run that really died ends up there: the program first writes to a session file that is
+  deleted on a normal exit; caught, harmless Windows messages (e.g. when a screen reader queries the window) are
+  filtered out.
+- English UI: all windows reviewed – among others the unit "V/cell" and the hints in the battery type parameters, the
+  label window (sizes, printers, sheets, contents), the form factor in the type list, cell chemistries and "Fixed
+  values", trim run, the self-discharge test, the transponder and clock windows. Input fields show numbers in the
+  form of the UI language (English with a decimal point), date and time in the clock window likewise.
+- Clock window: "Mac clock" only on the Mac, on Windows and Linux "computer clock".
+- Remaining time: during the first 30 seconds of a step it always says "Remaining time being determined …" (before,
+  a number that was too small appeared briefly) – also on the simple page and in the app while recording has not
+  started yet.
+- English UI with data: log entries (older ones too), health and care recommendation, capacity column in the
+  batteries window, run list and run data of the analysis, remaining-time tooltip, label formats and the sample data of
+  the label preview are now English, numbers with a decimal point (in the channel dialog too). Labels carry
+  "gem."/"Kauf" or "meas."/"bought" in the program language. When starting the LSD check the "&" in
+  "Thunderbird & co." was missing.
+- English UI: log entries of the charging pilot (start, finished, next step, waiting, first check-in) and of the
+  other writers (care, place of use, reminders, guest batteries, LSD check, retiring) are now English – older entries
+  too –, as are the note list in the charging pilot window and the first check-in box.
+- Analysis and curve windows: the time axis no longer labels short runs twice ("0, 0, 1, 1, 1"); the division is
+  round and the decimals match it.
+- English UI: file dialogs with English title and file filter (e.g. "Add file …" in the analysis); window titles
+  start with a capital letter ("Charging pilot").
+- Analysis: a measurement file added with "Add file …" is drawn at once (before, only after unticking another
+  run).
+- Charging pilot window: the list "Running and waiting plans" shows its lines in the program language (all plan
+  states) and fills its group instead of sitting in the middle with empty space.
+- Buttons such as "Run as CSV …" (analysis) opened no file dialog, "Revoke access" did not ask: the button's
+  checked argument ended up in the first parameter. All such connections checked and fixed.
+- Suggested file names in save dialogs are in the program language (e.g. "Analysis 2026-12-27.png").
+- After a run ends, the tile shows its result instead of "ready" (e.g. "finished – full", "aborted – capacity
+  limit", "ended by the device", "stopped by hand", matching colour) – remembered permanently, also across a
+  restart, until the battery is removed or a new run starts. Web page, simple page, API and headless service (Pi)
+  alike, in both languages; device states (full/empty/active) take precedence.
+- End cause: "stopped by hand" only when the program (window, web page, API, pilot, care) switched the channel off
+  itself; if the device ends the run by itself it reads "ended by the device" – also in the battery database, the
+  notification and the care chain (which no longer aborts then).
+- Charging pilot window completely in the program language: battery line, suggestion buttons, channel text and list,
+  voltage check, notes and start message (type names stay as entered). In German no doubled "etwa ca." any more.
+- Crash fixed (Windows): closing the charging pilot window while a note was open could crash the program. The pilot's
+  notes are now non-modal; in general, windows that delete themselves on close are only deleted after an open
+  message box has been closed.
+- "Run as CSV …" suggests the file name in the program language (e.g. "… Charge Channel 1.csv").
+- Web page, simple page and API show the same state as the tile: "full"/"empty" instead of "finished", "stopped by
+  hand" grey instead of green, "no battery"; the battery stays named after the end.
+- Question "Assign battery?" and the tile note "Unknown battery – assign?" in the program language.
+- Error texts of the device drivers (start check such as "Charge current greater than 1 A.", port errors such as
+  "Cannot read from the serial port", channel, configuration and collection errors of all devices) appear in the
+  program language, multi-line ones too; the log files stay German.
+- Charging pilot: "process cancelled" after ending a plan and the remaining pilot and care notes in the program
+  language.
+- Charging pilot: the note "… is busy." after choosing a busy channel is no longer modal; mouse clicks in the pilot
+  keep working while it is open.
+- Lost connection: if the charger stops or no longer answers, the program reports it within 30 seconds
+  (notification, status bar, tiles "not connected" – so far the tiles stayed on "ready"). "Reconnect" without a
+  device gives a clear error after a few seconds instead of hanging without a message (writing to the port now has a
+  deadline, a connection watchdog disconnects a hanging polling thread). Also for the service on the Raspberry Pi.
+- Web page and app in English: answers of the service (start, stop, start check, setup, creating batteries, printing,
+  driver errors) appear in English; the start check lists each line separately. Uniformly "process cancelled" for a
+  cancelled plan.
+- Lost connection, uniformly: whether the read error comes first or the connection watchdog, there is exactly one
+  notification and the status line "not connected – reason", both in the program language (so far the read error
+  reported "Fehler: …" in German, and the status "not connected" was missing).
+- Status bar: chained error texts ("Error: Cannot read the measurements: Timeout reading …") fully in the program
+  language.
+- Desktop notifications (channel finished/ended, warnings, care, LSD check, backup) in the program language, in
+  English with a decimal point.
+- API: without a language (Accept-Language or lang=) it answers in the program language instead of always German;
+  the web page and the app send their language as before.
 
 ## 0.9.2 – 27.12.2026 – first public release (beta)
 

@@ -33,7 +33,8 @@ def css(sprache, fassung, datum):
    a, b, c = fusstext(sprache, fassung, datum)
    q = lambda s: '"%s"' % s.replace("\\", "\\\\").replace('"', '\\"')
    return ("<style>/* Fußzeile für den Druck / print footer (werkzeuge/pdf_fusszeile.py) */\n"
-           "@page { margin-bottom: 18mm;\n"
+           # Mac-App 0.9.3: A4 statt der Chrome-Vorgabe US Letter / 0.9.3: A4 instead of Chrome's default US Letter
+           "@page { size: A4; margin-bottom: 18mm;\n"
            "  @bottom-center { content: %s counter(page) %s counter(pages) %s;\n"
            "    font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 8pt; color: #555; } }\n"
            "</style>\n" % (q(a), q(b), q(c)))

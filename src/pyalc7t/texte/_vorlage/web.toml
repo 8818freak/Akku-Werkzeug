@@ -102,8 +102,6 @@ titel = "Setup"
 willkommen = "Welcome"
 # DE: Bitte zuerst den ersten Benutzer (Verwalter) anlegen. Vorher läßt sich nichts anderes einstellen. Die Einrichtung ist nur aus dem Heimnetz erreichbar; der Dienst geht dabei nicht ins Internet. Weitere Benutzer mit eigenen Rechten lassen sich danach unter „Benutzer“ anlegen.
 willkommen_text = "Please create the first user (administrator) first. Nothing else can be set before that. The setup can only be reached from the home network; the service does not go to the internet. Further users with their own permissions can then be created under “User”."
-# DE: Neues Paßwort (mindestens 10 Zeichen)
-neues_passwort = "New password (at least 10 characters)"
 # DE: Paßwort wiederholen
 passwort_wiederholen = "Repeat password"
 # DE: Paßwort festlegen
@@ -274,8 +272,6 @@ handy_code_text = "Android app → connection → “Connect with code”; the c
 passwort_aendern = "Change password"
 # DE: bisheriges
 bisheriges = "current"
-# DE: neues (≥ 10)
-neues = "new (≥ 10)"
 # DE: Ändern
 aendern = "Change"
 # DE: Meine Anmeldungen
@@ -290,14 +286,10 @@ ueberall_frage = "Sign out on all devices (including this one)?"
 verwalten = "Manage users"
 # DE: Neuer Benutzer
 neuer_benutzer = "New user"
-# DE: Paßwort (≥ 10)
-passwort_min = "Password (≥ 10)"
 # DE: Anlegen
 anlegen = "Create"
 # DE: Rollen: Betrachter (nur ansehen), Bediener (starten, stoppen, drucken, Akkus pflegen), Verwalter (alles). Einzelrechte lassen sich je Benutzer zusätzlich geben oder entziehen.
 rollen_text = "Roles: viewer (view only), operator (start, stop, print, maintain batteries), administrator (everything). Individual permissions can additionally be granted or withdrawn per user."
-# DE: Per Code gekoppelte Handys
-gekoppelte_handys = "Phones paired by code"
 # DE: Alle Benutzer überall abmelden
 alle_abmelden = "Sign out all users everywhere"
 # DE: Rolle
@@ -330,8 +322,6 @@ geaendert = "Changed."
 angelegt = "Created."
 # DE: Gelöscht.
 geloescht = "Deleted."
-# DE: Neues Paßwort für {benutzer} (mindestens 10 Zeichen):
-neues_passwort_fuer = "New password for {benutzer} (at least 10 characters):"
 # DE: Benutzer „{benutzer}“ löschen?
 loeschen_frage = "Delete user “{benutzer}”?"
 # DE: Wirklich ALLE Benutzer auf allen Geräten abmelden (auch Dich)?

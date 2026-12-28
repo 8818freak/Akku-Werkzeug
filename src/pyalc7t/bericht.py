@@ -536,7 +536,10 @@ class BerichtDialog(QtWidgets.QDialog):
          teil = plattform.dateiname_teil("-".join(liste[:4]) + ("…" if len(liste) > 4 else ""))
       except Exception:
          ordner, teil = os.path.expanduser("~"), "-".join(liste[:4])
-      vorschlag = os.path.join(ordner, "Akkubericht %s %s.pdf" % (teil, datetime.date.today().isoformat()))
+      # Mac-App 0.9.3 (achter Windows-Test): vorgeschlagener Dateiname in der Programmsprache
+      # 0.9.3 (eighth Windows test): suggested file name in the program language
+      from . import texte as _TXT
+      vorschlag = os.path.join(ordner, _TXT.t("dateiname.akkubericht", teil=teil, datum=datetime.date.today().isoformat()))
       # Mac-App 0.8.8: „Speichern“ / „Speichern und öffnen“ statt automatisch öffnen / two buttons instead of auto-open
       from .speichern import speichern_unter, oeffnen_falls
       pfad, oeffnen = speichern_unter(self, "Bericht sichern", vorschlag, "PDF (*.pdf)", "pdf")

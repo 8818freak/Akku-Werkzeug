@@ -1,0 +1,2055 @@
+# =====================================================================================================================
+#  Ladelexikon – Akku- und Ladewissen für „Mathias Akku-Werkzeug“ (eine Quelle, mehrere Ausgaben)
+#  Charging lexicon – battery and charging knowledge for "Mathias Akku-Werkzeug" (one source, several outputs)
+#
+#  DE: Aus dieser Datei erzeugt werkzeuge/lexikon_erzeugen.py die Hilfeseiten lexikon.de.html/lexikon.en.html (im
+#      Programm und auf der Webseite), die PDFs DE/EN und die CMS-Seite für telefonanleitungen.de. Nur hier ändern,
+#      danach den Erzeuger laufen lassen.
+#      Deutsch in alter Rechtschreibung (daß, muß, läßt); im Fließtext Zahlen bis zwanzig in Worten, Meßwerte mit
+#      Einheit in Ziffern. Fachangaben vorsichtig: Widersprechen sich Quellen, gilt der vorsichtigere Wert, und der
+#      Text sagt „etwa“. Programmbegriffe (Gastakku, Ladelotse, Zugangsschlüssel …) stehen NICHT hier, sondern im
+#      Glossar der Bedienungsanleitung.
+#  EN: werkzeuge/lexikon_erzeugen.py builds the help pages, the PDFs DE/EN and the CMS page from this file. Edit only
+#      here, then run the generator. Facts are conservative: where sources disagree the more cautious value is given
+#      and marked "about". Program-only terms stay in the user manual's glossary.
+#
+#  Aufbau / layout:
+#    [kategorien.<schlüssel>]  de/en = Name, reihenfolge = Platz im Sachgebiets-Verzeichnis
+#    [quellen.<schlüssel>]     titel_de/titel_en, url (Original), optional archiv (sonst aus archivlinks.toml),
+#                              intern = Pfad relativ zu Manual/ (nur Programm/PDF), art = hersteller|elv|norm|intern
+#    [[begriff]]               id (Anker), kat, siehe = [ids], quellen = [Schlüssel], glossar = Wort im Glossar
+#      [begriff.de] / [begriff.en]  name, kurz, text, optional beispiel, programm, auch = [Verweiswörter], sort
+#
+#  Lizenz / licence: Text: © 2026 Mathias Herbers (8818freak), Lizenz CC BY-SA 4.0 –
+#      https://creativecommons.org/licenses/by-sa/4.0/deed.de (das Programm selbst: GPL v2 oder später).
+#      Text licensed under CC BY-SA 4.0 – https://creativecommons.org/licenses/by-sa/4.0/ (the program: GPL v2 or later).
+# =====================================================================================================================
+format = "akku-werkzeug-ladelexikon"
+formatversion = 1
+stand = "2026-12-27"
+
+[kategorien.grundlagen]
+de = "Grundlagen"
+en = "Basics"
+reihenfolge = 1
+[kategorien.chemien]
+de = "Chemien"
+en = "Chemistries"
+reihenfolge = 2
+[kategorien.ladeverfahren]
+de = "Ladeverfahren"
+en = "Charging methods"
+reihenfolge = 3
+[kategorien.pflege]
+de = "Pflege und Lagerung"
+en = "Care and storage"
+reihenfolge = 4
+[kategorien.messen]
+de = "Messen und Prüfen"
+en = "Measuring and testing"
+reihenfolge = 5
+[kategorien.bauformen]
+de = "Bauformen"
+en = "Form factors"
+reihenfolge = 6
+[kategorien.sicherheit]
+de = "Sicherheit"
+en = "Safety"
+reihenfolge = 7
+
+# ------------------------------------------------------------------------------------------------------- Quellen
+[quellen.bedienung]
+art = "intern"
+titel_de = "Mathias Akku-Werkzeug – Bedienungsanleitung"
+titel_en = "Mathias Akku-Werkzeug – user manual"
+intern = "bedienung/bedienung.{sprache}.html"
+
+[quellen.alc7000-anl]
+art = "elv"
+titel_de = "ELV: ALC 7000 Expert, Bedienungsanleitung 09-04 V1.3"
+titel_en = "ELV: ALC 7000 Expert, operating manual 09-04 V1.3 (German)"
+url = "http://www.elv-downloads.de/service/manuals/ALC7000/42251_ALC7000_UM_210708.pdf"
+
+[quellen.alc7000-elvj]
+art = "elv"
+titel_de = "ELVjournal 5/2000, S. 17 ff.: Akku-Lade-Center ALC 7000 Expert, Teil 1"
+titel_en = "ELVjournal 5/2000, p. 17 ff.: battery charging centre ALC 7000 Expert, part 1 (German)"
+url = "https://de.elv.com/p/akku-lade-center-alc-7000-expert-teil-13-P202004/"
+archiv = "https://archive.org/download/elvjournal-archiv/200x/ELVjournal%202000_05.pdf"
+
+[quellen.alm9010-elvj]
+art = "elv"
+titel_de = "ELVjournal 4/1998: Akku-Lade-Meßgerät ALM 9010 M, Teil 1"
+titel_en = "ELVjournal 4/1998: battery charger and analyser ALM 9010 M, part 1 (German)"
+url = "https://media.elv.com/file/1998_04_22_alm9010.pdf"
+
+[quellen.alc8500-anl]
+art = "elv"
+titel_de = "Conrad/Voltcraft: ALC-8500 Expert, Bedienungsanleitung 2019-03"
+titel_en = "Conrad/Voltcraft: ALC-8500 Expert, operating manual 2019-03 (German)"
+url = "https://asset.conrad.com/media10/add/160267/c1/-/de/000200850ML02/gebruiksaanwijzing-200850-voltcraft-alc-8500-expert-lader.pdf"
+
+[quellen.elvj-2017]
+art = "elv"
+titel_de = "ELVjournal 2/2017: Firmware 2.08 für ALC 8500-2 Expert (NiZn, LiFePO4, Li-4.35, AGM)"
+titel_en = "ELVjournal 2/2017: firmware 2.08 for ALC 8500-2 Expert (NiZn, LiFePO4, Li-4.35, AGM) (German)"
+
+[quellen.alc8500-elv]
+art = "elv"
+titel_de = "ELV: ALC 8500 Expert, Bedienungsanleitung 04-06 (ELV-Original, Archivkopie)"
+titel_en = "ELV: ALC 8500 Expert, operating manual 04-06 (ELV original, archive copy, German)"
+
+[quellen.alm7010-anl]
+art = "elv"
+titel_de = "ELV: ALM 7010, Bau- und Bedienungsanleitung V 7.01 (2008-10)"
+titel_en = "ELV: ALM 7010, assembly and operating manual V 7.01 (2008-10, German)"
+url = "http://electronic-engineering.ch/radiocontrol/circuits/ALM-7010_Reparatur/ELV_ALM-7010_v7.01.pdf"
+
+[quellen.eu-batterie]
+art = "norm"
+titel_de = "Richtlinie 2006/66/EG über Batterien und Akkumulatoren, Art. 4, geändert durch Richtlinie 2013/56/EU"
+titel_en = "Directive 2006/66/EC on batteries and accumulators, Art. 4, amended by Directive 2013/56/EU"
+
+[quellen.treiber]
+art = "intern"
+titel_de = "Treiberdateien des Programms (src/pyalc7t/treiber/*.toml) mit den Gerätevorgaben und ihren Quellen"
+titel_en = "The program's driver files (src/pyalc7t/treiber/*.toml) with the device defaults and their sources"
+
+[quellen.sanyo-cadnica]
+art = "hersteller"
+titel_de = "Sanyo: Cadnica – Nickel-Cadmium-Akkus, technisches Handbuch"
+titel_en = "Sanyo: Cadnica – nickel-cadmium batteries, technical handbook"
+url = "https://www.mikrocontroller.net/attachment/307696/Sanyo_CADNICA.pdf"
+
+[quellen.varta-56706]
+art = "hersteller"
+titel_de = "VARTA 56706 (NiMH AA 2100 mAh), Datenblatt"
+titel_en = "VARTA 56706 (NiMH AA 2100 mAh), data sheet"
+url = "https://www.leds.shop/cdn/shop/files/32288_en_Data_sheet_VARTA_56706_Rechargeable_Batteries_2-pack_AA_2100mAh_NiMH.pdf"
+
+[quellen.eneloop]
+art = "hersteller"
+titel_de = "Panasonic: eneloop-Katalog 2015–2016"
+titel_en = "Panasonic: eneloop catalogue 2015–2016"
+url = "https://www.peak-system.com/produktcd/Tools/PCAN-Diag%20FD/Documentation/Addendum%20Batteries/Panasonic_Eneloop_Catalog_2015-2016.pdf"
+
+[quellen.ncr18650b]
+art = "hersteller"
+titel_de = "Panasonic NCR18650B (Li-Ion), Datenblatt"
+titel_en = "Panasonic NCR18650B (Li-ion), data sheet"
+url = "https://www.batteryspace.com/prod-specs/NCR18650B.pdf"
+
+[quellen.a123]
+art = "hersteller"
+titel_de = "A123 Systems APR18650M1A (LiFePO4), Datenblatt 2009"
+titel_en = "A123 Systems APR18650M1A (LiFePO4), data sheet 2009"
+url = "https://mikrocontroller.net/attachment/469996/APR18650M1A.pdf"
+
+[quellen.ansmann-nizn]
+art = "hersteller"
+titel_de = "Ansmann 1321-0001 (NiZn AAA), Datenblatt 2013"
+titel_en = "Ansmann 1321-0001 (NiZn AAA), data sheet 2013"
+url = "https://media.distrelec.com/Web/Downloads/31/89/NiZn-1321-0001_eng_tds.pdf"
+
+[quellen.csb-gp1272]
+art = "hersteller"
+titel_de = "CSB GP1272 (Blei-AGM 12 V 7,2 Ah), Datenblatt"
+titel_en = "CSB GP1272 (lead AGM 12 V 7.2 Ah), data sheet"
+url = "https://csb-battery.com/wp-content/uploads/2026/03/CSB-Datasheet-GP1272-01312026.pdf"
+
+[quellen.sonnenschein]
+art = "hersteller"
+titel_de = "Sonnenschein dryfit A512/6.5S (Blei-Gel), Datenblatt"
+titel_en = "Sonnenschein dryfit A512/6.5S (lead gel), data sheet"
+url = "https://akkuman.de/shop/mediafiles/PDF/blei-akku-agm/sonnenschein/sonnenschein%20dryfit%20a512%206.5s.pdf"
+
+[quellen.zvei]
+art = "hersteller"
+titel_de = "ZVEI-Merkblatt 32: Laden von Starterbatterien (11/2016)"
+titel_en = "ZVEI leaflet 32: charging starter batteries (11/2016, German)"
+url = "https://ZVEI.ORG/fileadmin/user_upload/Verband/Fachverbaende/Batterien/Merkblaetter/Starterbatterien/32_Laden_von_Starterbatterien_11.2016.pdf"
+
+[quellen.iec61951]
+art = "norm"
+titel_de = "IEC 61951-1 (NiCd) und IEC 61951-2 (NiMH): gasdichte tragbare Akkus, Bezeichnungen und Prüfungen"
+titel_en = "IEC 61951-1 (NiCd) and IEC 61951-2 (NiMH): sealed portable cells, designations and tests"
+
+[quellen.iec61960]
+art = "norm"
+titel_de = "IEC 61960: Lithium-Akkus für tragbare Geräte"
+titel_en = "IEC 61960: secondary lithium cells and batteries for portable applications"
+
+[quellen.iec60086]
+art = "norm"
+titel_de = "IEC 60086: Primärbatterien (Bezeichnungssystem, z. B. LR6, 3LR12)"
+titel_en = "IEC 60086: primary batteries (designation system, e.g. LR6, 3LR12)"
+
+
+# =================================================================================================== Grundlagen
+[[begriff]]
+id = "akku"
+kat = "grundlagen"
+siehe = ["primaerbatterie", "zelle", "pack", "zellchemie"]
+glossar = "Akku"
+[begriff.de]
+name = "Akku (Akkumulator)"
+kurz = "Wiederaufladbarer Speicher für elektrische Energie, auch Sekundärzelle oder Sekundärbatterie genannt."
+text = "Ein Akku speichert beim Laden elektrische Energie chemisch und gibt sie beim Entladen wieder ab. Anders als eine Batterie (Primärzelle) läßt sich dieser Vorgang viele hundert Male wiederholen. Umgangssprachlich heißt auch ein einzelner Akku oft „Batterie“; im Lexikon meint „Akku“ immer das wiederaufladbare Teil."
+[begriff.en]
+name = "Rechargeable battery (accumulator)"
+kurz = "A store for electrical energy that can be recharged, also called a secondary cell or secondary battery."
+text = "Charging stores electrical energy chemically; discharging releases it again. Unlike a primary battery this can be repeated many hundreds of times. In everyday language a single rechargeable cell is often just called a “battery”; in this lexicon “rechargeable battery” always means the rechargeable kind."
+
+[[begriff]]
+id = "primaerbatterie"
+kat = "grundlagen"
+siehe = ["akku", "ram", "flachbatterie", "auslaufen"]
+quellen = ["iec60086"]
+[begriff.de]
+name = "Batterie (Primärzelle)"
+kurz = "Nicht wiederaufladbare Zelle, zum Beispiel Alkali-Mangan (LR6) oder Lithium-Einwegzellen."
+text = "Primärzellen sind für einmaligen Gebrauch gebaut. Lädt man sie trotzdem, können sie auslaufen, sich stark erwärmen oder platzen. Auf ihnen steht meist „nicht wiederaufladbar“ oder „do not recharge“. Die IEC-Bezeichnung beginnt bei Alkali-Mangan mit LR (LR6 = Mignon), bei Lithium-Einwegzellen mit FR oder CR."
+programm = "Die Schnellvorlagen für Alkali-Mangan- und Lithium-Einwegbatterien sind nur Hinweise; als Akku übernehmen lassen sie sich nicht."
+auch = ["Primärzelle", "Einwegbatterie"]
+[begriff.en]
+name = "Primary battery"
+kurz = "A cell that is not rechargeable, for example alkaline manganese (LR6) or lithium primary cells."
+text = "Primary cells are built for single use. Charging them anyway can make them leak, heat up strongly or burst. They are usually marked “do not recharge”. The IEC designation starts with LR for alkaline manganese (LR6 = AA) and with FR or CR for lithium primary cells."
+programm = "The quick templates for alkaline and lithium primary batteries are notices only; they cannot be taken over as a battery."
+auch = ["Single-use battery"]
+
+[[begriff]]
+id = "zelle"
+kat = "grundlagen"
+siehe = ["pack", "reihenschaltung", "nennspannung"]
+[begriff.de]
+name = "Zelle"
+kurz = "Kleinste elektrochemische Einheit eines Akkus mit einer für die Chemie typischen Spannung."
+text = "Eine Zelle besteht aus Plus- und Minuselektrode, Separator und Elektrolyt in einem Gehäuse. Ihre Spannung hängt nur von der Chemie ab (NiMH etwa 1,2 V, Li-Ion etwa 3,6 V), ihre Kapazität von der Größe. Höhere Spannungen entstehen durch Reihenschaltung mehrerer Zellen."
+programm = "Bei jedem Akkutyp wird die Zellenzahl eingetragen; das Ladegerät rechnet Spannungsgrenzen je Zelle."
+[begriff.en]
+name = "Cell"
+kurz = "The smallest electrochemical unit of a battery, with a voltage typical of its chemistry."
+text = "A cell consists of positive and negative electrode, separator and electrolyte in a case. Its voltage depends only on the chemistry (NiMH about 1.2 V, Li-ion about 3.6 V), its capacity on its size. Higher voltages are made by connecting several cells in series."
+programm = "Every battery type records the number of cells; the charger computes voltage limits per cell."
+
+[[begriff]]
+id = "pack"
+kat = "grundlagen"
+siehe = ["zelle", "reihenschaltung", "zellendrift", "balancer", "loetfahne"]
+[begriff.de]
+name = "Akkupack"
+kurz = "Mehrere fest verbundene Zellen in einer gemeinsamen Hülle, oft mit Stecker."
+text = "Packs gibt es für Schnurlostelefone, Modellbau, Werkzeuge, Notleuchten und Alarmanlagen. Die Zellen sind meist mit Lötfahnen in Reihe geschaltet und in Schrumpfschlauch gehüllt. Ein Pack ist nur so gut wie seine schwächste Zelle; einzelne Zellen lassen sich von außen nicht messen."
+beispiel = "DECT-Pack 3,6 V = drei NiMH-Zellen in Reihe."
+programm = "Packs werden als ein Akku mit Zellenzahl angelegt (Bauform „Pack“)."
+auch = ["Pack"]
+[begriff.en]
+name = "Battery pack"
+kurz = "Several permanently connected cells in a common sleeve, often with a connector."
+text = "Packs exist for cordless phones, models, power tools, emergency lights and alarm systems. The cells are usually connected in series with solder tags and wrapped in shrink sleeve. A pack is only as good as its weakest cell; single cells cannot be measured from outside."
+beispiel = "DECT pack 3.6 V = three NiMH cells in series."
+programm = "Packs are created as one battery with a cell count (form factor “pack”)."
+auch = ["Pack"]
+
+[[begriff]]
+id = "reihenschaltung"
+kat = "grundlagen"
+siehe = ["parallelschaltung", "zellendrift", "zellumpolung", "balancer"]
+[begriff.de]
+name = "Reihenschaltung"
+kurz = "Zellen hintereinander (Plus an Minus): Die Spannungen addieren sich, die Kapazität bleibt die einer Zelle."
+text = "In Reihe geschaltete Zellen führen alle denselben Strom. Bei Lithium kennzeichnet man die Zahl der Zellen in Reihe mit „S“ (3S = drei Zellen). Weil schwächere Zellen zuerst leer sind, können sie beim Tiefentladen umgepolt werden; Lithium-Packs brauchen deshalb einen Balancer."
+beispiel = "Vier NiMH-Zellen in Reihe: 4 × 1,2 V = 4,8 V, Kapazität wie eine Zelle."
+auch = ["Serienschaltung", "S (Lithium-Zellenzahl)"]
+[begriff.en]
+name = "Series connection"
+kurz = "Cells one after the other (plus to minus): the voltages add up, the capacity stays that of one cell."
+text = "Cells in series all carry the same current. For lithium the number of cells in series is written with “S” (3S = three cells). Because weaker cells run empty first they can be reversed during deep discharge; lithium packs therefore need a balancer."
+beispiel = "Four NiMH cells in series: 4 × 1.2 V = 4.8 V, capacity of one cell."
+auch = ["S (lithium cell count)"]
+
+[[begriff]]
+id = "parallelschaltung"
+kat = "grundlagen"
+siehe = ["reihenschaltung", "kapazitaet"]
+[begriff.de]
+name = "Parallelschaltung"
+kurz = "Zellen nebeneinander (Plus an Plus): Die Kapazitäten addieren sich, die Spannung bleibt die einer Zelle."
+text = "Parallel geschaltete Zellen gleichen sich untereinander aus. Bei Lithium schreibt man „P“ (2P = zwei Zellen parallel). NiCd- und NiMH-Zellen lädt man nicht parallel an einem Ladeausgang: Die Ladeende-Erkennung (−ΔU) funktioniert dann nicht zuverlässig."
+auch = ["P (Lithium)"]
+[begriff.en]
+name = "Parallel connection"
+kurz = "Cells side by side (plus to plus): the capacities add up, the voltage stays that of one cell."
+text = "Cells in parallel balance each other. For lithium this is written “P” (2P = two cells in parallel). NiCd and NiMH cells should not be charged in parallel on one output: end-of-charge detection (−ΔU) then does not work reliably."
+auch = ["P (lithium)"]
+
+[[begriff]]
+id = "zellchemie"
+kat = "grundlagen"
+siehe = ["nicd", "nimh", "li-ion", "lifepo4", "blei", "nizn"]
+glossar = "Chemie"
+[begriff.de]
+name = "Zellchemie"
+kurz = "Die Werkstoffe einer Zelle; sie bestimmen Spannung, Ladeverfahren und Pflege."
+text = "Jede Chemie braucht ihr eigenes Ladeverfahren: Nickel-Akkus (NiCd, NiMH) lädt man mit Konstantstrom und erkennt das Ende am Spannungsrückgang, Lithium- und Bleiakkus mit Konstantstrom und danach Konstantspannung. Eine falsch eingestellte Chemie kann den Akku zerstören oder gefährlich werden."
+programm = "Die Chemie steht im Akkutyp. Das Programm startet nur, wenn das Ladegerät diese Chemie kann (Startprüfung)."
+auch = ["Chemie"]
+[begriff.en]
+name = "Cell chemistry"
+kurz = "The materials of a cell; they determine voltage, charging method and care."
+text = "Every chemistry needs its own charging method: nickel batteries (NiCd, NiMH) are charged with constant current and the end is recognised by a voltage drop; lithium and lead batteries with constant current followed by constant voltage. A wrongly set chemistry can destroy the battery or become dangerous."
+programm = "The chemistry is part of the battery type. The program only starts if the charger supports this chemistry (start check)."
+auch = ["Chemistry"]
+
+[[begriff]]
+id = "nennspannung"
+kat = "grundlagen"
+siehe = ["leerlaufspannung", "ladeschlussspannung", "entladeschlussspannung", "zelle"]
+[begriff.de]
+name = "Nennspannung"
+kurz = "Mittlere Spannung einer Zelle beim Entladen; Kennwert der Chemie, kein Meßwert."
+text = "Die Nennspannung ist ein gerundeter Durchschnitt. Ein voller Akku liegt darüber, ein fast leerer darunter. Übliche Werte je Zelle: NiCd und NiMH 1,2 V, NiZn etwa 1,6 V, Blei 2,0 V, LiFePO4 3,2–3,3 V, Li-Ion und LiPo 3,6–3,7 V."
+beispiel = "Ein 12-V-Bleiakku hat sechs Zellen zu je 2 V."
+[begriff.en]
+name = "Nominal voltage"
+kurz = "The average voltage of a cell during discharge; a property of the chemistry, not a measured value."
+text = "The nominal voltage is a rounded average. A full battery is above it, an almost empty one below. Usual values per cell: NiCd and NiMH 1.2 V, NiZn about 1.6 V, lead 2.0 V, LiFePO4 3.2–3.3 V, Li-ion and LiPo 3.6–3.7 V."
+beispiel = "A 12 V lead battery has six cells of 2 V each."
+
+[[begriff]]
+id = "leerlaufspannung"
+kat = "grundlagen"
+siehe = ["nennspannung", "ladezustand", "spannungseinbruch"]
+[begriff.de]
+name = "Leerlaufspannung"
+kurz = "Spannung eines Akkus ohne Last, also ohne daß Strom fließt."
+text = "Die Leerlaufspannung sagt bei Lithium- und Bleiakkus grob etwas über den Ladezustand, wenn der Akku einige Stunden geruht hat. Bei NiCd und NiMH ist die Kurve so flach, daß die Leerlaufspannung kaum etwas über den Ladezustand verrät. Ein Akku mit guter Leerlaufspannung kann unter Last trotzdem einbrechen."
+programm = "Bei der Erstaufnahme kann die Leerlaufspannung von Hand eingetragen werden."
+[begriff.en]
+name = "Open-circuit voltage"
+kurz = "The voltage of a battery without load, i.e. with no current flowing."
+text = "For lithium and lead batteries the open-circuit voltage roughly indicates the state of charge after the battery has rested for some hours. For NiCd and NiMH the curve is so flat that it says little about the state of charge. A battery with a good open-circuit voltage can still collapse under load."
+programm = "The open-circuit voltage can be entered by hand at the first check-in."
+
+[[begriff]]
+id = "kapazitaet"
+kat = "grundlagen"
+siehe = ["nennkapazitaet", "energie-wh", "gemessene-kapazitaet", "c-rate"]
+[begriff.de]
+name = "Kapazität (Ah, mAh)"
+kurz = "Elektrische Ladung, die ein voller Akku abgeben kann, in Amperestunden (Ah) oder Milliamperestunden (mAh)."
+text = "1 Ah bedeutet: eine Stunde lang 1 A, oder zehn Stunden lang 0,1 A. 1 Ah = 1000 mAh. Wieviel ein Akku tatsächlich hergibt, hängt vom Entladestrom, der Temperatur, der Entladeschlußspannung und vom Alter ab."
+beispiel = "Ein AA-Akku mit 2000 mAh liefert etwa fünf Stunden lang 0,4 A."
+auch = ["Ah", "mAh", "Amperestunde"]
+[begriff.en]
+name = "Capacity (Ah, mAh)"
+kurz = "The electrical charge a full battery can deliver, in ampere-hours (Ah) or milliampere-hours (mAh)."
+text = "1 Ah means 1 A for one hour, or 0.1 A for ten hours. 1 Ah = 1000 mAh. How much a battery really delivers depends on discharge current, temperature, end-of-discharge voltage and age."
+beispiel = "An AA battery with 2000 mAh delivers 0.4 A for about five hours."
+auch = ["Ah", "mAh", "Ampere-hour"]
+
+[[begriff]]
+id = "nennkapazitaet"
+kat = "grundlagen"
+siehe = ["kapazitaet", "c-rate", "gemessene-kapazitaet", "test"]
+quellen = ["iec61951", "varta-56706"]
+glossar = "Nennkapazität"
+[begriff.de]
+name = "Nennkapazität"
+kurz = "Kapazität laut Aufdruck bzw. Datenblatt, gemessen unter genormten Bedingungen."
+text = "Bei NiCd und NiMH wird die Nennkapazität meist bei 0,2 C Entladung bis 1,0 V je Zelle bei Zimmertemperatur bestimmt (IEC 61951). Datenblätter nennen oft zwei Werte: die typische Kapazität (größere Zahl, oft groß aufgedruckt) und die Mindestkapazität (kleinere Zahl, „min.“). Die Nennkapazität ist zugleich die Bezugsgröße für die C-Rate."
+beispiel = "eneloop AA: typisch 2000 mAh, mindestens 1900 mAh."
+programm = "Das Programm rechnet Ströme und Bewertungen mit der Nennkapazität aus dem Akkutyp; im Zweifel die Mindestkapazität eintragen."
+auch = ["Mindestkapazität", "typische Kapazität"]
+[begriff.en]
+name = "Rated capacity"
+kurz = "The capacity stated on the label or data sheet, measured under standardised conditions."
+text = "For NiCd and NiMH the rated capacity is usually measured with a 0.2 C discharge down to 1.0 V per cell at room temperature (IEC 61951). Data sheets often give two values: the typical capacity (larger figure, often printed large) and the minimum capacity (smaller figure, “min.”). The rated capacity is also the reference for the C-rate."
+beispiel = "eneloop AA: typical 2000 mAh, minimum 1900 mAh."
+programm = "The program computes currents and ratings from the rated capacity in the battery type; if in doubt enter the minimum capacity."
+auch = ["Nominal capacity", "Minimum capacity", "Typical capacity"]
+
+[[begriff]]
+id = "energie-wh"
+kat = "grundlagen"
+siehe = ["kapazitaet", "nennspannung"]
+[begriff.de]
+name = "Energieinhalt (Wh)"
+kurz = "Gespeicherte Energie in Wattstunden: Kapazität mal Nennspannung."
+text = "Die Kapazität in Ah allein sagt nichts über die Energie, wenn die Spannungen verschieden sind. Für Vergleiche zwischen Chemien und für Transportregeln (Lithium) zählt die Energie in Wattstunden (Wh)."
+beispiel = "NiMH AA 2000 mAh × 1,2 V = 2,4 Wh; Li-Ion 18650 mit 3000 mAh × 3,6 V = etwa 10,8 Wh."
+auch = ["Wh", "Wattstunde", "mWh"]
+[begriff.en]
+name = "Energy content (Wh)"
+kurz = "Stored energy in watt-hours: capacity times nominal voltage."
+text = "Capacity in Ah alone says nothing about energy when voltages differ. For comparing chemistries and for transport rules (lithium) the energy in watt-hours (Wh) counts."
+beispiel = "NiMH AA 2000 mAh × 1.2 V = 2.4 Wh; Li-ion 18650 with 3000 mAh × 3.6 V = about 10.8 Wh."
+auch = ["Wh", "Watt-hour", "mWh"]
+
+[[begriff]]
+id = "c-rate"
+kat = "grundlagen"
+siehe = ["nennkapazitaet", "ladestrom", "normalladung", "schnelladung"]
+quellen = ["bedienung", "alm9010-elvj", "treiber"]
+glossar = "C"
+[begriff.de]
+name = "C-Rate (C)"
+kurz = "Strom im Verhältnis zur Nennkapazität: 1 C ist der Strom, der den Akku rechnerisch in einer Stunde füllt oder leert."
+text = "Die C-Rate macht Ströme für verschieden große Akkus vergleichbar. 0,5 C bei einem 2-Ah-Akku sind 1 A, bei einem 800-mAh-Akku 0,4 A. Ältere Geräte wie die ELV-ALM-Reihe schreiben den Strom als Bruch: C/10 heißt 0,1 C (zehn Stunden), C/5 = 0,2 C, C/20 = 0,05 C, C/1 = 1 C. Das ist dieselbe Größe in anderer Schreibweise. Die Stunden sind nur rechnerisch; eine Ladung dauert wegen der Verluste länger (siehe Ladefaktor)."
+beispiel = "Akku 1900 mAh, Ladung mit 0,5 C: 0,5 × 1,9 A = 0,95 A."
+programm = "Strom-Profile im Akkutyp sind in C angegeben (z. B. „normal“ NiMH 0,5 C laden, 0,2 C entladen). Am ALC 7000 startet das Programm nie über 1 C Ladestrom; die Startprüfung lehnt höhere Ströme ab."
+auch = ["C", "1 C", "0,1 C", "C/10", "C/5", "C/20", "C/1"]
+sort = "C-Rate"
+[begriff.en]
+name = "C-rate (C)"
+kurz = "Current relative to the rated capacity: 1 C is the current that would theoretically fill or empty the battery in one hour."
+text = "The C-rate makes currents comparable for batteries of different size. 0.5 C for a 2 Ah battery is 1 A, for an 800 mAh battery 0.4 A. Older chargers such as the ELV ALM series write the current as a fraction: C/10 means 0.1 C (ten hours), C/5 = 0.2 C, C/20 = 0.05 C, C/1 = 1 C. This is the same quantity in a different notation. The hours are theoretical; a charge takes longer because of losses (see charge factor)."
+beispiel = "Battery 1900 mAh, charge at 0.5 C: 0.5 × 1.9 A = 0.95 A."
+programm = "Current profiles in the battery type are given in C (e.g. “normal” NiMH 0.5 C charge, 0.2 C discharge). On the ALC 7000 the program never starts above 1 C charging current; the start check rejects higher currents."
+auch = ["C", "1 C", "0.1 C", "C/10", "C/5", "C/20", "C/1"]
+sort = "C-rate"
+
+[[begriff]]
+id = "ladezustand"
+kat = "grundlagen"
+siehe = ["entladetiefe", "leerlaufspannung", "lagerspannung", "restkapazitaet"]
+[begriff.de]
+name = "Ladezustand (SoC)"
+kurz = "Wie voll ein Akku gerade ist, in Prozent der aktuell verfügbaren Kapazität (englisch „state of charge“)."
+text = "Der Ladezustand läßt sich nur bei Lithium- und Bleiakkus grob an der Ruhespannung ablesen. Genauer ist das Zählen der ein- und ausgeladenen Ladung. Für die Lagerung von Lithium-Akkus empfehlen Hersteller meist etwa 30–60 % Ladezustand."
+auch = ["SoC", "Füllstand"]
+[begriff.en]
+name = "State of charge (SoC)"
+kurz = "How full a battery currently is, as a percentage of the capacity available now."
+text = "The state of charge can only roughly be read from the rest voltage, and only for lithium and lead batteries. Counting the charge put in and taken out is more accurate. For storing lithium batteries manufacturers usually recommend about 30–60 % state of charge."
+auch = ["SoC"]
+
+[[begriff]]
+id = "entladetiefe"
+kat = "grundlagen"
+siehe = ["ladezustand", "zyklus", "tiefentladung"]
+[begriff.de]
+name = "Entladetiefe (DoD)"
+kurz = "Wieviel Prozent der Kapazität bei einem Zyklus entnommen werden (englisch „depth of discharge“)."
+text = "Zyklenangaben in Datenblättern gelten für eine bestimmte Entladetiefe, oft 100 % oder 80 %. Flache Zyklen (wenig entnommen) schonen besonders Blei- und Lithium-Akkus; bei ihnen steigt die Zahl möglicher Zyklen deutlich, wenn man sie nicht ganz leert."
+auch = ["DoD"]
+[begriff.en]
+name = "Depth of discharge (DoD)"
+kurz = "What percentage of the capacity is taken out during one cycle."
+text = "Cycle figures in data sheets apply to a given depth of discharge, often 100 % or 80 %. Shallow cycles are particularly gentle on lead and lithium batteries; their possible number of cycles rises markedly when they are not fully emptied."
+auch = ["DoD"]
+
+[[begriff]]
+id = "innenwiderstand"
+kat = "grundlagen"
+siehe = ["ri-messung", "spannungseinbruch", "kontaktwiderstand", "alterung"]
+quellen = ["bedienung"]
+glossar = "Innenwiderstand"
+[begriff.de]
+name = "Innenwiderstand (Ri)"
+kurz = "Widerstand im Inneren des Akkus; er läßt die Spannung unter Last sinken und den Akku warm werden."
+text = "Je größer der Innenwiderstand, desto stärker bricht die Spannung bei hohem Strom ein und desto weniger Strom kann der Akku liefern. Der Innenwiderstand steigt mit dem Alter, bei Kälte und gegen Ende der Entladung. Er ist deshalb ein guter Frühwarnwert für Alterung, oft schon bevor die Kapazität spürbar sinkt."
+programm = "Das Programm schätzt Ri aus dem Spannungssprung beim Ein- oder Umschalten des Stroms. Bei NiMH/NiCd gilt unter 0,15 Ω je Zelle als gesund. Steigt der Wert über die letzten Vorgänge deutlich, erscheint der Befund „Innenwiderstand steigt“."
+auch = ["Ri"]
+[begriff.en]
+name = "Internal resistance (Ri)"
+kurz = "Resistance inside the battery; it makes the voltage sag under load and the battery warm up."
+text = "The higher the internal resistance, the more the voltage collapses at high current and the less current the battery can deliver. It rises with age, in the cold and towards the end of discharge. It is therefore a good early warning of ageing, often before the capacity drops noticeably."
+programm = "The program estimates Ri from the voltage step when the current is switched on or changed. For NiMH/NiCd below 0.15 Ω per cell counts as healthy. If the value rises clearly over the last runs, the finding “internal resistance rising” appears."
+auch = ["Ri"]
+
+[[begriff]]
+id = "ladeschlussspannung"
+kat = "grundlagen"
+siehe = ["cccv", "konstantspannung", "entladeschlussspannung", "li-41-42", "ueberladung"]
+quellen = ["ncr18650b", "a123", "csb-gp1272", "treiber"]
+[begriff.de]
+name = "Ladeschlußspannung"
+kurz = "Höchste Spannung je Zelle, bis zu der geladen wird (bei Lithium und Blei die Spannung der Konstantspannungsphase)."
+text = "Bei Lithium- und Bleiakkus ist die Ladeschlußspannung die wichtigste Einstellung überhaupt: Schon wenige Zehntel Volt zu viel schaden oder werden gefährlich. Übliche Werte je Zelle: Li-Ion 4,20 V (ältere Zellen 4,10 V), Li-HV 4,35 V, LiFePO4 3,60 V, NiZn etwa 1,9 V, Blei-AGM zyklisch etwa 2,40–2,45 V (Datenblatt beachten). NiCd und NiMH haben keine feste Ladeschlußspannung; bei ihnen beendet die Ladeende-Erkennung das Laden."
+programm = "Im Zweifel den niedrigeren Typ wählen (Li-4.1 statt Li-4.2). Der Katalog zeigt die Ladeschlußspannung aus dem Datenblatt."
+auch = ["Ladeendspannung"]
+[begriff.en]
+name = "End-of-charge voltage"
+kurz = "The highest voltage per cell up to which a battery is charged (for lithium and lead the voltage of the constant-voltage phase)."
+text = "For lithium and lead batteries the end-of-charge voltage is the single most important setting: even a few tenths of a volt too much harm the battery or become dangerous. Usual values per cell: Li-ion 4.20 V (older cells 4.10 V), Li-HV 4.35 V, LiFePO4 3.60 V, NiZn about 1.9 V, lead AGM cyclic about 2.40–2.45 V (check the data sheet). NiCd and NiMH have no fixed end-of-charge voltage; end-of-charge detection stops the charge."
+programm = "If in doubt choose the lower type (Li-4.1 instead of Li-4.2). The catalogue shows the end-of-charge voltage from the data sheet."
+auch = ["Charge voltage limit"]
+
+[[begriff]]
+id = "entladeschlussspannung"
+kat = "grundlagen"
+siehe = ["tiefentladung", "ladeschlussspannung", "zellumpolung", "nennkapazitaet"]
+quellen = ["treiber", "iec61951", "ncr18650b"]
+[begriff.de]
+name = "Entladeschlußspannung"
+kurz = "Spannung je Zelle, bei der das Entladen enden muß, damit der Akku nicht tiefentladen wird."
+text = "Ladegeräte beenden das Entladen bei dieser Spannung. Übliche Werte je Zelle (vorsichtige Richtwerte): NiCd etwa 0,9–1,0 V, NiMH 1,0 V, Li-Ion meist 3,0 V (Datenblätter erlauben teils 2,5 V), LiFePO4 etwa 2,0–2,5 V, Blei etwa 1,75–1,85 V. Je höher der Entladestrom, desto tiefer darf sie liegen, weil die Spannung unter Last ohnehin absinkt."
+beispiel = "Beim ALC 8500-2 ist ab Werk NiMH 1,00 V und Li-Ion 3,00 V je Zelle eingestellt."
+auch = ["Entladeendspannung", "Abschaltspannung"]
+[begriff.en]
+name = "End-of-discharge voltage (cut-off)"
+kurz = "The voltage per cell at which discharging must stop so that the battery is not deeply discharged."
+text = "Chargers stop discharging at this voltage. Usual values per cell (cautious guidelines): NiCd about 0.9–1.0 V, NiMH 1.0 V, Li-ion mostly 3.0 V (some data sheets allow 2.5 V), LiFePO4 about 2.0–2.5 V, lead about 1.75–1.85 V. The higher the discharge current, the lower it may be, because the voltage sags under load anyway."
+beispiel = "The ALC 8500-2 ships with NiMH 1.00 V and Li-ion 3.00 V per cell."
+auch = ["Cut-off voltage"]
+
+[[begriff]]
+id = "zyklus"
+kat = "grundlagen"
+siehe = ["entladetiefe", "alterung", "zyklisch"]
+glossar = "Zyklen"
+[begriff.de]
+name = "Zyklus, Zyklenfestigkeit"
+kurz = "Ein Zyklus ist einmal Laden und Entladen; die Zyklenfestigkeit sagt, wie viele davon ein Akku schafft."
+text = "Datenblätter nennen die Zyklenzahl bis zu einer Restkapazität (oft 60–80 %) unter festgelegten Bedingungen (Strom, Entladetiefe, Temperatur). Im Alltag hängen die erreichbaren Zyklen stark von Behandlung, Temperatur und Lagerung ab; die Angaben sind Laborwerte."
+beispiel = "NiMH-Zellen: je nach Typ etwa 500 bis über 1000 Zyklen laut Hersteller."
+programm = "Der Lebenslauf zählt die Vorgänge je Akku."
+auch = ["Zyklen", "Zyklenzahl", "Lebensdauer (Zyklen)"]
+[begriff.en]
+name = "Cycle, cycle life"
+kurz = "One cycle is one charge and discharge; the cycle life says how many of them a battery manages."
+text = "Data sheets give the number of cycles down to a remaining capacity (often 60–80 %) under defined conditions (current, depth of discharge, temperature). In daily use the cycles reached depend strongly on treatment, temperature and storage; the figures are laboratory values."
+beispiel = "NiMH cells: about 500 to more than 1000 cycles according to the manufacturer, depending on type."
+programm = "The life record counts the runs of each battery."
+auch = ["Cycles"]
+
+[[begriff]]
+id = "alterung"
+kat = "grundlagen"
+siehe = ["zyklus", "innenwiderstand", "lagerung", "gemessene-kapazitaet"]
+quellen = ["bedienung"]
+[begriff.de]
+name = "Alterung"
+kurz = "Allmählicher Verlust an Kapazität und Anstieg des Innenwiderstands, durch Gebrauch und durch bloße Zeit."
+text = "Man unterscheidet die zyklische Alterung (durch Laden und Entladen) und die kalendarische Alterung (durch Zeit, besonders bei Wärme und bei Lithium in vollem Zustand). Hitze ist für fast alle Chemien der größte Feind. Ein Akku gilt meist als verbraucht, wenn er nur noch etwa 60–80 % seiner Nennkapazität hat."
+programm = "Die Alterungswarnung erscheint ab Werk unter 80 % der Nennkapazität oder bei mehr als 50 % gestiegenem Innenwiderstand."
+auch = ["kalendarische Alterung", "zyklische Alterung"]
+[begriff.en]
+name = "Ageing"
+kurz = "Gradual loss of capacity and rise of internal resistance, through use and through time alone."
+text = "Cyclic ageing (from charging and discharging) is distinguished from calendar ageing (from time, especially when warm and, for lithium, when full). Heat is the worst enemy of almost every chemistry. A battery is usually considered worn out when it has only about 60–80 % of its rated capacity left."
+programm = "By default the ageing warning appears below 80 % of the rated capacity or when the internal resistance has risen by more than 50 %."
+auch = ["Calendar ageing", "Cyclic ageing"]
+
+[[begriff]]
+id = "belastbarkeit"
+kat = "grundlagen"
+siehe = ["innenwiderstand", "c-rate", "erwaermung"]
+[begriff.de]
+name = "Belastbarkeit (Höchststrom)"
+kurz = "Größter Lade- oder Entladestrom, den der Hersteller für einen Akku erlaubt."
+text = "Zellen für hohe Ströme (Werkzeug, Modellbau) haben einen kleinen Innenwiderstand, aber oft weniger Kapazität als Zellen gleicher Größe für kleine Ströme. Der erlaubte Ladestrom ist fast immer kleiner als der erlaubte Entladestrom. Bei LiPo-Packs steht die Belastbarkeit als C-Wert auf dem Pack; diese Angaben sind oft geschönt."
+programm = "Der Katalog zeigt Lade- und Entladehöchststrom aus dem Datenblatt; Vorschläge des Programms bleiben darunter."
+auch = ["Höchststrom", "Dauerstrom"]
+[begriff.en]
+name = "Current rating (maximum current)"
+kurz = "The largest charge or discharge current the manufacturer allows for a battery."
+text = "High-current cells (tools, models) have a low internal resistance but often less capacity than cells of the same size for small currents. The permitted charging current is almost always smaller than the permitted discharge current. LiPo packs state their rating as a C value on the pack; these figures are often optimistic."
+programm = "The catalogue shows maximum charge and discharge current from the data sheet; the program's suggestions stay below them."
+auch = ["Maximum current"]
+
+[[begriff]]
+id = "entladekurve"
+kat = "grundlagen"
+siehe = ["nennspannung", "entladeschlussspannung", "ladekurve", "gemessene-kapazitaet"]
+[begriff.de]
+name = "Entladekurve, Spannungslage"
+kurz = "Verlauf der Spannung über der entnommenen Ladung; ihre Höhe heißt Spannungslage."
+text = "NiCd und NiMH haben eine lange, flache Kurve um 1,2 V mit steilem Abfall am Ende. Lithium-Akkus fallen gleichmäßiger, LiFePO4 hat dagegen ein sehr flaches Plateau. Ein Akku mit hohem Innenwiderstand zeigt eine tiefer liegende Kurve (schlechtere Spannungslage), auch wenn die Kapazität noch stimmt."
+programm = "Die Kurven jedes Laufs lassen sich in der Auswertung übereinanderlegen."
+auch = ["Spannungslage", "Plateau"]
+[begriff.en]
+name = "Discharge curve, voltage level"
+kurz = "The voltage plotted over the charge taken out; its height is the voltage level."
+text = "NiCd and NiMH have a long flat curve around 1.2 V with a steep drop at the end. Lithium batteries fall more evenly, whereas LiFePO4 has a very flat plateau. A battery with high internal resistance shows a lower curve (poorer voltage level) even if the capacity is still fine."
+programm = "The curves of all runs can be overlaid in the analysis."
+auch = ["Voltage level", "Plateau"]
+
+# ===================================================================================================== Chemien
+[[begriff]]
+id = "nicd"
+kat = "chemien"
+siehe = ["nimh", "memory-effekt", "delta-peak", "hochtemperatur", "entsorgung"]
+quellen = ["sanyo-cadnica", "iec61951", "eu-batterie", "bedienung"]
+[begriff.de]
+name = "NiCd (Nickel-Cadmium)"
+kurz = "Robuste Nickel-Chemie mit 1,2 V je Zelle; verträgt hohe Ströme und Kälte, enthält aber giftiges Cadmium."
+text = "NiCd-Akkus sind sehr widerstandsfähig, schnelladefähig (gesunde Zellen etwa 1 C) und funktionieren auch bei Kälte. Sie zeigen einen echten Memory-Effekt und das Ladeende (−ΔU) besonders deutlich. Wegen des Cadmiums dürfen NiCd-Gerätebatterien in der EU nach der Batterierichtlinie 2006/66/EG nur noch für wenige Zwecke in Verkehr gebracht werden; die letzte große Ausnahme, Akkuwerkzeuge, endete am 31.12.2016 (Änderungsrichtlinie 2013/56/EU). Erlaubt bleiben sie für Not- und Alarmanlagen (einschließlich Notbeleuchtung) und Medizingeräte. In älteren Geräten, Telefonanlagen und Notleuchten stecken sie noch oft."
+programm = "Für NiCd im Akkutyp ausdrücklich „NiCd“ wählen – nur dann gelten die NiCd-Regeln (Memory-Befund nach zehn Ladungen oder 60 Tagen ohne vollständige Entladung, Erinnerung alle sechs Monate Entladen/Laden)."
+auch = ["Nickel-Cadmium", "KR (IEC)"]
+[begriff.en]
+name = "NiCd (nickel-cadmium)"
+kurz = "Robust nickel chemistry with 1.2 V per cell; tolerates high currents and cold, but contains toxic cadmium."
+text = "NiCd batteries are very tough, can be fast-charged (healthy cells about 1 C) and also work in the cold. They show a genuine memory effect and a particularly clear end-of-charge signal (−ΔV). Because of the cadmium, the EU Batteries Directive 2006/66/EC allows portable NiCd batteries to be placed on the market only for a few purposes; the last big exemption, cordless power tools, ended on 31 Dec 2016 (amending Directive 2013/56/EU). They remain allowed for emergency and alarm systems (including emergency lighting) and medical equipment. They are still common in older devices, telephone systems and emergency lights."
+programm = "For NiCd explicitly choose “NiCd” in the battery type – only then do the NiCd rules apply (memory finding after ten charges or 60 days without full discharge, reminder every six months discharge/charge)."
+auch = ["Nickel-cadmium", "KR (IEC)"]
+
+[[begriff]]
+id = "nimh"
+kat = "chemien"
+siehe = ["nicd", "lsd", "delta-peak", "lazy-effekt", "selbstentladung"]
+quellen = ["varta-56706", "eneloop", "iec61951", "bedienung"]
+[begriff.de]
+name = "NiMH (Nickel-Metallhydrid)"
+kurz = "Heute übliche Nickel-Chemie mit 1,2 V je Zelle; mehr Kapazität als NiCd und ohne Cadmium."
+text = "NiMH-Akkus ersetzen NiCd in fast allen Rundzellen und Telefonpacks. Sie sind empfindlicher gegen Überladung und Hitze als NiCd. Das Ladeende (−ΔU) ist schwächer ausgeprägt und wird bei kleinen Strömen (unter etwa 0,3 C) unsicher. Gewöhnliche NiMH-Zellen entladen sich spürbar selbst; LSD-Typen halten die Ladung viel länger. Einen echten Memory-Effekt hat NiMH nicht, wohl aber den Lazy-Effekt."
+programm = "Profil „normal“: 0,5 C laden, 0,2 C entladen. Gelagerte gewöhnliche NiMH erinnert das Programm alle drei Monate zum Nachladen, LSD-Typen alle zwölf Monate."
+auch = ["Nickel-Metallhydrid", "HR (IEC)"]
+[begriff.en]
+name = "NiMH (nickel-metal hydride)"
+kurz = "Today's usual nickel chemistry with 1.2 V per cell; more capacity than NiCd and no cadmium."
+text = "NiMH has replaced NiCd in almost all round cells and phone packs. It is more sensitive to overcharge and heat than NiCd. The end-of-charge signal (−ΔU) is weaker and becomes unreliable at small currents (below about 0.3 C). Ordinary NiMH cells self-discharge noticeably; LSD types keep their charge much longer. NiMH has no genuine memory effect, but it does show the lazy effect."
+programm = "Profile “normal”: charge 0.5 C, discharge 0.2 C. For stored ordinary NiMH the program reminds you to recharge every three months, for LSD types every twelve months."
+auch = ["Nickel-metal hydride", "HR (IEC)"]
+
+[[begriff]]
+id = "lsd"
+kat = "chemien"
+siehe = ["nimh", "selbstentladung", "lagerung"]
+quellen = ["eneloop", "bedienung"]
+glossar = "LSD"
+[begriff.de]
+name = "LSD-NiMH (geringe Selbstentladung)"
+kurz = "NiMH-Akkus mit stark verringerter Selbstentladung („low self-discharge“), z. B. eneloop; ab Werk vorgeladen."
+text = "LSD-Zellen behalten nach einem Jahr Lagerung bei Zimmertemperatur laut Herstellern noch etwa 70–85 % ihrer Ladung, gewöhnliche NiMH oft weniger als die Hälfte schon nach wenigen Monaten. Erkennbar sind sie an Aufdrucken wie „ready to use“, „vorgeladen“ oder Markennamen (eneloop, maxE, ReadyToUse); auf vielen Akkus steht es aber gar nicht. Ihre Kapazität ist meist etwas kleiner als die der stärksten gewöhnlichen Zellen."
+programm = "Das Häkchen „geringe Selbstentladung“ im Akkutyp verlängert die Ladeerinnerung auf zwölf Monate. Ob ein Akku LSD ist, kann das Programm mit „LSD bestimmen …“ messen (Kapitel 15 der Bedienungsanleitung)."
+auch = ["low self-discharge", "geringe Selbstentladung", "eneloop", "vorgeladen"]
+sort = "LSD"
+[begriff.en]
+name = "LSD NiMH (low self-discharge)"
+kurz = "NiMH batteries with greatly reduced self-discharge, e.g. eneloop; pre-charged at the factory."
+text = "According to manufacturers LSD cells still hold about 70–85 % of their charge after a year of storage at room temperature, whereas ordinary NiMH often hold less than half after just a few months. They can be recognised by marks such as “ready to use”, “pre-charged” or brand names (eneloop, maxE, ReadyToUse); many batteries do not say so at all. Their capacity is usually a little lower than that of the strongest ordinary cells."
+programm = "The tick “low self-discharge” in the battery type extends the charge reminder to twelve months. Whether a battery is LSD can be measured with “Determine LSD …” (chapter 15 of the user manual)."
+auch = ["Low self-discharge", "eneloop", "Pre-charged"]
+sort = "LSD"
+
+[[begriff]]
+id = "hochtemperatur"
+kat = "chemien"
+siehe = ["nicd", "erhaltungsladung", "pack"]
+quellen = ["sanyo-cadnica"]
+[begriff.de]
+name = "Hochtemperatur-Zellen (HT)"
+kurz = "NiCd- oder NiMH-Zellen, die für Dauerladung bei erhöhter Temperatur gebaut sind, etwa in Notleuchten und Alarmanlagen."
+text = "In Notleuchten, Alarmanlagen und manchen Telefonanlagen hängen die Akkus jahrelang an einer kleinen Dauerladung, oft in warmer Umgebung. HT-Zellen (oft mit „H“ oder „HT“ in der Bezeichnung) halten das deutlich länger aus als gewöhnliche Zellen. Schneller laden darf man sie nur, wenn das Datenblatt es erlaubt."
+auch = ["HT-Zelle", "Notleuchten-Akku"]
+[begriff.en]
+name = "High-temperature cells (HT)"
+kurz = "NiCd or NiMH cells built for continuous charging at elevated temperature, e.g. in emergency lights and alarm systems."
+text = "In emergency lights, alarm systems and some telephone systems batteries sit on a small continuous charge for years, often in warm surroundings. HT cells (often with “H” or “HT” in the type name) survive this much longer than ordinary cells. Charge them faster only if the data sheet allows it."
+auch = ["HT cell"]
+
+[[begriff]]
+id = "nizn"
+kat = "chemien"
+siehe = ["cccv", "erhaltungsladung", "ladeschlussspannung"]
+quellen = ["ansmann-nizn", "elvj-2017", "treiber"]
+[begriff.de]
+name = "NiZn (Nickel-Zink)"
+kurz = "Nickel-Chemie mit etwa 1,6 V je Zelle, die mit Konstantstrom und Konstantspannung geladen wird."
+text = "NiZn-Zellen liefern mehr Spannung als NiMH und eignen sich für Geräte, die mit 1,2 V schwächeln. Sie werden nicht mit −ΔU, sondern mit CC/CV bis etwa 1,9 V je Zelle geladen und vertragen keine Erhaltungsladung. Ihre Zyklenzahl ist laut Datenblättern geringer als bei NiMH (einige hundert). Nur Ladegeräte mit eigenem NiZn-Verfahren verwenden (z. B. ALC 8500-2 ab Firmware 2.08)."
+programm = "Bei NiZn sendet das Programm keine Erhaltungsladung (Treiber: „ohne_erhaltung“)."
+auch = ["Nickel-Zink"]
+[begriff.en]
+name = "NiZn (nickel-zinc)"
+kurz = "Nickel chemistry with about 1.6 V per cell, charged with constant current and constant voltage."
+text = "NiZn cells deliver more voltage than NiMH and suit devices that struggle at 1.2 V. They are not charged with −ΔU but with CC/CV up to about 1.9 V per cell and do not tolerate trickle charging. Their cycle life is lower than NiMH according to data sheets (a few hundred). Only use chargers with a dedicated NiZn method (e.g. ALC 8500-2 from firmware 2.08)."
+programm = "For NiZn the program sends no trickle charge (driver: “ohne_erhaltung”)."
+auch = ["Nickel-zinc"]
+
+[[begriff]]
+id = "li-ion"
+kat = "chemien"
+siehe = ["li-41-42", "lipo", "lifepo4", "li-hv", "cccv", "lagerspannung", "schutzschaltung", "thermisches-durchgehen"]
+quellen = ["ncr18650b", "iec61960", "bedienung"]
+[begriff.de]
+name = "Li-Ion (Lithium-Ionen)"
+kurz = "Lithium-Chemie mit 3,6–3,7 V je Zelle und hoher Energiedichte; wird mit CC/CV bis meist 4,20 V geladen."
+text = "Li-Ion-Zellen (z. B. 18650, 21700) haben viel Energie bei geringem Gewicht, kaum Selbstentladung und keinen Memory-Effekt. Sie verzeihen aber keine Fehler: zu hohe Ladespannung, Tiefentladung, Laden bei Frost oder mechanische Schäden können zu Brand führen. Sie brauchen ein Ladegerät mit Lithium-Verfahren und passender Ladeschlußspannung. Zum Lagern bringt man sie auf Lagerspannung, nicht voll."
+programm = "Das ALC 7000 kann keine Lithium-Akkus laden – auch nicht mit neuer Firmware; Lithium-Vorlagen sind dort gesperrt. Lithium-Pflege besteht nur aus Messen und Lagerspannung, keinen Pflegezyklen."
+auch = ["Lithium-Ionen", "Li-Ion", "Lithium"]
+sort = "Li-Ion"
+[begriff.en]
+name = "Li-ion (lithium-ion)"
+kurz = "Lithium chemistry with 3.6–3.7 V per cell and high energy density; charged with CC/CV to usually 4.20 V."
+text = "Li-ion cells (e.g. 18650, 21700) hold a lot of energy at low weight, have very little self-discharge and no memory effect. But they do not forgive mistakes: too high a charge voltage, deep discharge, charging below freezing or mechanical damage can cause fire. They need a charger with a lithium method and the correct end-of-charge voltage. For storage bring them to storage voltage, not full."
+programm = "The ALC 7000 cannot charge lithium batteries – not even with new firmware; lithium templates are locked there. Lithium care consists only of measuring and storage voltage, no care cycles."
+auch = ["Lithium-ion", "Lithium"]
+sort = "Li-ion"
+
+[[begriff]]
+id = "li-41-42"
+kat = "chemien"
+siehe = ["li-ion", "lipo", "li-hv", "ladeschlussspannung"]
+quellen = ["alc8500-anl", "treiber", "bedienung"]
+[begriff.de]
+name = "Li-4.1 / Li-4.2 (Bezeichnungen der ELV-Geräte)"
+kurz = "Akkutypen der ELV-Ladegeräte nach der Ladeschlußspannung: Li-4.1 lädt bis 4,10 V, Li-4.2 bis 4,20 V je Zelle."
+text = "ELV ordnet Lithium nicht nach Bauart, sondern nach Ladeschlußspannung. „Li-4.1“ war für ältere Li-Ion-Zellen gedacht, „Li-4.2“ ist in den Geräten oft als LiPo bezeichnet. Heutige Li-Ion-Rundzellen (18650, 21700 …) laden fast alle auf 4,20 V und gehören deshalb zu „Li-4.2“. Wer unsicher ist, nimmt Li-4.1: Der Akku wird dann nicht ganz voll, aber nicht überladen."
+programm = "Die Bedienungsanleitung empfiehlt dasselbe: im Zweifel den niedrigeren Typ."
+auch = ["Li-4.1", "Li-4.2"]
+sort = "Li-4.1"
+[begriff.en]
+name = "Li-4.1 / Li-4.2 (names used by ELV chargers)"
+kurz = "Battery types of the ELV chargers by end-of-charge voltage: Li-4.1 charges to 4.10 V, Li-4.2 to 4.20 V per cell."
+text = "ELV groups lithium not by construction but by end-of-charge voltage. “Li-4.1” was meant for older Li-ion cells; “Li-4.2” is often labelled LiPo in the devices. Today's Li-ion round cells (18650, 21700 …) almost all charge to 4.20 V and therefore belong to “Li-4.2”. If unsure, choose Li-4.1: the battery will not be quite full, but it will not be overcharged."
+programm = "The user manual recommends the same: if in doubt, the lower type."
+auch = ["Li-4.1", "Li-4.2"]
+sort = "Li-4.1"
+
+[[begriff]]
+id = "lipo"
+kat = "chemien"
+siehe = ["li-ion", "balancer", "aufblaehen", "belastbarkeit"]
+[begriff.de]
+name = "LiPo (Lithium-Polymer)"
+kurz = "Lithium-Ionen-Zellen im flachen Folienbeutel statt im Metallgehäuse; Ladeschluß meist 4,20 V je Zelle."
+text = "Chemisch sind LiPo-Zellen meist gewöhnliche Li-Ion-Zellen mit Gel-Elektrolyt; der Unterschied ist das weiche Beutelgehäuse („Pouch“). Sie sind leicht und in fast jeder Form herstellbar (Handys, Modellbau). Weil die Hülle nachgibt, blähen sie sich bei Schäden oder Überladung auf. Mehrzellige Packs brauchen einen Balancer."
+auch = ["Lithium-Polymer", "Pouch-Zelle"]
+[begriff.en]
+name = "LiPo (lithium polymer)"
+kurz = "Lithium-ion cells in a flat foil pouch instead of a metal can; end-of-charge usually 4.20 V per cell."
+text = "Chemically LiPo cells are mostly ordinary Li-ion cells with gel electrolyte; the difference is the soft pouch case. They are light and can be made in almost any shape (phones, models). Because the case gives way, they swell when damaged or overcharged. Multi-cell packs need a balancer."
+auch = ["Lithium polymer", "Pouch cell"]
+
+[[begriff]]
+id = "li-hv"
+kat = "chemien"
+siehe = ["li-ion", "li-41-42", "ladeschlussspannung"]
+quellen = ["elvj-2017", "treiber"]
+[begriff.de]
+name = "Li-4.35 / LiHV (Hochvolt-Lithium)"
+kurz = "Lithium-Zellen, die laut Hersteller bis 4,35 V je Zelle geladen werden dürfen."
+text = "LiHV-Zellen (bei ELV „Li-4.35“, bei Voltcraft auch „LiPo+“) speichern durch die höhere Ladeschlußspannung etwas mehr Energie. Nur als Li-4.35 laden, wenn Aufdruck oder Datenblatt es ausdrücklich erlauben; gewöhnliche Li-Ion-Zellen würden dabei gefährlich überladen. Umgekehrt ist es unbedenklich: Eine LiHV-Zelle als Li-4.2 geladen wird nur nicht ganz voll."
+auch = ["Li-4.35", "LiHV", "LiPo+"]
+sort = "Li-4.35"
+[begriff.en]
+name = "Li-4.35 / LiHV (high-voltage lithium)"
+kurz = "Lithium cells that the manufacturer allows to be charged to 4.35 V per cell."
+text = "LiHV cells (ELV: “Li-4.35”, Voltcraft also “LiPo+”) store a little more energy thanks to the higher end-of-charge voltage. Only charge as Li-4.35 if label or data sheet explicitly allow it; ordinary Li-ion cells would be dangerously overcharged. The other way round is harmless: a LiHV cell charged as Li-4.2 just does not get quite full."
+auch = ["Li-4.35", "LiHV", "LiPo+"]
+sort = "Li-4.35"
+
+[[begriff]]
+id = "lifepo4"
+kat = "chemien"
+siehe = ["li-ion", "cccv", "entladekurve", "lto"]
+quellen = ["a123", "elvj-2017", "treiber"]
+[begriff.de]
+name = "LiFePO4 (Lithium-Eisenphosphat)"
+kurz = "Besonders sichere und zyklenfeste Lithium-Chemie mit 3,2–3,3 V je Zelle; Ladeschluß 3,60 V."
+text = "LiFePO4-Zellen (auch LFP) neigen weit weniger zum thermischen Durchgehen als andere Lithium-Chemien und schaffen laut Datenblättern oft 1000 Zyklen und mehr. Ihre Entladekurve ist sehr flach, deshalb verrät die Spannung wenig über den Ladezustand. Geladen wird mit CC/CV bis 3,60 V je Zelle – nie mit Li-Ion-Einstellungen. Vier Zellen in Reihe (12,8 V) ersetzen oft 12-V-Bleiakkus."
+programm = "Beim ALC 8500-2 ist die LiFePO4-Ladeschlußspannung ab Werk 3,60 V."
+auch = ["LFP", "Lithium-Eisenphosphat", "LiFe"]
+[begriff.en]
+name = "LiFePO4 (lithium iron phosphate)"
+kurz = "Particularly safe lithium chemistry with long cycle life and 3.2–3.3 V per cell; end-of-charge 3.60 V."
+text = "LiFePO4 cells (also LFP) are far less prone to thermal runaway than other lithium chemistries and, according to data sheets, often manage 1000 cycles or more. Their discharge curve is very flat, so the voltage says little about the state of charge. They are charged with CC/CV to 3.60 V per cell – never with Li-ion settings. Four cells in series (12.8 V) often replace 12 V lead batteries."
+programm = "On the ALC 8500-2 the LiFePO4 end-of-charge voltage is 3.60 V by default."
+auch = ["LFP", "Lithium iron phosphate", "LiFe"]
+
+[[begriff]]
+id = "lto"
+kat = "chemien"
+siehe = ["li-ion", "lifepo4"]
+quellen = ["bedienung"]
+[begriff.de]
+name = "LTO (Lithiumtitanat)"
+kurz = "Lithium-Chemie mit nur etwa 2,3–2,4 V je Zelle, sehr zyklenfest und kältetauglich."
+text = "LTO-Zellen haben eine niedrige Spannung, vertragen hohe Ströme und sehr viele Zyklen. Sie brauchen eine eigene, niedrige Ladeschlußspannung (laut Datenblättern etwa 2,7–2,85 V). Als Li-Ion oder LiFePO4 geladen werden sie überladen."
+programm = "Kein ALC-Gerät kann LTO laden; das Programm bietet dafür kein Ladeverfahren an."
+auch = ["Lithiumtitanat"]
+[begriff.en]
+name = "LTO (lithium titanate)"
+kurz = "Lithium chemistry with only about 2.3–2.4 V per cell, very long cycle life and good cold performance."
+text = "LTO cells have a low voltage and tolerate high currents and very many cycles. They need their own low end-of-charge voltage (about 2.7–2.85 V according to data sheets). Charged as Li-ion or LiFePO4 they are overcharged."
+programm = "No ALC device can charge LTO; the program offers no charging method for it."
+auch = ["Lithium titanate"]
+
+[[begriff]]
+id = "blei"
+kat = "chemien"
+siehe = ["blei-gel", "agm", "sulfatierung", "gasung", "erhaltungsladung", "cccv"]
+quellen = ["zvei", "csb-gp1272", "bedienung"]
+[begriff.de]
+name = "Bleiakku"
+kurz = "Akku mit Bleielektroden und Schwefelsäure, 2,0 V je Zelle; billig, schwer, langlebig bei richtiger Pflege."
+text = "Bleiakkus stecken in Autos, USV-Anlagen, Telefonanlagen-Notstrom und Alarmanlagen. Sie werden mit Konstantstrom und danach Konstantspannung geladen und vertragen eine Dauer-Erhaltungsladung gut. Tiefentladung und Lagern im entladenen Zustand schaden ihnen dauerhaft (Sulfatierung). Offene Bleiakkus mit flüssiger Säure gasen beim Laden; verschlossene Typen (Gel, AGM) heißen auch VRLA."
+programm = "Strom-Profile für Blei sind klein (schonend 0,1 C, höchstens 0,3 C), die Schnellvorlagen nehmen höchstens 0,1 C. Kein Auffrischen, keine Zyklen. Nach einer Entladung erinnert das Programm schon nach einem Tag ans Laden."
+auch = ["Blei-Säure", "Pb", "VRLA"]
+[begriff.en]
+name = "Lead-acid battery"
+kurz = "Battery with lead electrodes and sulphuric acid, 2.0 V per cell; cheap, heavy, long-lived with proper care."
+text = "Lead batteries are used in cars, UPS systems, telephone-system backup and alarm systems. They are charged with constant current followed by constant voltage and tolerate a permanent float charge well. Deep discharge and storage in a discharged state harm them permanently (sulphation). Flooded lead batteries gas while charging; sealed types (gel, AGM) are also called VRLA."
+programm = "Current profiles for lead are small (gentle 0.1 C, at most 0.3 C); the quick templates use at most 0.1 C. No refresh, no cycling. After a discharge the program reminds you to charge after just one day."
+auch = ["Lead", "Pb", "VRLA"]
+
+[[begriff]]
+id = "blei-gel"
+kat = "chemien"
+siehe = ["blei", "agm", "ladeschlussspannung"]
+quellen = ["sonnenschein"]
+[begriff.de]
+name = "Blei-Gel"
+kurz = "Verschlossener Bleiakku, dessen Säure zu Gel gebunden ist; auslaufsicher und lageunabhängig."
+text = "Gel-Akkus (z. B. Sonnenschein dryfit) sind wartungsfrei und vertragen tiefere Entladungen etwas besser als einfache Bleiakkus. Sie sind empfindlich gegen zu hohe Ladespannung: Dann bilden sich Gasblasen im Gel, die nicht mehr verschwinden. Ladespannung und Erhaltungsspannung genau nach Datenblatt einstellen."
+auch = ["Gel-Akku", "Gelakku"]
+[begriff.en]
+name = "Lead gel"
+kurz = "Sealed lead battery whose acid is bound into a gel; leak-proof and usable in any position."
+text = "Gel batteries (e.g. Sonnenschein dryfit) are maintenance-free and tolerate deeper discharges somewhat better than basic lead batteries. They are sensitive to too high a charge voltage: gas bubbles then form in the gel and never disappear. Set charge and float voltage exactly as per data sheet."
+auch = ["Gel battery"]
+
+[[begriff]]
+id = "agm"
+kat = "chemien"
+siehe = ["blei", "blei-gel"]
+quellen = ["csb-gp1272", "elvj-2017"]
+[begriff.de]
+name = "AGM"
+kurz = "Verschlossener Bleiakku, dessen Säure in Glasfaservlies gebunden ist („absorbent glass mat“)."
+text = "AGM-Akkus sind die üblichen kleinen 6-V- und 12-V-Blöcke in USV, Telefonanlagen und Alarmanlagen. Sie sind auslaufsicher, liefern hohe Ströme und werden wie Bleiakkus geladen; zyklisch etwa 2,40–2,45 V, in Bereitschaft (Erhaltung) etwa 2,25–2,30 V je Zelle (Datenblatt beachten). Manche Ladegeräte haben dafür einen eigenen Typ (ALC 8500-2 ab Firmware 2.08: „AGM/CA“)."
+auch = ["Vlies-Akku", "absorbent glass mat"]
+sort = "AGM"
+[begriff.en]
+name = "AGM"
+kurz = "Sealed lead battery whose acid is held in a glass-fibre mat (absorbent glass mat)."
+text = "AGM batteries are the usual small 6 V and 12 V blocks in UPS, telephone systems and alarm systems. They are leak-proof, deliver high currents and are charged like lead batteries: cyclic about 2.40–2.45 V, standby (float) about 2.25–2.30 V per cell (check the data sheet). Some chargers have a type of their own for them (ALC 8500-2 from firmware 2.08: “AGM/CA”)."
+auch = ["Absorbent glass mat"]
+sort = "AGM"
+
+[[begriff]]
+id = "ram"
+kat = "chemien"
+siehe = ["primaerbatterie"]
+[begriff.de]
+name = "RAM (wiederaufladbare Alkali-Mangan)"
+kurz = "Alkali-Mangan-Zellen mit 1,5 V, die mit einem eigenen Verfahren begrenzt wiederaufladbar sind."
+text = "RAM-Zellen („rechargeable alkaline manganese“) halten nur wenige Dutzend Zyklen und verlieren dabei viel Kapazität, besonders wenn sie vor dem Laden tief entladen waren. Sie brauchen ein eigenes RAM-Verfahren und keine Erhaltungsladung. Gewöhnliche Alkali-Batterien sind keine RAM-Zellen und dürfen nicht geladen werden."
+programm = "RAM-Vorlagen sind nur nutzbar mit einem Gerät, das ein eigenes RAM-Verfahren hat (z. B. SkyRC MC3000)."
+auch = ["rechargeable alkaline"]
+sort = "RAM"
+[begriff.en]
+name = "RAM (rechargeable alkaline manganese)"
+kurz = "Alkaline manganese cells with 1.5 V that can be recharged to a limited extent with a dedicated method."
+text = "RAM cells last only a few dozen cycles and lose a lot of capacity on the way, especially if they were deeply discharged before charging. They need a dedicated RAM method and no trickle charge. Ordinary alkaline batteries are not RAM cells and must not be charged."
+programm = "RAM templates are only usable with a device that has a dedicated RAM method (e.g. SkyRC MC3000)."
+auch = ["Rechargeable alkaline"]
+sort = "RAM"
+
+# =============================================================================================== Ladeverfahren
+[[begriff]]
+id = "ladestrom"
+kat = "ladeverfahren"
+siehe = ["c-rate", "normalladung", "schnelladung", "belastbarkeit"]
+quellen = ["bedienung"]
+[begriff.de]
+name = "Lade- und Entladestrom"
+kurz = "Der Strom, mit dem ein Ladegerät lädt oder entlädt, in A oder mA; meist als Vielfaches von C gewählt."
+text = "Kleine Ströme schonen den Akku, machen aber die Ladeende-Erkennung bei NiCd/NiMH unsicher. Große Ströme sparen Zeit, erwärmen den Akku und belasten ihn stärker. Der Entladestrom beeinflußt die gemessene Kapazität: Bei hohem Strom kommt weniger heraus."
+programm = "Vor jedem Start prüft das Programm den Strom gegen die Grenzen des Geräts und des Kanals (Startprüfung); am ALC 7000 nie über 1 C. Bei geschwächten Akkus sperrt es die Profile „schnell“ und „maximal“."
+auch = ["Ladestrom", "Entladestrom"]
+[begriff.en]
+name = "Charge and discharge current"
+kurz = "The current at which a charger charges or discharges, in A or mA; usually chosen as a multiple of C."
+text = "Small currents are gentle on the battery but make end-of-charge detection for NiCd/NiMH unreliable. Large currents save time, warm the battery and stress it more. The discharge current affects the measured capacity: at high current less comes out."
+programm = "Before every start the program checks the current against the limits of device and channel (start check); on the ALC 7000 never above 1 C. For weakened batteries it locks the profiles “fast” and “maximum”."
+auch = ["Charging current", "Discharge current"]
+
+[[begriff]]
+id = "konstantstrom"
+kat = "ladeverfahren"
+siehe = ["konstantspannung", "cccv", "delta-peak"]
+[begriff.de]
+name = "Konstantstrom (CC)"
+kurz = "Laden oder Entladen mit gleichbleibendem Strom, während sich die Spannung frei einstellt („constant current“)."
+text = "NiCd- und NiMH-Akkus werden mit Konstantstrom geladen; das Ladegerät beobachtet dabei die Spannung, um das Ende zu erkennen. Bei Lithium- und Bleiakkus ist Konstantstrom nur die erste Phase des CC/CV-Verfahrens. Auch Kapazitätsmessungen entladen mit Konstantstrom."
+auch = ["CC", "constant current"]
+[begriff.en]
+name = "Constant current (CC)"
+kurz = "Charging or discharging at a steady current while the voltage finds its own level."
+text = "NiCd and NiMH batteries are charged with constant current; the charger watches the voltage to detect the end. For lithium and lead batteries constant current is only the first phase of the CC/CV method. Capacity measurements also discharge at constant current."
+auch = ["CC"]
+
+[[begriff]]
+id = "konstantspannung"
+kat = "ladeverfahren"
+siehe = ["konstantstrom", "cccv", "abschaltstrom", "ladeschlussspannung"]
+[begriff.de]
+name = "Konstantspannung (CV)"
+kurz = "Laden mit fest gehaltener Spannung; der Strom sinkt dabei von selbst, je voller der Akku wird („constant voltage“)."
+text = "Ist die Ladeschlußspannung erreicht, hält das Ladegerät sie fest. Der Strom nimmt dann allmählich ab; unterschreitet er den Abschaltstrom, ist der Akku voll. Diese Phase kann bei Blei viele Stunden dauern; eine verläßliche Restzeit läßt sich darin schwer schätzen."
+programm = "Gelingt in dieser Phase keine Hochrechnung, zeigt die Kachel „Konstantspannung“ und als Gesamtzeit nur eine Untergrenze."
+auch = ["CV", "constant voltage"]
+[begriff.en]
+name = "Constant voltage (CV)"
+kurz = "Charging with the voltage held fixed; the current then falls by itself as the battery fills."
+text = "Once the end-of-charge voltage is reached the charger holds it. The current then gradually decreases; when it drops below the cut-off current the battery is full. For lead this phase can last many hours; a reliable remaining time is hard to estimate during it."
+programm = "If no projection is possible in this phase, the tile shows “constant voltage” and only a lower bound for the total time."
+auch = ["CV"]
+
+[[begriff]]
+id = "cccv"
+kat = "ladeverfahren"
+siehe = ["konstantstrom", "konstantspannung", "abschaltstrom", "li-ion", "blei", "lifepo4", "nizn"]
+quellen = ["ncr18650b", "csb-gp1272"]
+[begriff.de]
+name = "CC/CV-Verfahren"
+kurz = "Zweistufiges Laden: erst Konstantstrom bis zur Ladeschlußspannung, dann Konstantspannung, bis der Strom klein genug ist."
+text = "So werden Li-Ion, LiPo, LiFePO4, NiZn und Bleiakkus geladen. In der CC-Phase kommt der größte Teil der Ladung hinein, in der CV-Phase der Rest. Entscheidend ist die richtige Ladeschlußspannung für die Chemie. Nickel-Akkus (NiCd, NiMH) werden nicht so geladen, sondern mit Konstantstrom und Ladeende-Erkennung."
+beispiel = "Li-Ion 18650: mit 0,5 C bis 4,20 V, dann 4,20 V halten, bis der Strom unter etwa 0,02–0,05 C fällt."
+auch = ["CC/CV", "CCCV", "IU-Ladung"]
+[begriff.en]
+name = "CC/CV method"
+kurz = "Two-stage charging: first constant current up to the end-of-charge voltage, then constant voltage until the current is small enough."
+text = "This is how Li-ion, LiPo, LiFePO4, NiZn and lead batteries are charged. Most of the charge goes in during the CC phase, the rest in the CV phase. What matters is the correct end-of-charge voltage for the chemistry. Nickel batteries (NiCd, NiMH) are not charged this way but with constant current and end-of-charge detection."
+beispiel = "Li-ion 18650: at 0.5 C up to 4.20 V, then hold 4.20 V until the current falls below about 0.02–0.05 C."
+auch = ["CC/CV", "CCCV", "IU charging"]
+
+[[begriff]]
+id = "delta-peak"
+kat = "ladeverfahren"
+siehe = ["ladeende", "nimh", "nicd", "ladekurve", "parallelschaltung"]
+quellen = ["alc7000-elvj", "treiber", "bedienung"]
+glossar = "Delta-Peak"
+[begriff.de]
+name = "Delta-Peak (−ΔU)"
+kurz = "Kleiner Spannungsrückgang am Ende der Ladung von NiCd/NiMH; daran erkennt das Ladegerät „voll“."
+text = "Beim Laden mit Konstantstrom steigt die Spannung einer Nickel-Zelle bis kurz vor voll an, erreicht einen Höchstwert und sinkt dann wieder etwas, weil die Zelle warm wird. Das Ladegerät merkt sich den Höchstwert und beendet das Laden, sobald die Spannung um einen kleinen Betrag darunter liegt. Der Rückgang beträgt nur wenige Millivolt je Zelle, bei NiMH noch weniger als bei NiCd. Bei kleinen Strömen (unter etwa 0,3 C) ist er kaum ausgeprägt; dann sichern Temperatur- und Zeitgrenzen das Laden ab."
+beispiel = "ALC 8500-2, Werkseinstellung: −ΔU 0,4 % bei NiCd, 0,2 % bei NiMH."
+programm = "Bei kleinem Ladestrom weisen die Schnellvorlagen darauf hin, daß das Ladeende weniger sicher erkannt wird."
+auch = ["−ΔU", "Minus-Delta-U", "Spannungsrückgang", "Peak-Erkennung"]
+[begriff.en]
+name = "Delta peak (−ΔV)"
+kurz = "A small voltage drop at the end of charging NiCd/NiMH; the charger uses it to recognise “full”."
+text = "When charged with constant current the voltage of a nickel cell rises until shortly before full, reaches a peak and then drops slightly because the cell warms up. The charger remembers the peak and stops as soon as the voltage is a small amount below it. The drop is only a few millivolts per cell, even less for NiMH than for NiCd. At small currents (below about 0.3 C) it is hardly pronounced; temperature and time limits then safeguard the charge."
+beispiel = "ALC 8500-2 factory setting: −ΔU 0.4 % for NiCd, 0.2 % for NiMH."
+programm = "At small charging currents the quick templates point out that the end of charge is detected less reliably."
+auch = ["−ΔV", "−ΔU", "Negative delta V", "Peak detection"]
+
+[[begriff]]
+id = "ladeende"
+kat = "ladeverfahren"
+siehe = ["delta-peak", "temperaturabschaltung", "sicherheitszeit", "vollfaktor", "abschaltstrom"]
+[begriff.de]
+name = "Ladeende-Erkennung"
+kurz = "Die Regeln, nach denen ein Ladegerät entscheidet, daß ein Akku voll ist."
+text = "Bei Nickel-Akkus dient vor allem −ΔU, dazu Temperaturanstieg, Höchsttemperatur, eingeladene Ladung (Vollfaktor) und eine Sicherheitszeit. Bei CC/CV-Akkus endet das Laden, wenn in der Konstantspannungsphase der Strom unter den Abschaltstrom fällt. Gute Ladegeräte überwachen mehrere Kriterien gleichzeitig; das erste, das anspricht, beendet das Laden."
+programm = "Meldet ein Gerät nach sehr kurzer Ladung „voll“, prüft das Programm, ob ein hoher Innenwiderstand dahintersteckt (Befund „Vorzeitig voll“)."
+auch = ["Abschaltkriterium", "Vollerkennung"]
+[begriff.en]
+name = "End-of-charge detection"
+kurz = "The rules by which a charger decides that a battery is full."
+text = "For nickel batteries mainly −ΔV, plus temperature rise, maximum temperature, charge put in (full factor) and a safety time. For CC/CV batteries charging ends when the current in the constant-voltage phase falls below the cut-off current. Good chargers watch several criteria at once; the first one to respond ends the charge."
+programm = "If a device reports “full” after a very short charge, the program checks whether a high internal resistance is behind it (finding “prematurely full”)."
+auch = ["Charge termination"]
+
+[[begriff]]
+id = "temperaturabschaltung"
+kat = "ladeverfahren"
+siehe = ["temperaturfuehler", "erwaermung", "ladeende"]
+[begriff.de]
+name = "Temperaturabschaltung (dT/dt)"
+kurz = "Ladeende über die Temperatur: wenn der Akku zu schnell wärmer wird oder eine Höchsttemperatur erreicht."
+text = "Ein voller NiCd- oder NiMH-Akku setzt die weiter zugeführte Energie in Wärme um; die Temperatur steigt dann deutlich schneller (dT/dt). Zusätzlich gibt es eine feste Abschalttemperatur, häufig um 45–50 °C. Beides funktioniert nur mit einem Temperaturfühler am Akku und ist besonders bei Schnelladung und bei Packs wichtig."
+auch = ["dT/dt", "Abschalttemperatur", "Übertemperatur"]
+[begriff.en]
+name = "Temperature cut-off (dT/dt)"
+kurz = "End of charge via temperature: when the battery warms up too quickly or reaches a maximum temperature."
+text = "A full NiCd or NiMH battery turns further energy into heat; the temperature then rises much faster (dT/dt). In addition there is a fixed cut-off temperature, often around 45–50 °C. Both only work with a temperature sensor on the battery and matter especially for fast charging and for packs."
+auch = ["dT/dt", "Cut-off temperature", "Over-temperature"]
+
+[[begriff]]
+id = "sicherheitszeit"
+kat = "ladeverfahren"
+siehe = ["ladeende", "normalladung", "vollfaktor"]
+[begriff.de]
+name = "Sicherheitszeit (Timer)"
+kurz = "Zeitgrenze, nach der ein Ladegerät das Laden auf jeden Fall beendet, auch wenn kein anderes Kriterium angesprochen hat."
+text = "Die Sicherheitszeit fängt Fälle ab, in denen −ΔU oder Temperatur nicht erkannt werden, etwa bei kleinem Strom oder defektem Akku. Sie ist bewußt großzügiger als die erwartete Ladezeit. Reine Zeitladung ohne weitere Erkennung ist nur mit sehr kleinem Strom vertretbar (Normalladung)."
+auch = ["Timer", "Zeitbegrenzung", "Ladezeitbegrenzung"]
+[begriff.en]
+name = "Safety timer"
+kurz = "A time limit after which a charger always ends charging, even if no other criterion has responded."
+text = "The safety timer catches cases where −ΔV or temperature are not detected, for example at small current or with a faulty battery. It is deliberately longer than the expected charging time. Pure timed charging without other detection is only acceptable at very small current (standard charge)."
+auch = ["Timer"]
+
+[[begriff]]
+id = "vollfaktor"
+kat = "ladeverfahren"
+siehe = ["ladeende", "ladefaktor", "sicherheitszeit"]
+quellen = ["alc8500-anl", "treiber"]
+[begriff.de]
+name = "Maximale Ladung (Vollfaktor)"
+kurz = "Einstellung mancher ELV-Ladegeräte: Höchstens so viel Prozent der Nennkapazität wird eingeladen, dann ist Schluß."
+text = "Bei den ALC-Geräten mit Firmware 2.x heißt diese Grenze „Maximale Ladung“ und wird in Prozent der eingestellten Kapazität angegeben (beim ALC 8500-2 bis 150 %, auch „aus“). Sie ist ein zusätzlicher Schutz gegen Überladung, falls −ΔU nicht erkannt wird. Steht die Nennkapazität zu klein im Ladegerät, bricht das Laden zu früh ab."
+programm = "Der Treiber liest und schreibt den Wert, wo das Gerät ihn kennt; „aus“ entspricht dem Rohwert 250."
+auch = ["Vollfaktor", "Maximale Ladung"]
+sort = "Maximale Ladung"
+[begriff.en]
+name = "Maximum charge (full factor)"
+kurz = "A setting of some ELV chargers: at most this percentage of the rated capacity is put in, then charging stops."
+text = "On ALC devices with firmware 2.x this limit is called “maximum charge” and is given as a percentage of the set capacity (ALC 8500-2 up to 150 %, also “off”). It is an extra protection against overcharging in case −ΔV is not detected. If the capacity set in the charger is too small, charging stops too early."
+programm = "The driver reads and writes the value where the device knows it; “off” corresponds to the raw value 250."
+auch = ["Full factor"]
+sort = "Maximum charge"
+
+[[begriff]]
+id = "normalladung"
+kat = "ladeverfahren"
+siehe = ["c-rate", "schnelladung", "pufferakku", "knopfzelle"]
+quellen = ["iec61951", "varta-56706"]
+[begriff.de]
+name = "Normalladung (0,1 C, 14–16 Stunden)"
+kurz = "Klassische Ladung von NiCd/NiMH mit 0,1 C über 14–16 Stunden, ohne Ladeende-Erkennung."
+text = "Dabei werden etwa 140–160 % der Nennkapazität eingeladen; der Überschuß geht als Wärme verloren. Bei 0,1 C verträgt ein gesunder Akku das, ohne Schaden zu nehmen. Die Normen (IEC 61951) messen Kapazitäten nach so einer Ladung. Für Knopfzellen- und Pufferakkus ist sie das empfohlene Verfahren."
+programm = "Die Schnellvorlagen für Knopfzellen- und Pufferakkus schlagen höchstens 0,1 C vor."
+auch = ["Standardladung", "14-Stunden-Ladung", "16-Stunden-Ladung"]
+[begriff.en]
+name = "Standard charge (0.1 C, 14–16 hours)"
+kurz = "The classic charge for NiCd/NiMH at 0.1 C over 14–16 hours, without end-of-charge detection."
+text = "This puts in about 140–160 % of the rated capacity; the surplus is lost as heat. At 0.1 C a healthy battery tolerates this without damage. The standards (IEC 61951) measure capacities after such a charge. It is the recommended method for button-cell and backup batteries."
+programm = "The quick templates for button-cell and backup batteries suggest at most 0.1 C."
+auch = ["Overnight charge", "16-hour charge"]
+
+[[begriff]]
+id = "schnelladung"
+kat = "ladeverfahren"
+siehe = ["normalladung", "c-rate", "delta-peak", "temperaturabschaltung", "erwaermung"]
+[begriff.de]
+name = "Schnelladung"
+kurz = "Laden mit hohem Strom (bei NiCd/NiMH etwa 0,5–1 C), das eine zuverlässige Ladeende-Erkennung braucht."
+text = "Schnelladung spart Zeit, setzt aber gesunde Akkus und ein Ladegerät mit −ΔU-, Temperatur- und Zeitüberwachung voraus. Der Akku wird gegen Ende spürbar warm. Ströme über 1 C sind nur zulässig, wenn das Datenblatt sie ausdrücklich erlaubt, und dann meist nur mit Temperaturfühler."
+programm = "Das Profil „schnell“ lädt NiMH und NiCd mit 1 C; das Programm geht am ALC 7000 nie darüber und sperrt „schnell“ bei geschwächten Akkus."
+auch = ["Schnelladen", "Schnellladung"]
+[begriff.en]
+name = "Fast charge"
+kurz = "Charging at high current (for NiCd/NiMH about 0.5–1 C), which needs reliable end-of-charge detection."
+text = "Fast charging saves time but requires healthy batteries and a charger with −ΔV, temperature and time monitoring. The battery gets noticeably warm towards the end. Currents above 1 C are only permitted if the data sheet explicitly allows them, and then usually only with a temperature sensor."
+programm = "The profile “fast” charges NiMH and NiCd at 1 C; on the ALC 7000 the program never goes above that and locks “fast” for weakened batteries."
+auch = ["Rapid charge"]
+
+[[begriff]]
+id = "erhaltungsladung"
+kat = "ladeverfahren"
+siehe = ["lagerladung", "lazy-effekt", "hochtemperatur", "blei", "nizn", "wartung"]
+quellen = ["alc7000-anl:10", "alm7010-anl:5", "bedienung", "zvei", "treiber"]
+[begriff.de]
+name = "Erhaltungsladung"
+kurz = "Kleiner Dauerstrom bzw. gehaltene Spannung nach dem Laden, damit der Akku trotz Selbstentladung voll bleibt."
+text = "Nickel-Akkus erhalten nach dem Laden einen kleinen Strom oder kurze Impulse („Trickle“), Bleiakkus eine niedrigere gehaltene Spannung (Float, etwa 2,25–2,30 V je Zelle). Die ELV-Geräte gehen nach jedem Lade-Programm (außer „Entladen“) in eine zeitlich unbegrenzte Impuls-Erhaltungsladung; laut Anleitung darf der Akku dort unbegrenzt bleiben (ALC 7000), beim ALM 7010 mit einem Strom von einem Hundertstel der Nennkapazität. Bleiakkus vertragen das jahrelang. Für NiCd und NiMH ist es für lange Zeit schonender, sie nach dem Laden herauszunehmen: Dauerhafte Erhaltungsladung fördert den Lazy-Effekt und erwärmt den Akku. NiZn, RAM und Lithium bekommen keine Erhaltungsladung."
+programm = "Nach dem Ladeende zeigt die Kachel „Erhaltungsladung – fertig“: Der Akku ist voll und kann heraus."
+auch = ["Trickle", "Float", "Erhaltungsladen", "Pufferladung", "Impuls-Erhaltungsladung"]
+[begriff.en]
+name = "Trickle / float charge"
+kurz = "A small continuous current or a held voltage after charging, so the battery stays full despite self-discharge."
+text = "Nickel batteries get a small current or short pulses after charging (trickle); lead batteries a lower held voltage (float, about 2.25–2.30 V per cell). The ELV devices switch to an unlimited pulse trickle charge after every charging program (except “discharge”); according to the manual the battery may stay there indefinitely (ALC 7000), on the ALM 7010 with a current of one hundredth of the rated capacity. Lead batteries tolerate this for years. For NiCd and NiMH it is gentler in the long run to remove them after charging: permanent trickle charging promotes the lazy effect and warms the battery. NiZn, RAM and lithium get no trickle charge."
+programm = "After the end of charge the tile shows “trickle charge – done”: the battery is full and can be removed."
+auch = ["Trickle charge", "Float charge", "Maintenance charge", "Pulse trickle charge"]
+
+[[begriff]]
+id = "abschaltstrom"
+kat = "ladeverfahren"
+siehe = ["konstantspannung", "cccv", "ladeende"]
+quellen = ["ncr18650b"]
+[begriff.de]
+name = "Abschaltstrom (Ladeschlußstrom)"
+kurz = "Strom, unter den der Ladestrom in der Konstantspannungsphase fallen muß, damit das Ladegerät „voll“ meldet."
+text = "Datenblätter nennen ihn meist als festen Wert oder als Bruchteil von C, typisch etwa 0,02–0,1 C. Ein kleinerer Abschaltstrom lädt etwas voller, dauert aber länger. Sinkt der Strom in der CV-Phase gar nicht, ist der Akku womöglich defekt (innerer Kurzschluß)."
+auch = ["Ladeschlußstrom", "Cut-off-Strom"]
+[begriff.en]
+name = "Cut-off current (termination current)"
+kurz = "The current below which the charging current in the constant-voltage phase must fall for the charger to report “full”."
+text = "Data sheets usually give it as a fixed value or as a fraction of C, typically about 0.02–0.1 C. A smaller cut-off current charges slightly fuller but takes longer. If the current in the CV phase does not fall at all, the battery may be faulty (internal short)."
+auch = ["Termination current"]
+
+[[begriff]]
+id = "impulsladen"
+kat = "ladeverfahren"
+siehe = ["konstantstrom", "bleiakku-aktivator"]
+[begriff.de]
+name = "Impuls- und Reflexladen"
+kurz = "Laden mit Stromimpulsen statt Gleichstrom, beim Reflexladen mit kurzen Entladeimpulsen dazwischen."
+text = "Hersteller versprechen davon weniger Erwärmung, eine bessere Ladeende-Erkennung oder eine Auffrischung des Akkus. Unabhängige Belege für einen deutlichen Vorteil gegenüber sorgfältigem Konstantstromladen sind dünn; die Wirkung ist umstritten. Viele Ladegeräte messen die Spannung in den Strompausen, weil sie dort genauer ist."
+auch = ["Reflexladen", "Pulsladen", "Burp-Ladung"]
+[begriff.en]
+name = "Pulse and reflex charging"
+kurz = "Charging with current pulses instead of direct current; reflex charging adds short discharge pulses in between."
+text = "Manufacturers promise less heating, better end-of-charge detection or a refreshing effect. Independent evidence of a clear advantage over careful constant-current charging is thin; the effect is disputed. Many chargers measure the voltage during the current pauses because it is more accurate there."
+auch = ["Reflex charging", "Burp charging"]
+
+[[begriff]]
+id = "balancer"
+kat = "ladeverfahren"
+siehe = ["reihenschaltung", "zellendrift", "lipo", "schutzschaltung"]
+[begriff.de]
+name = "Balancer"
+kurz = "Schaltung, die in einem mehrzelligen Lithium-Pack die Spannungen der einzelnen Zellen angleicht."
+text = "In Reihe geschaltete Zellen driften mit der Zeit auseinander. Ohne Ausgleich würde beim Laden eine Zelle über die Ladeschlußspannung steigen, während andere noch nicht voll sind. Der Balancer wird über einen eigenen Stecker an jede Zelle angeschlossen (Balancer-Anschluß) oder ist im Pack eingebaut. Mehrzellige Lithium-Packs nur mit Balancer laden."
+auch = ["Balancing", "Zellenausgleich", "Balancer-Anschluß"]
+[begriff.en]
+name = "Balancer"
+kurz = "A circuit that equalises the voltages of the individual cells in a multi-cell lithium pack."
+text = "Cells in series drift apart over time. Without balancing one cell would rise above the end-of-charge voltage during charging while others are not yet full. The balancer is connected to every cell via a separate plug (balance lead) or is built into the pack. Only charge multi-cell lithium packs with a balancer."
+auch = ["Balancing", "Cell balancing", "Balance lead"]
+
+[[begriff]]
+id = "pause"
+kat = "ladeverfahren"
+siehe = ["erwaermung", "entladen-laden", "zyklisch"]
+quellen = ["treiber"]
+[begriff.de]
+name = "Pause (Abkühlpause)"
+kurz = "Wartezeit zwischen Entladen und Laden, damit sich der Akku abkühlt und die Spannung beruhigt."
+text = "Nach einer Entladung mit hohem Strom ist der Akku warm; sofortiges Laden kann die Ladeende-Erkennung stören. Viele Ladegeräte legen deshalb bei Programmen wie Entladen/Laden, Test oder Zyklisch eine Pause ein. Bei manchen ELV-Geräten ist sie einstellbar."
+auch = ["Abkühlpause", "Ruhepause"]
+[begriff.en]
+name = "Pause (cooling pause)"
+kurz = "A waiting time between discharging and charging so the battery cools down and its voltage settles."
+text = "After a high-current discharge the battery is warm; charging at once can disturb end-of-charge detection. Many chargers therefore insert a pause in programs such as discharge/charge, test or cycle. On some ELV devices it is adjustable."
+auch = ["Cooling pause", "Rest period"]
+
+[[begriff]]
+id = "temperaturkompensation"
+kat = "ladeverfahren"
+siehe = ["ladeschlussspannung", "blei", "nizn", "temperaturfuehler"]
+quellen = ["ansmann-nizn", "zvei"]
+[begriff.de]
+name = "Temperaturkompensation"
+kurz = "Anpassung der Ladespannung an die Temperatur: bei Wärme etwas weniger, bei Kälte etwas mehr."
+text = "Bei Blei- und NiZn-Akkus hängt die richtige Ladespannung von der Temperatur ab; Datenblätter nennen etwa −3 mV je Kelvin und Zelle bezogen auf 20–25 °C. Ohne Kompensation werden Akkus in warmer Umgebung überladen und in kalter nicht voll. Bei Lithium wird nicht kompensiert; dort ist Laden bei Frost ganz zu vermeiden."
+auch = ["Temperaturausgleich"]
+[begriff.en]
+name = "Temperature compensation"
+kurz = "Adjusting the charge voltage to the temperature: a little less when warm, a little more when cold."
+text = "For lead and NiZn batteries the correct charge voltage depends on temperature; data sheets give about −3 mV per kelvin and cell relative to 20–25 °C. Without compensation batteries are overcharged in warm places and not filled in cold ones. Lithium is not compensated; charging below freezing must be avoided altogether."
+
+# ======================================================================================== Pflege und Lagerung
+[[begriff]]
+id = "selbstentladung"
+kat = "pflege"
+siehe = ["lsd", "lagerladung", "lagerung", "restkapazitaet"]
+quellen = ["bedienung", "eneloop", "varta-56706", "sanyo-cadnica"]
+[begriff.de]
+name = "Selbstentladung"
+kurz = "Langsamer Ladungsverlust eines unbenutzten Akkus durch innere Vorgänge."
+text = "Die Selbstentladung hängt stark von Chemie, Zelltyp, Alter und Temperatur ab; Wärme beschleunigt sie deutlich. Die Angaben schwanken je nach Quelle und Zelle erheblich, deshalb hier nur grobe Richtwerte bei Zimmertemperatur: gewöhnliche NiMH etwa 15–30 % im ersten Monat, danach langsamer; LSD-NiMH etwa 15 % im Jahr; NiCd etwa 10–20 % je Monat; Blei etwa 3–5 % je Monat; Lithium etwa 1–4 % je Monat. Ein Akku mit ungewöhnlich hoher Selbstentladung hat oft einen beginnenden inneren Kurzschluß."
+programm = "„Selbstentladung messen …“ bestimmt den Verlust in % je Monat für jede Chemie; die Ladeerinnerungen richten sich nach diesen Richtwerten."
+auch = ["Selbstentladungsrate"]
+[begriff.en]
+name = "Self-discharge"
+kurz = "The slow loss of charge of an unused battery through internal processes."
+text = "Self-discharge depends strongly on chemistry, cell type, age and temperature; heat speeds it up considerably. Figures vary considerably between sources and cells, so these are only rough guidelines at room temperature: ordinary NiMH about 15–30 % in the first month, slower afterwards; LSD NiMH about 15 % per year; NiCd about 10–20 % per month; lead about 3–5 % per month; lithium about 1–4 % per month. A battery with unusually high self-discharge often has an incipient internal short."
+programm = "“Measure self-discharge …” determines the loss in % per month for every chemistry; the charge reminders follow these guidelines."
+auch = ["Self-discharge rate"]
+
+[[begriff]]
+id = "lagerspannung"
+kat = "pflege"
+siehe = ["lagerung", "li-ion", "wartung", "ladezustand"]
+quellen = ["treiber", "alc8500-anl", "bedienung"]
+[begriff.de]
+name = "Lagerspannung"
+kurz = "Spannung je Zelle, auf die man Lithium-Akkus (und NiZn) für längere Lagerung bringt – etwa halb voll."
+text = "Voll geladene Lithium-Akkus altern beim Lagern deutlich schneller, leere drohen tiefentladen zu werden. Deshalb lagert man sie teilgeladen, bei Li-Ion etwa bei 3,6–3,8 V je Zelle (rund 40–60 % Ladezustand), LiFePO4 etwa bei 3,2–3,3 V. Die ALC-Geräte mit Firmware 2.08 haben dafür Vorgaben (Li-4.1: 3,60 V, Li-4.2 und Li-4.35: 3,70 V, NiZn: 1,73 V je Zelle)."
+programm = "Die Lagerspannung der ALC 8500-2 liest das Programm aus; das Schreiben ist gesperrt, bis die Zuordnung am Gerät geprüft und freigeschaltet ist."
+auch = ["Einlagerungsspannung", "Storage-Spannung"]
+[begriff.en]
+name = "Storage voltage"
+kurz = "The voltage per cell to which lithium batteries (and NiZn) are brought for longer storage – about half full."
+text = "Fully charged lithium batteries age much faster in storage, empty ones risk deep discharge. They are therefore stored partly charged: Li-ion at about 3.6–3.8 V per cell (roughly 40–60 % state of charge), LiFePO4 at about 3.2–3.3 V. ALC devices with firmware 2.08 have defaults for it (Li-4.1: 3.60 V, Li-4.2 and Li-4.35: 3.70 V, NiZn: 1.73 V per cell)."
+programm = "The program reads the storage voltage of the ALC 8500-2; writing is locked until the mapping has been checked and unlocked on the device."
+auch = ["Storage charge voltage"]
+
+[[begriff]]
+id = "lagerung"
+kat = "pflege"
+siehe = ["lagerspannung", "lagerladung", "selbstentladung", "sulfatierung", "tiefentladung"]
+quellen = ["bedienung", "eneloop", "zvei"]
+[begriff.de]
+name = "Lagerung"
+kurz = "Wie man Akkus aufbewahrt, die längere Zeit nicht gebraucht werden: kühl, trocken und im passenden Ladezustand."
+text = "Günstig sind etwa 10–20 °C und trockene Luft; Hitze (Auto, Dachboden, Fensterbank) schadet allen Chemien. Den richtigen Ladezustand bestimmt die Chemie: NiMH geladen lagern und regelmäßig nachladen, NiCd darf auch leer lagern, Bleiakkus immer voll, Lithium auf Lagerspannung. Akkus aus Geräten nehmen, die lange liegen; viele Geräte ziehen auch ausgeschaltet etwas Strom und entladen den Akku tief."
+programm = "Die Ladeerinnerung („Lagerladung“) meldet je Chemie, wann ein gelagerter Akku nachgeladen werden sollte."
+[begriff.en]
+name = "Storage"
+kurz = "How to keep batteries that are not used for a long time: cool, dry and at the right state of charge."
+text = "About 10–20 °C and dry air are favourable; heat (car, attic, window sill) harms every chemistry. The right state of charge depends on the chemistry: store NiMH charged and top up regularly, NiCd may be stored empty, lead always full, lithium at storage voltage. Take batteries out of devices that are unused for long; many devices draw a little current even when switched off and discharge the battery deeply."
+programm = "The charge reminder (“storage charge”) tells you per chemistry when a stored battery should be topped up."
+
+[[begriff]]
+id = "lagerladung"
+kat = "pflege"
+siehe = ["lagerung", "selbstentladung", "erhaltungsladung", "lagerspannung"]
+quellen = ["bedienung"]
+[begriff.de]
+name = "Lagerladung (Nachladen)"
+kurz = "Gelegentliches Nachladen gelagerter Akkus, bevor die Selbstentladung sie zu tief entlädt."
+text = "Wie oft, hängt von der Chemie ab. Richtwerte, mit denen auch das Programm arbeitet: gewöhnliche NiMH alle drei Monate, LSD-NiMH alle zwölf Monate, NiCd alle sechs Monate Entladen/Laden, Blei alle drei Monate, Lithium alle sechs Monate auf Lagerspannung. Ein leer abgelegter Bleiakku sollte sofort geladen werden."
+programm = "Akkus → Fällig – wer braucht was … zeigt alle fälligen Lagerladungen; ist die Gesundheit „beobachten“ oder „auffällig“, halbiert das Programm den Abstand."
+auch = ["Nachladen", "Ladeerinnerung"]
+[begriff.en]
+name = "Storage charge (topping up)"
+kurz = "Occasionally recharging stored batteries before self-discharge empties them too far."
+text = "How often depends on the chemistry. Guidelines the program also uses: ordinary NiMH every three months, LSD NiMH every twelve months, NiCd discharge/charge every six months, lead every three months, lithium to storage voltage every six months. A lead battery put away empty should be charged at once."
+programm = "Batteries → Due – who needs what … lists all due storage charges; if the health is “watch” or “conspicuous”, the program halves the interval."
+auch = ["Topping up", "Charge reminder"]
+
+[[begriff]]
+id = "memory-effekt"
+kat = "pflege"
+siehe = ["lazy-effekt", "nicd", "entladen-laden"]
+quellen = ["sanyo-cadnica", "bedienung"]
+[begriff.de]
+name = "Memory-Effekt"
+kurz = "Kapazitätsverlust bei NiCd-Akkus, die immer wieder nur teilweise entladen und dann geladen werden."
+text = "Der echte Memory-Effekt tritt bei NiCd auf, wenn ein Akku viele Male genau bis zum selben Punkt entladen wird: Er „merkt“ sich diese Stelle, und die Spannung bricht dort später vorzeitig ein. Der Effekt ist umkehrbar – einige vollständige Entlade-Lade-Zyklen beheben ihn meist. Bei NiMH gibt es ihn nicht in dieser Form; was dort oft so genannt wird, ist der Lazy-Effekt."
+programm = "Für NiCd meldet das Programm den Befund „Memory“, wenn der Akku seit zehn Ladungen oder 60 Tagen nicht vollständig entladen wurde, und empfiehlt Entladen/Laden."
+auch = ["Gedächtniseffekt"]
+[begriff.en]
+name = "Memory effect"
+kurz = "Capacity loss in NiCd batteries that are repeatedly only partly discharged and then charged."
+text = "The genuine memory effect occurs in NiCd when a battery is discharged many times to exactly the same point: it “remembers” this point and its voltage later collapses there prematurely. The effect is reversible – a few complete discharge/charge cycles usually cure it. NiMH does not show it in this form; what is often called memory there is the lazy effect."
+programm = "For NiCd the program reports the finding “memory” when the battery has not been fully discharged for ten charges or 60 days, and recommends discharge/charge."
+
+[[begriff]]
+id = "lazy-effekt"
+kat = "pflege"
+siehe = ["memory-effekt", "erhaltungsladung", "nimh", "entladen-laden"]
+[begriff.de]
+name = "Lazy-Effekt (Batterieträgheit)"
+kurz = "Absinkende Spannungslage bei NiMH (und NiCd) nach langer Erhaltungsladung oder vielen Teilentladungen."
+text = "Der Akku liefert seine Ladung noch, aber auf niedrigerer Spannung. Geräte mit knapper Abschaltschwelle melden dann früher „leer“, obwohl noch Kapazität drin ist. Der Effekt ist schwächer als der echte Memory-Effekt und läßt sich durch ein- bis zweimaliges vollständiges Entladen und Laden meist beheben. Routinemäßiges Zyklieren ist dagegen unnötig und kostet Lebensdauer."
+auch = ["Batterieträgheitseffekt", "Spannungsdepression"]
+[begriff.en]
+name = "Lazy effect (voltage depression)"
+kurz = "A lowered voltage level in NiMH (and NiCd) after long trickle charging or many partial discharges."
+text = "The battery still delivers its charge, but at a lower voltage. Devices with a tight cut-off then report “empty” earlier although capacity remains. The effect is weaker than the genuine memory effect and can usually be cured by one or two complete discharge/charge cycles. Routine cycling, by contrast, is unnecessary and costs service life."
+auch = ["Voltage depression", "Battery laziness"]
+
+[[begriff]]
+id = "tiefentladung"
+kat = "pflege"
+siehe = ["entladeschlussspannung", "zellumpolung", "auffrischen", "sulfatierung", "li-ion"]
+quellen = ["alc7000-anl:10", "bedienung", "ncr18650b"]
+[begriff.de]
+name = "Tiefentladung"
+kurz = "Entladung unter die Entladeschlußspannung, oft durch Geräte, die auch ausgeschaltet Strom ziehen."
+text = "Nickel-Akkus überstehen eine einzelne Tiefentladung meist, in Packs kann aber eine Zelle umgepolt werden. Bleiakkus nehmen dauerhaft Schaden (Sulfatierung). Lithium-Zellen, die unter etwa 2 V je Zelle gefallen sind (Datenblatt beachten), darf man nicht mehr normal laden: Es können sich innen Kupferbrücken bilden, die später einen Kurzschluß verursachen. Beim ALC 7000 ist bei einem tiefentladenen Akku unter 100 mV je Zelle laut Anleitung nur noch die Funktion „Auffrischen“ startbar."
+programm = "Meldet das Gerät „kein Akku“, rät das Programm vorsichtiger schon unter etwa 0,3 V je Zelle zum Auffrischen."
+[begriff.en]
+name = "Deep discharge"
+kurz = "Discharge below the end-of-discharge voltage, often caused by devices that draw current even when switched off."
+text = "Nickel batteries usually survive a single deep discharge, but in packs a cell may be reversed. Lead batteries are damaged permanently (sulphation). Lithium cells that have fallen below about 2 V per cell (check the data sheet) must no longer be charged normally: copper bridges can form inside and later cause a short. On the ALC 7000, according to its manual, a deeply discharged battery below 100 mV per cell can only be started with the function “refresh”."
+programm = "If the device reports “no battery”, the program more cautiously suggests refreshing already below about 0.3 V per cell."
+auch = ["Over-discharge"]
+
+[[begriff]]
+id = "zellumpolung"
+kat = "pflege"
+siehe = ["reihenschaltung", "tiefentladung", "zellendrift", "pack"]
+[begriff.de]
+name = "Umpolung einer Zelle"
+kurz = "Eine schwache Zelle in einer Reihenschaltung wird von den anderen weiter „durchgezogen“, bis ihre Spannung negativ wird."
+text = "Ist in einem Pack eine Zelle früher leer als die anderen, treiben die übrigen den Strom weiter durch sie hindurch; die leere Zelle wird umgekehrt geladen. Das schädigt sie dauerhaft und kann sie zum Gasen bringen. Schutz: Packs nicht bis zum völligen Stillstand des Geräts leeren, Zellen gleicher Kapazität verwenden und die Entladeschlußspannung beachten."
+auch = ["Zellumkehr", "Umpolen"]
+[begriff.en]
+name = "Cell reversal"
+kurz = "A weak cell in a series string is driven on by the others until its voltage becomes negative."
+text = "If one cell in a pack runs empty before the others, the rest keep pushing current through it; the empty cell is charged in reverse. This damages it permanently and can make it vent. Protection: do not run packs until the device stops completely, use cells of equal capacity and respect the end-of-discharge voltage."
+auch = ["Reverse charging"]
+
+[[begriff]]
+id = "sulfatierung"
+kat = "pflege"
+siehe = ["blei", "tiefentladung", "bleiakku-aktivator", "lagerung"]
+quellen = ["zvei", "bedienung"]
+[begriff.de]
+name = "Sulfatierung"
+kurz = "Bildung grober Bleisulfat-Kristalle in entladenen Bleiakkus, die sich nicht mehr zurückbilden."
+text = "Beim Entladen entsteht in jedem Bleiakku feines Bleisulfat, das beim Laden wieder umgewandelt wird. Bleibt der Akku entladen liegen, wachsen daraus harte Kristalle, die Kapazität kosten und den Innenwiderstand erhöhen. Deshalb Bleiakkus nie leer lagern und nach jeder Entladung bald laden."
+programm = "Einen Tag nach dem Entladen eines Bleiakkus erinnert das Programm ans Laden."
+auch = ["Sulfat-Kristalle"]
+[begriff.en]
+name = "Sulphation"
+kurz = "Formation of coarse lead sulphate crystals in discharged lead batteries that do not convert back."
+text = "Discharging produces fine lead sulphate in every lead battery, which charging converts back. If the battery stays discharged, hard crystals grow from it that cost capacity and raise the internal resistance. Therefore never store lead batteries empty and charge them soon after every discharge."
+programm = "One day after a lead battery has been discharged the program reminds you to charge it."
+auch = ["Sulfation"]
+
+[[begriff]]
+id = "bleiakku-aktivator"
+kat = "pflege"
+siehe = ["sulfatierung", "blei", "impulsladen"]
+quellen = ["alc7000-anl", "treiber"]
+[begriff.de]
+name = "Bleiakku-Aktivator"
+kurz = "Zusatzfunktion mancher ELV-Ladegeräte, die mit kurzen Stromimpulsen der Sulfatierung entgegenwirken soll."
+text = "Bei einigen ALC-Geräten läßt er sich für Bleiakkus an bestimmten Kanälen zuschalten (nicht beim Programm „Entladen“). Laut ELV soll er Sulfat-Ablagerungen lösen und die Lebensdauer verlängern. Wie stark das bei bereits geschädigten Akkus hilft, ist umstritten; gegen falsche Lagerung hilft er nicht."
+programm = "Der Treiber setzt das Aktivator-Bit nur an Kanälen, die es haben, nur bei Blei (beim ALC 8500-2 nicht bei AGM) und nie beim Entladen."
+auch = ["Aktivator"]
+[begriff.en]
+name = "Lead battery activator"
+kurz = "An extra function of some ELV chargers meant to counter sulphation with short current pulses."
+text = "On some ALC devices it can be switched on for lead batteries on certain channels (not in the program “discharge”). According to ELV it dissolves sulphate deposits and extends service life. How much it helps batteries that are already damaged is disputed; it does not make up for wrong storage."
+programm = "The driver sets the activator bit only on channels that have it, only for lead (on the ALC 8500-2 not for AGM) and never when discharging."
+auch = ["Activator"]
+
+[[begriff]]
+id = "entladen-laden"
+kat = "pflege"
+siehe = ["memory-effekt", "lazy-effekt", "test", "zyklisch"]
+quellen = ["alc7000-anl:9", "alc7000-anl:11", "alc8500-elv:19", "bedienung"]
+[begriff.de]
+name = "Entladen/Laden (Programm)"
+kurz = "Ladegeräte-Programm: einmal vollständig bis zur Entladeschlußspannung entladen, danach voll laden."
+text = "Das Gerät entlädt zuerst („Vorentladung“) – beim ALC 7000 bis 1 V je Zelle, beim ALC 8500 bis zur eingestellten Entladeschlußspannung der Chemie –, startet dann selbst die Ladung mit dem eingestellten Ladestrom und geht danach in die Erhaltungsladung. ELV empfiehlt die regelmäßige Vorentladung besonders bei NiCd gegen den Memory-Effekt; bei NiMH hilft sie gegen den Lazy-Effekt. Die beim Entladen gemessene Kapazität ist nur aussagekräftig, wenn der Akku vorher voll war; für eine echte Kapazitätsmessung dient das Programm „Test“."
+programm = "Die Pflege empfiehlt Entladen/Laden bei NiCd, die länger nicht vollständig entladen wurden."
+auch = ["Entl./Laden", "Vorentladung"]
+[begriff.en]
+name = "Discharge/charge (program)"
+kurz = "A charger program: discharge once completely down to the end-of-discharge voltage, then charge fully."
+text = "The device first discharges (“pre-discharge”) – on the ALC 7000 down to 1 V per cell, on the ALC 8500 down to the set end-of-discharge voltage of the chemistry –, then starts the charge with the set charging current by itself and finally switches to trickle charge. ELV recommends regular pre-discharge especially for NiCd against the memory effect; for NiMH it helps against the lazy effect. The capacity measured while discharging is only meaningful if the battery was full beforehand; for a real capacity measurement use the program “test”."
+programm = "Care recommends discharge/charge for NiCd that have not been fully discharged for a long time."
+auch = ["Pre-discharge"]
+
+[[begriff]]
+id = "auffrischen"
+kat = "pflege"
+siehe = ["tiefentladung", "zyklisch", "formieren", "erhaltungsladung"]
+quellen = ["alc7000-anl:10", "alc7000-anl:12", "alc8500-elv:20", "alc8500-anl:37", "alm7010-anl:5", "bedienung"]
+[begriff.de]
+name = "Auffrischen (Programm)"
+kurz = "Programm der ELV-Geräte für schadhafte, tiefentladene oder überlagerte Nickel-Akkus, auch mit Zellenschluß."
+text = "Beim ALC 7000 prüft das Programm zuerst, ob überhaupt Spannung anliegt, und beseitigt gegebenenfalls einen inneren Schluß mit starken Stromimpulsen. Danach folgen zwei Lade-Entlade-Zyklen: der erste mit 10 % der Nennkapazität (0,1 C) und abgeschalteter −ΔU-Erkennung, also zeitgesteuert – deshalb muß die eingestellte Nennkapazität stimmen –, der zweite mit dem eingestellten Ladestrom und −ΔU. Das ALC 8500 und 8500-2 entladen zuerst, geben dann starke Stromimpulse (an den ersten beiden Kanälen höher) und fahren drei Zyklen: den ersten ebenso mit 0,1 C ohne −ΔU, die beiden folgenden mit 0,5 C und −ΔU. Das ALM 7010 entscheidet nach dem Innenwiderstand zwischen langsamem „Erholen“ und impulsartigem „Wiederbeleben“. Am Ende steht jeweils die Erhaltungsladung."
+programm = "Die Pflege empfiehlt „Auffrischen → Zyklisch“ bei hohem Innenwiderstand, vorzeitigem „voll“ oder Kapazität unter 60 %; für Blei bietet sie kein Auffrischen an."
+auch = ["Refresh"]
+[begriff.en]
+name = "Refresh (program)"
+kurz = "A program of the ELV devices for damaged, deeply discharged or over-stored nickel batteries, also with a shorted cell."
+text = "On the ALC 7000 the program first checks whether any voltage is present and, if necessary, clears an internal short with strong current pulses. Two charge/discharge cycles follow: the first at 10 % of the rated capacity (0.1 C) with −ΔV detection switched off, i.e. timer-controlled – so the set rated capacity must be correct –, the second with the set charging current and −ΔV. The ALC 8500 and 8500-2 discharge first, then apply strong current pulses (higher on channels 1 and 2) and run three cycles: the first likewise at 0.1 C without −ΔV, the next two at 0.5 C with −ΔV. The ALM 7010 chooses between slow “recovery” and pulse-like “revival” depending on the internal resistance. Each ends with trickle charge."
+programm = "Care recommends “refresh → cycle” for high internal resistance, premature “full” or capacity below 60 %; for lead it offers no refresh."
+auch = ["Refresh"]
+
+[[begriff]]
+id = "zyklisch"
+kat = "pflege"
+siehe = ["auffrischen", "formieren", "zyklus", "test"]
+quellen = ["alc7000-anl:13", "alc8500-elv:20", "alc8500-anl:37", "bedienung"]
+[begriff.de]
+name = "Zyklisch / Regenerieren (Programm)"
+kurz = "Programm, das einen Akku so lange lädt und entlädt, bis die Kapazität nicht mehr steigt."
+text = "Es ist für lange gelagerte und vorgeschädigte Nickel-Akkus gedacht, die selbst nach mehreren normalen Ladungen ihre Sollkapazität nicht erreichen. Die ELV-Geräte (ALC 7000: „Zyklus“, ALC 8500: „Cycle“) wiederholen Laden und Entladen mit den eingestellten Strömen, bis keine Kapazitätssteigerung mehr festzustellen ist, zeigen dann die erreichte Kapazität an und gehen in die Erhaltungsladung. Wie viele Zyklen nötig sind, hängt vom Akku ab. Jeder Zyklus kostet etwas Lebensdauer; gesunde Akkus brauchen das nicht."
+programm = "Die Restzeit-Schätzung rechnet mit etwa drei Zyklen oder so vielen, wie dieser Akku früher brauchte."
+auch = ["Regenerieren", "Zyklisch", "Zyklus (Programm)"]
+sort = "Zyklisch"
+[begriff.en]
+name = "Cycle / regenerate (program)"
+kurz = "A program that charges and discharges a battery until its capacity no longer rises."
+text = "It is meant for long-stored and pre-damaged nickel batteries that do not reach their nominal capacity even after several normal charges. The ELV devices (ALC 7000: “Zyklus”, ALC 8500: “Cycle”) repeat charging and discharging with the set currents until no further increase in capacity is found, then display the capacity reached and switch to trickle charge. How many cycles are needed depends on the battery. Every cycle costs some service life; healthy batteries do not need it."
+programm = "The remaining-time estimate assumes about three cycles or as many as this battery needed before."
+auch = ["Regenerate", "Cycle"]
+sort = "Cycle"
+
+[[begriff]]
+id = "formieren"
+kat = "pflege"
+siehe = ["normalladung", "zyklisch", "auffrischen"]
+quellen = ["alc8500-elv:20", "alc8500-anl:37", "treiber"]
+[begriff.de]
+name = "Formieren (Programm)"
+kurz = "Erste Lade-Entlade-Zyklen mit verringertem Strom, damit neue Nickel-Akkus ihre volle Kapazität erreichen."
+text = "Neue NiCd- und NiMH-Akkus erreichen ihre volle Leistungsfähigkeit oft nicht schon mit der ersten Ladung. Das ALC 8500 und 8500-2 („Forming“) fahren deshalb eine einstellbare Zahl von Lade-Entlade-Zyklen, anfangs mit einem verringerten Formierstrom (wählbar C/10, C/5, C/3 oder C/2); nach der zweiten Ladung arbeiten sie mit den eingestellten Strömen weiter, höchstens aber mit 1 C. Beim ALC 8500-2 ist die Zyklenzahl je Chemie einstellbar (zwei bis zwanzig, ab Werk zehn)."
+programm = "Das ALC 7000 hat kein Formier-Programm; das Programm nutzt dort Zyklisch oder schonende Profile."
+auch = ["Formierung", "Formierstrom", "Forming"]
+[begriff.en]
+name = "Forming (program)"
+kurz = "First charge/discharge cycles at reduced current so that new nickel batteries reach their full capacity."
+text = "New NiCd and NiMH batteries often do not reach their full performance with the first charge. The ALC 8500 and 8500-2 (“Forming”) therefore run an adjustable number of charge/discharge cycles, at first with a reduced forming current (selectable C/10, C/5, C/3 or C/2); after the second charge they continue with the set currents, but at most 1 C. On the ALC 8500-2 the number of cycles is adjustable per chemistry (2–20, ten by default)."
+programm = "The ALC 7000 has no forming program; there the program uses cycle or gentle profiles."
+auch = ["Formation", "Forming current"]
+
+[[begriff]]
+id = "wartung"
+kat = "pflege"
+siehe = ["lagerspannung", "erhaltungsladung", "lagerung", "bleiakku-aktivator"]
+quellen = ["alc8500-elv:20", "alc8500-anl:38", "alm7010-anl:5", "treiber"]
+[begriff.de]
+name = "Wartung (Programm)"
+kurz = "Programm mancher ELV-Geräte, das gelagerte Akkus selbständig in einem guten Zustand hält."
+text = "Beim ALC 8500 und 8500-2 („Maintain“) werden NiCd- und NiMH-Akkus voll geladen und mit der Erhaltungsladung gehalten; zusätzlich entlädt das Gerät sie wöchentlich bis zur Entladeschlußspannung und lädt sie wieder. Bleiakkus werden wöchentlich um 10 % der Nennkapazität entladen und nachgeladen, zusammen mit dem Bleiakku-Aktivator gegen Verhärtung der Platten. Ab Firmware 2.08 gibt es „Maintain“ auch für Lithium und NiZn: Dann lädt oder entlädt das Gerät auf eine Lagerspannung, die sich nur am Gerät selbst einstellen läßt. Das ALM 7010 sieht „Wartung“ vor allem für überwinternde Bleiakkus vor und entlädt sie etwa wöchentlich um rund 20 % mit anschließender Ladung. Das ALC 7000 hat kein Wartungs-Programm."
+auch = ["Maintain", "Lagerprogramm"]
+[begriff.en]
+name = "Maintenance (program)"
+kurz = "A program of some ELV devices that keeps stored batteries in good condition automatically."
+text = "On the ALC 8500 and 8500-2 (“Maintain”) NiCd and NiMH batteries are fully charged and held on trickle charge; in addition the device discharges them weekly down to the end-of-discharge voltage and charges them again. Lead batteries are discharged weekly by 10 % of the rated capacity and recharged, together with the lead battery activator against hardening of the plates. From firmware 2.08 “Maintain” also exists for lithium and NiZn: the device then charges or discharges to a storage voltage that can only be set on the device itself. The ALM 7010 intends “maintenance” mainly for lead batteries over winter and discharges them about weekly by roughly 20 % followed by a charge. The ALC 7000 has no maintenance program."
+auch = ["Maintain", "Storage program"]
+[[begriff]]
+id = "test"
+kat = "messen"
+siehe = ["gemessene-kapazitaet", "nennkapazitaet", "entladen-laden"]
+quellen = ["alc7000-anl:13", "alc8500-elv:19", "bedienung"]
+[begriff.de]
+name = "Kapazitätstest (Programm „Test“)"
+kurz = "Messung der tatsächlichen Kapazität: erst voll laden, dann bis zur Entladeschlußspannung entladen, danach wieder laden."
+text = "Nur ein vorher voll geladener Akku liefert beim Entladen seine ganze Kapazität; deshalb beginnt der Test mit einer Ladung. Danach entlädt das Gerät mit dem eingestellten Strom bis zur Entladeschlußspannung, mißt dabei die entnommene Kapazität, lädt wieder und geht in die Erhaltungsladung. ELV empfiehlt, unter Nennbedingungen zu messen, bei NiCd oft mit 0,2 C (C/5), bei einem 1-Ah-Akku also 200 mA. Für Vergleiche über die Zeit immer mit demselben Entladestrom und bei ähnlicher Temperatur messen."
+programm = "Kapazität zählt im Programm nur aus Programmen mit Entladung (Entladen, Entladen/Laden, Test, Zyklisch). Die Pflege empfiehlt einen Test, wenn ein Akku noch nie gemessen wurde oder die letzte NiMH-Messung älter als ein halbes Jahr ist."
+auch = ["Test", "Kapazitätsmessung"]
+[begriff.en]
+name = "Capacity test (program “test”)"
+kurz = "Measuring the real capacity: charge fully first, then discharge down to the end-of-discharge voltage, then charge again."
+text = "Only a battery that was fully charged beforehand delivers its whole capacity when discharged; that is why the test starts with a charge. The device then discharges with the set current down to the end-of-discharge voltage, measures the capacity taken out, charges again and switches to trickle charge. ELV recommends measuring under nominal conditions, for NiCd often at 0.2 C (C/5), i.e. 200 mA for a 1 Ah battery. For comparisons over time always measure with the same discharge current and at a similar temperature."
+programm = "The program only counts capacity from programs with a discharge (discharge, discharge/charge, test, cycle). Care recommends a test if a battery has never been measured or the last NiMH measurement is older than half a year."
+auch = ["Test", "Capacity measurement"]
+
+[[begriff]]
+id = "gemessene-kapazitaet"
+kat = "messen"
+siehe = ["nennkapazitaet", "test", "ladestrom", "alterung"]
+quellen = ["bedienung"]
+[begriff.de]
+name = "Gemessene Kapazität"
+kurz = "Die beim Entladen tatsächlich entnommene Ladung, oft in Prozent der Nennkapazität angegeben."
+text = "Die gemessene Kapazität hängt vom Entladestrom (bei hohem Strom etwas weniger), der Temperatur (Kälte kostet viel), der Entladeschlußspannung und davon ab, ob der Akku vorher wirklich voll war. Neue Zellen erreichen oft erst nach einigen Zyklen ihren Höchstwert. Werte deutlich unter der Mindestkapazität bei neuen Zellen deuten auf Altware, Fälschung oder einen falsch gewählten Typ."
+programm = "Bei 1 C Entladestrom fällt die Kapazität etwas niedriger aus als bei 0,2 C. Eine neue Zelle (höchstens drei Zyklen) unter 85 % der Mindestkapazität bekommt den Hinweis „möglicherweise Fälschung, Altware oder falscher Typ“."
+auch = ["Istkapazität"]
+[begriff.en]
+name = "Measured capacity"
+kurz = "The charge actually taken out during discharge, often given as a percentage of the rated capacity."
+text = "The measured capacity depends on the discharge current (somewhat less at high current), the temperature (cold costs a lot), the end-of-discharge voltage and on whether the battery was really full beforehand. New cells often reach their maximum only after a few cycles. Values well below the minimum capacity for new cells point to old stock, counterfeits or a wrongly chosen type."
+programm = "At 1 C discharge the capacity comes out somewhat lower than at 0.2 C. A new cell (at most three cycles) below 85 % of the minimum capacity gets the notice “possibly counterfeit, old stock or wrong type”."
+auch = ["Actual capacity"]
+
+[[begriff]]
+id = "restkapazitaet"
+kat = "messen"
+siehe = ["selbstentladung", "lsd", "ladezustand"]
+quellen = ["bedienung"]
+[begriff.de]
+name = "Restkapazität"
+kurz = "Ladung, die nach einer Lagerzeit noch im Akku steckt; Grundlage jeder Messung der Selbstentladung."
+text = "Man lädt den Akku voll, mißt seine Kapazität als Bezug, läßt ihn eine festgelegte Zeit liegen und entlädt ihn dann. Das Verhältnis beider Werte ist die Restkapazität in Prozent. Während der Wartezeit darf der Akku nicht geladen werden, und die Temperatur sollte etwa gleich bleiben."
+programm = "Die LSD-Prüfung ordnet nach 90 Tagen ab 75 % Restladung als LSD ein, bis 60 % als gewöhnliche NiMH; dazwischen gilt sie als „unsicher“."
+auch = ["Restladung"]
+[begriff.en]
+name = "Remaining capacity"
+kurz = "The charge still in the battery after a storage period; the basis of every self-discharge measurement."
+text = "The battery is charged fully, its capacity is measured as a reference, it rests for a set time and is then discharged. The ratio of both values is the remaining capacity in percent. During the waiting time the battery must not be charged, and the temperature should stay about the same."
+programm = "After 90 days the LSD check classifies 75 % remaining charge or more as LSD and up to 60 % as ordinary NiMH; in between it counts as “uncertain”."
+auch = ["Remaining charge", "Charge retention"]
+
+[[begriff]]
+id = "ladefaktor"
+kat = "messen"
+siehe = ["normalladung", "vollfaktor", "erwaermung"]
+quellen = ["bedienung"]
+[begriff.de]
+name = "Ladefaktor"
+kurz = "Verhältnis von eingeladener zu entnommener Ladung; zeigt, wieviel beim Laden verlorengeht."
+text = "Kein Akku gibt alles zurück, was hineingeladen wurde; der Rest wird zu Wärme. Typische Ladefaktoren: NiCd und NiMH etwa 1,15–1,4 (bei Normalladung bis etwa 1,6), Lithium etwa 1,02, Blei etwa 1,1. Ein deutlich höherer Ladefaktor als gewohnt deutet auf einen alternden oder zu warm geladenen Akku."
+beispiel = "1 Ah entnommen, 1,3 Ah wieder eingeladen: Ladefaktor 1,3."
+programm = "Die Restzeit-Schätzung rechnet beim Laden mit dem Ladefaktor; über 1,6 nennt die Gesundheitsseite einen Befund („viel geht als Wärme verloren“)."
+auch = ["Ladewirkungsgrad"]
+[begriff.en]
+name = "Charge factor"
+kurz = "The ratio of charge put in to charge taken out; shows how much is lost when charging."
+text = "No battery returns everything that was put in; the rest turns into heat. Typical charge factors: NiCd and NiMH about 1.15–1.4 (up to about 1.6 with a standard charge), lithium about 1.02, lead about 1.1. A clearly higher charge factor than usual points to an ageing battery or one charged too warm."
+beispiel = "1 Ah taken out, 1.3 Ah put back in: charge factor 1.3."
+programm = "The remaining-time estimate uses the charge factor when charging; above 1.6 the health page reports a finding (“much is lost as heat”)."
+auch = ["Charge efficiency"]
+
+[[begriff]]
+id = "ri-messung"
+kat = "messen"
+siehe = ["innenwiderstand", "kontaktwiderstand", "spannungseinbruch"]
+quellen = ["bedienung"]
+[begriff.de]
+name = "Innenwiderstandsmessung (Gleichstrom und 1 kHz)"
+kurz = "Zwei übliche Verfahren, den Innenwiderstand zu messen – mit deutlich verschiedenen Ergebnissen."
+text = "Datenblätter nennen meist den Wechselstrom-Innenwiderstand bei 1 kHz; er ist klein, weil er nur einen Teil der Vorgänge im Akku erfaßt. Ladegeräte messen dagegen mit Gleichstrom: Sie schalten den Strom um und teilen den Spannungssprung durch den Stromsprung. Dieser Wert ist größer und enthält Kontakte und Leitungen. Beide sind nur untereinander vergleichbar, nicht miteinander."
+programm = "Das Programm schätzt den Gleichstrom-Wert aus der Ladekurve; er liegt deshalb höher als die Datenblattangabe. Bei hohen Werten zuerst die Kontakte reinigen und auf einem anderen Kanal wiederholen."
+auch = ["AC-Innenwiderstand", "DC-Innenwiderstand", "1-kHz-Messung"]
+sort = "Innenwiderstandsmessung"
+[begriff.en]
+name = "Internal resistance measurement (DC and 1 kHz)"
+kurz = "Two usual ways of measuring the internal resistance – with clearly different results."
+text = "Data sheets usually give the AC internal resistance at 1 kHz; it is small because it captures only part of the processes in the battery. Chargers measure with direct current instead: they change the current and divide the voltage step by the current step. This value is larger and includes contacts and leads. Both are only comparable with themselves, not with each other."
+programm = "The program estimates the DC value from the charging curve; it is therefore higher than the data-sheet figure. With high values clean the contacts first and repeat on another channel."
+auch = ["AC internal resistance", "DC internal resistance", "1 kHz measurement"]
+sort = "Internal resistance measurement"
+
+[[begriff]]
+id = "kontaktwiderstand"
+kat = "messen"
+siehe = ["ri-messung", "ladeschale", "flachkopf"]
+quellen = ["bedienung"]
+[begriff.de]
+name = "Kontaktwiderstand"
+kurz = "Widerstand an den Berührungsstellen zwischen Akku und Ladeschale bzw. Klemme; verfälscht Messungen."
+text = "Verschmutzte, oxidierte oder schwach federnde Kontakte erhöhen den gemessenen Innenwiderstand, lassen die Ladespannung schneller steigen und können ein vorzeitiges „voll“ auslösen. Kontakte von Akku und Ladeschale gelegentlich mit einem trockenen Tuch oder Kontaktreiniger säubern. Bei Flachkopf-Zellen ist der Pluskontakt oft der Engpaß."
+programm = "Ist die Gesundheit „auffällig“, der Akku wirkt aber gut: Kontakte reinigen und auf einem anderen Kanal wiederholen."
+auch = ["Übergangswiderstand"]
+[begriff.en]
+name = "Contact resistance"
+kurz = "Resistance at the points where battery and charger bay or clamp touch; it distorts measurements."
+text = "Dirty, oxidised or weakly sprung contacts raise the measured internal resistance, make the charge voltage rise faster and can trigger a premature “full”. Clean the contacts of battery and bay now and then with a dry cloth or contact cleaner. With flat-top cells the positive contact is often the weak point."
+programm = "If the health is “conspicuous” but the battery seems fine: clean the contacts and repeat on another channel."
+
+[[begriff]]
+id = "spannungseinbruch"
+kat = "messen"
+siehe = ["innenwiderstand", "leerlaufspannung", "belastbarkeit"]
+quellen = ["bedienung"]
+[begriff.de]
+name = "Spannungseinbruch unter Last"
+kurz = "Die Spannung fällt sofort stark ab, sobald Strom entnommen wird."
+text = "Ein Spannungseinbruch ist das sichtbare Zeichen eines hohen Innenwiderstands. Der Akku kann im Leerlauf gut aussehen und trotzdem ein Gerät nicht mehr betreiben. Ursachen sind Alterung, Kälte, Tiefentladung oder schlechte Kontakte."
+programm = "Die Gesundheitsseite nennt den Befund „Spannung bricht unter Last ein“; die Pflege empfiehlt dann Auffrischen und Zyklisch."
+auch = ["Spannungsabfall"]
+[begriff.en]
+name = "Voltage sag under load"
+kurz = "The voltage drops sharply as soon as current is drawn."
+text = "A voltage sag is the visible sign of a high internal resistance. The battery may look fine without load and still be unable to run a device. Causes are ageing, cold, deep discharge or poor contacts."
+programm = "The health page reports the finding “voltage collapses under load”; care then recommends refresh and cycle."
+auch = ["Voltage drop"]
+
+[[begriff]]
+id = "ladekurve"
+kat = "messen"
+siehe = ["delta-peak", "entladekurve", "konstantspannung"]
+[begriff.de]
+name = "Ladekurve"
+kurz = "Verlauf von Spannung (und Strom) während des Ladens; zeigt typische Muster je Chemie."
+text = "Bei NiCd/NiMH steigt die Spannung erst steil, dann flach und kurz vor voll wieder steiler bis zum Höchstwert (Peak), danach folgt der kleine Rückgang (−ΔU). Bei CC/CV-Akkus steigt die Spannung bis zur Ladeschlußspannung, danach sinkt der Strom. Ein sehr schneller Spannungsanstieg gleich zu Beginn deutet auf hohen Innenwiderstand oder einen tiefentladenen Akku."
+programm = "Die Kacheln zeigen die Kurven live; in der Auswertung lassen sich Läufe vergleichen."
+[begriff.en]
+name = "Charging curve"
+kurz = "The course of voltage (and current) during charging; shows typical patterns for each chemistry."
+text = "For NiCd/NiMH the voltage first rises steeply, then flatly, and shortly before full more steeply again up to the peak, followed by the small drop (−ΔV). For CC/CV batteries the voltage rises to the end-of-charge voltage, after which the current falls. A very fast voltage rise right at the start points to high internal resistance or a deeply discharged battery."
+programm = "The tiles show the curves live; runs can be compared in the analysis."
+
+[[begriff]]
+id = "zellendrift"
+kat = "messen"
+siehe = ["reihenschaltung", "balancer", "zellumpolung", "pack"]
+quellen = ["bedienung"]
+[begriff.de]
+name = "Ungleiche Zellen (Drift, Selektieren)"
+kurz = "Zellen eines Packs entwickeln sich mit der Zeit auseinander; für neue Packs sucht man möglichst gleiche Zellen aus."
+text = "Kleine Unterschiede in Kapazität, Innenwiderstand und Selbstentladung wachsen mit jedem Zyklus. Die schwächste Zelle bestimmt dann das ganze Pack und wird beim Entladen zuerst leer. Wer Packs selbst baut oder Zellen gemeinsam in einem Gerät nutzt, mißt sie vorher und nimmt Zellen mit ähnlichen Werten (Selektieren, „Matching“)."
+programm = "Die Zellen-Paarung des Programms schlägt aus den gemessenen Akkus passende Sätze vor."
+auch = ["Selektieren", "Matching", "Zellendrift"]
+[begriff.en]
+name = "Mismatched cells (drift, matching)"
+kurz = "The cells of a pack grow apart over time; for new packs cells that are as similar as possible are selected."
+text = "Small differences in capacity, internal resistance and self-discharge grow with every cycle. The weakest cell then determines the whole pack and runs empty first. Anyone building packs or using cells together in one device measures them beforehand and takes cells with similar values (matching)."
+programm = "The program's cell pairing suggests suitable sets from the measured batteries."
+auch = ["Matching", "Cell drift"]
+
+[[begriff]]
+id = "temperaturfuehler"
+kat = "messen"
+siehe = ["temperaturabschaltung", "schnelladung", "erwaermung"]
+quellen = ["treiber", "alm9010-elvj"]
+[begriff.de]
+name = "Temperaturfühler"
+kurz = "Sensor am Akku, mit dem das Ladegerät die Akkutemperatur überwacht."
+text = "Ein Fühler erlaubt die Ladeende-Erkennung über die Temperatur und schützt vor Überhitzung. Manche Geräte erlauben höhere Ladeströme nur mit Fühler, zum Beispiel das ALM 9010 mehr als C/1 und das ALC 8500-2 an Kanal 1. Viele Werkzeug-Akkupacks haben einen eingebauten Fühler (NTC), der über einen eigenen Kontakt herausgeführt ist."
+programm = "Beim ALC 8500-2 setzt der Treiber das Fühler-Bit nur, wenn ein Fühler wirklich gemessen wird; am ALC 7000 bleibt es unabhängig davon bei höchstens 1 C."
+auch = ["Fühler", "NTC"]
+[begriff.en]
+name = "Temperature sensor"
+kurz = "A sensor on the battery that lets the charger monitor the battery temperature."
+text = "A sensor allows end-of-charge detection via temperature and protects against overheating. Some devices allow higher charging currents only with a sensor, for example the ALM 9010 more than C/1 and the ALC 8500-2 on channel 1. Many power-tool packs have a built-in sensor (NTC) brought out on a separate contact."
+programm = "On the ALC 8500-2 the driver sets the sensor bit only when a sensor is actually being measured; on the ALC 7000 the limit stays at 1 C regardless."
+auch = ["Sensor", "NTC"]
+
+[[begriff]]
+id = "abgleich"
+kat = "messen"
+siehe = ["ri-messung", "gemessene-kapazitaet"]
+quellen = ["alc7000-anl", "treiber"]
+[begriff.de]
+name = "Abgleich (Kalibrieren)"
+kurz = "Einstellen der Meßgenauigkeit eines Ladegeräts für Spannung und Strom mit einem genauen Vergleichsmeßgerät."
+text = "Ladegeräte messen Spannungen und Ströme mit einer gewissen Toleranz; nach Jahren oder Reparaturen kann sie wachsen. Abgeglichen wird in einem besonderen Modus des Geräts nach Herstelleranleitung. Ein Fehler von wenigen Prozent beim Strom geht direkt in die gemessene Kapazität ein."
+programm = "„Genauigkeit prüfen“ vergleicht nur Meßwerte mit einem Referenzmeßgerät; das Programm löst keinen Abgleich aus und schreibt keine Abgleichwerte."
+auch = ["Kalibrieren", "Kalibrierung", "Meßgenauigkeit"]
+[begriff.en]
+name = "Calibration"
+kurz = "Adjusting a charger's measuring accuracy for voltage and current against an accurate reference meter."
+text = "Chargers measure voltages and currents with a certain tolerance; after years or repairs it can grow. Calibration is done in a special mode of the device following the manufacturer's instructions. An error of a few percent in current goes straight into the measured capacity."
+programm = "“Check accuracy” only compares readings with a reference meter; the program triggers no calibration and writes no calibration values."
+auch = ["Measuring accuracy"]
+
+# =================================================================================================== Bauformen
+[[begriff]]
+id = "iec-bezeichnung"
+kat = "bauformen"
+siehe = ["aa", "aaa", "baby-c", "mono-d", "9v-block", "primaerbatterie"]
+quellen = ["iec61951", "iec60086"]
+glossar = "Bauform"
+[begriff.de]
+name = "IEC-Bezeichnung"
+kurz = "Genormter Kurzname für Chemie und Größe einer Zelle, z. B. HR6 = NiMH Mignon (AA)."
+text = "Der erste Buchstabe nennt die Chemie (H = NiMH, K = NiCd, L = Alkali-Mangan, F oder C = Lithium-Einweg), R steht für rund, die Zahl für die Größe: 6 = AA, 03 = AAA, 14 = C, 20 = D. Eine Zahl davor nennt die Zellen in Reihe (6HR61 = 9-V-Block aus NiMH). In Datenblättern steht oft die Maßbezeichnung, etwa HR15/51 (Durchmesser 15 mm, Länge 51 mm). Die amerikanischen Namen AA, AAA usw. und die deutschen Namen Mignon, Micro usw. sind gebräuchlicher, aber nicht genormt."
+programm = "Im Akkuvorlagen-Katalog läßt sich auch nach der IEC-Bezeichnung suchen."
+auch = ["HR6", "KR6", "IEC-Name", "Größenbezeichnung"]
+[begriff.en]
+name = "IEC designation"
+kurz = "Standardised short name for chemistry and size of a cell, e.g. HR6 = NiMH AA."
+text = "The first letter gives the chemistry (H = NiMH, K = NiCd, L = alkaline manganese, F or C = lithium primary), R stands for round, the number for the size: 6 = AA, 03 = AAA, 14 = C, 20 = D. A number in front gives the cells in series (6HR61 = 9 V block of NiMH). Data sheets often show the dimension code, e.g. HR15/51 (diameter 15 mm, length 51 mm). The American names AA, AAA etc. and the German names Mignon, Micro etc. are more common but not standardised."
+programm = "The battery template catalogue can also be searched by IEC designation."
+auch = ["HR6", "KR6", "IEC name"]
+
+[[begriff]]
+id = "aa"
+kat = "bauformen"
+siehe = ["aaa", "iec-bezeichnung", "flachkopf", "bruchteil"]
+[begriff.de]
+name = "Mignon (AA, HR6)"
+kurz = "Häufigste Rundzelle, etwa 14,5 mm Durchmesser und 50,5 mm Länge."
+text = "NiMH-Mignonzellen haben heute typisch etwa 1900–2700 mAh; LSD-Typen liegen meist bei 1900–2100 mAh, Hochkapazitätstypen bei 2500–2700 mAh. Angaben weit darüber sind bei NiMH unrealistisch. NiCd-Mignon haben nur etwa 600–1000 mAh."
+auch = ["AA", "Mignon", "HR6", "KR6"]
+sort = "Mignon"
+[begriff.en]
+name = "AA (Mignon, HR6)"
+kurz = "The most common round cell, about 14.5 mm in diameter and 50.5 mm long."
+text = "NiMH AA cells today typically have about 1900–2700 mAh; LSD types are mostly 1900–2100 mAh, high-capacity types 2500–2700 mAh. Claims far above that are unrealistic for NiMH. NiCd AA cells have only about 600–1000 mAh."
+auch = ["Mignon", "HR6", "KR6"]
+sort = "AA"
+
+[[begriff]]
+id = "aaa"
+kat = "bauformen"
+siehe = ["aa", "aaaa", "iec-bezeichnung"]
+[begriff.de]
+name = "Micro (AAA, HR03)"
+kurz = "Schlanke Rundzelle, etwa 10,5 mm Durchmesser und 44,5 mm Länge."
+text = "NiMH-Microzellen haben typisch etwa 750–1100 mAh. Sie stecken in Fernbedienungen, schnurlosen Telefonen und kleinen Taschenlampen. Telefon-Akkus dieser Größe sind oft auf geringe Selbstentladung und Dauerladung in der Ladeschale ausgelegt."
+auch = ["AAA", "Micro", "HR03", "KR03"]
+sort = "Micro"
+[begriff.en]
+name = "AAA (Micro, HR03)"
+kurz = "Slim round cell, about 10.5 mm in diameter and 44.5 mm long."
+text = "NiMH AAA cells typically have about 750–1100 mAh. They are found in remote controls, cordless phones and small torches. Phone batteries of this size are often designed for low self-discharge and continuous charging in the cradle."
+auch = ["Micro", "HR03", "KR03"]
+sort = "AAA"
+
+[[begriff]]
+id = "baby-c"
+kat = "bauformen"
+siehe = ["mono-d", "iec-bezeichnung"]
+[begriff.de]
+name = "Baby (C, HR14)"
+kurz = "Dicke Rundzelle, etwa 26,2 mm Durchmesser und 50 mm Länge."
+text = "Echte NiMH-Babyzellen haben etwa 3000–6000 mAh. Manche billigen Baby-Akkus enthalten deutlich weniger, weil eine kleinere Zelle in einer großen Hülle steckt; die Kapazitätsangabe auf dem Aufdruck verrät das meist."
+auch = ["C", "Baby", "HR14", "KR14"]
+sort = "Baby"
+[begriff.en]
+name = "C (Baby, HR14)"
+kurz = "Thick round cell, about 26.2 mm in diameter and 50 mm long."
+text = "Genuine NiMH C cells have about 3000–6000 mAh. Some cheap C batteries contain much less because a smaller cell sits in a large sleeve; the capacity printed on the label usually gives it away."
+auch = ["Baby", "HR14", "KR14"]
+sort = "C"
+
+[[begriff]]
+id = "mono-d"
+kat = "bauformen"
+siehe = ["baby-c", "iec-bezeichnung"]
+[begriff.de]
+name = "Mono (D, HR20)"
+kurz = "Größte übliche Rundzelle, etwa 34,2 mm Durchmesser und 61,5 mm Länge."
+text = "Echte NiMH-Monozellen haben etwa 5000–10000 mAh; auch hier gibt es Akkus mit kleiner Zelle in großer Hülle und entsprechend wenig Kapazität. Wegen der großen Kapazität dauert eine Ladung mit kleinem Strom sehr lange."
+auch = ["D", "Mono", "HR20", "KR20"]
+sort = "Mono"
+[begriff.en]
+name = "D (Mono, HR20)"
+kurz = "The largest common round cell, about 34.2 mm in diameter and 61.5 mm long."
+text = "Genuine NiMH D cells have about 5000–10000 mAh; here too there are batteries with a small cell in a large sleeve and correspondingly little capacity. Because of the large capacity a charge at small current takes very long."
+auch = ["Mono", "HR20", "KR20"]
+sort = "D"
+
+[[begriff]]
+id = "9v-block"
+kat = "bauformen"
+siehe = ["reihenschaltung", "iec-bezeichnung", "schutzschaltung"]
+quellen = ["bedienung"]
+[begriff.de]
+name = "9-V-Block (E-Block, 6HR61)"
+kurz = "Rechteckiger Akku mit Druckknopfanschluß, innen sechs bis acht kleine Zellen in Reihe."
+text = "Trotz des Namens hat ein NiMH-9-V-Block meist 8,4 V (sieben Zellen), manchmal 7,2 V (sechs) oder 9,6 V (acht Zellen); die Kapazität liegt bei etwa 170–300 mAh, bei NiCd etwa 100–150 mAh. Es gibt auch 9-V-Blöcke mit Lithium-Zelle und eingebauter Lade- oder Schutzschaltung, oft mit USB-Buchse; sie dürfen nur nach Herstellerangabe geladen werden."
+programm = "Zellzahl am Akku oder im Datenblatt prüfen: Die Vorlage „9 V“ fragt danach. 9-V-Li-Ion-Blöcke kann das ALC 7000 nicht laden."
+auch = ["9-V-Block", "E-Block", "6HR61", "HR22", "PP3"]
+sort = "9-V-Block"
+[begriff.en]
+name = "9 V block (PP3, 6HR61)"
+kurz = "Rectangular battery with snap connector, containing six to eight small cells in series."
+text = "Despite its name a NiMH 9 V block usually has 8.4 V (seven cells), sometimes 7.2 V (six) or 9.6 V (eight cells); capacity is about 170–300 mAh, for NiCd about 100–150 mAh. There are also 9 V blocks with a lithium cell and built-in charge or protection circuit, often with a USB socket; they may only be charged as the manufacturer specifies."
+programm = "Check the cell count on the battery or in the data sheet: the template “9 V” asks for it. The ALC 7000 cannot charge 9 V Li-ion blocks."
+auch = ["9 V block", "PP3", "6HR61", "HR22", "E block"]
+sort = "9 V block"
+
+[[begriff]]
+id = "lady-n"
+kat = "bauformen"
+siehe = ["aaa", "aaaa"]
+[begriff.de]
+name = "Lady (N)"
+kurz = "Kurze Rundzelle, etwa 12 mm Durchmesser und 30 mm Länge, z. B. in alten Fernbedienungen und Fahrradlichtern."
+text = "NiMH- und NiCd-Lady-Akkus sind selten geworden; ihre Kapazität ist klein (einige hundert mAh). Beim Laden auf einen passend kleinen Strom achten."
+auch = ["N", "Lady"]
+sort = "Lady"
+[begriff.en]
+name = "N (Lady)"
+kurz = "Short round cell, about 12 mm in diameter and 30 mm long, e.g. in old remote controls and bicycle lights."
+text = "NiMH and NiCd N cells have become rare; their capacity is small (a few hundred mAh). Use a suitably small current when charging."
+auch = ["Lady"]
+sort = "N"
+
+[[begriff]]
+id = "aaaa"
+kat = "bauformen"
+siehe = ["aaa", "lady-n"]
+[begriff.de]
+name = "AAAA (Mini)"
+kurz = "Sehr schlanke Rundzelle, etwa 8,3 mm Durchmesser und 42,5 mm Länge, etwa in Laserpointern und Stiften."
+text = "Als Akku ist diese Größe selten; die Kapazität beträgt nur einige hundert mAh. Gelegentlich findet man AAAA-Zellen auch im Inneren von 9-V-Blöcken."
+auch = ["AAAA", "Mini"]
+sort = "AAAA"
+[begriff.en]
+name = "AAAA"
+kurz = "Very slim round cell, about 8.3 mm in diameter and 42.5 mm long, e.g. in laser pointers and styluses."
+text = "As a rechargeable this size is rare; capacity is only a few hundred mAh. AAAA cells are occasionally found inside 9 V blocks."
+sort = "AAAA"
+
+[[begriff]]
+id = "sub-c"
+kat = "bauformen"
+siehe = ["bruchteil", "pack", "loetfahne"]
+[begriff.de]
+name = "Sub-C"
+kurz = "Hochstromzelle, etwa 22–23 mm Durchmesser und 43 mm Länge, für Werkzeug- und Modellbau-Packs."
+text = "Sub-C-Zellen sind fast immer mit Lötfahnen zu Packs verbunden und für hohe Entladeströme gebaut. Einzeln sieht man sie selten. Es gibt sie als NiCd und NiMH in vielen Kapazitäten; Bruchteilgrößen wie 4/5 Sub-C sind entsprechend kürzer."
+auch = ["SC", "Sub-C"]
+sort = "Sub-C"
+[begriff.en]
+name = "Sub-C"
+kurz = "High-current cell, about 22–23 mm in diameter and 43 mm long, for power-tool and model packs."
+text = "Sub-C cells are almost always joined into packs with solder tags and are built for high discharge currents. They are rarely seen singly. They exist as NiCd and NiMH in many capacities; fractional sizes such as 4/5 Sub-C are correspondingly shorter."
+auch = ["SC", "Sub-C"]
+sort = "Sub-C"
+
+[[begriff]]
+id = "bruchteil"
+kat = "bauformen"
+siehe = ["aa", "sub-c", "pufferakku"]
+[begriff.de]
+name = "Bruchteilgrößen (2/3 AA, 4/5 Sub-C …)"
+kurz = "Verkürzte Zellen, deren Länge ein Bruchteil der Grundgröße ist; der Durchmesser bleibt gleich."
+text = "Eine 2/3-AA-Zelle hat den Durchmesser einer Mignon, ist aber nur etwa zwei Drittel so lang. Solche Zellen stecken oft in Packs, Schnurlostelefonen, schnurlosen Geräten und als Pufferakku. Die Kapazität sinkt etwa im Verhältnis der Länge. Vorsicht: Bei Knopfzellen-Packs wie 3/V80H bedeutet die Zahl vor dem Schrägstrich dagegen die Zellenzahl."
+auch = ["2/3 AA", "4/5 Sub-C", "2/3 AAA"]
+[begriff.en]
+name = "Fractional sizes (2/3 AA, 4/5 Sub-C …)"
+kurz = "Shortened cells whose length is a fraction of the base size; the diameter stays the same."
+text = "A 2/3 AA cell has the diameter of an AA but is only about two thirds as long. Such cells are often found in packs, cordless phones, cordless devices and as backup batteries. Capacity falls roughly in proportion to length. Caution: in button-cell packs such as 3/V80H the number before the slash means the number of cells instead."
+auch = ["2/3 AA", "4/5 Sub-C", "2/3 AAA"]
+
+[[begriff]]
+id = "rundzelle-18650"
+kat = "bauformen"
+siehe = ["li-ion", "lifepo4", "schutzschaltung", "flachkopf"]
+quellen = ["ncr18650b"]
+[begriff.de]
+name = "18650, 21700 und andere Lithium-Rundzellen"
+kurz = "Lithium-Rundzellen, deren Name die Maße nennt: 18650 = 18 mm Durchmesser, 65 mm Länge."
+text = "Die ersten zwei Ziffern geben den Durchmesser in mm an, die nächsten die Länge in mm, die letzte 0 steht für rund (21700 = 21 × 70 mm, 14500 = 14 × 50 mm, also Mignon-Größe). Zellen mit eingebauter Schutzschaltung sind einige Millimeter länger und passen nicht in jede Ladeschale. Eine 14500 sieht aus wie ein Mignon-Akku, hat aber 3,6 V statt 1,2 V – in Geräten für Mignon kann sie Schaden anrichten."
+auch = ["18650", "21700", "14500", "26650"]
+sort = "18650"
+[begriff.en]
+name = "18650, 21700 and other lithium round cells"
+kurz = "Lithium round cells whose name gives the dimensions: 18650 = 18 mm diameter, 65 mm length."
+text = "The first two digits give the diameter in mm, the next the length in mm, the final 0 stands for round (21700 = 21 × 70 mm, 14500 = 14 × 50 mm, i.e. AA size). Cells with a built-in protection circuit are a few millimetres longer and do not fit every charger bay. A 14500 looks like an AA battery but has 3.6 V instead of 1.2 V – in devices made for AA it can cause damage."
+auch = ["18650", "21700", "14500", "26650"]
+sort = "18650"
+
+[[begriff]]
+id = "knopfzelle"
+kat = "bauformen"
+siehe = ["pufferakku", "normalladung", "bruchteil"]
+quellen = ["bedienung"]
+[begriff.de]
+name = "Knopfzellen-Akku"
+kurz = "Flacher, runder Akku in Knopfform, als NiMH (z. B. V80H, 1,2 V) oder Lithium (z. B. LIR2032)."
+text = "NiMH-Knopfzellen werden einzeln oder gestapelt als Pufferakku verwendet und nur mit sehr kleinem Strom geladen (höchstens 0,1 C über 14–16 Stunden). Lithium-Knopfzellen gibt es mit verschiedenen Ladeschlußspannungen: LIR-Typen bis 4,2 V, ML- und VL-Typen (3 V) brauchen eine eigene, niedrige Spannung. Lithium-Einwegzellen wie CR2032 sind keine Akkus."
+programm = "Kann ein Ladegerät nicht so wenig Strom, weist die Vorlage darauf hin; ML- und VL-Zellen nur in ihrem Gerät laden."
+auch = ["Knopfzelle", "V80H", "LIR2032", "ML-Zelle", "VL-Zelle"]
+[begriff.en]
+name = "Button-cell battery"
+kurz = "A flat, round rechargeable battery shaped like a button, as NiMH (e.g. V80H, 1.2 V) or lithium (e.g. LIR2032)."
+text = "NiMH button cells are used singly or stacked as backup batteries and are charged only with very small current (at most 0.1 C over 14–16 hours). Lithium button cells come with different end-of-charge voltages: LIR types up to 4.2 V, ML and VL types (3 V) need their own low voltage. Lithium primary cells such as CR2032 are not rechargeable."
+programm = "If a charger cannot deliver such a small current the template says so; charge ML and VL cells only in their device."
+auch = ["Button cell", "Coin cell", "V80H", "LIR2032"]
+
+[[begriff]]
+id = "pufferakku"
+kat = "bauformen"
+siehe = ["knopfzelle", "auslaufen", "erhaltungsladung", "loetfahne", "normalladung"]
+quellen = ["bedienung"]
+[begriff.de]
+name = "Pufferakku (z. B. 3/V80H)"
+kurz = "Kleiner Akku, der Speicher und Uhr eines Geräts bei Stromausfall versorgt – etwa in Telefonanlagen, Telefonen, Meßgeräten und alten Computern."
+text = "Typisch sind gestapelte NiMH- oder NiCd-Knopfzellen mit Lötfahnen oder Stiften, zum Beispiel 3/V80H: drei Zellen V80H in Reihe, 3,6 V, etwa 80 mAh. Das Gerät lädt sie ständig mit kleinem Strom. Nach vielen Jahren laufen sie gerne aus; die Lauge kriecht über die Platine und zerfrißt Leiterbahnen. Alte Pufferakkus deshalb rechtzeitig prüfen oder tauschen."
+beispiel = "3/V80H: Ladung mit 8 mA (0,1 C) über 14–16 Stunden."
+programm = "Die Vorlagen für Pufferakkus schlagen höchstens 0,1 C vor. Eingelötete Akkus nur ausgebaut laden und vorher auf Auslaufen prüfen."
+auch = ["3/V80H", "Speicherpuffer", "Backup-Akku", "Stützakku"]
+[begriff.en]
+name = "Backup battery (e.g. 3/V80H)"
+kurz = "A small battery that keeps a device's memory and clock alive during a power cut – e.g. in telephone systems, phones, test instruments and old computers."
+text = "Typical are stacked NiMH or NiCd button cells with solder tags or pins, for example 3/V80H: three V80H cells in series, 3.6 V, about 80 mAh. The device charges them constantly with a small current. After many years they tend to leak; the alkaline electrolyte creeps across the board and eats away the tracks. Check or replace old backup batteries in good time."
+beispiel = "3/V80H: charge at 8 mA (0.1 C) for 14–16 hours."
+programm = "The templates for backup batteries suggest at most 0.1 C. Charge soldered-in batteries only after removing them, and check for leakage first."
+auch = ["3/V80H", "Memory backup battery"]
+
+[[begriff]]
+id = "flachkopf"
+kat = "bauformen"
+siehe = ["ladeschale", "kontaktwiderstand", "loetfahne"]
+[begriff.de]
+name = "Flachkopf und Pluspol-Nippel"
+kurz = "Zellen mit erhabenem Pluspol („Button Top“) passen in jede Ladeschale; Flachkopf-Zellen („Flat Top“) ohne Nippel erreichen versenkte Pluskontakte oft nicht."
+text = "Flachkopf-Zellen sind eigentlich für Packs gedacht, in denen sie verschweißt werden. In Ladeschalen mit versenktem Pluskontakt (Schutz gegen falsch eingelegte Akkus) bekommen sie oft keinen Kontakt; das Gerät meldet dann „kein Akku“. Abhilfe: ein kleiner Magnet (z. B. Neodym 5 × 2 mm, nicht über den Rand ragend) oder ein Messing-Aufsatz auf dem Pluspol. Nicht auflöten: Die Hitze schadet der Zelle und ihrem Sicherheitsventil."
+programm = "Seit 0.9.3 gibt es das Merkmal „Flachkopf (ohne Pluspol-Nippel)“ an Akkutyp und Akku. Bei markierten Akkus erscheint ein Kontakt-Hinweis, wenn das Gerät „kein Akku“ meldet, und auf Wunsch „FT“ auf dem Etikett."
+auch = ["Flat Top", "Button Top", "Pluspol-Nippel", "FT"]
+[begriff.en]
+name = "Flat top and button top"
+kurz = "Cells with a raised positive terminal (button top) fit every bay; flat-top cells without the nub often fail to reach recessed positive contacts."
+text = "Flat-top cells are really meant for packs in which they are welded. In bays with a recessed positive contact (protection against wrongly inserted batteries) they often get no contact; the device then reports “no battery”. Remedy: a small magnet (e.g. neodymium 5 × 2 mm, not protruding over the edge) or a brass cap on the positive terminal. Do not solder: the heat harms the cell and its safety vent."
+programm = "Since 0.9.3 there is the attribute “flat top (no positive nub)” on battery type and battery. For marked batteries a contact hint appears when the device reports “no battery”, and optionally “FT” on the label."
+auch = ["Flat top", "Button top", "Positive nub", "FT"]
+
+[[begriff]]
+id = "loetfahne"
+kat = "bauformen"
+siehe = ["pack", "pufferakku", "flachkopf", "sicherheitsventil"]
+[begriff.de]
+name = "Lötfahne"
+kurz = "Angeschweißter Blechstreifen an einer Zelle, an den man Drähte oder Platinen anlöten kann."
+text = "Zellen für Packs und Pufferakkus haben Lötfahnen oder Lötstifte, weil man direkt an das Zellgehäuse nicht löten darf: Die Hitze kann Dichtung und Sicherheitsventil beschädigen. Auch an der Fahne nur kurz und mit ausreichend heißem Lötkolben löten. Zum Laden ausgebauter Zellen mit Fahnen braucht man Klemmen statt einer Ladeschale."
+auch = ["Lötfahnen", "Lötstift", "Tag"]
+[begriff.en]
+name = "Solder tag"
+kurz = "A welded metal strip on a cell to which wires or circuit boards can be soldered."
+text = "Cells for packs and backup batteries have solder tags or pins because one must not solder directly to the cell case: the heat can damage seal and safety vent. Even on the tag solder only briefly and with a sufficiently hot iron. To charge removed cells with tags you need clamps instead of a bay."
+auch = ["Solder tags", "Solder pin", "Tab"]
+
+[[begriff]]
+id = "ladeschale"
+kat = "bauformen"
+siehe = ["flachkopf", "kontaktwiderstand", "verpolung"]
+[begriff.de]
+name = "Ladeschale"
+kurz = "Halterung, in die Rundzellen zum Laden eingelegt werden, mit federnden Kontakten an Plus und Minus."
+text = "Gute Ladeschalen halten die Zelle sicher, haben saubere, kräftig federnde Kontakte und einen gegen Verpolung geschützten Pluskontakt. Schwache Federn und Schmutz erhöhen den Kontaktwiderstand und verfälschen die Messung. Packs und Zellen mit Lötfahnen schließt man stattdessen mit Kabel und Klemmen an."
+auch = ["Ladeschacht", "Akkuhalter"]
+[begriff.en]
+name = "Charger bay"
+kurz = "A holder into which round cells are placed for charging, with sprung contacts at plus and minus."
+text = "Good bays hold the cell securely, have clean, firmly sprung contacts and a positive contact protected against reverse polarity. Weak springs and dirt raise the contact resistance and distort the measurement. Packs and cells with solder tags are connected with leads and clamps instead."
+auch = ["Battery holder", "Charging slot"]
+
+[[begriff]]
+id = "flachbatterie"
+kat = "bauformen"
+siehe = ["primaerbatterie", "nimh"]
+quellen = ["iec60086", "bedienung"]
+[begriff.de]
+name = "4,5-V-Flachbatterie (3LR12)"
+kurz = "Flache Einwegbatterie mit zwei Blechzungen, innen drei Alkali-Zellen; nicht wiederaufladbar."
+text = "Die Flachbatterie steckt in alten Taschenlampen, Meßgeräten und Experimentierkästen. Als Akku-Ersatz dienen drei NiMH-Zellen in Reihe (3,6 V) in einem passenden Halter; die Spannung ist etwas niedriger als die der frischen Batterie, was die meisten Geräte vertragen."
+programm = "Die Schnellvorlage „Ersatz für die 4,5-V-Flachbatterie“ legt drei NiMH-Zellen an; die echte 3LR12 ist nur als Hinweis enthalten."
+auch = ["Flachbatterie", "3LR12"]
+sort = "Flachbatterie"
+[begriff.en]
+name = "4.5 V flat battery (3LR12)"
+kurz = "A flat single-use battery with two metal tongues, containing three alkaline cells; not rechargeable."
+text = "The flat battery is found in old torches, test instruments and science kits. A rechargeable substitute is three NiMH cells in series (3.6 V) in a suitable holder; the voltage is a little lower than a fresh battery's, which most devices tolerate."
+programm = "The quick template “replacement for the 4.5 V flat battery” creates three NiMH cells; the real 3LR12 is included as a notice only."
+auch = ["Flat battery", "3LR12"]
+sort = "Flat battery"
+
+# ================================================================================================== Sicherheit
+[[begriff]]
+id = "verpolung"
+kat = "sicherheit"
+siehe = ["kurzschluss", "ladeschale", "zellumpolung"]
+quellen = ["bedienung"]
+[begriff.de]
+name = "Verpolung"
+kurz = "Akku falsch herum angeschlossen oder eingelegt: Plus an Minus."
+text = "Eine Verpolung kann sofort den Ladekanal beschädigen und den Akku überlasten, weil sich Akku- und Ladegerätspannung addieren. Viele Ladeschalen schützen sich durch einen versenkten Pluskontakt, Ladegeräte mit Klemmen und Kabeln aber oft nicht. Vor jedem Start die Polung prüfen, besonders bei Packs und selbst konfektionierten Kabeln."
+programm = "Das Programm kann eine Verpolung nicht verhindern. Ein Kanal, der nach falsch eingelegtem Akku nicht mehr reagiert, muß repariert werden."
+auch = ["Polung", "Falschpolung"]
+[begriff.en]
+name = "Reverse polarity"
+kurz = "A battery connected or inserted the wrong way round: plus to minus."
+text = "Reverse polarity can immediately damage the charging channel and overload the battery, because battery and charger voltages add up. Many bays protect themselves with a recessed positive contact, but chargers with clamps and leads often do not. Check polarity before every start, especially with packs and home-made leads."
+programm = "The program cannot prevent reverse polarity. A channel that no longer responds after a wrongly inserted battery has to be repaired."
+auch = ["Polarity", "Reversed battery"]
+
+[[begriff]]
+id = "kurzschluss"
+kat = "sicherheit"
+siehe = ["verpolung", "thermisches-durchgehen", "entsorgung", "schutzschaltung"]
+[begriff.de]
+name = "Kurzschluß"
+kurz = "Direkte Verbindung von Plus und Minus; der Akku gibt dann einen sehr hohen Strom ab."
+text = "Schon ein Schlüsselbund oder eine Büroklammer in der Hosentasche kann Akkus kurzschließen. Nickel- und Bleiakkus werden dabei sehr heiß und können auslaufen; Lithium-Akkus können in Brand geraten. Lose Akkus deshalb in Kappen oder Boxen aufbewahren und beim Entsorgen die Pole abkleben. Ein innerer Kurzschluß (durch Alterung oder Beschädigung) zeigt sich als hohe Selbstentladung oder als Akku, der sich nicht laden läßt."
+auch = ["innerer Kurzschluß"]
+[begriff.en]
+name = "Short circuit"
+kurz = "A direct connection between plus and minus; the battery then delivers a very high current."
+text = "Even a bunch of keys or a paper clip in a pocket can short batteries. Nickel and lead batteries get very hot and may leak; lithium batteries can catch fire. Keep loose batteries in caps or boxes and tape the terminals when disposing of them. An internal short (from ageing or damage) shows up as high self-discharge or as a battery that will not charge."
+auch = ["Internal short"]
+
+[[begriff]]
+id = "ueberladung"
+kat = "sicherheit"
+siehe = ["ladeende", "ladeschlussspannung", "erwaermung", "sicherheitsventil", "gasung"]
+[begriff.de]
+name = "Überladung"
+kurz = "Weiterladen, obwohl der Akku schon voll ist – oder bei Lithium und Blei: Laden mit zu hoher Spannung."
+text = "Bei NiCd und NiMH wird überschüssige Energie zu Wärme und Gas; dauerhaft schadet das, bei hohem Strom kann das Sicherheitsventil öffnen. Bei Lithium ist schon eine zu hohe Ladeschlußspannung eine Überladung und kann zum thermischen Durchgehen führen. Bei Blei führt sie zu Gasung, Wasserverlust und Korrosion der Gitter. Schutz bieten die richtige Chemie-Einstellung und mehrere Abschaltkriterien."
+programm = "Die Startprüfung kontrolliert vor jedem Start Akkutyp, Zellenzahl, Strom und Akkuspannung; das Sicherheitsnetz liest die gesendeten Werte am Gerät zurück und bricht ab, wenn der Strom zu hoch ist."
+[begriff.en]
+name = "Overcharge"
+kurz = "Continuing to charge although the battery is already full – or for lithium and lead: charging with too high a voltage."
+text = "In NiCd and NiMH surplus energy becomes heat and gas; in the long run this harms the battery, and at high current the safety vent can open. For lithium even too high an end-of-charge voltage is an overcharge and can lead to thermal runaway. For lead it causes gassing, water loss and grid corrosion. Protection comes from the correct chemistry setting and several cut-off criteria."
+programm = "The start check verifies battery type, cell count, current and battery voltage before every start; the safety net reads the sent values back from the device and aborts if the current is too high."
+auch = ["Overcharging"]
+
+[[begriff]]
+id = "erwaermung"
+kat = "sicherheit"
+siehe = ["temperaturabschaltung", "temperaturfuehler", "schnelladung", "thermisches-durchgehen"]
+[begriff.de]
+name = "Erwärmung beim Laden"
+kurz = "Akkus werden beim Laden warm, besonders gegen Ende; heiß werden dürfen sie nicht."
+text = "Nickel-Akkus erwärmen sich am Ladeende spürbar, Lithium- und Bleiakkus kaum. Handwarm ist in Ordnung; wird ein Akku so heiß, daß man ihn nicht mehr anfassen mag, das Laden abbrechen und den Akku prüfen. Geladen wird am besten bei Zimmertemperatur, nicht in praller Sonne und nicht auf brennbarer Unterlage. Lithium nicht bei Frost laden."
+auch = ["Übertemperatur", "Wärme"]
+[begriff.en]
+name = "Heating during charging"
+kurz = "Batteries get warm while charging, especially towards the end; they must not get hot."
+text = "Nickel batteries warm up noticeably at the end of charge, lithium and lead batteries hardly at all. Hand-warm is fine; if a battery becomes too hot to hold, stop charging and check the battery. Charge preferably at room temperature, not in direct sun and not on a flammable surface. Do not charge lithium below freezing."
+auch = ["Over-temperature", "Heat"]
+
+[[begriff]]
+id = "sicherheitsventil"
+kat = "sicherheit"
+siehe = ["ueberladung", "auslaufen", "loetfahne", "gasung"]
+[begriff.de]
+name = "Sicherheitsventil"
+kurz = "Kleine Öffnung im Zellendeckel, die bei Überdruck Gas abläßt, damit die Zelle nicht platzt."
+text = "Gasdichte Nickel-Zellen und verschlossene Bleiakkus haben ein Ventil, das bei Überladung, Kurzschluß oder Hitze öffnet. Hat es einmal ausgeblasen, ist Elektrolyt verloren und die Zelle geschwächt; oft bleiben Krusten am Pluspol zurück. Lithium-Rundzellen haben zusätzlich eine Berstscheibe. Ventil nie verschließen oder überlöten."
+auch = ["Berstscheibe"]
+[begriff.en]
+name = "Safety vent"
+kurz = "A small opening in the cell cap that releases gas at overpressure so the cell does not burst."
+text = "Sealed nickel cells and sealed lead batteries have a vent that opens on overcharge, short circuit or heat. Once it has vented, electrolyte is lost and the cell is weakened; crusts often remain at the positive terminal. Lithium round cells also have a burst disc. Never seal or solder over the vent."
+auch = ["Burst disc"]
+
+[[begriff]]
+id = "auslaufen"
+kat = "sicherheit"
+siehe = ["pufferakku", "sicherheitsventil", "primaerbatterie", "tiefentladung"]
+quellen = ["bedienung"]
+[begriff.de]
+name = "Auslaufen"
+kurz = "Austritt von Elektrolyt aus einer Zelle; bei Nickel-Akkus und Alkali-Batterien eine ätzende Lauge."
+text = "Ausgelaufene Lauge zeigt sich als weiße oder grünliche Kruste. Sie kriecht entlang von Drähten und Leiterbahnen und zerstört Kontakte, Bauteile und Platinen, oft unbemerkt über Jahre. Besonders gefährdet sind eingelötete Pufferakkus in Geräten, die lange liegen. Krusten nicht mit bloßen Händen anfassen; ausgelaufene Akkus nicht mehr laden, sondern entsorgen."
+programm = "Die Pufferakku-Vorlagen erinnern daran, vor dem Laden auf Auslaufen zu prüfen."
+auch = ["Lauge", "Elektrolyt"]
+[begriff.en]
+name = "Leakage"
+kurz = "Electrolyte escaping from a cell; in nickel batteries and alkaline batteries a caustic alkali."
+text = "Leaked electrolyte appears as a white or greenish crust. It creeps along wires and tracks and destroys contacts, components and boards, often unnoticed for years. Soldered-in backup batteries in devices that sit unused are particularly at risk. Do not touch crusts with bare hands; do not charge leaking batteries any more but dispose of them."
+programm = "The backup-battery templates remind you to check for leakage before charging."
+auch = ["Leaking", "Electrolyte"]
+
+[[begriff]]
+id = "thermisches-durchgehen"
+kat = "sicherheit"
+siehe = ["li-ion", "aufblaehen", "kurzschluss", "ueberladung", "lifepo4"]
+quellen = ["iec61960"]
+[begriff.de]
+name = "Thermisches Durchgehen"
+kurz = "Sich selbst verstärkende Erhitzung einer Lithium-Zelle bis zu Brand oder Explosion („thermal runaway“)."
+text = "Auslöser sind Überladung, innerer Kurzschluß (auch nach Sturz oder Quetschung), äußerer Kurzschluß oder starke Hitze. Ist der Vorgang einmal angelaufen, läßt er sich kaum stoppen; die Zelle gast heftig aus und kann benachbarte Zellen anstecken. LiFePO4 neigt deutlich weniger dazu als andere Lithium-Chemien. Lithium-Akkus deshalb nur mit passendem Ladegerät, nicht unbeaufsichtigt und auf nicht brennbarer Unterlage laden; beschädigte Zellen nicht mehr benutzen."
+auch = ["thermal runaway", "Akkubrand"]
+[begriff.en]
+name = "Thermal runaway"
+kurz = "Self-reinforcing heating of a lithium cell up to fire or explosion."
+text = "Triggers are overcharge, internal short (also after a fall or crushing), external short or strong heat. Once it has started it can hardly be stopped; the cell vents violently and can ignite neighbouring cells. LiFePO4 is much less prone to it than other lithium chemistries. Therefore charge lithium batteries only with a suitable charger, not unattended and on a non-flammable surface; stop using damaged cells."
+auch = ["Battery fire"]
+
+[[begriff]]
+id = "aufblaehen"
+kat = "sicherheit"
+siehe = ["lipo", "thermisches-durchgehen", "ueberladung"]
+[begriff.de]
+name = "Aufblähen"
+kurz = "Ein LiPo-Akku oder Lithium-Pack wird dick, weil sich im Inneren Gas gebildet hat."
+text = "Ursachen sind Alterung, Überladung, Tiefentladung, Hitze oder Beschädigung. Ein aufgeblähter Akku ist geschädigt und kann in Brand geraten. Nicht mehr laden, nicht anstechen oder zusammendrücken, an einem nicht brennbaren Ort lagern und bald zur Sammelstelle bringen."
+[begriff.en]
+name = "Swelling"
+kurz = "A LiPo battery or lithium pack becomes thick because gas has formed inside."
+text = "Causes are ageing, overcharge, deep discharge, heat or damage. A swollen battery is damaged and can catch fire. Do not charge it any more, do not puncture or squeeze it, store it in a non-flammable place and take it to a collection point soon."
+auch = ["Swollen battery", "Puffing"]
+
+[[begriff]]
+id = "schutzschaltung"
+kat = "sicherheit"
+siehe = ["balancer", "rundzelle-18650", "9v-block", "li-ion"]
+[begriff.de]
+name = "Schutzschaltung (PCM, BMS)"
+kurz = "Elektronik in Lithium-Zellen und -Packs, die bei Überladung, Tiefentladung, Kurzschluß oder Überstrom abschaltet."
+text = "Einfache Schutzschaltungen (PCM) sitzen als kleine Platine am Pol einer Rundzelle oder im Pack; ein Batteriemanagement (BMS) überwacht zusätzlich jede Zelle und gleicht aus. Hat die Schaltung wegen Tiefentladung abgeschaltet, zeigt der Akku 0 V; manche Ladegeräte können ihn vorsichtig wieder „aufwecken“. Die Schutzschaltung ist eine letzte Sicherung und ersetzt kein richtiges Ladegerät."
+auch = ["PCM", "BMS", "geschützte Zelle"]
+[begriff.en]
+name = "Protection circuit (PCM, BMS)"
+kurz = "Electronics in lithium cells and packs that switch off on overcharge, deep discharge, short circuit or overcurrent."
+text = "Simple protection circuits (PCM) sit as a small board at the terminal of a round cell or inside the pack; a battery management system (BMS) also monitors and balances every cell. If the circuit has switched off because of deep discharge, the battery shows 0 V; some chargers can carefully “wake it up”. The protection circuit is a last safeguard and does not replace a proper charger."
+auch = ["PCM", "BMS", "Protected cell"]
+
+[[begriff]]
+id = "gasung"
+kat = "sicherheit"
+siehe = ["blei", "ueberladung", "sicherheitsventil"]
+quellen = ["zvei"]
+[begriff.de]
+name = "Gasung (Bleiakku)"
+kurz = "Beim Laden, besonders bei zu hoher Spannung, zersetzt ein Bleiakku Wasser zu Wasserstoff und Sauerstoff."
+text = "Das Gasgemisch (Knallgas) ist explosionsfähig. Offene Bleiakkus mit flüssiger Säure gasen gegen Ende der Ladung immer etwas; verschlossene Akkus (Gel, AGM) verbinden das Gas größtenteils wieder, öffnen aber bei Überladung ihr Ventil. Bleiakkus deshalb in gut belüfteten Räumen laden, Funken und offenes Feuer fernhalten und die Klemmen nicht unter Strom abziehen."
+auch = ["Knallgas", "Wasserstoff"]
+[begriff.en]
+name = "Gassing (lead battery)"
+kurz = "During charging, especially at too high a voltage, a lead battery splits water into hydrogen and oxygen."
+text = "The gas mixture is explosive. Flooded lead batteries always gas a little towards the end of charge; sealed batteries (gel, AGM) recombine most of the gas but open their vent on overcharge. Therefore charge lead batteries in well-ventilated rooms, keep sparks and open flames away and do not pull the clamps off while current flows."
+auch = ["Hydrogen", "Oxyhydrogen"]
+
+[[begriff]]
+id = "entsorgung"
+kat = "sicherheit"
+siehe = ["nicd", "kurzschluss", "aufblaehen", "auslaufen"]
+[begriff.de]
+name = "Entsorgung"
+kurz = "Verbrauchte Akkus gehören nicht in den Hausmüll, sondern zurück in den Handel oder zur Sammelstelle."
+text = "Händler, die Batterien verkaufen, müssen Altbatterien zurücknehmen; dazu kommen kommunale Sammelstellen. NiCd enthält giftiges Cadmium, Bleiakkus Blei und Säure. Bei Lithium-Akkus und größeren Akkus vorher die Pole abkleben, damit in der Sammelbox kein Kurzschluß entsteht. Beschädigte oder aufgeblähte Lithium-Akkus getrennt abgeben und dabei auf ihren Zustand hinweisen."
+auch = ["Sammelstelle", "Altbatterien"]
+[begriff.en]
+name = "Disposal"
+kurz = "Spent batteries do not belong in household waste but back to the shop or to a collection point."
+text = "Retailers that sell batteries must take back old ones; there are also municipal collection points. NiCd contains toxic cadmium, lead batteries lead and acid. With lithium batteries and larger batteries tape the terminals first so that no short circuit occurs in the collection box. Hand in damaged or swollen lithium batteries separately and point out their condition."
+auch = ["Collection point", "Recycling"]

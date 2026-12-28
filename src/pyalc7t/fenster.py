@@ -159,6 +159,12 @@ def zustand_holen(w):
       # kopf = Abstand Fensterecke → Innenbereich (Titelleiste) / frame corner (as pos()/move()), inner size
       if w.isMaximized() or w.isFullScreen():
          n = w.normalGeometry()
+         # DE: Mac-App 0.9.3 (N6): normalGeometry() ist nach hartem Beenden/Fernsteuerung manchmal leer
+         #     ([0,-28,-1,-1]) – dann die aktuelle Fläche merken statt eines kaputten Rahmens.
+         # EN: Mac app 0.9.3 (N6): normalGeometry() is sometimes empty after a hard quit/remote control
+         #     ([0,-28,-1,-1]) – then store the current area instead of a broken frame.
+         if n.width() < MIN_B or n.height() < MIN_H:
+            n = w.geometry()
          z["rahmen"] = [n.x(), n.y() - TITEL_PX, n.width(), n.height()]
          z["kopf"] = TITEL_PX
       else:
@@ -227,6 +233,90 @@ def _auf_hauptschirm(w):
 # showing); fit the window onto the screen with the largest overlap if it would not be usable.
 RUHE_S = 3.0                      # nach dem Wiederherstellen nicht automatisch speichern / no autosave after restoring
 TITEL_PX = 28                     # Höhe der Titelleiste (Annahme) / title bar height (assumption)
+# Mac-App 0.9.3 (N6): kleinste glaubhafte Innengröße eines gemerkten Rahmens; darunter gilt er als kaputt.
+# 0.9.3 (N6): smallest credible inner size of a stored frame; below that it counts as broken.
+MIN_B, MIN_H = 120, 80
+# Mac-App 0.9.3 (N5): Startgröße ohne gemerkten Stand höchstens dieser Anteil des verfügbaren Schirms.
+# 0.9.3 (N5): start size without a stored state at most this share of the available screen.
+START_ANTEIL = 0.9
+
+
+def rahmen_kaputt(z):
+   """Mac-App 0.9.3 (N6): Ist der gemerkte Rahmen unbrauchbar (z. B. [0,-28,-1,-1] nach hartem Beenden)?
+   Ohne Rahmen zählt der ältere saveGeometry()-Stand. / is the stored frame unusable? without one the older
+   saveGeometry() state counts."""
+   rahmen = (z or {}).get("rahmen")
+   if not rahmen and (z or {}).get("geo"):
+      rk = rahmen_aus_geo(z["geo"])
+      rahmen = rk[0] if rk else None
+      if rahmen is None:
+         return False                 # unbekanntes Format: restoreGeometry entscheidet / unknown format
+   if not rahmen:
+      return False
+   try:
+      return int(rahmen[2]) < MIN_B or int(rahmen[3]) < MIN_H
+   except (TypeError, ValueError, IndexError):
+      return True
+
+
+def lage_gemerkt(w_oder_schluessel):
+   """Mac-App 0.9.3: Gibt es einen gemerkten Stand MIT brauchbarer Lage/Größe? (Für die Startgröße des
+   Hauptfensters.) / is there a stored state WITH a usable position/size? (for the main window's start size)"""
+   s = w_oder_schluessel if isinstance(w_oder_schluessel, str) else None
+   k = (PRAEFIX + s) if s is not None else schluessel(w_oder_schluessel)
+   try:
+      z = _speicher().get("pyalc7t", k, {}) or {}
+   except Exception:
+      return False
+   return bool(z.get("rahmen") or z.get("geo")) and not rahmen_kaputt(z)
+
+
+def startgroesse(w, anteil=START_ANTEIL):
+   """Mac-App 0.9.3 (N5): Startgröße für ein Fenster ohne gemerkten Stand. Rollbereiche (Kacheln) melden nur eine
+   kleine Wunschgröße; deshalb wird das Fenster um so viel vergrößert, wie der Inhalt jedes Rollbereichs mehr
+   braucht, als sichtbar ist – begrenzt auf „anteil“ des verfügbaren Schirms und mittig darauf gesetzt.
+   Liefert die neue Größe (QSize). Nie kleiner als jetzt.
+   0.9.3 (N5): start size for a window without a stored state. Scroll areas (tiles) report only a small size hint,
+   so the window grows by as much as each scroll area's content needs beyond what is visible – limited to "anteil"
+   of the available screen and centred on it. Returns the new size; never smaller than now."""
+   QtCore, QtGui, QtWidgets = _qt()
+   lay = w.layout()
+   if lay is not None:
+      lay.activate()
+   for c in w.findChildren(QtWidgets.QWidget):
+      if c.layout() is not None:
+         c.layout().activate()
+   plus_b = plus_h = 0
+   for sa in w.findChildren(QtWidgets.QScrollArea):
+      innen = sa.widget()
+      if innen is None or not sa.isVisibleTo(w):
+         continue
+      will = innen.sizeHint().expandedTo(innen.minimumSizeHint())
+      vp = sa.viewport().size()
+      plus_b = max(plus_b, will.width() - vp.width())
+      plus_h = max(plus_h, will.height() - vp.height())
+   b = max(w.width() + max(0, plus_b), w.sizeHint().width())
+   h = max(w.height() + max(0, plus_h), w.sizeHint().height())
+   s = _bildschirm_von(w) or QtGui.QGuiApplication.primaryScreen()
+   if s is not None:
+      g = s.availableGeometry()
+      # Titelleiste/Rahmen abziehen / subtract title bar and frame
+      gb, gh = int(g.width() * anteil), int(g.height() * anteil) - TITEL_PX
+      if b > gb or h > gh:
+         # es wird gerollt: Platz für die Rollleiste lassen / it will scroll: leave room for the scroll bar
+         sb = w.style().pixelMetric(QtWidgets.QStyle.PM_ScrollBarExtent)
+         b = b + (sb if h > gh else 0)
+      b, h = min(b, gb), min(h, gh)
+      b, h = max(b, min(w.width(), gb)), max(h, min(w.height(), gh))
+      w.setProperty("_fg_setze", True)
+      try:
+         w.resize(b, h)
+         w.move(g.x() + max(0, (g.width() - b) // 2), g.y() + max(0, (g.height() - h - TITEL_PX) // 2))
+      finally:
+         w.setProperty("_fg_setze", False)
+   else:
+      w.resize(b, h)
+   return QtCore.QSize(w.width(), w.height())
 
 
 def _rect(l):
@@ -435,6 +525,12 @@ def geometrie_setzen(w, z):
    der neue Weg (rahmen) benutzt wurde. / restore position and size; True if the new way (rahmen) was used."""
    import time
    QtCore = _qt()[0]
+   # DE: Mac-App 0.9.3 (N6): kaputter Rahmen → weder Größe noch „maximiert“ übernehmen (sonst startete das Fenster
+   #     „maximiert“, aber klein); die Startgröße bleibt.
+   # EN: Mac app 0.9.3 (N6): broken frame → take neither size nor "maximised" (else the window started
+   #     "maximised" but small); the start size stays.
+   if rahmen_kaputt(z):
+      return False
    ziel = ziel_rechteck(z)
    w.setProperty("_fg_ruhe_bis", time.monotonic() + RUHE_S)
    if ziel is None:

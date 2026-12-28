@@ -330,7 +330,8 @@ def gespeicherte_vorgaben():
    except ValueError:
       d = {}
    aus = {}
-   for k in ("felder", "code", "inhalt", "falz", "fahne_b", "fahne_h", "flach_b", "flach_h"):
+   for k in ("felder", "code", "inhalt", "falz", "fahne_b", "fahne_h", "flach_b", "flach_h",
+             "ft"):                                   # Mac-App 0.9.3: „FT“ bei Flachkopf / "FT" for flat top
       if k in d and k in EB.STANDARD:
          aus[k] = d[k]
    if not isinstance(aus.get("felder", []), list) or not all(f in dict(EB.FELDER) for f in aus.get("felder", [])):

@@ -13,6 +13,15 @@ from . import geraetemerker as GM
 _OFFEN = {}          # merk_id → offene Frage (nicht doppelt fragen) / open question (do not ask twice)
 
 
+def _version(geraet):
+   """Mac-App 0.9.3 (B2): Firmware/Seriennummer in der Programmsprache („Serien-Nr.“ → „serial no.“).
+   0.9.3 (B2): firmware/serial number in the program language."""
+   try:
+      return geraet.version_anzeige()
+   except AttributeError:
+      return geraet.version or ""
+
+
 def fragen(geraet, merk_id):
    """Nicht modale Frage „eigenes Gerät merken / Leih- oder Testgerät“. / non-modal question."""
    if merk_id in _OFFEN:
@@ -31,7 +40,7 @@ def fragen(geraet, merk_id):
       "ausgeschaltet) und der Ladelotse kann es anbieten, wenn das eingeschaltet ist.<br>Ein <b>Leih- oder "
       "Testgerät</b> wird nicht gemerkt, nie vom Ladelotsen angeboten und beim Beenden vergessen.<br><br>"
       "Später änderbar unter Datei → Gemerkte Ladegeräte …" % (
-         _h(geraet.info.name), _h(geraet.port), (" · " + _h(geraet.version)) if geraet.version else ""))
+         _h(geraet.info.name), _h(geraet.port), (" · " + _h(_version(geraet))) if geraet.version else ""))
    b_eigen = box.addButton("Eigenes Gerät merken", QtWidgets.QMessageBox.AcceptRole)
    b_leih = box.addButton("Leih- oder Testgerät (nicht merken)", QtWidgets.QMessageBox.DestructiveRole)
    box.addButton("Später", QtWidgets.QMessageBox.RejectRole)
@@ -361,8 +370,12 @@ def anzeige_auffrischen(alc):
             kw = getattr(kan, "kwidget", None)
             if kw is not None and kname:
                kw.titel.setText(kname)
+            # Mac-App 0.9.3 (neunter Windows-Test): kan.titel landet in gespeicherten Meldungen → deutsch (wird bei
+            # der Anzeige übersetzt); die Kachel zeigt die Sprache der Oberfläche
+            # 0.9.3 (ninth Windows test): kan.titel ends up in stored notes → German (translated when shown)
+            kname_de = (GM.kanal_name(e, nr, "de") if e else None) or kname
             if kname:
-               kan.titel = kname if einzeln else "%s · %s" % (kurz or g.name, kname)
+               kan.titel = kname_de if einzeln else "%s · %s" % (kurz or g.name, kname_de)
          g.kopf_zeigen()
       except Exception as x:
          import sys

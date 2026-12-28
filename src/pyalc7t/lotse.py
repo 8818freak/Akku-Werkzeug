@@ -605,7 +605,9 @@ def bewerten(a, zweck, geraete, schritt=0, profil=None, ausgeschaltete=None):
             ilad, ientl = round(ilad * 0.95 - 0.0005, 3), round(ientl * 0.95 - 0.0005, 3)
             e["hinweise"].append("Strom für die Gerätegrenze gesenkt")
          if m.strip():
-            ungeeignet.append(dict(eintrag, grund=m.strip().replace("\n", " "))); continue
+            # Mac-App 0.9.3: Zeilen mit „; “ verbinden – so übersetzt der Katalog jede Zeile
+            # 0.9.3: join lines with "; " so the catalogue translates each line
+            ungeeignet.append(dict(eintrag, grund="; ".join(z_.strip() for z_ in m.strip().splitlines() if z_.strip()))); continue
          fuehler = k in [int(x) for x in (getattr(b, "daten", {}) or {}).get("kanaele", {}).get("fuehler", [])]
          d = dauer_schaetzen(prog, a, ilad, ientl)
          bel = False if aus else belegt(w)      # nicht verbunden: Belegung unbekannt / not connected: unknown
@@ -796,27 +798,31 @@ def erstaufnahme_bewerten(a, gemessen_ah=None, ri_mohm=None, u_leer=None):
 
 def erstaufnahme_html(nummer):
    """Mac-App 0.7.0: Erstaufnahme als HTML-Kasten fürs Akkufenster; auffällig → gut sichtbarer Reklamationshinweis.
-   "" wenn keine Erstaufnahme gespeichert ist. / first check-in as an HTML box; needs attention → visible claim hint."""
+   "" wenn keine Erstaufnahme gespeichert ist. Mac-App 0.9.3: in der Sprache der Oberfläche.
+   first check-in as an HTML box; needs attention → visible claim hint. 0.9.3: in the UI language."""
    import html as _h
+   from .texte import uebersetzen as _tr
    e = erstaufnahme_von(nummer)
    if not e:
       return ""
    teile = []
    if e.get("gemessen_ah"):
-      teile.append("gemessen %s Ah" % _z(e["gemessen_ah"], 3))
+      teile.append(_tr("gemessen %s Ah" % _z(e["gemessen_ah"], 3)))
    if e.get("prozent") is not None:
-      teile.append("%s %% der Nennkapazität" % _z(e["prozent"], 1))
+      teile.append(_tr("%s %% der Nennkapazität" % _z(e["prozent"], 1)))
    if e.get("ri_mohm"):
       teile.append("Ri %s mΩ" % _z(e["ri_mohm"], 0))
    if e.get("u_leer"):
-      teile.append("Leerlauf %s V" % _z(e["u_leer"], 3))
+      teile.append(_tr("Leerlauf %s V" % _z(e["u_leer"], 3)))
    zeit = (e.get("zeit") or "")[:10]
    if e.get("auffaellig"):
       return ("<div style='border:2px solid #d22;background:#fdecea;padding:6px;margin:4px 0'>"
-              "<b style='color:#d22'>Erstaufnahme AUFFÄLLIG (%s)</b><br>%s<br><b>Bei einem neuen Akku reklamieren</b> "
-              "– Rechnung und diese Messung aufheben.</div>" % (_h.escape(zeit), _h.escape(" · ".join(teile))))
-   return ("<div style='border:1px solid #2a4;padding:6px;margin:4px 0'><b>Erstaufnahme (%s): %s</b>%s</div>"
-           % (_h.escape(zeit), _h.escape(e.get("urteil") or "gespeichert"),
+              "<b style='color:#d22'>%s</b><br>%s<br><b>%s</b> %s</div>" % (
+                 _h.escape(_tr("Erstaufnahme AUFFÄLLIG (%s)" % zeit)), _h.escape(" · ".join(teile)),
+                 _h.escape(_tr("Bei einem neuen Akku reklamieren")),
+                 _h.escape(_tr("– Rechnung und diese Messung aufheben."))))
+   return ("<div style='border:1px solid #2a4;padding:6px;margin:4px 0'><b>%s</b>%s</div>"
+           % (_h.escape(_tr("Erstaufnahme (%s): %s" % (zeit, e.get("urteil") or "gespeichert"))),
               ("<br>" + _h.escape(" · ".join(teile))) if teile else ""))
 
 
@@ -990,13 +996,15 @@ def offener_schritt(nummer):
    return None
 
 
-def warten_anlegen(nummer, zweck, gid, kanal, verbindung=False, geraet_name=""):
+def warten_anlegen(nummer, zweck, gid, kanal, verbindung=False, geraet_name="", benutzer=""):
    """„Warten mit Meldung, wenn frei“ merken. Mac-App 0.8.6: verbindung=True → warten, bis das (ausgeschaltete)
-   Gerät verbunden ist; dann Meldung und der Plan geht weiter.
-   remember "wait and notify when free"; 0.8.6: verbindung=True → wait until the device is connected."""
+   Gerät verbunden ist; dann Meldung und der Plan geht weiter. Mac-App 0.9.3: benutzer = wer wartet (Rolle „Einfach“
+   darf nur eigene Pläne abbrechen).
+   remember "wait and notify when free"; 0.8.6: verbindung=True → wait until the device is connected; 0.9.3:
+   benutzer = who waits (role "Simple" may abort only own plans)."""
    p = dict(nummer=nummer, zweck=zweck, schritte=[zweck], schritt=0, gid=gid, kanal=int(kanal),
             zustand="wartet_verbindung" if verbindung else "wartet",
-            start=datetime.datetime.now().replace(microsecond=0).isoformat())
+            start=datetime.datetime.now().replace(microsecond=0).isoformat(), benutzer=benutzer or "")
    if geraet_name:
       p["geraet_name"] = geraet_name
    with _LOCK:

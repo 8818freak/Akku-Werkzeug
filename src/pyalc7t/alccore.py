@@ -82,7 +82,7 @@ def encode_version(version_string):
 #
 PRODUCION= True       # Production/Development Version
 VERSION="1.1.1"       # pyalc7t version number
-MAC_VERSION="0.9.2"
+MAC_VERSION="0.9.3"
 # Mac-App 3.0: Programmname (deutsch, auch in englischen Texten; beim ersten Vorkommen mit Übersetzung)
 # program name (stays German in English texts; first occurrence with translation in brackets)
 APP_NAME = "Mathias Akku-Werkzeug"

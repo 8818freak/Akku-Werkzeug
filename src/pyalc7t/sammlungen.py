@@ -735,9 +735,12 @@ def befehl_gesperrt(b, seriennummer, faehigkeit):
    if not schreiben_freigegeben(b, seriennummer):
       return sperrtext(b, seriennummer)
    if not befehl_freigegeben(b, seriennummer, faehigkeit):
-      return ("Dieser Befehl ist bisher nur aus %s bekannt und am Gerät noch nicht bestätigt." %
-              {"quellen-1": "einer Quelle", "nein": "keiner gegengeprüften Quelle"}.get(
-                 b.zusatzbefehle_gegenprueft.get(faehigkeit, "nein"), "einer Quelle"))
+      # DE: Mac-App 0.9.3: in der Programmsprache (unter Englisch blieb der Hinweis deutsch)
+      # EN: 0.9.3: in the program language (the note stayed German in English)
+      from . import texte as _T
+      return _T.uebersetzen("Dieser Befehl ist bisher nur aus %s bekannt und am Gerät noch nicht bestätigt." %
+                            {"quellen-1": "einer Quelle", "nein": "keiner gegengeprüften Quelle"}.get(
+                               b.zusatzbefehle_gegenprueft.get(faehigkeit, "nein"), "einer Quelle"))
    return ""
 
 

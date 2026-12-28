@@ -978,8 +978,11 @@ def jetzt_sichern(parent=None):
 def export_dialog(parent=None):
    """Menü „Exportieren“: Zieldatei wählen und nach den Meßkurven fragen.
    Menu "export": choose the target file and ask about the curves."""
+   # Mac-App 0.9.3 (achter Windows-Test): vorgeschlagener Dateiname in der Programmsprache
+   # 0.9.3 (eighth Windows test): suggested file name in the program language
+   from . import texte as _TXT
    vorschlag = os.path.join(plattform.dokumente_ordner(),
-                            "Akku-Werkzeug Akkus %s.zip" % datetime.datetime.now().strftime("%Y-%m-%d"))
+                            _TXT.t("dateiname.datenbank", datum=datetime.datetime.now().strftime("%Y-%m-%d")))
    pfad, _ = QtWidgets.QFileDialog.getSaveFileName(parent, "Akku-Datenbank exportieren", vorschlag, "ZIP-Archiv (*.zip)")
    if not pfad:
       return None

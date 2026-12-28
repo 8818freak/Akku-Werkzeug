@@ -171,7 +171,9 @@ class B_Http(unittest.TestCase):
       from pyalc7t import webseiten as W
       self.assertIn("Handy per Code verbinden", W.KONTO)
       self.assertIn("benutzer/kopplung", W.KONTO)
-      self.assertIn("Per Code gekoppelte Handys", W.KONTO)
+      # Mac-App 0.9.3: gekoppelte Handys stehen jetzt mit allen Zugängen auf /zugaenge / now on /zugaenge
+      self.assertIn('href="/zugaenge"', W.KONTO)
+      self.assertIn("Gekoppelte Handys", W.ZUGAENGE)
 
 
 class C_Dialog(unittest.TestCase):

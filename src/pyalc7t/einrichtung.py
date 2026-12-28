@@ -40,6 +40,23 @@ ausfuehren = _ausfuehren_echt      # für Tests ersetzbar / replaceable for test
 VERDECKT = "••••••"
 NETZ_PROBEZEIT_S = 120
 MAX_AKTUALISIERUNG = 300 * 1024 * 1024
+# Mac-App 0.9.3: Einspielen wird vorgemerkt, solange Ladevorgänge laufen, und beginnt erst, wenn alle Kanäle so lange
+# frei sind (kurze Ruhezeit, damit ein gerade umgesteckter Akku nicht mitten im Start getroffen wird).
+# 0.9.3: installing is queued while charging processes run and only begins once all channels have been free this long
+# (short quiet time so a battery that was just re-plugged is not hit in the middle of its start).
+VORMERKUNG_RUHE_S = 60
+
+
+def belegte_kanaele(bild):
+   """Mac-App 0.9.3: laufende Kanäle eines Zustandsbilds als kurze Titel („Gerät · Kanal 2“).
+   0.9.3: running channels of a snapshot as short titles ("device · channel 2")."""
+   aus = []
+   for g in (bild or {}).get("geraete", []) or []:
+      for k in g.get("kanaele", []) or []:
+         if k.get("laeuft") or k.get("statuscode") in (2, 3, 4):
+            aus.append("%s · %d" % (g.get("anzeige") or g.get("name") or g.get("modell") or g.get("id") or "?",
+                                    int(k.get("nr") or 0)))
+   return aus
 
 
 def hat(programm):
@@ -326,7 +343,9 @@ class Einrichtung(object):
                continue
             alt = dict(S.STANDARD[teil], **(d.get(teil) or {}))
             for k, v in neu[teil].items():
-               if k not in S.STANDARD[teil] or (teil == "http" and k in ("token", "an", "heimnetz", "port")):
+               # Mac-App 0.9.3: HTTPS nur über https_setzen (eigene Prüfung) / HTTPS only via https_setzen
+               if k not in S.STANDARD[teil] or (teil == "http" and k in ("token", "an", "heimnetz", "port", "https",
+                                                                          "https_port", "nur_https")):
                   continue                         # Zugang zur Einrichtung bleibt / setup access stays
                if v == VERDECKT:
                   continue                         # unverändertes Paßwort / unchanged password
@@ -345,12 +364,41 @@ class Einrichtung(object):
          self.konfig_schreiben(d)
       return dict(ok=True, meldung="Schnittstellen gespeichert")
 
-   def passwort_erst(self, pw, name="admin"):
+   def https_setzen(self, neu):
+      """Mac-App 0.9.3: HTTPS ein/aus, Port und „nur HTTPS“ speichern; der Dienst lädt danach neu (verzögert, damit die
+      Antwort noch ankommt). Das Zertifikat erzeugt der Webserver beim Start. → dict(ok, meldung, adressen).
+      0.9.3: store HTTPS on/off, port and "https only"; the service reloads afterwards (delayed so the reply still
+      arrives). The web server creates the certificate when it starts."""
+      from . import schnittstellen as S, kopplung
+      with self.sperre:
+         d = self.grundkonfig()
+         h = dict(S.STANDARD["http"], **(d.get("http") or {}))
+         if "https" in neu:
+            h["https"] = bool(neu.get("https"))
+         if "nur_https" in neu:
+            h["nur_https"] = bool(neu.get("nur_https"))
+         if "https_port" in neu:
+            try:
+               h["https_port"] = int(neu.get("https_port"))
+            except (TypeError, ValueError):
+               raise ValueError("HTTPS: Port ungültig")
+         f = S.https_pruefen(h)
+         if f:
+            raise ValueError("; ".join(f))
+         d["http"] = h
+         self.konfig_schreiben(d)
+      threading.Timer(0.5, self.neu_laden).start()
+      return dict(ok=True, meldung="HTTPS-Einstellungen gespeichert – der Dienst startet die Webseite neu",
+                  adressen=kopplung.webadressen(h)["adressen"])
+
+   def passwort_erst(self, pw, name="admin", trotzdem=False):
       """Erster Benutzer (Verwalter) im Assistenten; gleichzeitig die Einwilligung, daß der Dienst im Heimnetz
-      erreichbar ist. / first user (administrator); at the same time consent to home-network reachability."""
+      erreichbar ist. Mac-App 0.9.3: Paßwortrichtlinie mit Rückfrage (trotzdem=True nach „trotzdem verwenden“).
+      first user (administrator); at the same time consent to home-network reachability. 0.9.3: password policy with
+      a question (trotzdem=True after "use anyway")."""
       if self.konto.hat_passwort():
          raise ValueError("Es gibt schon einen Benutzer – bitte anmelden")
-      self.konto.benutzer_anlegen(name or "admin", pw, "verwalter")
+      self.konto.benutzer_anlegen(name or "admin", pw, "verwalter", trotzdem=trotzdem)
       with self.sperre:
          d = self.grundkonfig()
          d.setdefault("einwilligung", datetime.date.today().isoformat())
@@ -365,13 +413,21 @@ class Einrichtung(object):
 
    # ------------------------------------------------------------------ Offline-Aktualisierung / offline update
    def aktualisierung_ordner(self):
-      return os.path.join(self.ordner, "Aktualisierung")
+      """Eingang für Aktualisierungen. Mac-App 0.9.3: auf dem Pi fest /var/lib/akkuwerkzeug/aktualisierung (Umgebung
+      aus der systemd-Einheit, nicht im RAM-Puffer), sonst wie bisher im Datenordner.
+      inbox for updates; 0.9.3: on the Pi fixed via the systemd unit's environment, otherwise in the data folder."""
+      return os.environ.get("AKKUWERKZEUG_AKTUALISIERUNG_ORDNER") or os.path.join(self.ordner, "Aktualisierung")
 
-   def aktualisierung_annehmen(self, quelle, laenge):
+   def _pi_orte(self):
+      """Orte des Pi-Aktualisierungswegs mit dem Eingang dieses Dienstes. / Pi update locations with this inbox."""
+      from . import piaktualisierung as PA
+      o = getattr(self, "pi_orte", None) or PA.Orte()
+      o.eingang = self.aktualisierung_ordner()
+      return o
+
+   def aktualisierung_annehmen(self, quelle, laenge, sp="de"):
       """Hochgeladene Datei streamend speichern, Signatur und Version prüfen, bereitlegen.
       stream the upload to disk, verify signature and version, stage it."""
-      from . import signatur
-      from .alccore import MAC_VERSION
       if laenge <= 0 or laenge > MAX_AKTUALISIERUNG:
          raise ValueError("Datei fehlt oder ist zu groß (höchstens %d MB)" % (MAX_AKTUALISIERUNG // 2 ** 20))
       o = self.aktualisierung_ordner()
@@ -380,26 +436,267 @@ class Einrichtung(object):
       rest = laenge
       with open(tmp, "wb") as f:
          while rest > 0:
-            b = quelle.read(min(rest, 1 << 20))
+            try:
+               b = quelle.read(min(rest, 1 << 20))
+            except OSError:              # Mac-App 0.9.3: Zeitgrenze/Abbruch → „abgebrochen“ / time-out → aborted
+               b = b""
             if not b:
                break
             f.write(b); rest -= len(b)
+      if rest:
+         os.unlink(tmp)
+         raise ValueError("Übertragung abgebrochen")
+      return self._bereitlegen(tmp, sp)
+
+   def _bereitlegen(self, tmp, sp="de"):
+      """Mac-App 0.9.3: gemeinsamer Prüfweg für Upload und Download: Signatur, Prüfsumme, Fassung und (mit
+      Aktualisierungshelfer) Paketname/Plattform prüfen, dann als einzige bereitgelegte Datei ablegen.
+      0.9.3: common check for upload and download: signature, checksum, version and (with the helper) package
+      name/platform, then stage it as the only staged file."""
+      from . import signatur, texte as T, piaktualisierung as PA
+      from .alccore import MAC_VERSION
+      o = self.aktualisierung_ordner()
       try:
-         if rest:
-            raise ValueError("Übertragung abgebrochen")
          kopf, lage = signatur.paket_datei_pruefen(tmp)
-         v = str(kopf.get("version") or "")
-         if signatur.version_tupel(v) <= signatur.version_tupel(MAC_VERSION):
-            raise ValueError("Fassung %s ist nicht neuer als die laufende %s" % (v, MAC_VERSION))
+         v = PA.kopf_pruefen(kopf, MAC_VERSION, streng=PA.helfer_da())
+         for n in os.listdir(o):                       # ältere bereitgelegte Dateien weg / drop older staged files
+            if n.endswith(".akkuupdate") and os.path.join(o, n) != tmp:
+               os.unlink(os.path.join(o, n))
          ziel = os.path.join(o, "akkuwerkzeug-%s.akkuupdate" % re.sub(r"[^0-9A-Za-z._-]", "_", v))
          os.replace(tmp, ziel)
          with open(os.path.join(o, "bereit.json"), "w", encoding="utf-8") as f:
             json.dump(dict(datei=ziel, version=v, plattform=kopf.get("plattform", ""), nutzlast_ab=lage,
+                           paket=kopf.get("deb_version", ""), sha256=kopf.get("sha256", ""),
+                           groesse=kopf.get("groesse", 0),
                            angenommen=datetime.datetime.now().replace(microsecond=0).isoformat()), f, ensure_ascii=False)
       finally:
          if os.path.exists(tmp):
             os.unlink(tmp)
-      helfer = os.environ.get("AKKUWERKZEUG_AKTUALISIEREN") or "/usr/lib/akkuwerkzeug/aktualisieren"
-      return dict(ok=True, version=v, meldung="Fassung %s geprüft und bereitgelegt. " % v + (
-         "Sie wird beim nächsten Neustart des Dienstes eingespielt." if os.path.exists(helfer) else
-         "Einspielen hier bitte von Hand (kein Aktualisierungshelfer installiert)."))
+      if PA.helfer_da():
+         m = T.t("piupd.bereit_helfer", sp, fassung=v)
+      else:
+         m = T.t("piupd.bereit_hand", sp, fassung=v)
+      return dict(ok=True, version=v, meldung=m)
+
+   def aktualisierung_stand(self, sp="de"):
+      """Mac-App 0.9.3: Stand für die Einrichtungsseite (laufende Fassung, bereitgelegt, letzter Lauf, Sicherungen,
+      Protokoll, Updatesuche). / 0.9.3: state for the setup page (running version, staged file, last run, backups,
+      protocol, update search)."""
+      from . import piaktualisierung as PA, updatepruefung as U
+      from .alccore import MAC_VERSION
+      d = PA.stand_lesen(self._pi_orte())
+      u = U.lesen()
+      e = u.get("ergebnis") or {}
+      pi = next((t for t in e.get("teile") or [] if t.get("teil") == "programm" and t.get("name")), None)
+      # Mac-App 0.9.3: Vormerkung (wartet auf freie Kanäle) und belegte Kanäle für die Anzeige
+      # 0.9.3: queued install (waiting for free channels) and busy channels for the display
+      v = self.vormerkung()
+      if v is not None and self._frei_seit is not None and not v.get("fehler"):
+         v = dict(v, frei_seit_s=int(time.monotonic() - self._frei_seit), ruhe_s=VORMERKUNG_RUHE_S)
+      d.update(vorgemerkt=v, belegt=self._belegt())
+      d.update(laufend=MAC_VERSION, asset=PA.ASSET_NAME % "X",
+               suche=dict(einwilligung=u.get("einwilligung"), automatisch=bool(u.get("automatisch")),
+                          geprueft=u.get("letzte_pruefung"), neueste=e.get("neueste"), neu=bool(e.get("neu")),
+                          fehler=e.get("fehler"), seite=e.get("seite"), paket=pi, laedt=bool(self._laedt)))
+      return d
+
+   _laedt = False
+   _automatik_zuletzt = -1e9
+
+   # Mac-App 0.9.3: belegte Kanäle (vom Dienst gesetzt: lambda → Liste kurzer Titel; ohne Dienst nie belegt)
+   # 0.9.3: busy channels (set by the service: lambda → list of short titles; without a service never busy)
+   belegt = None
+
+   def _belegt(self):
+      try:
+         return list(self.belegt() or []) if callable(self.belegt) else []
+      except Exception:
+         return []
+
+   def _vormerkung_pfad(self):
+      return os.path.join(self.aktualisierung_ordner(), "vorgemerkt.json")
+
+   def vormerkung(self):
+      """Mac-App 0.9.3: vorgemerktes Einspielen (dict) oder None. / 0.9.3: queued install (dict) or None."""
+      try:
+         with open(self._vormerkung_pfad(), encoding="utf-8") as f:
+            v = json.load(f)
+         return v if isinstance(v, dict) else None
+      except (OSError, ValueError):
+         return None
+
+   def _vormerkung_weg(self):
+      try:
+         os.unlink(self._vormerkung_pfad())
+         return True
+      except OSError:
+         return False
+
+   def aktualisierung_einspielen(self, wer="", sp="de"):
+      """Mac-App 0.9.3: Auftrag „einspielen“ für den root-Helfer schreiben (nur mit bereitgelegter Datei). Bei
+      „SD-Karte schonen“ gesperrt (mit Grund). Laufen noch Ladevorgänge, wird das Einspielen nur VORGEMERKT und
+      beginnt selbsttätig, sobald alle Kanäle VORMERKUNG_RUHE_S Sekunden frei sind (vormerkung_tick); abbrechbar.
+      0.9.3: write the "install" order for the root helper (only with a staged file). Blocked with "protect the SD
+      card" (with reason). While charging processes run, installing is only QUEUED and starts by itself once all
+      channels have been free for VORMERKUNG_RUHE_S seconds (vormerkung_tick); can be cancelled."""
+      from . import piaktualisierung as PA, texte as T
+      o = self._pi_orte()
+      b = PA.eingang_bereit(o)
+      if not b:
+         raise ValueError(T.t("piupd.nichts_bereit", sp))
+      if PA.wurzel_nur_lesen(o):
+         raise ValueError(T.t("piupd.nur_lesen", sp))
+      belegt = self._belegt()
+      if belegt:
+         if not PA.helfer_da():
+            raise ValueError(T.t("piupd.kein_helfer", sp))
+         v = dict(version=b.get("version"), datei=os.path.basename(b["datei"]), wer=str(wer or "")[:60],
+                  zeit=datetime.datetime.now().replace(microsecond=0).isoformat())
+         with open(self._vormerkung_pfad(), "w", encoding="utf-8") as f:
+            json.dump(v, f, ensure_ascii=False)
+         self._frei_seit = None
+         return dict(ok=True, vorgemerkt=True, belegt=belegt,
+                     meldung=T.t("piupd.vorgemerkt", sp, fassung=b.get("version"), anzahl=len(belegt)))
+      self._vormerkung_weg()
+      PA.auftrag_schreiben(o, "einspielen", datei=os.path.basename(b["datei"]), version=b.get("version"),
+                           wer=str(wer or "")[:60])
+      return dict(ok=True, meldung=T.t("piupd.auftrag_einspielen", sp, fassung=b.get("version")))
+
+   def vormerkung_abbrechen(self, sp="de"):
+      """Mac-App 0.9.3: vorgemerktes Einspielen aufheben (die bereitgelegte Datei bleibt).
+      0.9.3: cancel the queued install (the staged file stays)."""
+      from . import texte as T
+      ok = self._vormerkung_weg()
+      self._frei_seit = None
+      return dict(ok=True, meldung=T.t("piupd.vormerkung_aufgehoben" if ok else "piupd.keine_vormerkung", sp))
+
+   _frei_seit = None
+
+   def vormerkung_tick(self, jetzt=None):
+      """Mac-App 0.9.3: vom Dienst etwa sekündlich gerufen. Ist etwas vorgemerkt und sind alle Kanäle seit
+      VORMERKUNG_RUHE_S Sekunden frei, wird der Auftrag für den Helfer geschrieben. Ist die Datei weg oder eine andere
+      bereitgelegt, verfällt die Vormerkung. Ein Fehler (z. B. „SD-Karte schonen“ inzwischen an) bleibt in der
+      Vormerkung sichtbar, es wird dann nicht weiter versucht. Rückgabe: True, wenn der Auftrag geschrieben wurde.
+      0.9.3: called by the service about every second. If something is queued and all channels have been free for
+      VORMERKUNG_RUHE_S seconds, the order for the helper is written. If the file is gone or another one is staged,
+      the queue entry lapses. An error stays visible in the entry and is not retried. Returns True when written."""
+      v = self.vormerkung()
+      if not v or v.get("fehler"):
+         return False
+      from . import piaktualisierung as PA
+      o = self._pi_orte()
+      b = PA.eingang_bereit(o)
+      if not b or os.path.basename(b["datei"]) != v.get("datei"):
+         self._vormerkung_weg()
+         return False
+      jetzt = time.monotonic() if jetzt is None else jetzt
+      if self._belegt():
+         self._frei_seit = None
+         return False
+      if self._frei_seit is None:
+         self._frei_seit = jetzt
+      if jetzt - self._frei_seit < VORMERKUNG_RUHE_S:
+         return False
+      try:
+         PA.auftrag_schreiben(o, "einspielen", datei=v.get("datei"), version=v.get("version"),
+                              wer=(str(v.get("wer") or "") + " (vorgemerkt)")[:60])
+      except Exception as x:                      # noqa: BLE001 – Grund anzeigen statt Dienst stören / show reason
+         v["fehler"] = str(x)[:300]
+         try:
+            with open(self._vormerkung_pfad(), "w", encoding="utf-8") as f:
+               json.dump(v, f, ensure_ascii=False)
+         except OSError:
+            pass
+         return False
+      self._vormerkung_weg()
+      self._frei_seit = None
+      return True
+
+   def aktualisierung_verwerfen(self, sp="de"):
+      """Mac-App 0.9.3: bereitgelegte Datei wieder entfernen (auch eine Vormerkung). / 0.9.3: remove the staged file
+      again (and a queued install)."""
+      from . import texte as T
+      o = self.aktualisierung_ordner()
+      n = 0
+      for x in (os.listdir(o) if os.path.isdir(o) else []):
+         if x.endswith(".akkuupdate") or x in ("bereit.json", "vorgemerkt.json"):
+            os.unlink(os.path.join(o, x)); n += 1
+      return dict(ok=True, meldung=T.t("piupd.verworfen", sp) if n else T.t("piupd.nichts_bereit", sp))
+
+   def aktualisierung_zurueck(self, sicherung, wer="", sp="de"):
+      """Mac-App 0.9.3: Auftrag „zurück auf die Fassung dieser Sicherung“ schreiben. / 0.9.3: order a roll-back."""
+      from . import piaktualisierung as PA, texte as T
+      o = self._pi_orte()
+      sicherung = str(sicherung or "")
+      if not PA.SICHERUNG_ID.match(sicherung) or not os.path.isfile(os.path.join(o.sicherungen, sicherung + ".json")):
+         raise ValueError(T.t("piupd.sicherung_unbekannt", sp))
+      PA.auftrag_schreiben(o, "zurueck", sicherung=sicherung, wer=str(wer or "")[:60])
+      return dict(ok=True, meldung=T.t("piupd.auftrag_zurueck", sp))
+
+   # ------------------------------------------------------------------ Updatesuche / update search (0.9.3)
+   def suche_einstellen(self, d, sp="de"):
+      """Mac-App 0.9.3: Einwilligung zur Updatesuche geben/zurücknehmen bzw. die tägliche Suche schalten (ab Werk aus).
+      0.9.3: give/withdraw consent to the update search or switch the daily search (off by default)."""
+      from . import updatepruefung as U, texte as T
+      if "einwilligung" in d:
+         U.einwilligen(bool(d["einwilligung"]))
+      if "automatisch" in d:
+         U.einstellen(automatisch=bool(d["automatisch"]))
+      u = U.lesen()
+      return dict(ok=True, meldung=T.t("piupd.suche_an" if u.get("einwilligung") else "piupd.suche_aus", sp),
+                  einwilligung=u.get("einwilligung"), automatisch=bool(u.get("automatisch")))
+
+   def suche_jetzt(self, sp="de"):
+      """Mac-App 0.9.3: EINE Abfrage der Release-Liste (nur mit Einwilligung). / 0.9.3: ONE query (consent only)."""
+      from . import updatepruefung as U, texte as T
+      if not U.lesen().get("einwilligung"):
+         raise ValueError(T.t("piupd.keine_einwilligung", sp))
+      erg = U.pruefen()
+      if not erg.get("ok"):
+         return dict(ok=False, meldung=T.t("piupd.suche_fehler", sp, text=erg.get("fehler") or ""), ergebnis=erg)
+      if erg.get("neu"):
+         return dict(ok=True, meldung=T.t("piupd.suche_neu", sp, fassung=erg.get("neueste")), ergebnis=erg)
+      return dict(ok=True, meldung=T.t("piupd.suche_aktuell", sp), ergebnis=erg)
+
+   def suche_laden(self, sp="de"):
+      """Mac-App 0.9.3: das gefundene Pi-Paket auf Knopfdruck laden und denselben Prüfweg wie beim Upload gehen;
+      eingespielt wird erst nach einer weiteren Rückfrage. / 0.9.3: download the found Pi package on request and
+      run the same checks as for an upload; installing needs another confirmation."""
+      from . import updatepruefung as U, texte as T
+      u = U.lesen()
+      e = u.get("ergebnis") or {}
+      pi = next((t for t in e.get("teile") or [] if t.get("teil") == "programm" and t.get("name")), None)
+      if not u.get("einwilligung"):
+         raise ValueError(T.t("piupd.keine_einwilligung", sp))
+      if not pi or not str(pi.get("name")).endswith(".akkuupdate"):
+         raise ValueError(T.t("piupd.kein_paket", sp))
+      if self._laedt:
+         raise ValueError(T.t("piupd.laedt_schon", sp))
+      self._laedt = True
+      try:
+         o = self.aktualisierung_ordner()
+         ordner = os.path.join(o, "laden")
+         try:
+            pfad = U.herunterladen(dict(pi, name="download.akkuupdate"), ordner)
+         except (OSError, PermissionError) as x:
+            raise ValueError(T.t("piupd.laden_fehler", sp, text=str(x)[:200]))
+         tmp = os.path.join(o, "eingang.tmp")
+         os.replace(pfad, tmp)
+         return self._bereitlegen(tmp, sp)
+      finally:
+         self._laedt = False
+
+   def automatik_tick(self):
+      """Mac-App 0.9.3: vom Dienst etwa sekündlich gerufen; höchstens alle zehn Minuten nachsehen, ob die tägliche
+      Suche fällig ist (nur mit Einwilligung UND eingeschalteter Automatik), dann im Hintergrund suchen.
+      0.9.3: called by the service about every second; at most every ten minutes check whether the daily search
+      is due (consent AND automatic on only), then search in the background."""
+      jetzt = time.monotonic()
+      if jetzt - self._automatik_zuletzt < 600:
+         return False
+      self._automatik_zuletzt = jetzt
+      from . import updatepruefung as U
+      if not U.faellig():
+         return False
+      threading.Thread(target=U.pruefen, name="Updatesuche", daemon=True).start()
+      return True

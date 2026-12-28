@@ -14,6 +14,12 @@ pyserial==3.5
 # SkyRC MC3000: USB HID (hidapi, BSD selectable) and Bluetooth LE (bleak, MIT)
 hidapi==0.16.0
 bleak==3.1.0
+# 0.9.3: HTTPS-Zertifikate und Signaturpruefung (cryptography: Apache-2.0/BSD; cffi: MIT; pycparser: BSD),
+# Wheels fuer win_amd64 und Python 3.12/3.13 am 27.12.2026 geprueft
+# 0.9.3: HTTPS certificates and signature checks; wheels for win_amd64 and Python 3.12/3.13 checked 27.12.2026
+cryptography==51.0.1
+cffi==2.1.1
+pycparser==3.12
 # bleak unter Windows: WinRT-Anbindung. Bewusst die Reihe 3.x (bleak verlangt >=3.1; 4.x ist neuer, mit bleak 3.1.0
 # aber ungeprueft - im Zweifel die vorsichtigere Wahl).
 # bleak on Windows: WinRT binding. Deliberately the 3.x series (bleak requires >=3.1; 4.x is newer but untested with

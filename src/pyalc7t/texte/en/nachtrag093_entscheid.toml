@@ -1,0 +1,34 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3: Umsetzung der Entscheidungen zu den offenen Fragen – Englisch
+# Mathias Akku-Werkzeug – supplement 0.9.3: implementing the decisions on the open questions – English
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({text}, {fassung}, {anzahl}, {kanaele}, {zeit}, {wer}, {s}).
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[rollen]
+betrachter = "Viewer"
+einfach = "Simple"
+bediener = "Operator"
+verwalter = "Administrator"
+
+[einfach]
+spannung_gesperrt = "{text} So this battery is not started here – please ask an administrator."
+
+[flachkopf]
+einlegen = "Flat-top cell (no positive nub): make sure of good contact when inserting. If it does not reach the positive contact, the device reports “no battery” – then use a small magnet (e.g. neodymium 5 × 2 mm, not protruding over the edge) or a brass cap; do not solder."
+
+[piupd]
+einspielen_gesperrt = "Installing blocked:"
+vorgemerkt = "Queued: version {fassung} will be installed as soon as all charging processes have finished ({anzahl} still running)."
+vorgemerkt_titel = "Waiting until all processes have finished: version {fassung} will then be installed."
+vorgemerkt_von = "Queued {zeit} by {wer}."
+vorgemerkt_belegt = "Still busy: {kanaele}."
+vorgemerkt_frei = "All channels are free – installing begins in about {s} seconds."
+vormerkung_abbrechen = "Cancel queued install"
+vormerkung_aufgehoben = "Queued install cancelled – nothing will be installed. The staged file stays."
+keine_vormerkung = "Nothing is queued."
+vormerkung_fehler = "The queued install could not begin: {text}"
+frage_vormerken = "{anzahl} charging processes are still running ({kanaele}).\n\nQueue version {fassung}? It will then be installed automatically as soon as all channels have been free for one minute. As always, a backup is made first; the service is unreachable for about one to three minutes. The queued install can be cancelled until then."

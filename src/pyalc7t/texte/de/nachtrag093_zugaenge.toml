@@ -1,0 +1,95 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3: Paßwortrichtlinie, Benutzeranmeldung, Zugänge, eigene Webadresse – Deutsch
+# Mathias Akku-Werkzeug – supplement 0.9.3: password policy, user sign-in, accesses, own web address – German
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({n}, {regeln}, {gruende}, {name}, {benutzer}, {adresse}, {port}).
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Paßwortrichtlinie (Programm, Webseite, App) / password policy
+[pw]
+regel_laenge = "mindestens {n} Zeichen"
+regel_ziffer = "mit Ziffer"
+regel_sonderzeichen = "mit Sonderzeichen"
+regel_gross_klein = "mit Groß- und Kleinbuchstaben"
+regeln_empfohlen = "Paßwort-Empfehlung: {regeln}. Kürzere oder einfachere Paßwörter gehen nach einer Rückfrage."
+regeln_hart = "Paßwort-Vorschrift (vom Verwalter eingestellt): {regeln}."
+grund_leer = "leer"
+grund_laenge = "kürzer als {n} Zeichen"
+grund_ziffer = "ohne Ziffer"
+grund_sonderzeichen = "ohne Sonderzeichen"
+grund_gross_klein = "ohne Groß- und Kleinbuchstaben"
+grund_rand = "Leerzeichen am Anfang oder Ende"
+abgelehnt = "Paßwort nicht angenommen ({gruende}). {regeln} Bitte die Eingabe anpassen."
+warnung = "Hinweis zum Paßwort: {gruende}. {regeln} Trotzdem verwenden?"
+neues = "Neues Paßwort"
+wiederholen = "Paßwort wiederholen"
+live_ok = "✓ erfüllt die Regeln"
+live_warnung = "Hinweis: {gruende} (geht nach Rückfrage)"
+live_hart = "Nicht erlaubt: {gruende}"
+verschieden = "Die beiden Eingaben sind verschieden."
+regeln_titel = "Paßwortregeln"
+regeln_knopf = "Paßwortregeln …"
+regeln_erklaerung = "Gilt für neue Paßwörter (Benutzer, Programmsperre). Bestehende Paßwörter funktionieren weiter. Ab Werk ist alles nur eine Empfehlung: Wer davon abweicht, wird gefragt, aber nicht gehindert. Nur mit „hart durchsetzen“ wird abgelehnt."
+mindestlaenge = "Mindestlänge"
+verlangt_ziffer = "Ziffer verlangen"
+verlangt_sonderzeichen = "Sonderzeichen verlangen"
+verlangt_gross_klein = "Groß- und Kleinbuchstaben verlangen"
+hart = "hart durchsetzen (sonst nur Empfehlung mit Rückfrage)"
+so_steht_es = "So steht es dann an jedem Paßwortfeld:"
+nicht_gespeichert = "Nicht gespeichert – bitte das Paßwort anpassen."
+neues_fuer = "Neues Paßwort für {benutzer}:"
+gespeichert = "Paßwortregeln gespeichert."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Benutzeranmeldung und Zugänge / user sign-in and accesses
+[zugang]
+anmeldung_aus = "Die Benutzeranmeldung ist am Rechner ausgeschaltet – Schnittstellen → HTTP / Webseite. Zugang nur mit dem Zugangsschlüssel (Token) oder einem per Code gekoppelten Handy."
+schalter_hinweis = "Benutzer anlegen oder ändern (Knopf „Benutzer …“) wirkt sofort. Der Schalter „Benutzeranmeldung“ wirkt erst nach „Speichern“."
+benutzer_hinweis = "Änderungen in diesem Fenster wirken sofort. Ob man sich mit Benutzer und Paßwort anmelden kann, bestimmt der Schalter „Benutzeranmeldung“ im Reiter „HTTP / Webseite“ – er wirkt erst nach „Speichern“."
+sitzungen_beendet = "Benutzeranmeldung ausgeschaltet: {n} Paßwort-Anmeldungen beendet. Per Code gekoppelte Handys ruhen, bis die Benutzeranmeldung wieder an ist."
+titel = "Zugänge und Handys"
+knopf = "Zugänge und Handys …"
+einleitung = "Alle Zugänge zu Webseite und Schnittstelle (früher „Gekoppelte Handys“): per Code gekoppelte Handys, angemeldete Benutzer-Sitzungen und Zugriffe mit dem Zugangsschlüssel (Token)."
+art_kopplung = "per Code gekoppelt (wie Token)"
+art_kopplung_benutzer = "per Code gekoppelt (Benutzer {benutzer})"
+art_sitzung = "angemeldet (Benutzer {benutzer})"
+art_token = "mit Zugangsschlüssel (Token)"
+ruht = "ruht – Benutzeranmeldung aus"
+sp_name = "Gerät / Name"
+sp_art = "Zugang"
+sp_angelegt = "seit"
+sp_zuletzt = "zuletzt"
+sp_adresse = "Adresse"
+entziehen = "Entziehen / abmelden …"
+frage_entziehen = "Zugang „{name}“ entziehen? Das Gerät muß sich danach neu anmelden bzw. neu koppeln."
+frage_token = "Es gibt nur EINEN Zugangsschlüssel (Token). Ihn zu entziehen heißt: ein neues Token erzeugen. Danach müssen alle Programme und Handys, die das Token benutzen (Home Assistant, Skripte, Handys mit Token), das neue eintragen. Per Code gekoppelte Handys und Benutzer-Anmeldungen bleiben. Neues Token erzeugen?"
+token_neu_ok = "Neues Token erzeugt. Bitte in allen Programmen eintragen, die das Token benutzen."
+entzogen = "Zugang entzogen."
+unbekannt = "Zugang unbekannt"
+keine = "Keine Zugänge bekannt."
+token_hinweis = "Zugriffe mit dem Token werden nur mit Adresse, Programmkennung und Zeit vermerkt (höchstens {n} Einträge), nie mit dem Token selbst."
+zur_seite = "Alle Zugänge und Handys (Code, Anmeldungen, Token) →"
+token_neu_knopf = "Token neu erzeugen …"
+programm = "Programm/Browser"
+recht_fehlt = "Recht „Benutzer verwalten“ fehlt"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Eigene Webadresse (Programm, Reiter „HTTP / Webseite“) / own web address
+[webadr]
+titel = "Adressen der Webseite"
+kopieren = "kopieren"
+oeffnen = "im Browser öffnen"
+nur_lokal = "Nur auf diesem Rechner erreichbar. Für Handys und andere Rechner „auch aus dem Heimnetz erreichbar“ anhaken und speichern."
+aus = "Die HTTP-Schnittstelle ist aus – nach dem Einschalten und Speichern stehen hier die Adressen."
+kopiert = "Adresse kopiert: {adresse}"
+gespeichert_gilt = "Es gelten die gespeicherten Einstellungen (Port {port})."
+keine = "Keine Heimnetz-Adresse gefunden – ist der Rechner im Netz?"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Android-App
+[app_zugang]
+benutzeranmeldung_aus = "Die Benutzeranmeldung ist am Rechner ausgeschaltet. Am Rechner unter Schnittstellen → HTTP / Webseite „Benutzeranmeldung“ anhaken und speichern – oder hier „Zugangsschlüssel (Token)“ wählen bzw. per Code verbinden."

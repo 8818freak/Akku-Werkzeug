@@ -48,25 +48,31 @@ def _fenster():
 
 
 def menue(geraet, m):
+   """Gerätemenü: nur Funktionen, die die Treiberdatei als Fähigkeit nennt. Mac-App 0.9.3: Beschriftungen aus dem
+   Textkatalog (vorher blieben sie in der englischen Oberfläche teils deutsch).
+   device menu: only functions the driver file names as capability. 0.9.3: labels from the text catalogue (before,
+   some stayed German in the English UI)."""
+   from . import texte as _T
    co = geraet.commobject
    b = co.b
    # Mac-App 3.1: nur Funktionen, die die Treiberdatei als Fähigkeit nennt / only capabilities of the driver file
    punkte = []
    if b.kann("datenbank"):
-      punkte.append(("Akku-Datenbank im Gerät …", lambda: _fenster().zeigen("db:%s" % geraet.name, lambda: DatenbankDialog(geraet))))
+      punkte.append((_T.t("desktop093.menue_datenbank"), lambda: _fenster().zeigen("db:%s" % geraet.name, lambda: DatenbankDialog(geraet))))
    if b.parameter:
-      punkte.append(("Akku-Typ-Parameter und Einstellungen …", lambda: _fenster().zeigen("param:%s" % geraet.name, lambda: ParameterDialog(geraet))))
+      punkte.append((_T.t("desktop093.menue_parameter"), lambda: _fenster().zeigen("param:%s" % geraet.name, lambda: ParameterDialog(geraet))))
    for art, g in b.parameter.items():
       if g.get("freischaltung") and g.get("nur_lesen"):
-         punkte.append(("%s prüfen und freischalten …" % g.get("titel", art).split(" (")[0],
+         punkte.append((_T.t("desktop093.menue_freischalten",
+                             titel=_T.uebersetzen(g.get("titel", art).split(" (")[0])),
                         lambda a=art: FreischaltDialog(geraet, a).exec()))
    if b.kann("logger"):
-      punkte.append(("Datenlogger auslesen …", lambda: logger_auslesen(geraet)))
+      punkte.append((_T.t("desktop093.menue_logger_lesen"), lambda: logger_auslesen(geraet)))
    if b.kann("logger_loeschen"):
-      punkte.append(("Datenlogger löschen …", lambda: logger_loeschen(geraet)))
+      punkte.append((_T.t("desktop093.menue_logger_loeschen"), lambda: logger_loeschen(geraet)))
    if b.kann("sicherung"):
-      punkte.append(("Geräteeinstellungen sichern …", lambda: sicherung_anlegen(geraet)))
-      punkte.append(("Geräteeinstellungen wiederherstellen …", lambda: sicherung_zurueck(geraet)))
+      punkte.append((_T.t("desktop093.menue_sichern"), lambda: sicherung_anlegen(geraet)))
+      punkte.append((_T.t("desktop093.menue_zurueck"), lambda: sicherung_zurueck(geraet)))
    if b.daten.get("pruefung", {}).get("schritte"):
       from . import pruefassistent
       punkte.append(("Genauigkeit prüfen (Prüfassistent) …", lambda: pruefassistent.dialog(geraet)))
@@ -76,11 +82,10 @@ def menue(geraet, m):
    # Mac-App 3.9: Treibertest / driver test
    from . import treibertestdialog
    punkte.append(("Treibertest …", lambda: treibertestdialog.dialog(geraet)))
-   punkte.append(("Geräteinfo und Temperaturen …", lambda: info_zeigen(geraet)))
-   punkte.append(("Firmware – Hinweise …", lambda: firmware_hinweis(geraet)))
+   punkte.append((_T.t("desktop093.menue_info"), lambda: info_zeigen(geraet)))
+   punkte.append((_T.t("desktop093.menue_firmware"), lambda: firmware_hinweis(geraet)))
    # Mac-App 0.9.2: Unterlagen und Artikel je Gerät / documents and articles per device
-   from . import texte as _T092
-   punkte.append((_T092.t("unterlagen.knopf"), lambda: unterlagen_zeigen(geraet)))
+   punkte.append((_T.t("unterlagen.knopf"), lambda: unterlagen_zeigen(geraet)))
    for text, fn in punkte:
       a = m.addAction(text)
       a.setMenuRole(QtGui.QAction.NoRole)
@@ -232,7 +237,11 @@ class DatenbankDialog(QtWidgets.QDialog):
    def sichern(self):
       """Alle 40 Zeilen als JSON-Datei speichern. / save all 40 rows as a JSON file."""
       import json
-      pfad, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Datenbank sichern", os.path.expanduser("~/ALC-Datenbank.json"), "JSON (*.json)")
+      # Mac-App 0.9.3 (achter Windows-Test): vorgeschlagener Dateiname in der Programmsprache
+      # 0.9.3 (eighth Windows test): suggested file name in the program language
+      from . import texte as _TXT
+      pfad, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Datenbank sichern", os.path.join(
+         os.path.expanduser("~"), _TXT.t("dateiname.alc_datenbank")), "JSON (*.json)")
       if pfad:
          with open(pfad, "w", encoding="utf-8") as f:
             json.dump([vars(self._eintrag(r)) for r in range(40)], f, ensure_ascii=False, indent=1)
@@ -310,22 +319,29 @@ class ParameterDialog(QtWidgets.QDialog):
             hoechst = ((1 << (8 * f.bytes)) - 1) / f.teiler
             sp.setRange(f.min if f.min is not None else 0, f.max if f.max is not None else hoechst)
             sp.setSuffix((" " + f.einheit) if f.einheit else "")
+            # Mac-App 0.9.3 (vierter Windows-Test): Hinweiszeilen einzeln übersetzen – der mehrzeilige Gesamttext
+            # steht nicht im Katalog; Einheit („V/Zelle“) ebenfalls
+            # 0.9.3 (fourth Windows test): translate the tooltip lines one by one – the multi-line whole is not in
+            # the catalogue; the unit ("V/Zelle") too
+            from . import texte as _T
+            _u = _T.uebersetzen
+            einheit = _u(f.einheit) if f.einheit else ""
             tip = []
             if f.vorgabe is not None:
-               tip.append("Vorgabe: %s %s" % (f.vorgabe, f.einheit))
+               tip.append(_u("Vorgabe: %s %s") % (f.vorgabe, einheit))
             if f.min is not None or f.max is not None:
-               tip.append("Bereich: %s – %s %s" % (f.min if f.min is not None else 0, f.max if f.max is not None else hoechst, f.einheit))
+               tip.append(_u("Bereich: %s – %s %s") % (f.min if f.min is not None else 0, f.max if f.max is not None else hoechst, einheit))
             if f.hinweis:
-               tip.append(f.hinweis)
+               tip.append(_u(f.hinweis))
             sp.setToolTip("\n".join(tip))
             if self.co.b.parameter[art].get("nur_lesen") or not self.co.b.parameter[art].get("schreiben"):
                # Mac-App 3.2: nach Freischaltung am Gerät sind die bestätigten Felder änderbar
                frei = self.co.freigeschaltet(art) if hasattr(self.co, "freigeschaltet") else []
                if f.name in frei and self.co.b.parameter[art].get("schreiben"):
-                  sp.setToolTip(sp.toolTip() + "\nAm Gerät bestätigt und freigeschaltet.")
+                  sp.setToolTip(sp.toolTip() + _u("\nAm Gerät bestätigt und freigeschaltet."))
                else:
                   sp.setEnabled(False)
-                  sp.setToolTip(sp.toolTip() + "\nNur lesbar (Schreiben erst nach Prüfung am Gerät, Menü „… prüfen und freischalten“).")
+                  sp.setToolTip(sp.toolTip() + _u("\nNur lesbar (Schreiben erst nach Prüfung am Gerät, Menü „… prüfen und freischalten“)."))
             label = QtWidgets.QLabel(f.titel + ":")
             if f.experte:
                label.setStyleSheet("color: gray")
@@ -811,8 +827,12 @@ def sicherung_anlegen(geraet):
 
    def fertig(s):
       """Speicherort fragen, speichern und Zusammenfassung zeigen. / ask for a location, save, show a summary."""
-      vorschlag = os.path.join(os.path.expanduser("~/Documents"), "%s Geräteeinstellungen %s.json" % (
-         geraet.name.replace("/", "-"), datetime.datetime.now().strftime("%Y-%m-%d %H%M")))
+      # Mac-App 0.9.3 (achter Windows-Test): vorgeschlagener Dateiname in der Programmsprache
+      # 0.9.3 (eighth Windows test): suggested file name in the program language
+      from . import texte as _TXT
+      vorschlag = os.path.join(os.path.expanduser("~/Documents"), _TXT.t(
+         "dateiname.geraeteeinstellungen", geraet=geraet.name.replace("/", "-"),
+         zeit=datetime.datetime.now().strftime("%Y-%m-%d %H%M")))
       pfad, _ = QtWidgets.QFileDialog.getSaveFileName(geraet.ui, "Geräteeinstellungen sichern", vorschlag, "JSON (*.json)")
       if not pfad:
          return

@@ -325,13 +325,23 @@ def daten_text(nr):
    modell = " ".join(x for x in (a["hersteller"], a["typbez"]) if x) or (a["vname"] or "")
    if modell:
       teile.append(modell)
+   # DE: Mac-App 0.9.3 (fünfter Windows-Test): Wort „Kauf“, Dezimalzeichen und Datumsform nach der Programmsprache
+   #     (Deutsch unverändert; sonst „bought 2024-03“, „1.92 Ah (2026-12-05)“).
+   # EN: 0.9.3 (fifth Windows test): word, decimal mark and date form per program language (German unchanged).
+   from .etiketten_bauform import _englisch, _wort
+   en = _englisch()
    kd = (a["kaufdatum"] if "kaufdatum" in a.keys() else "") or ""
    if kd:
-      teile.append("Kauf " + (("%s.%s" % (kd[5:7], kd[:4])) if len(kd) >= 7 and kd[4] == "-" else kd))
+      iso = len(kd) >= 7 and kd[4] == "-"
+      teile.append(_wort("Kauf") + " " + ((kd[:7] if en else "%s.%s" % (kd[5:7], kd[:4])) if iso else kd))
    try:
       g, am = gemessene_kapazitaet(nr)
       if g:
-         teile.append("%s Ah (%s)" % (("%.2f" % g).replace(".", ","), "%s.%s.%s" % (am[8:10], am[5:7], am[2:4]) if am and len(am) >= 10 else ""))
+         zahl = "%.2f" % g
+         tag = ""
+         if am and len(am) >= 10:
+            tag = am[:10] if en else "%s.%s.%s" % (am[8:10], am[5:7], am[2:4])
+         teile.append("%s Ah (%s)" % (zahl if en else zahl.replace(".", ","), tag))
    except Exception:
       pass
    return " · ".join(teile)
@@ -540,12 +550,17 @@ class EtikettenDialog(QtWidgets.QDialog):
       n = je_seite(f)
       self.start.setEnabled(bool(f["papier"]))
       self.start.setMaximum(max(1, n))
+      from . import texte as _T
       if f["papier"]:
          ueber = f["links"] + f["spalten"] * f["b"] + (f["spalten"] - 1) * f["abstand_x"] > f["papier"][0] + 0.01 or \
                  f["oben"] + f["zeilen"] * f["h"] + (f["zeilen"] - 1) * f["abstand_y"] > f["papier"][1] + 0.01
-         t = "%d Etiketten je Bogen." % n + (" Achtung: das Raster ist größer als der Bogen." if ueber else "")
+         # DE: Mac-App 0.9.3: Teilstücke in der Programmsprache / EN: 0.9.3: pieces in the program language
+         from . import texte as _T
+         t = _T.uebersetzen("%d Etiketten je Bogen." % n) + (
+            " " + _T.uebersetzen("Achtung: das Raster ist größer als der Bogen.") if ueber else "")
       else:
-         t = "Ein Etikett je Seite – im Druckdialog den Etikettendrucker und die passende Etikettengröße wählen, Skalierung 100 %."
+         t = _T.uebersetzen("Ein Etikett je Seite – im Druckdialog den Etikettendrucker und die passende Etikettengröße "
+                            "wählen, Skalierung 100 %.")
       liste = _nummern_text(self.nummern.text())
       nr = liste[0] if liste else "123"
       bez = ""
@@ -557,18 +572,18 @@ class EtikettenDialog(QtWidgets.QDialog):
          except Exception:
             pass
       elif self.mit_bez.isChecked():
-         bez = "Beispiel-Akku"
+         bez = _T.uebersetzen("Beispiel-Akku")             # Mac-App 0.9.3: Programmsprache / program language
       if self.mit_daten.isChecked():
-         d = daten_text(nr) if liste else "eneloop BK-3MCCE · Kauf 03.2024 · 1,92 Ah (05.12.26)"
+         d = daten_text(nr) if liste else _T.uebersetzen("eneloop BK-3MCCE · Kauf 03.2024 · 1,92 Ah (05.12.26)")
          if d:
             bez = (bez + " · " + d) if bez else d
       img = etikett_bild(nr, bez, f, dpi=300, rahmen=True)
       from . import etiketten_bauform as EB
       if EB.code_art() == "qr":
          m, ecc, modul = qr_waehlen(kennung(nr), min(f["b"], f["h"]))
-         t += " QR-Inhalt „%s“, Fehlerkorrektur %s." % (kennung(nr), ecc)
+         t += _T.uebersetzen(" QR-Inhalt „%s“, Fehlerkorrektur %s.") % (kennung(nr), ecc)
       else:
-         t += " DataMatrix-Inhalt „%s“." % EB.kennung_kurz(nr)
+         t += _T.uebersetzen(" DataMatrix-Inhalt „%s“.") % EB.kennung_kurz(nr)   # 0.9.3: übersetzt / translated
       self.info.setText(t)
       pm = QtGui.QPixmap.fromImage(img)
       self.bild.setPixmap(pm.scaled(QtCore.QSize(640, 180), QtCore.Qt.KeepAspectRatio, QtCore.Qt.SmoothTransformation))
@@ -586,7 +601,11 @@ class EtikettenDialog(QtWidgets.QDialog):
          import os
          ordner = os.path.expanduser("~")
       import os
-      vorschlag = os.path.join(ordner, "Akku-Etiketten %s.pdf" % ("-".join(liste[:3]) + ("…" if len(liste) > 3 else "")))
+      # Mac-App 0.9.3 (achter Windows-Test): vorgeschlagener Dateiname in der Programmsprache
+      # 0.9.3 (eighth Windows test): suggested file name in the program language
+      from . import texte as _TXT
+      vorschlag = os.path.join(ordner, _TXT.t("dateiname.etiketten",
+                                              akkus="-".join(liste[:3]) + ("…" if len(liste) > 3 else "")))
       # Mac-App 0.8.8: „Speichern“ / „Speichern und öffnen“ statt automatisch öffnen / two buttons instead of auto-open
       from .speichern import speichern_unter, oeffnen_falls
       pfad, oeffnen = speichern_unter(self, "Etiketten sichern", vorschlag, "PDF (*.pdf)", "pdf")

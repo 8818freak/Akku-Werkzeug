@@ -49,7 +49,8 @@ a { color: #1f4f8f; }
 <p class="kopf"><img src="../gemeinsam/kopf.png" alt="" style="height:22mm;width:auto"></p>
 <h1 id="anfang">Interfaces and drivers</h1>
 <p class="untertitel">HTTP/JSON interface, MQTT, webhook, home automation, charger drivers, battery templates and device overview</p>
-<p class="kopfzeile">Mathias Akku-Werkzeug (Mathias' battery tool) · version <span class="fassung">0.9.2</span> · as of 27.12.2026</p>
+<p class="kopfzeile">Mathias Akku-Werkzeug (Mathias' battery tool) · version <span class="fassung">0.9.3</span> · as of 27.12.2026</p>
+<p class="download" style="font-size:12pt;margin:6pt 0;padding:4pt 8pt;background:#eef5ec;border-left:4px solid #3a8a3a"><b>Download:</b> <a href="https://github.com/8818freak/Akku-Werkzeug/releases">github.com/8818freak/Akku-Werkzeug/releases</a></p>
 <p>This manual is the third of three. It is meant for everyone who wants to connect “Mathias Akku-Werkzeug” to other
 programs (phone app, home automation, own scripts) or write their own <b>charger drivers</b> and <b>battery templates</b>. It
 also states honestly how far each charger has been tested so far
@@ -117,6 +118,8 @@ of their owners.</p>
 <li><a href="#ep-einrichtung">Setup (service)</a></li>
 <li><a href="#ep-frei">Without sign-in: help, licence, texts, design</a></li>
 <li><a href="#ep-aktualisierung">About and updates</a></li>
+<li><a href="#ep-zugaenge">Accesses</a></li>
+<li><a href="#ep-einfach">Role “Simple”: simple interface</a></li>
 </ol></li>
 <li><a href="#web">Built-in web page and scanning</a>
 </li>
@@ -314,9 +317,12 @@ as described in the manual “Interfaces and drivers” (<a href="#treibertest">
 browser” passes the access token in the address after the <code>#</code>, so it never reaches the server log. This tab also
 holds the switches <b>control</b>, <b>print labels</b> and <b>create batteries and battery types</b> (all off by default,
 <a href="#anmeldung">chapter 5</a>).</li>
-<li>Optionally <b>user sign-in</b> (off by default): tick it, create the first user with “Users …” (it becomes administrator),
-further users with the role viewer, operator or administrator. Then e.g. the Android app signs in with user name and password
+<li>Optionally <b>user sign-in</b> (off by default): tick it and save (the switch only applies after “Save”), create the first
+user with “Users …” (it becomes administrator), further users with the role viewer, simple, operator or administrator. Then e.g. the Android app signs in with user name and password
 and gets only its own notifications; the access token stays valid as machine access (<a href="#anmeldung">chapter 5</a>).</li>
+<li>Since 0.9.3 the same tab lists the <b>addresses of the web page</b> (each with “copy” and “open in browser”) and has the
+button <b>“Accesses and phones …”</b> (<a href="#ep-zugaenge">section 6.17</a>).</li>
+<li>Also there: <b>switch on HTTPS</b> (since 0.9.3, off by default, default port 8658, “http and https” or “https only”) with an own certificate authority; details in <a href="#ep-https">section 6.19</a> and in the manual “Setup and administration” (<a href="../einrichtung/einrichtung.en.html#webseite">section 6.3</a>).</li>
 <li>Tab <b>MQTT / Home Assistant</b>: broker, port, user, password, TLS, topic prefix (default <code>akkuwerkzeug</code>, only
 a–z, 0–9 and “_”).</li>
 <li>Tab <b>Notifications</b>: delivery via MQTT, AGFEO HTTP sensors and <a href="#webhook">webhook</a>.</li>
@@ -439,17 +445,23 @@ addition. Programs should evaluate numeric codes and fields, not the texts.</p>
 <tr><th style="width:12%">Code</th><th>Meaning</th></tr>
 <tr><td>200</td><td class="lang">Success. Calls with <code>"ok"</code> additionally return <code>true</code>.</td></tr>
 <tr><td>400</td><td class="lang">Invalid value: broken JSON, parameter missing or out of range, invalid channel, “Leg los” (go)
-without <code>"bestaetigt": true</code>, unknown purpose, invalid date, number already taken.</td></tr>
+without <code>"bestaetigt": true</code>, unknown purpose, invalid date, number already taken. Password violates the password
+rules (since 0.9.3): <code>"code": "passwort_warnung"</code> (recommendation only, <code>"rueckfrage": true</code> – resend with
+<code>"trotzdem": true</code>) or <code>"code": "passwort_regel"</code> (strictly refused, with the reason).</td></tr>
 <tr><td>401</td><td class="lang">Access token or session key missing or wrong (“Token fehlt oder falsch”, “Bitte anmelden”); in the
 service with setup before the first user: “Zuerst den ersten Benutzer anlegen”.</td></tr>
 <tr><td>403</td><td class="lang">Right missing (e.g. “Recht „Kanäle steuern“ fehlt”), interface switch off (control, printing,
 creating batteries), request not from the home network, charging pilot switched off, call requires user sign-in, pairing code
-invalid, start refused by the device.</td></tr>
+invalid, start refused by the device. Since 0.9.3 with <code>"code"</code>: <code>"benutzeranmeldung_aus"</code> (password
+sign-in while user sign-in is off) and <code>"einfach"</code> (path not allowed for the role “Simple”,
+<a href="#ep-einfach">section 6.18</a>).</td></tr>
 <tr><td>404</td><td class="lang">Path, device, battery, process, plan or session unknown; API version unknown; web page switched off;
 setup not available in the desktop program.</td></tr>
 <tr><td>405</td><td class="lang">Wrong method (“Bitte POST mit JSON”, “Nur GET”).</td></tr>
 <tr><td>409</td><td class="lang">Conflict: an open plan already exists for the battery or a start is in progress, the device is not
-set up suitably, stopping failed, pairing not available, user code while user sign-in is off.</td></tr>
+set up suitably, stopping failed, pairing not available, user code while user sign-in is off; <code>einfach/start</code> if the
+battery is not seated correctly (<code>"code": "spannung"</code>), and for the role “Simple” (<code>einfach/start</code> and
+<code>lotse/start</code>) if the voltage check warns (<code>"code": "spannung_warnung"</code>, since 0.9.3).</td></tr>
 <tr><td>413</td><td class="lang">Request larger than 64 KiB (exception: uploading an update in the service).</td></tr>
 <tr><td>429</td><td class="lang">Too many failed pairing attempts (at most 5 per minute and address).</td></tr>
 <tr><td>500</td><td class="lang">Internal error (e.g. PDF not created, charging pilot evaluation failed); the text names the reason.</td></tr>
@@ -490,7 +502,8 @@ a user code. Rights by role and individual rights of the user; the interface swi
 addition. Revocable per device.</td></tr>
 <tr><td class="lang"><b>Device key</b> from pairing without a user</td><td class="lang">Comes from <code>POST /api/v1/koppeln</code> with
 a code from Interfaces → HTTP. Same rights as the access token; stored only as a checksum in <code>Kopplungen.json</code>,
-revocable in the program under “Paired phones …”.</td></tr>
+revocable in the program under “Accesses and phones …” or with <code>POST /api/v1/zugaenge/entziehen</code>
+(<a href="#ep-zugaenge">section 6.17</a>).</td></tr>
 </table>
 <h3 id="schalter">5.2 Switches for machine access</h3>
 <p>In Interfaces → HTTP / web page or in the section <code>[http]</code> of <code>Schnittstellen.toml</code> or
@@ -504,7 +517,10 @@ revocable in the program under “Paired phones …”.</td></tr>
 to all keys.</td></tr>
 <tr><td><code>akkus</code></td><td class="lang">Only for access token and device keys: create batteries and battery types, change
 battery data and place of use, trim runs. Users need the right <code>akkus</code> instead.</td></tr>
-<tr><td><code>benutzer</code></td><td class="lang">User sign-in in the program window (always on in the service with setup).</td></tr>
+<tr><td><code>benutzer</code></td><td class="lang">User sign-in in the program window (always on in the service with setup).
+Since 0.9.3 it really takes effect, and only after “Save”: off → <code>anmelden</code> answers 403 with
+<code>"code": "benutzeranmeldung_aus"</code>, switching off ends all password sessions, phones paired for users stay dormant;
+<code>einrichtung/stand</code> then reports <code>benutzeranmeldung: false</code>.</td></tr>
 <tr><td><code>webseite</code></td><td class="lang">Built-in web page and help (default on). Off → pages answer 404, the API stays.</td></tr>
 <tr><td><code>heimnetz</code></td><td class="lang">Also reachable from the home network (otherwise only 127.0.0.1). Needed for phones
 and pairing.</td></tr>
@@ -518,16 +534,19 @@ is switched on but no user exists yet, only the access token applies. Setting up
 <a href="../einrichtung/einrichtung.en.html#benutzer">manual “Setup and administration”, users</a>.</p>
 <table class="t">
 <tr><th style="width:18%">Right</th><th>Meaning</th><th style="width:30%">Roles</th></tr>
-<tr><td><code>lesen</code></td><td class="lang">view status, curves and batteries (called “ansehen” in messages)</td><td class="lang">viewer, operator, administrator</td></tr>
-<tr><td><code>steuern</code></td><td class="lang">start and stop channels, charging pilot</td><td class="lang">operator, administrator</td></tr>
-<tr><td><code>drucken</code></td><td class="lang">print labels</td><td class="lang">operator, administrator</td></tr>
+<tr><td><code>lesen</code></td><td class="lang">view status, curves and batteries (called “ansehen” in messages)</td><td class="lang">viewer, simple, operator, administrator</td></tr>
+<tr><td><code>steuern</code></td><td class="lang">start and stop channels, charging pilot</td><td class="lang">operator, administrator; simple only via the charging pilot</td></tr>
+<tr><td><code>drucken</code></td><td class="lang">print labels</td><td class="lang">simple, operator, administrator</td></tr>
 <tr><td><code>akkus</code></td><td class="lang">create and change batteries, guest batteries, first check-in, trimming</td><td class="lang">operator, administrator</td></tr>
 <tr><td><code>einstellungen</code></td><td class="lang">set up devices, interfaces, network and printers; remember chargers</td><td class="lang">administrator</td></tr>
 <tr><td><code>aktualisieren</code></td><td class="lang">install a program update (service)</td><td class="lang">administrator</td></tr>
 <tr><td><code>benutzer</code></td><td class="lang">manage users</td><td class="lang">administrator</td></tr>
 </table>
-<p>Role keys in the API: <code>betrachter</code> (viewer), <code>bediener</code> (operator), <code>verwalter</code> (administrator).
-Individual rights can be set per user differently from the role (<code>benutzer/anlegen</code>, <code>benutzer/aendern</code>).</p>
+<p>Role keys in the API: <code>betrachter</code> (viewer), <code>einfach</code> (simple, since 0.9.3), <code>bediener</code> (operator),
+<code>verwalter</code> (administrator). Individual rights can be set per user differently from the role (<code>benutzer/anlegen</code>,
+<code>benutzer/aendern</code>); for the role <code>einfach</code> they can only be removed, not added. This role is also limited
+to a fixed allow list of paths (<a href="#ep-einfach">section 6.18</a>). An older program version treats <code>einfach</code>
+like <code>betrachter</code>.</p>
 <h3 id="anmelden-ablauf">5.4 Signing in and out</h3>
 <pre><code>curl -X POST -H "Content-Type: application/json" \
      -d '{"benutzer": "anna", "passwort": "…", "dauerhaft": true, "name": "Workshop script"}' \
@@ -536,7 +555,8 @@ Individual rights can be set per user differently from the role (<code>benutzer/
 
 curl -X POST -H "Authorization: Bearer &lt;schluessel&gt;" http://192.0.2.10:8657/api/v1/abmelden</code></pre>
 <p><code>dauerhaft: true</code> gives a long-lived session (phone), otherwise a short one. <code>name</code> appears in the session
-list (default: the user agent). A wrong password gives 400 with a text.</p>
+list (default: the user agent). A wrong password gives 400 with a text. If user sign-in is switched off in the program window,
+<code>anmelden</code> answers 403 with <code>"code": "benutzeranmeldung_aus"</code>.</p>
 <h3 id="kopplung-api">5.5 Pairing a phone by code</h3>
 <p>Instead of typing a password or the access token, the program shows a <b>one-time pairing code</b> as a DataMatrix symbol.
 Content <code>AWV1:&lt;address&gt;[,&lt;address&gt;…]:&lt;port&gt;:&lt;one-time code&gt;</code> (home network IPv4 addresses of the
@@ -604,7 +624,9 @@ switch is needed as well, it is given in brackets. Details follow in the section
 <tr><td>GET</td><td class="lang">/api/v1/ich · ich/sprache · ich/sitzungen · ich/geraete</td><td>user</td><td class="lang"><a href="#ep-ich">own account</a></td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/ich/sprache · profil · geraet · geraet_entfernen · passwort · widerrufen · kopplung · abmelden_alle</td><td>user</td><td class="lang">change own account</td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/benutzer · benutzer/sitzungen</td><td>benutzer</td><td class="lang"><a href="#ep-benutzer">user management</a></td></tr>
-<tr><td>POST</td><td class="lang">/api/v1/benutzer/anlegen · aendern · loeschen · abmelden · widerrufen · kopplung</td><td>benutzer</td><td class="lang">manage users</td></tr>
+<tr><td>POST</td><td class="lang">/api/v1/benutzer/anlegen · aendern · loeschen · abmelden · widerrufen · kopplung · passwortregeln</td><td>benutzer</td><td class="lang">manage users, password rules (since 0.9.3)</td></tr>
+<tr><td>GET, POST</td><td class="lang">/api/v1/zugaenge · zugaenge/entziehen · zugaenge/token_neu</td><td>benutzer (token_neu also einstellungen)</td><td class="lang"><a href="#ep-zugaenge">all accesses, revoke, new token</a> (since 0.9.3)</td></tr>
+<tr><td>GET, POST</td><td class="lang">/api/v1/einfach/stand · vorschlag · start · quittieren</td><td>lesen, steuern</td><td class="lang"><a href="#ep-einfach">simple interface</a> (since 0.9.3)</td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/anmelden</td><td>—</td><td class="lang"><a href="#anmelden-ablauf">sign in</a></td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/abmelden</td><td>signed in</td><td class="lang">sign out</td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/koppeln</td><td>— (home network)</td><td class="lang"><a href="#kopplung-api">redeem pairing code</a></td></tr>
@@ -613,14 +635,17 @@ switch is needed as well, it is given in brackets. Details follow in the section
 <tr><td>GET</td><td class="lang">/api/v1/einrichtung/konfig · suche · netz · sitzungen</td><td>einstellungen</td><td class="lang">read setup (service)</td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/einrichtung/geraete · schnittstellen · drucker · netz · netz/bestaetigen · widerrufen · fertig</td><td>einstellungen</td><td class="lang">change setup (service)</td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/einrichtung/aktualisierung</td><td>aktualisieren</td><td class="lang">upload update (service)</td></tr>
+<tr><td>GET, POST</td><td class="lang">/api/v1/einrichtung/aktualisierung/stand · einspielen · verwerfen · zurueck · suche · suchen · laden</td><td>aktualisieren</td><td class="lang"><a href="#ep-einrichtung">install update, roll back, update search</a> (Pi, since 0.9.3)</td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/ueber</td><td>lesen</td><td class="lang"><a href="#ep-aktualisierung">about content: thanks and origin, beta, test status</a></td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/aktualisierung?app=&lt;version&gt;</td><td>lesen</td><td class="lang">state of the update check (never a network request of its own)</td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/aktualisierung/app.apk</td><td>lesen</td><td class="lang">app version downloaded on the Mac</td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/geraete/&lt;g&gt;/name</td><td>steuern</td><td class="lang">set own name, location, channel names (since 0.9.2; at most 40 characters each, "" clears)</td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/kurve/&lt;g&gt;/&lt;k&gt;?achse=1</td><td>lesen</td><td class="lang">small live curve with an axis without idle time: {punkte, achse} (since 0.9.2; without achse=1 as before)</td></tr>
 <tr><td colspan="2" class="lang">Extra fields since 0.9.2</td><td>–</td><td class="lang">devices/status: anzeigename, ort, kanalnamen, anzeige, anzeige_zeile1/2, hersteller, firmware, firmware_hinweis; channel: kanalname, kanal_anzeige; charging pilot: am_geraet, am_geraet_aktion, am_geraet_text, geraet_anzeige</td></tr>
+<tr><td>GET, POST</td><td class="lang">/ca.crt · /api/v1/zertifikat · zertifikat/einstellungen · zertifikat/neu</td><td>— or lesen, einstellungen</td><td class="lang"><a href="#ep-https">HTTPS</a> (since 0.9.3)</td></tr>
+<tr><td>GET, POST</td><td class="lang">/api/v1/ereignisse · ereignisse/arten</td><td>lesen</td><td class="lang"><a href="#ep-https">notifications in the browser</a> (since 0.9.3)</td></tr>
 <tr><td>GET</td><td class="lang">/hilfe · /hilfe/… · /lizenz · /texte.json · /stil.css · /favicon.png · /favicon.ico · /symbol.png</td><td>—</td><td class="lang"><a href="#ep-frei">without sign-in</a></td></tr>
-<tr><td>GET</td><td class="lang">/ · /index.html · /akkus · /akku · /akku-neu · /lotse · /auswertung · /meldungen · /konto · /kiosk · /einrichtung</td><td>— (page asks for the key)</td><td class="lang"><a href="#web">web pages</a></td></tr>
+<tr><td>GET</td><td class="lang">/ · /index.html · /akkus · /akku · /akku-neu · /lotse · /auswertung · /meldungen · /konto · /zugaenge · /einfach · /kiosk · /einrichtung</td><td>— (page asks for the key)</td><td class="lang"><a href="#web">web pages</a></td></tr>
 </table>
 
 <h3 id="ep-status">6.1 Program, devices and channels</h3>
@@ -632,7 +657,8 @@ detecting the service and its features.</td></tr>
 Per device <code>id (g1 …), nr, name, modell, treiber, kennung, verbunden, schreiben_freigegeben, kanaele</code> (since 0.9.1 also <code>schreibsperre</code> = hint text in the caller's language when not unlocked); per channel
 <code>id, nr, statuscode, status, status_en, programm, akkutyp, zellen, kapazitaet_nenn_ah, spannung_v, strom_a, kapazitaet_mah,
 temperatur_c, dauer_s, restzeit_s, laeuft, fertig, fehler, akku</code>. With English as language, <code>status</code> and
-<code>programm</code> hold the English texts.</td></tr>
+<code>programm</code> hold the English texts. Since 0.9.3 each channel also has <code>flachkopf_hinweis</code> (contact hint,
+only for flat-top batteries reporting “no battery”).</td></tr>
 <tr><td class="lang">GET /api/v1/geraet/&lt;g&gt;</td><td class="lang">one device as in <code>status</code>; unknown → 404.</td></tr>
 <tr><td class="lang">GET /api/v1/kurve/&lt;g&gt;/&lt;k&gt;</td><td class="lang">thinned measuring points of the running process
 <code>[[s, V, A], …]</code> (at most 600); channel not a number → 400.</td></tr>
@@ -681,7 +707,8 @@ ab, grenze, sort, richtung, filter, auswahl: {chemie, akkutypen, einsatzorte}}</
 bezeichnung, vorlage, vorlage_id, hersteller, typbez, bauform, akkutyp</code> (chemistry number, legacy name), <code>akkutyp_name,
 chemie, zellen, cnenn_ah, kapazitaet_gemessen_ah, zustand_prozent, ri_mohm, zyklen, alter_jahre, gast, besitzer, ausgemustert,
 angelegt, letzte_nutzung, letztes_programm, einsatzort, einsatzgeraet, im_geraet, faellig, gesundheit: {stufe, wort,
-farbe}</code>.</td></tr>
+farbe}</code>; since 0.9.3 <code>flachkopf</code> (effective), <code>flachkopf_akku</code> (<code>null</code> =
+like battery type, 0, 1) and <code>flachkopf_typ</code>.</td></tr>
 <tr><td class="lang">GET · POST /api/v1/akkus/ansicht</td><td class="lang">read or set the remembered view <code>{sort, richtung, filter}</code>; answer
 when setting <code>{ok, ansicht}</code>.</td></tr>
 <tr><td class="lang">GET /api/v1/akkus/&lt;nr&gt;</td><td class="lang">detail: <code>{stamm, zustand: {…, gesundheit: {befunde, empfehlung,
@@ -697,7 +724,8 @@ invalid number → 400.</td></tr>
 <code>{ok, einsatzort, meldung}</code>; entry in the log book. Right <code>akkus</code> (access token: switch <code>akkus</code>),
 otherwise 403; GET → 405.</td></tr>
 <tr><td class="lang">POST /api/v1/akkus/&lt;nr&gt;/bearbeiten</td><td class="lang"><code>{bezeichnung, notiz, herkunft, kaufdatum (YYYY-MM-DD),
-haendler, preis, einsatzort}</code>, each field optional → <code>{ok, akku, meldung}</code>. Price 0–99,999, note up to 400, other
+haendler, preis, einsatzort, flachkopf}</code>, each field optional → <code>{ok, akku, meldung}</code> (<code>flachkopf</code>
+since 0.9.3: 0, 1 or <code>""</code> = like battery type). Price 0–99,999, note up to 400, other
 fields up to 120 characters; invalid values → 400. Right as above.</td></tr>
 <tr><td class="lang">GET /api/v1/einsatzorte</td><td class="lang"><code>{einsatzorte: […]}</code> – suggestions, most frequent first (with the
 names of the appliances).</td></tr>
@@ -728,12 +756,13 @@ cnenn, hersteller, typbez, bauform}], akkutypen: {"1": "NiCd", …}, profile, ba
 {frage: "fragen"|"immer"|"nie", moeglich, grund, ungerade: "doppelt"|"sammeln"|"leer", warteschlange}}</code>. Guest templates are
 not included.</td></tr>
 <tr><td class="lang">POST /api/v1/akkus/typ</td><td class="lang"><code>{"name", "akkutyp", "zellen", "cnenn"}</code>, optionally <code>hersteller,
-typbez, bauform, chemie, profil, ilad, ientl</code> (currents default 0.1 C, at most 2 C; profile default “schonend” (gentle) for
+typbez, bauform, chemie, profil, ilad, ientl, flachkopf</code> (<code>flachkopf</code> since 0.9.3: 0 or 1; an existing battery
+type cannot be changed via the API; currents default 0.1 C, at most 2 C; profile default “schonend” (gentle) for
 Li/lead). Numbers also with a comma. → <code>{ok, meldung, typ: {id, kennung, name}}</code>. Duplicate name, name starting with
 “Gast:”, cells outside 1–40 or capacity outside 0.01–500 Ah → 400.</td></tr>
 <tr><td class="lang">POST /api/v1/akkus/neu</td><td class="lang"><code>{"vorlage_id"}</code> or <code>{"vorlage_kennung"}</code>, optionally
 <code>nummer</code> (empty = lowest free), <code>bezeichnung, herkunft, notiz, kaufdatum</code> (YYYY-MM-DD), <code>haendler,
-preis</code>. → <code>{ok, meldung, nummer, vorlage, etikett}</code>. Number taken → 400 with the lowest free one in the text;
+preis, flachkopf</code> (since 0.9.3; <code>""</code> = like battery type). → <code>{ok, meldung, nummer, vorlage, etikett}</code>. Number taken → 400 with the lowest free one in the text;
 numbers <code>G-…</code> are reserved for guest batteries (400). Log book: “Akku angelegt (über …)”. With <code>"etikett":
 true</code> (and right/switch “drucken”) the service prints at once (<code>drucker</code>, <code>ungerade</code>), result under
 <code>druck</code>. Usual is: wait for the answer, ask if <code>etikett.frage = "fragen"</code>, then
@@ -771,8 +800,9 @@ A8.”), <code>alle</code> (connected channels only), <code>nicht_verbunden</cod
 devices go there too), <code>vorschlaege</code> (other purposes with reason), <code>hinweis</code>/<code>bestaetigen</code> (e.g.
 “empty and full” for lithium), <code>programmiert</code>. With <code>programmiert: false</code> (headless service) each channel
 carries <code>einstellen: [{feld, name, name_en, wert, wert_en, text, text_en}]</code> – what still has to be set on the device
-(empty = fits) –, at the top <code>einstellen</code> and <code>einstellen_hinweis</code> as a sentence. Battery unknown → 404; no
-battery type assigned or unknown purpose → 400.</td></tr>
+(empty = fits) –, at the top <code>einstellen</code> and <code>einstellen_hinweis</code> as a sentence. Since 0.9.3
+<code>flachkopf_hinweis</code>: contact hint for the “insert” step in the request language, only for flat-top batteries
+(otherwise empty). Battery unknown → 404; no battery type assigned or unknown purpose → 400.</td></tr>
 <tr><td class="lang">POST /api/v1/lotse/pruefen</td><td class="lang">right <code>steuern</code>. <code>{"akku", "zweck", "geraet", "kanal", "ilad",
 "ientl", "programm", "u_vorher"}</code> → start check against the driver limits (currents are capped at the channel limit) and
 voltage check: <code>{ok, kanal, fehler, abweichung, spannung, spannung_stufe (ok|warnung|fehler), spannung_text}</code>.
@@ -781,7 +811,9 @@ voltage check: <code>{ok, kanal, fehler, abweichung, spannung, spannung_stufe (o
 <code>pruefen</code>, plus <b><code>"bestaetigt": true</code></b> (otherwise 400) and optionally <code>meldung_an</code>/<code>ziel</code>.
 Double-tap guard: if a plan is already running or a start is in progress for the battery → 409. The headless service programs
 nothing: start only if the device is already set up suitably (otherwise 409 with what to set); on a switched-off device refusal
-with the request to switch it on.</td></tr>
+with the request to switch it on. Since 0.9.3 the service also checks the voltage here for the role “Simple”: error → 409
+<code>"code": "spannung"</code>, warning → 409 <code>"code": "spannung_warnung"</code> (reason and “please ask an
+administrator” in <code>meldung</code>). Other roles are not blocked.</td></tr>
 <tr><td class="lang">POST /api/v1/lotse/warten</td><td class="lang">right <code>steuern</code>. Notification as soon as the channel is free;
 <code>"verbindung": true</code> waits until the switched-off device is connected. If an open plan already exists for the battery →
 409 with a clear text and the existing plan under <code>plan</code>. Success: <code>{ok, plan}</code>.</td></tr>
@@ -887,9 +919,10 @@ phone should set a read timeout of at least <code>warten</code> + 10 s and then 
 <p>Only with user sign-in; with the access token 403 “Nur mit Benutzeranmeldung”. GET reads, POST (JSON) changes.</p>
 <table class="t"><tr><th style="width:32%">Call</th><th>Result</th></tr>
 <tr><td class="lang">GET /api/v1/ich</td><td class="lang">own profile: name, role, rights, system phones, phones, notification kinds, filter, quiet
-time, plus <code>rechte_texte</code>, <code>meldungsarten</code>, <code>filter_arten</code></td></tr>
+time, plus <code>rechte_texte</code>, <code>meldungsarten</code>, <code>filter_arten</code>; since 0.9.3 also
+<code>passwortregeln</code> and <code>einfach</code> (true for the role “Simple”)</td></tr>
 <tr><td class="lang">GET · POST /api/v1/ich/sprache</td><td class="lang"><code>{"sprache": "de"|"en"|""}</code> – language of the account (“” = like
-browser or phone); invalid → 400</td></tr>
+browser or phone); invalid → 400. Since 0.9.3 the answer contains <code>"einfach": true|false</code>.</td></tr>
 <tr><td class="lang">POST /api/v1/ich/profil</td><td class="lang"><code>{"telefone": ["21"], "handys", "meldungen": {"fertig": true, …}, "filter":
 {"nur": "alle|eigene|ohne_gast|gast", "geraete": ["g1"]}, "ruhe": "22:00-07:00"}</code></td></tr>
 <tr><td class="lang">GET /api/v1/ich/geraete · POST ich/geraet · POST ich/geraet_entfernen</td><td class="lang">own phones with notification
@@ -897,7 +930,8 @@ settings: <code>{"id", "name", "arten": {fertig: true, …}, "ruhe"}</code>, at 
 unknown)</td></tr>
 <tr><td class="lang">GET /api/v1/ich/sitzungen · POST ich/widerrufen · POST ich/abmelden_alle</td><td class="lang">own sign-ins per device; end
 one (<code>{"id"}</code>, 404 if unknown) or all</td></tr>
-<tr><td class="lang">POST /api/v1/ich/passwort</td><td class="lang"><code>{"alt", "neu"}</code> – afterwards sign in again on all devices</td></tr>
+<tr><td class="lang">POST /api/v1/ich/passwort</td><td class="lang"><code>{"alt", "neu"}</code>, optionally <code>"trotzdem": true</code> (after
+<code>passwort_warnung</code>) – afterwards sign in again on all devices</td></tr>
 <tr><td class="lang">POST /api/v1/ich/kopplung</td><td class="lang">pairing code for yourself: <code>{ok, code, inhalt, adressen, port, gueltig_s,
 gueltig_bis, benutzer, svg, hinweis}</code>; not available → 409</td></tr>
 </table>
@@ -905,10 +939,12 @@ gueltig_bis, benutzer, svg, hinweis}</code>; not available → 409</td></tr>
 <h3 id="ep-benutzer">6.13 User management</h3>
 <p>Signed-in users with right <code>benutzer</code> only (otherwise 403).</p>
 <table class="t"><tr><th style="width:32%">Call</th><th>Result</th></tr>
-<tr><td class="lang">GET /api/v1/benutzer</td><td class="lang"><code>{benutzer, rollen, rechte, rollenrechte}</code></td></tr>
+<tr><td class="lang">GET /api/v1/benutzer</td><td class="lang"><code>{benutzer, rollen, rechte, rollenrechte, passwortregeln}</code>;
+since 0.9.3 <code>rollen</code> and <code>rolle_text</code> (also in <code>ich</code>) are in the request language (English:
+Viewer, Simple, Operator, Administrator)</td></tr>
 <tr><td class="lang">GET /api/v1/benutzer/sitzungen</td><td class="lang">all sessions</td></tr>
-<tr><td class="lang">POST /api/v1/benutzer/anlegen</td><td class="lang"><code>{"name", "passwort", "rolle" (betrachter|bediener|verwalter),
-"rechte"}</code>; name 1–32 characters of letters, digits, “._ -”</td></tr>
+<tr><td class="lang">POST /api/v1/benutzer/anlegen</td><td class="lang"><code>{"name", "passwort", "rolle" (betrachter|einfach|bediener|verwalter),
+"rechte", "trotzdem"}</code>; name 1–32 characters of letters, digits, “._ -”</td></tr>
 <tr><td class="lang">POST /api/v1/benutzer/aendern</td><td class="lang"><code>{"name", "rolle", "rechte", "aktiv", "passwort"}</code> (each optional)</td></tr>
 <tr><td class="lang">POST /api/v1/benutzer/loeschen</td><td class="lang"><code>{"name"}</code>; deleting yourself → 400</td></tr>
 <tr><td class="lang">POST /api/v1/benutzer/abmelden</td><td class="lang"><code>{"name"}</code>; empty = all users everywhere</td></tr>
@@ -920,7 +956,8 @@ gueltig_bis, benutzer, svg, hinweis}</code>; not available → 409</td></tr>
 <p>Only in the service with <code>--einrichtung</code> (404 in the program window, except <code>stand</code>). The page
 <code>/einrichtung</code> uses these calls; operation in the manual “Setup and administration”.</p>
 <table class="t"><tr><th style="width:34%">Call</th><th>Result</th></tr>
-<tr><td class="lang">GET /api/v1/einrichtung/stand</td><td class="lang">without sign-in: <code>{passwort_gesetzt, fertig, version, rechner, nmcli, cups}</code></td></tr>
+<tr><td class="lang">GET /api/v1/einrichtung/stand</td><td class="lang">without sign-in: <code>{passwort_gesetzt, fertig, version, rechner, nmcli, cups}</code>; since 0.9.3 also
+<code>passwortregeln</code> and <code>benutzeranmeldung</code></td></tr>
 <tr><td class="lang">POST /api/v1/einrichtung/passwort</td><td class="lang">before the first user without sign-in: <code>{"benutzer", "passwort"}</code>
 creates the first administrator (at the same time consent to being reachable in the home network) and signs it in →
 <code>{ok, schluessel, meldung}</code>. Afterwards with right <code>einstellungen</code>: <code>{"alt", "neu"}</code> changes the
@@ -936,7 +973,24 @@ to DHCP.</td></tr>
 <tr><td class="lang">POST /api/v1/einrichtung/drucker</td><td class="lang"><code>{"uri", "name"}</code> – set up a printer in CUPS (known connections only)</td></tr>
 <tr><td class="lang">POST /api/v1/einrichtung/fertig</td><td class="lang">finish setup; the service reloads its settings</td></tr>
 <tr><td class="lang">POST /api/v1/einrichtung/aktualisierung</td><td class="lang">right <code>aktualisieren</code>: upload an update file (streamed, without
-the 64 KiB limit); signature and version are checked, then it is staged</td></tr>
+the 64 KiB limit); signature, checksum, package and version are checked, then it is staged</td></tr>
+<tr><td class="lang">GET /api/v1/einrichtung/aktualisierung/stand</td><td class="lang">since 0.9.3, right <code>aktualisieren</code>:
+running and staged version, whether an update helper is present, progress (<code>laeuft</code>, <code>schritt</code>), result of
+the last run, backups, protocol and state of the update search; <code>nur_lesen</code> (“protect the SD card” on, installing
+blocked), since 0.9.3 also <code>belegt</code> (running channels) and <code>vorgemerkt</code> (<code>{version, wer, zeit,
+fehler?, frei_seit_s?, ruhe_s?}</code> or <code>null</code>)</td></tr>
+<tr><td class="lang">POST …/aktualisierung/einspielen · verwerfen</td><td class="lang">install or discard the staged version. Installing
+only writes an order for the helper (root): back up, install, health check, roll back automatically on failure. Refused if
+there is no helper or “protect the SD card” is on. Since 0.9.3: while channels are running it is only queued
+(<code>{"ok": true, "vorgemerkt": true, "belegt": […]}</code>); the service writes the order itself once all channels have
+been free for one minute. Discarding removes the queued install too.</td></tr>
+<tr><td class="lang">POST …/aktualisierung/vormerkung_abbrechen</td><td class="lang">since 0.9.3: cancel the queued install (the
+staged file stays)</td></tr>
+<tr><td class="lang">POST …/aktualisierung/zurueck</td><td class="lang"><code>{"sicherung": "&lt;id&gt;"}</code> – go back to the version
+and data of this backup (the current state is backed up first)</td></tr>
+<tr><td class="lang">POST …/aktualisierung/suche · suchen · laden</td><td class="lang">switch the update search on or off (consent,
+optionally once a day), search now, download and check the Pi file found. Without consent no request goes to the internet;
+installing only happens with <code>einspielen</code>.</td></tr>
 </table>
 
 <h3 id="ep-frei">6.15 Without sign-in: help, licence, texts, design</h3>
@@ -954,8 +1008,9 @@ when the web page is switched off.</td></tr>
 <h3 id="ep-aktualisierung">6.16 About and updates</h3>
 <p>Since version 0.9.2. All three calls need the permission <code>lesen</code> (“view”). The interface <b>never</b> queries the
 internet itself: it only returns what the program, with consent, found or downloaded last
-(<a href="../bedienung/bedienung.en.html#aktualisierung">user manual, Updates</a>). The headless service (Raspberry Pi) does not
-(yet) check by itself; there the answer therefore contains no finding.</p>
+(<a href="../bedienung/bedienung.en.html#aktualisierung">user manual, Updates</a>). The headless service returns no finding
+here; on the Raspberry Pi there is, since 0.9.3, a separate update search below <code>einrichtung/aktualisierung/…</code>, off
+by default (<a href="#ep-einrichtung">section 6.14</a>).</p>
 <table class="t"><tr><th style="width:34%">Call</th><th>Result</th></tr>
 <tr><td class="lang">GET /api/v1/ueber</td><td class="lang">content of the about window in the caller's language: <code>{name, version,
 kurz, beta_titel, beta, rueckmeldung, dank_titel, dank, links: [{text, url}], lizenz, pruefstand_titel, pruefstand: [{schluessel,
@@ -974,6 +1029,66 @@ app exists, <code>app.fassung</code> which one, <code>app.apk</code> whether the
 the file to the Android installer; it is installed only after confirming on the phone.</td></tr>
 </table>
 
+<h3 id="ep-zugaenge">6.17 Accesses</h3>
+<p>Since 0.9.3. Only signed-in users with the right <code>benutzer</code> (otherwise 403). The page <code>/zugaenge</code> and the
+window “Accesses and phones …” in the program use these calls.</p>
+<table class="t"><tr><th style="width:32%">Call</th><th>Result</th></tr>
+<tr><td class="lang">GET /api/v1/zugaenge</td><td class="lang"><code>{zugaenge: [{art ("kopplung"|"sitzung"|"token"), id, name, benutzer,
+gekoppelt, angelegt, zuletzt, adresse, programm, ruht, …}], eigene, token_max, hinweis}</code>. Accesses with the token are noted
+only with address, program identifier and time (at most <code>token_max</code> entries), never with the token itself.
+<code>ruht</code> = session while user sign-in is off.</td></tr>
+<tr><td class="lang">POST /api/v1/zugaenge/entziehen</td><td class="lang"><code>{"art": "kopplung"|"sitzung", "id"}</code> → revoke the
+pairing or end the session; unknown → 404</td></tr>
+<tr><td class="lang">POST /api/v1/zugaenge/token_neu</td><td class="lang">additionally right <code>einstellungen</code>: without
+<code>"bestaetigt": true</code> → 400 with <code>"rueckfrage": true</code> and an explanation; with confirmation a new token is created
+and takes effect at once. There is only one token – all programs using it need the new one afterwards.</td></tr>
+</table>
+
+<h3 id="ep-einfach">6.18 Role “Simple”: simple interface</h3>
+<p>Since 0.9.3. For users with the role <code>einfach</code> the service allows only a fixed list of paths: <code>info</code>,
+<code>status</code>, <code>scan</code>, <code>meldungen</code>, <code>akkus</code> (read), <code>lotse/einstellungen</code>,
+<code>vorschlag</code>, <code>plaene</code>, <code>meldungen</code>, <code>pruefen</code>, <code>start</code>, <code>warten</code>,
+<code>abbrechen</code> (own processes only), <code>drucker</code>, <code>etikett</code>, <code>etikett/warteschlange</code>
+(<code>/drucken</code>), <code>einfach/*</code>, <code>ich/*</code> and <code>abmelden</code>. Everything else returns 403 with
+<code>"code": "einfach"</code>. Starting always uses the charging pilot’s program; the switches <code>steuern</code> and
+<code>drucken</code> apply as usual. The web page redirects simple users to <code>/einfach</code>; the block is in the service.</p>
+<table class="t"><tr><th style="width:32%">Call</th><th>Result</th></tr>
+<tr><td class="lang">GET /api/v1/einfach/stand</td><td class="lang">channel tiles <code>kacheln: [{ampel (aus|frei|laeuft|fertig|problem),
+symbol, text, anweisung, hinweis, quittieren, …}]</code> and the own plans <code>plaene</code>. The extra hint of the problem tile
+comes from the channel fields <code>abbruch_hinweis</code>, <code>hinweis</code>, <code>abbruchgrund</code> or
+<code>flachkopf_hinweis</code>.</td></tr>
+<tr><td class="lang">GET /api/v1/einfach/vorschlag?akku=&lt;scan&gt;</td><td class="lang">one channel with the pilot’s program and
+short texts (e.g. “Insert the battery in …”, “No free channel …”); <code>flachkopf_hinweis</code> for flat-top batteries</td></tr>
+<tr><td class="lang">POST /api/v1/einfach/start</td><td class="lang"><code>{akku, geraet, kanal}</code> – checks the voltage, then starts
+like <code>lotse/start</code>; 409 with <code>"code": "spannung"</code> if the battery is not seated correctly and (since 0.9.3)
+with <code>"code": "spannung_warnung"</code> if the voltage check warns (reason and “please ask an administrator” in
+<code>meldung</code>)</td></tr>
+<tr><td class="lang">POST /api/v1/einfach/quittieren</td><td class="lang"><code>{geraet, kanal}</code> – “battery removed”; the tile becomes
+free again</td></tr>
+</table>
+<p><code>ich</code> and <code>ich/sprache</code> report <code>"einfach": true</code>; this is how the app knows to show the simple
+interface.</p>
+
+<h3 id="ep-https">6.19 HTTPS and notifications in the browser</h3>
+<p>Since 0.9.3, off by default. The program creates its own certificate authority (ECDSA P-256, ten years, name constraints to
+<code>.local</code>, <code>localhost</code> and private IPv4 addresses) and a server certificate (800 days) for
+<code>localhost</code>, <code>127.0.0.1</code>, the private addresses and the computer’s <code>.local</code> names; it is recreated
+when the addresses change or it expires in less than 30 days. Certificates (ECDSA P-256, X.509) and the signatures of Pi updates
+(Ed25519) are made and checked by the “cryptography” package (Apache-2.0/BSD); TLS is done by Python’s <code>ssl</code>. The files are in the folder
+<code>Zertifikate/</code> of the data folder (0700, key 0600) and do not go into backups. Service: <code>[http] https</code>,
+<code>https_port</code> (default 8658), <code>nur_https</code>.</p>
+<table class="t"><tr><th style="width:32%">Call</th><th>Result</th></tr>
+<tr><td class="lang">GET /ca.crt</td><td class="lang">CA certificate for download (no sign-in)</td></tr>
+<tr><td class="lang">GET /api/v1/zertifikat</td><td class="lang">state: on/off, ports, fingerprints (SHA-256, SHA-1), validity, names of the server certificate</td></tr>
+<tr><td class="lang">POST /api/v1/zertifikat/einstellungen</td><td class="lang"><code>{https, https_port, nur_https}</code> – service only, right <code>einstellungen</code></td></tr>
+<tr><td class="lang">POST /api/v1/zertifikat/neu</td><td class="lang"><code>{"bestaetigt": true, "alles"?}</code> – new server certificate or, with <code>alles</code>, a new certificate authority (right <code>einstellungen</code>)</td></tr>
+<tr><td class="lang">GET /api/v1/ereignisse?seit=&amp;lauf=</td><td class="lang">right <code>lesen</code>: new events from a ring buffer for browser notifications; with a user only the kinds of the “in the browser” switch. A different <code>lauf</code> (restart) means: from the start. The page asks every ten seconds. If a run ends without a finish report after it was stopped by the user (program, <code>…/stop</code>, MQTT, <code>lotse/abbrechen</code> with stop), the event is of kind <code>fertig</code> with “gestoppt”/“stopped”, otherwise of kind <code>fehler</code>.</td></tr>
+<tr><td class="lang">GET, POST /api/v1/ereignisse/arten</td><td class="lang"><code>{browser: {art: bool}}</code> – notification kinds for the browser (default all except system)</td></tr>
+</table>
+<p><b>Pairing code with HTTPS:</b> <code>AWV1:…:&lt;port&gt;:&lt;code&gt;;s=&lt;https port&gt;;f=&lt;pin&gt;</code>; pin = SHA-256 of
+the CA certificate, base64url. Older apps read the part before the semicolon as before. The Android app remembers the pin and
+checks it on every connection.</p>
+
 <h2 id="web">7. Built-in web page and scanning</h2>
 <p><code>http://127.0.0.1:8657/</code> shows voltage, current, charge, duration, remaining time, temperature and the curve per
 channel, refreshed every 5 s. The pages themselves hold no data; they ask for the key or user name and password once and keep it
@@ -987,10 +1102,13 @@ screens. Operation in detail: <a href="../bedienung/bedienung.en.html">manual �
 <tr><td>/lotse</td><td class="lang">charging pilot (battery/scan, purposes, suggestions, “Leg los” with confirmation, plans, guest batteries, label queue)</td></tr>
 <tr><td>/auswertung</td><td class="lang">runs on top of each other, statistics, CSV, capacity trend, temperature sensors</td></tr>
 <tr><td>/meldungen</td><td class="lang">notification inbox</td></tr>
-<tr><td>/konto</td><td class="lang">profile, language, phones, pairing, user management (with the access token only the language)</td></tr>
+<tr><td>/konto</td><td class="lang">profile, language, phones, pairing, user management with password rules (with the access token only the language)</td></tr>
+<tr><td>/zugaenge</td><td class="lang">all accesses: paired by code, sessions, token accesses; revoke, new token (since 0.9.3, right <code>benutzer</code>)</td></tr>
+<tr><td>/einfach</td><td class="lang">simple interface of the role “Simple”: scan, insert, start, traffic-light tiles, “battery removed”, label (since 0.9.3; refreshes every 5 s)</td></tr>
 <tr><td>/kiosk</td><td class="lang">control panel for a fixed screen</td></tr>
 <tr><td>/einrichtung</td><td class="lang">setup assistant (service with setup only)</td></tr>
 </table>
+<p><b>Design (since 0.9.3):</b> the web page takes the program’s look from one source (<code>gestaltung.css()</code> with the values from <code>gestaltung.toml</code>, section <code>[rahmen]</code> also for the channel tiles): groups as frames with the title above the box (Mac style), one button family (normal, highlighted, dangerous), tiles with border and header band in the state colour. The menu item “Setup” appears in the service for the right <code>einstellungen</code> or <code>aktualisieren</code>; in program mode <code>/konto#einrichtung</code> shows the matching program menus. In every page header (except <code>/einfach</code>) “Charging lexicon” leads to <code>/hilfe/lexikon</code>.</p>
 <p><b>Print a label:</b> if printing is allowed (program: Interfaces → “allow printing labels via HTTP/web page”; service:
 <code>[http] drucken = true</code>), the scan result shows a printer choice and the button “print label” – after scanning a known
 battery as well as for a new number. The browser remembers the last printer. The PDF is made without Qt (own small PDF writer,
@@ -1002,6 +1120,7 @@ for 11353) is chosen. On a Raspberry Pi, <code>cups</code> and <code>printer-dri
 camera detection (<code>BarcodeDetector</code>, e.g. Chrome on Android), the buttons “camera” and “photo” appear. Browsers allow
 the camera only over https or 127.0.0.1 – via a home network address with http the input field remains, or the Android app,
 which scans by itself.</p>
+<p><b>With HTTPS</b> (since 0.9.3, <a href="#ep-https">section 6.19</a>) the browser allows camera and notifications also via the home network address once the Akku-Werkzeug CA certificate is trusted.</p>
 <p><b>Why no built-in JavaScript QR reader?</b> Free readers such as jsQR are Apache-2.0 licensed, which is not compatible with
 this program's GPL v2. Besides, over plain http in the home network the browser does not release the camera anyway.</p>
 <p><b>For phone apps</b> the API works without the web page: pairing or sign-in, <code>/api/v1/info</code> for detection,
@@ -1358,6 +1477,9 @@ are always replaced as a whole – so give all channels or all fields.</li>
 <b>merged</b> result is checked, and error messages name the inheriting file.</li>
 <li><code>getestet</code> and <code>status</code> are inherited too if they are missing – so always state them explicitly in a
 variant.</li>
+<li><b>Displayed name (since 0.9.3):</b> a derived driver shows its own name (without a bracket suffix) after connecting if the
+device’s identification letter fits it – e.g. “Voltcraft ALC 8500 Expert” instead of “ALC 8500-2 Expert”. If a different device
+answers, its name is shown with the notice to choose the matching model.</li>
 <li>Errors: „basiert_auf „x“: keine Treiberdatei mit diesem Schlüssel gefunden“ (no driver file with this key found),
 „basiert_auf „x“: Kreis in der Vererbung (…)“ (loop in the inheritance).</li>
 <li>If the base changes (e.g. through a program update), the change automatically applies to the inheriting file as well. An unlock of an unchecked driver must then be confirmed again (chapter on status geprüft/ungeprüft).</li>
@@ -1609,7 +1731,9 @@ after the <a href="#status">unlock</a>. The ALM report no serial number, so the 
 <tr><td><code>akkutypen.code</code>, <code>programme.code</code></td><td>ASCII value of the command letter (78 = “N”, 76 = “L”); <code>zeichen</code> names the letter and is checked</td></tr>
 <tr><td><code>akkutypen.u_nenn</code>, <code>stufe_v</code></td><td>required: nominal voltage per cell (mV) and step of the P command (1.2 V; lead 2.0 V). Sent is <code>P &lt;capacity in 10 mAh&gt;,&lt;cells × u_nenn ÷ stufe_v&gt;</code></td></tr>
 </table>
-<p>The start check also reports currents above C/1 (“super fast” only at the device with a temperature sensor). The device
+<p>The ALM notation corresponds to C rates: C/20 = 0.05 C, C/10 = 0.1 C, C/5 = 0.2 C, C/1 = 1 C (explained in the
+<a href="../bedienung/bedienung.en.html#c-rate">user manual, “What does 1 C mean?”</a>).
+The start check also reports currents above C/1 (“super fast” only at the device with a temperature sensor). The device
 search has the button <span class="knopf">ALM erkennen (8O1)</span> (detect ALM) for this: it queries only on request and never
 on a port that already has a device assigned.</p>
 
@@ -2567,7 +2691,7 @@ every <code>id</code> must be unique within the whole archive, and the file need
 
 <h2 id="geraete">36. Device overview and test status</h2>
 <p>This overview states honestly what has been <b>checked on the real device</b> for each device and what was only taken from
-documents or tested against the <b>emulator</b> (replica in the program). As of 27 Dec 2026, version <span class="fassung">0.9.2</span> (<b>beta</b>). Section 36.1 is worded the same as the overview in the user
+documents or tested against the <b>emulator</b> (replica in the program). As of 27 Dec 2026, version <span class="fassung">0.9.3</span> (<b>beta</b>). Section 36.1 is worded the same as the overview in the user
 manual and in the about window; 36.2 and 36.3 show the details per function. How the drivers were made safe is described in
 <a href="#absicherung">chapter 37</a>.</p>
 <table class="t"><tr><th style="width:22%">Level</th><th>Meaning</th></tr>

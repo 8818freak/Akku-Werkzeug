@@ -49,3 +49,6 @@ veroeffentlichung/NEUE_BILDER.txt
 # Bauschlüssel und Test-Schlüssel / build keys
 android/build/
 pi/KARTE_SCHREIBEN.md
+
+# 0.9.3: geheimer Signaturschlüssel für .akkuupdate – nie einchecken / secret update signing key – never commit
+Signatur/

@@ -26,6 +26,15 @@ if [ "$1" = "configure" ]; then
     mkdir -p "$DATEN"
     chown "$BENUTZER:$BENUTZER" "$DATEN"
     chmod 0750 "$DATEN"
+    # 0.9.3: Eingang für Aktualisierungen (Dienst schreibt) und Ablage für Sicherungen/Pakete (nur root schreibt,
+    # der Dienst darf lesen, um Stand und Sicherungen anzuzeigen)
+    # 0.9.3: inbox for updates (service writes) and store for backups/packages (root writes, service reads)
+    install -d -m 0750 -o "$BENUTZER" -g "$BENUTZER" "$DATEN/aktualisierung"
+    # 0.9.3: HTTPS-Zertifikate (privater CA-Schlüssel) – nur der Dienst, bleibt auf der SD-Karte
+    # 0.9.3: HTTPS certificates (private CA key) – service only, stays on the SD card
+    install -d -m 0700 -o "$BENUTZER" -g "$BENUTZER" "$DATEN/zertifikate"
+    install -d -m 2750 -o root -g "$BENUTZER" /var/lib/akkuwerkzeug-aktualisierung \
+        /var/lib/akkuwerkzeug-aktualisierung/sicherungen /var/lib/akkuwerkzeug-aktualisierung/pakete
     # polkit neu einlesen (Regel für nmcli in der Browser-Einrichtung) / reload polkit rules
     if command -v systemctl >/dev/null && systemctl is-active --quiet polkit 2>/dev/null; then
         systemctl reload polkit 2>/dev/null || systemctl restart polkit 2>/dev/null || true
@@ -38,6 +47,9 @@ if [ -d /run/systemd/system ]; then
         # Nur der Hauptdienst ist an; Hotspot, USV, RAM-Abgleich bleiben aus (ab Werk aus)
         # only the main service is enabled; hotspot, UPS, RAM sync stay off (off by default)
         systemctl enable akkuwerkzeug.service >/dev/null 2>&1 || true
+        # 0.9.3: Aktualisierungsauftrag abwarten (nur lokal, nichts geht ins Netz)
+        # 0.9.3: wait for update orders (local only, nothing goes to the network)
+        systemctl enable --now akkuwerkzeug-aktualisieren.path >/dev/null 2>&1 || true
         systemctl restart akkuwerkzeug.service >/dev/null 2>&1 || true
     fi
 fi

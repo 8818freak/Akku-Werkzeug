@@ -12,6 +12,11 @@
 # Ist das Netzlaufwerk weg, wird einmalig auf die SD-Karte ausgewichen (/var/lib/akkuwerkzeug/notablage) und
 # deutlich gemeldet. Sind die Daten größer als 25 % des RAM, bleibt der RAM-Puffer aus (Dienst arbeitet direkt).
 # SQLite files are copied via the backup API; if the network share is gone, fall back to the SD card once.
+# 0.9.3: HTTPS-Zertifikate (privater CA-Schlüssel, Ordner pyalc7t/Zertifikate, *.key) werden nie abgeglichen: Sie
+# liegen dauerhaft lokal auf der SD-Karte (/var/lib/akkuwerkzeug/zertifikate). Alte Kopien in einer Ablage werden
+# beim Holen/Sichern dorthin übernommen (falls dort noch keine sind) und in der Ablage gelöscht.
+# 0.9.3: HTTPS certificates (private CA key) are never synced: they stay locally on the SD card. Old copies in a
+# storage are taken over there (if none yet) and deleted from the storage.
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 # Stand 0.87: vorbereitet, nur auf dem Mac in Scratch-Ordnern getestet. / prepared, tested only in scratch folders.
@@ -30,6 +35,10 @@ RAM = os.environ.get("AKKUWERKZEUG_RAM", "/run/akkuwerkzeug")
 BENUTZER = "akkuwerkzeug"
 SQLITE_ENDUNGEN = (".db", ".sqlite", ".sqlite3")
 RAM_ANTEIL = 0.25
+# 0.9.3: nie abgleichen / never sync
+ZERT_LOKAL = os.environ.get("AKKUWERKZEUG_ZERTIFIKATE_ORDNER") or os.path.join(BASIS, "zertifikate")
+GEHEIM_ORDNER = ("Zertifikate",)
+GEHEIM_ENDUNGEN = (".key",)
 
 
 def konf():
@@ -101,12 +110,15 @@ def kopieren(quelle, ziel):
       Sync folder: SQLite via the backup API, otherwise only changed files (size + time), each replaced atomically
       via ".neu". Extra files in the target are not removed."""
    for wurzel, ordner, dateien in os.walk(quelle):
+      ordner[:] = [o for o in ordner if o not in GEHEIM_ORDNER]     # 0.9.3: Zertifikate bleiben lokal / stay local
       rel = os.path.relpath(wurzel, quelle)
       zo = os.path.normpath(os.path.join(ziel, rel))
       os.makedirs(zo, exist_ok=True)
       for n in dateien:
          if n.endswith(("-wal", "-shm", "-journal")):
             continue                      # gehören zur Datenbank, die Backup-API nimmt sie mit
+         if n.endswith(GEHEIM_ENDUNGEN):
+            continue                      # 0.9.3: private Schlüssel nie kopieren / never copy private keys
          q = os.path.join(wurzel, n)
          z = os.path.join(zo, n)
          if n.endswith(SQLITE_ENDUNGEN):
@@ -145,6 +157,30 @@ def besitzer(ordner):
             pass
 
 
+def zertifikate_herausnehmen(daten):
+   """0.9.3: Zertifikate aus einer Ablage (daten/pyalc7t/Zertifikate) an den lokalen Ort auf der SD-Karte übernehmen,
+      falls dort noch keine CA liegt, und in der Ablage löschen. True, wenn etwas entfernt wurde.
+      0.9.3: take certificates from a storage over to the local place on the SD card (if no CA is there yet) and
+      delete them from the storage. True if something was removed."""
+   alt = os.path.join(daten, "pyalc7t", "Zertifikate")
+   if not os.path.isdir(alt) or os.path.realpath(alt) == os.path.realpath(ZERT_LOKAL):
+      return False
+   if not os.path.isfile(os.path.join(ZERT_LOKAL, "ca.key")) and os.path.isfile(os.path.join(alt, "ca.key")):
+      os.makedirs(ZERT_LOKAL, mode=0o700, exist_ok=True)
+      os.chmod(ZERT_LOKAL, 0o700)
+      for n in sorted(os.listdir(alt)):
+         q = os.path.join(alt, n)
+         if os.path.isfile(q) and not n.endswith(".neu"):
+            z = os.path.join(ZERT_LOKAL, n)
+            shutil.copy2(q, z)
+            os.chmod(z, 0o600 if n.endswith(GEHEIM_ENDUNGEN) else 0o644)
+      besitzer(ZERT_LOKAL)
+      melden("HTTPS-Zertifikate nach %s übernommen (bleiben auf der SD-Karte)" % ZERT_LOKAL)
+   shutil.rmtree(alt, ignore_errors=True)
+   melden("HTTPS-Zertifikate aus %s entfernt – sie werden nicht mehr abgeglichen" % alt)
+   return True
+
+
 def holen():
    """Vor dem Dienststart: dauerhafte Ablage in den RAM laden und die Marke „ram-puffer-aktiv“ setzen; bei zu
       großen Daten bleibt der Puffer aus (Marke wird entfernt).
@@ -167,6 +203,7 @@ def holen():
          os.unlink(marke)
       return 0
    if os.path.isdir(quelle):
+      zertifikate_herausnehmen(quelle)
       kopieren(quelle, ziel)
    os.makedirs(ziel, exist_ok=True)
    besitzer(RAM)
@@ -191,6 +228,7 @@ def sichern():
              "Bitte Netzlaufwerk prüfen (akkuwerkzeug-netzablage pruefen)." % ziel)
    try:
       kopieren(quelle, ziel)
+      zertifikate_herausnehmen(ziel)
    except (OSError, sqlite3.Error) as e:
       melden("FEHLER beim Sichern nach %s: %s" % (ziel, e))
       return 1

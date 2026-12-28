@@ -670,7 +670,7 @@ def main():
    ap.add_argument("was", choices=("sammeln", "herkunft", "artikel", "schreiben"))
    ap.add_argument("liste")
    ap.add_argument("ergebnis", nargs="*")
-   ap.add_argument("--fassung", default="0.9.2")
+   ap.add_argument("--fassung", default="0.9.3")
    ap.add_argument("--herkunft", help="herkunft.json (aus „herkunft“) / from the 'herkunft' step")
    ap.add_argument("--artikel", help="artikel.json (aus „artikel“) / from the 'artikel' step")
    ap.add_argument("--quellen", help="artikel: schon geholte CDX-Antworten (JSON seiten/pdfs) statt Netz")

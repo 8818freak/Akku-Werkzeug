@@ -51,6 +51,11 @@ def _p(chemie):
    return CHEMIE.get(chemie, CHEMIE["nimh"])
 
 ZYKLEN = (2, 3, 5)            # Zyklisch: kurz / typisch / lang
+# Mac-App 0.9.3 (vierter Windows-Test): in den ersten ANLAUF_S Sekunden eines Schritts (bzw. des Laufs, solange die
+# Richtung noch nicht feststeht) keine Zahl – vorher erschien kurz „noch etwa 1:18 h“ vor „wird ermittelt“
+# 0.9.3 (fourth Windows test): no number during the first ANLAUF_S seconds of a step (or of the run while the
+# direction is not known yet) – before, "about 1:18 h left" appeared briefly before "being determined"
+ANLAUF_S = 30
 ZYKLUS_SCHWELLE = 0.025       # Kapazitätsgewinn darunter → Gerät hört auf (wie im Gerät: „keine Steigerung“)
 U_ENDE = {"nickel": 1.00, "blei": 1.75}        # Entladeschluß je Zelle
 U_KNIE = {"nickel": 1.12, "blei": 1.90}        # ab hier fällt die Spannung steil
@@ -257,9 +262,9 @@ def schaetzen(lage, jetzt=None):
    jetzt = jetzt or datetime.datetime.now()
    L = lage
    if L.get("erhaltung"):
-      return dict(zustand="erhaltung", zeile1="Erhaltungsladung – fertig", zeile2="",
-                  tooltip="Das Gerät hat das Ladeende erkannt und hält den Akku mit kleinem Strom voll. "
-                          "Der Akku kann jederzeit entnommen werden.")
+      return dict(zustand="erhaltung", zeile1=_tr("Erhaltungsladung – fertig"), zeile2="",   # 0.9.3: Sprache / language
+                  tooltip=_tr("Das Gerät hat das Ladeende erkannt und hält den Akku mit kleinem Strom voll. "
+                              "Der Akku kann jederzeit entnommen werden."))
    chemie = L.get("chemie", "nimh")
    fam = _familie(chemie)
    zellen = max(L.get("zellen") or 1, 1)
@@ -327,6 +332,31 @@ def schaetzen(lage, jetzt=None):
                             zyk[1], zyk[0], zyk[2], " nach früheren Läufen" if kal.get("zyklen") else "",
                             _z(100 * ZYKLUS_SCHWELLE, 1)))
 
+   # DE: Mac-App 0.9.3 (Windows-Test, Einfach-Seite „noch etwa 58:46 h“ statt 2:20 h): Direkt nach dem Start steigt
+   #     der Strom erst an (Emulator und Geräte melden z. B. 0,04 A statt 1,0 A). Dieser Anlaufwert wurde als
+   #     Ladestrom genommen. Jetzt: (1) der gemessene Strom zählt höchstens bis zur Hälfte des eingestellten nach
+   #     unten – so wird kein Schritt länger als die doppelte Plandauer; (2) solange der laufende Schritt weniger als
+   #     drei Meßpunkte hat (und noch kaum Ladung geflossen ist) oder der Strom in den ersten zwei Minuten noch unter
+   #     der Hälfte liegt, heißt es
+   #     „wird ermittelt“ (ermitteln=True, keine Zahl nach außen).
+   # EN: 0.9.3 (Windows test, simple page "58:46 h" instead of 2:20 h): right after the start the current is still
+   #     ramping up (e.g. 0.04 A instead of 1.0 A) and was taken as charging current. Now (1) the measured current
+   #     counts at least as half the programmed one – no step longer than twice its planned duration; (2) while the
+   #     running step has fewer than three readings, or the current is still below half within the first two
+   #     minutes, the estimate is "being determined" (ermitteln=True, no number shown).
+   verl = L.get("verlauf") or []
+   i_prog = ilad if aktuell == "L" else ientl
+   c_schritt = (L.get("clad") if aktuell == "L" else L.get("centl")) or 0.0
+   ermitteln = bool(aktuell) and fam != "cccv" and (
+      (len(verl) < 3 and c_schritt < 0.005)                 # noch fast nichts geflossen / hardly anything yet
+      or (len(verl) >= 3 and (L.get("imess") or 0) < 0.5 * i_prog and (verl[-1][0] - verl[0][0]) < 120))
+   # Mac-App 0.9.3: Anlaufsperre – Schritt (oder Lauf ohne feste Richtung) jünger als ANLAUF_S Sekunden
+   # 0.9.3: start-up hold – step (or run without a known direction) younger than ANLAUF_S seconds
+   schritt_s, lauf_s = L.get("schritt_s"), L.get("lauf_s")
+   if (aktuell and schritt_s is not None and 0 <= schritt_s < ANLAUF_S) or \
+         (not aktuell and lauf_s is not None and 0 <= lauf_s < ANLAUF_S):
+      ermitteln = True
+
    ergebnisse = []
    schrittname = SCHRITTNAME.get(aktuell or "", "Start")
    ober_schritt = ober_gesamt = offen = False
@@ -355,7 +385,7 @@ def schaetzen(lage, jetzt=None):
                ober_schritt = True
                c_start = c if s != 0 else max(centl, 0.0)
          rest = max(0.0, c_start - centl)
-         i = L.get("imess") if (L.get("imess") or 0) > 0.02 else ientl
+         i = max(L.get("imess"), 0.5 * ientl) if (L.get("imess") or 0) > 0.02 else ientl
          t = rest / i * 3600 * k_e
          if rest <= 0.0 and s != 0:
             t = (600, 1200)[s - 1]
@@ -384,7 +414,7 @@ def schaetzen(lage, jetzt=None):
             else:
                ober_schritt = True
                fill = c if s != 0 else 0.0
-         i = L.get("imess") if (L.get("imess") or 0) > 0.02 else ilad
+         i = max(L.get("imess"), 0.5 * ilad) if (L.get("imess") or 0) > 0.02 else ilad
          if fam == "cccv":
             t = _blei_rest(L, fill, ff, ilad, i, clad, s, chemie)
             if t is None:
@@ -466,7 +496,8 @@ def schaetzen(lage, jetzt=None):
    meta = dict(schritt=schrittname, aktuell=aktuell, offen=offen, ober_schritt=ober_schritt,
                ober_gesamt=ober_gesamt or (ober_schritt and pos == len(folge) - 1),
                wartet=(warte["kanal"] if warte else None), extra=extra,
-               mehrere=(pos < len(folge) - 1) or bool(L.get("pflege_rest")) or bool(warte) or not aktuell)
+               mehrere=(pos < len(folge) - 1) or bool(L.get("pflege_rest")) or bool(warte) or not aktuell,
+               ermitteln=ermitteln)
    z1, z2 = texte(meta, s_schritt, s_gesamt, jetzt)
 
    tip = ["<b>Restzeit – Schätzung</b>",
@@ -475,8 +506,9 @@ def schaetzen(lage, jetzt=None):
           else "Programm hat noch nicht begonnen – Schätzung ab Programmanfang",
           "Gesamt: %s – %s (typisch %s)" % (_hm(s_gesamt[0]), _hm(s_gesamt[2]), _hm(s_gesamt[1]))]
    if schritte_typ:
-      tip.append("Schritte (typisch, ohne Pausen von je ca. %s): " % _hm(pause) + " · ".join(
-         ("%s %s" % (n, _hm(t))) if t > 0 else n for n, t in schritte_typ))
+      # Mac-App 0.9.3: Vorspann und Schrittnamen gleich in der Programmsprache / prefix and step names in the language
+      tip.append(_tr("Schritte (typisch, ohne Pausen von je ca. %s): ") % _hm(pause) + " · ".join(
+         ("%s %s" % (_tr(n), _hm(t))) if t > 0 else _tr(n) for n, t in schritte_typ))
    if "W" in folge:
       tip.append("Wartung: danach hält das Gerät den Akku bis zur Entnahme – das ist in der Gesamtzeit nicht enthalten")
    if schritt_hinweis:
@@ -495,7 +527,11 @@ def schaetzen(lage, jetzt=None):
               "schwache Zellen werden früher voll/leer.</span>")
    return dict(zustand="laeuft", schritt=schrittname, schritte=schritte_typ, s_schritt=s_schritt, s_gesamt=s_gesamt,
                obergrenze_schritt=ober_schritt, obergrenze_gesamt=ober_gesamt, offen_gesamt=offen,
-               fertig=fertig, pos=pos, meta=meta, zeile1=z1, zeile2=z2, tooltip="<br>".join(tip), hinweis=schritt_hinweis)
+               fertig=fertig, pos=pos, meta=meta, zeile1=z1, zeile2=z2, hinweis=schritt_hinweis,
+               # Mac-App 0.9.3 (fünfter Windows-Test): jede Hinweiszeile in der Programmsprache (Katalog [vm093e] rz_…)
+               # 0.9.3 (fifth Windows test): every tooltip line in the program language (catalogue [vm093e] rz_…)
+               tooltip="<br>".join(_tr(x) for x in tip),
+               ermitteln=ermitteln)
 
 
 def texte(meta, s_schritt, s_gesamt, jetzt=None):
@@ -505,6 +541,8 @@ def texte(meta, s_schritt, s_gesamt, jetzt=None):
    # 0.9.1: lines in the program language (catalogue [restzeit]); German unchanged
    from . import texte as T
    schritt = T.Wort(meta["schritt"]).text(T.sprache()) if meta["schritt"] else meta["schritt"]
+   if meta.get("ermitteln"):                  # Mac-App 0.9.3: Strom noch nicht stabil / current not stable yet
+      return T.t("restzeit.ermitteln", schritt=schritt), ""
    if meta["aktuell"]:
       if meta["offen"]:
          z1 = T.t("restzeit.konstant", schritt=schritt)
@@ -821,6 +859,9 @@ def lage_aus_kanal(k, mit_warten=True):
    # AKKU_TYPEN_BLEI was missing here since 3.1 → NameError, the tile showed no remaining time at all
    from .alccore import (STRR_LADEN, STRR_ENTLADEN, KSTAT_AKTIV, AKSTAT_AKKU_VOLL, AKSTAT_KEIN_AKKU, AKSTAT_AKKU_ANG,
                          AKKU_TYP_BLEI, AKKU_TYPEN_BLEI, STAT_ENABLED)
+   if k.status != STAT_ENABLED or k.KanStatus != KSTAT_AKTIV or k.AkStatus == AKSTAT_AKKU_VOLL or (
+         k.AkStatus != AKSTAT_AKKU_ANG and not (k.AkStatus == AKSTAT_KEIN_AKKU and getattr(k, "akku_vermutet", False))):
+      anlauf_zuruecksetzen(k)
    if k.status != STAT_ENABLED or k.KanStatus != KSTAT_AKTIV:
       return None
    if k.AkStatus == AKSTAT_AKKU_VOLL:
@@ -870,6 +911,35 @@ def lage_aus_kanal(k, mit_warten=True):
    except Exception:
       pass
    lage["verlauf"] = verlauf
+   # Mac-App 0.9.3: Alter des Laufs und des laufenden Schritts in Sekunden (für die Anlaufsperre)
+   # 0.9.3: age of the run and of the running step in seconds (for the start-up hold)
+   try:
+      jetzt_ = datetime.datetime.now()
+      if aufz and k.TStart:
+         lage["lauf_s"] = (jetzt_ - k.TStart).total_seconds()
+         ps = getattr(k, "ph_start", None)
+         lage["schritt_s"] = (jetzt_ - (ps if ps else k.TStart)).total_seconds()
+         k._rz_ohne_aufz_seit = None
+      else:
+         # Mac-App 0.9.3 (fünfter Windows-Test, Einfach-Seite 7–10 s nach dem Start „noch etwa 1:18 h“): Der Kanal
+         #   meldet schon „aktiv, Akku angeschlossen“, die Aufzeichnung beginnt aber erst, wenn Strom fließt oder nach
+         #   einigen Abfragen – bis dahin fehlte lauf_s und die Anlaufsperre griff nicht. Jetzt zählt die Sperre ab
+         #   dem ersten Blick auf den aktiven Kanal ohne Aufzeichnung (danach wie bisher die Schätzung ab Anfang).
+         # 0.9.3 (fifth Windows test, simple page "about 1:18 h" 7–10 s after the start): the channel already reports
+         #   "active, battery connected" but recording only starts once current flows or after a few polls – lauf_s
+         #   was missing until then and the hold did not apply. Now the hold counts from the first look at the active
+         #   channel without recording (afterwards, as before, the estimate from the start).
+         #   Wurde der Kanal länger als ANLAUF_S/2 nicht angesehen, beginnt die Zählung neu (dazwischen kann ein
+         #   anderer Lauf gewesen sein). / If the channel was not looked at for longer than ANLAUF_S/2, start over.
+         seit = getattr(k, "_rz_ohne_aufz_seit", None)
+         zuletzt = getattr(k, "_rz_ohne_aufz_zuletzt", None)
+         if seit is None or (zuletzt is not None and (jetzt_ - zuletzt).total_seconds() > ANLAUF_S / 2):
+            seit = jetzt_
+            k._rz_ohne_aufz_seit = seit
+         k._rz_ohne_aufz_zuletzt = jetzt_
+         lage["lauf_s"] = (jetzt_ - seit).total_seconds()
+   except Exception:
+      pass
    if nr:
       from .akkudb import PROGNAME
       kal = kalibrierung_fuer_akku(nr, PROGNAME.get(k.Progr, "?"))
@@ -1025,6 +1095,40 @@ def fuer_kanal_vorab(k, jetzt=None):
    _zusatz(k, lage)
    _leistung_kappen(k, lage)
    return schaetzen(lage, jetzt)
+
+
+def anlauf_zuruecksetzen(k):
+   """Mac-App 0.9.3: Zählung der Anlaufsperre vor Beginn der Aufzeichnung zurücksetzen (Kanal nicht aktiv).
+   0.9.3: reset the start-up hold count before recording starts (channel not active)."""
+   try:
+      k._rz_ohne_aufz_seit = None
+      k._rz_ohne_aufz_zuletzt = None
+   except Exception:
+      pass
+
+
+def _tr(text):
+   """Mac-App 0.9.3: Text in die Programmsprache (Deutsch unverändert). / text into the program language."""
+   try:
+      from . import texte as _T
+      return _T.uebersetzen(text)
+   except Exception:
+      return text
+
+
+def fuer_bild(k, jetzt=None):
+   """Mac-App 0.9.3: Restzeit für das Zustandsbild (Webseite, App, MQTT): (Sekunden oder None, wird_ermittelt).
+   0.9.3: remaining time for the snapshot: (seconds or None, being determined)."""
+   e = fuer_kanal(k, jetzt)
+   if not e:
+      return None, False
+   if e.get("ermitteln"):
+      return None, True
+   if e.get("s_gesamt"):
+      return e["s_gesamt"][1], False
+   if e.get("s_schritt"):
+      return e["s_schritt"][1], False
+   return None, False
 
 
 def fuer_kanal(k, jetzt=None):

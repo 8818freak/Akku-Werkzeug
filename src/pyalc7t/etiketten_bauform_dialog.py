@@ -156,7 +156,13 @@ class BauformDialog(QtWidgets.QDialog):
       self.start_text.setToolTip("Nur bei A4-Bögen: angebrochener Bogen. Rollen beginnen immer mit einer neuen Seite.")
       oz.addWidget(self.start_text); oz.addWidget(self.start)
       oz.addWidget(QtWidgets.QLabel("je Akku")); oz.addWidget(self.kopien)
-      oz.addWidget(self.rahmen); oz.addWidget(self.falz); oz.addStretch(1)
+      oz.addWidget(self.rahmen); oz.addWidget(self.falz)
+      # Mac-App 0.9.3: „FT“ bei Flachkopf-Akkus (ab Werk an, nur bei markierten Akkus sichtbar)
+      # 0.9.3: "FT" for flat-top batteries (on by default, visible on marked batteries only)
+      from . import texte as _T093
+      self.ft = QtWidgets.QCheckBox(_T093.t("flachkopf.etikett")); self.ft.setChecked(bool(cfg.get("ft", True)))
+      self.ft.setToolTip(_T093.t("flachkopf.etikett_tip")); self.ft.toggled.connect(self._vorschau)
+      oz.addWidget(self.ft); oz.addStretch(1)
       form.addRow("Ausgabe:", oz)
       # Mac-App 0.7.0: freie Hälfte bei ungerader Anzahl (Rollen mit zwei Etiketten je Seite) und Warteschlange
       # 0.7.0: free half with an odd count (two-up rolls) and collect queue
@@ -172,7 +178,9 @@ class BauformDialog(QtWidgets.QDialog):
       form.addRow("Freie Hälfte bei ungerader Anzahl:", self.ungerade_zeile)
       self.ws_zeile = QtWidgets.QWidget(); wz = QtWidgets.QHBoxLayout(self.ws_zeile); wz.setContentsMargins(0, 0, 0, 0)
       self.ws_text = QtWidgets.QLabel("")
-      self.ws_drucken = QtWidgets.QPushButton("Jetzt drucken …"); self.ws_drucken.clicked.connect(self.warteschlange_drucken)
+      # Mac-App 0.9.3: ohne das Häkchen-Argument von clicked/triggered (sonst landet False im ersten Parameter)
+      # 0.9.3: without the checked argument of clicked/triggered (otherwise False ends up in the first parameter)
+      self.ws_drucken = QtWidgets.QPushButton("Jetzt drucken …"); self.ws_drucken.clicked.connect(lambda *_: self.warteschlange_drucken())
       self.ws_leeren = QtWidgets.QPushButton("Leeren"); self.ws_leeren.clicked.connect(self._warteschlange_leeren)
       wz.addWidget(self.ws_text); wz.addWidget(self.ws_drucken); wz.addWidget(self.ws_leeren); wz.addStretch(1)
       form.addRow("Gesammelt:", self.ws_zeile)
@@ -332,6 +340,7 @@ class BauformDialog(QtWidgets.QDialog):
                   fahne_b=self.fahne_b.value(), fahne_h=self.fahne_h.value(), flach_b=self.flach_b.value(),
                   flach_h=self.flach_h.value(), felder=[k for k, _ in EB.FELDER if self.felder[k].isChecked()],
                   code=self.code.currentData(), inhalt=self.inhalt.currentData(), falz=self.falz.isChecked(),
+                  ft=self.ft.isChecked(),                       # Mac-App 0.9.3 / 0.9.3
                   drucker=self.drucker.currentData() or "",
                   bogen=dict(b=self.frei_b.value(), h=self.frei_h.value(), spalten=self.g_sp.value(),
                              zeilen=self.g_ze.value(), links=self.g_l.value(), oben=self.g_o.value(),
@@ -431,13 +440,18 @@ class BauformDialog(QtWidgets.QDialog):
       cfg = self.cfg()
       liste = self._liste()
       nr = liste[0] if liste else "123"
-      daten = None if liste else dict(name="Beispiel-Akku", cnenn=2.0, gemessen=1.92, gemessen_am="12/26",
+      # Mac-App 0.9.3: Beispielname in der Programmsprache / sample name in the program language
+      daten = None if liste else dict(name=EB._wort("Beispiel-Akku"), cnenn=2.0, gemessen=1.92, gemessen_am="12/26",
                                        kaufdatum="03/2024", typ="NiMH LSD")
       try:
          img, lay = EB.bild(nr, cfg, dpi=300, daten=daten, rahmen=True)
       except Exception as e:
          self.info.setText("Vorschau nicht möglich: %s" % e); return
       b, h, _, art = EB.groesse(cfg)
+      # DE: Mac-App 0.9.3: Infozeilen Stück für Stück in der Programmsprache (Zahlen mit deren Dezimalzeichen)
+      # EN: 0.9.3: info lines piece by piece in the program language (numbers with its decimal separator)
+      from . import texte as _T
+      u = _T.uebersetzen
       t = ["Etikett %s × %s mm" % (EB._z(b), EB._z(h))]
       ib, ih = EB.ideal(cfg["bauform"], cfg["art"], cfg)
       if ih:
@@ -448,13 +462,13 @@ class BauformDialog(QtWidgets.QDialog):
                                            ("%.2f" % c["modul"]).replace(".", ",")))
       med = EB.MEDIEN[cfg["medium"]]
       if med.get("ppd"):
-         t.append("Seite %s × %s mm (PPD %s)%s%s" % (
-            EB._z(med["seite"][0]), EB._z(med["seite"][1]), med["ppd"],
-            ", zwei Etiketten je Seite" if len(med.get("plaetze", [])) == 2 else "",
-            ", Etikett um 90° gedreht" if med.get("drehen", True) else ""))
+         t.append(u("Seite %s × %s mm (PPD %s)" % (EB._z(med["seite"][0]), EB._z(med["seite"][1]), med["ppd"]))
+                  + (u(", zwei Etiketten je Seite") if len(med.get("plaetze", [])) == 2 else "")
+                  + (u(", Etikett um 90° gedreht") if med.get("drehen", True) else ""))
       if art == "endlos":
          t.append("Endlosband: im Druckdialog Bandbreite wählen, Länge = Etikettenbreite, Skalierung 100 %")
-      self.info.setText(" · ".join(t) + ("\n" + " ".join(lay["hinweise"]) if lay["hinweise"] else ""))
+      self.info.setText(" · ".join(u(x) for x in t)
+                        + ("\n" + " ".join(u(x) for x in lay["hinweise"]) if lay["hinweise"] else ""))
       pm = QtGui.QPixmap.fromImage(img)
       self.bild.setPixmap(pm.scaled(QtCore.QSize(760, 260), QtCore.Qt.KeepAspectRatio, QtCore.Qt.SmoothTransformation))
 
@@ -594,8 +608,11 @@ class BauformDialog(QtWidgets.QDialog):
          ordner = plattform.dokumente_ordner()
       except Exception:
          ordner = os.path.expanduser("~")
-      vorschlag = os.path.join(ordner, "Akku-Etiketten %s %s.pdf" % (
-         self.bauform.currentData(), "-".join(liste[:3]) + ("…" if len(liste) > 3 else "")))
+      # Mac-App 0.9.3 (achter Windows-Test): vorgeschlagener Dateiname in der Programmsprache
+      # 0.9.3 (eighth Windows test): suggested file name in the program language
+      from . import texte as _TXT
+      vorschlag = os.path.join(ordner, _TXT.t("dateiname.etiketten_bauform", bauform=self.bauform.currentData(),
+                                              akkus="-".join(liste[:3]) + ("…" if len(liste) > 3 else "")))
       # Mac-App 0.8.8: „Speichern“ / „Speichern und öffnen“ statt automatisch öffnen / two buttons instead of auto-open
       from .speichern import speichern_unter, oeffnen_falls
       pfad, oeffnen = speichern_unter(self, "Etiketten sichern", vorschlag, "PDF (*.pdf)", "pdf")
@@ -715,7 +732,9 @@ class VorhandeneDialog(QtWidgets.QDialog):
       for k, m in EB.MEDIEN.items():
          if k.startswith("ppd:"):
             continue
-         it = QtWidgets.QListWidgetItem(m["name"])
+         # Mac-App 0.9.3: Name in der Programmsprache (Schlüssel steht in UserRole) / name in the program language
+         from . import texte as _T
+         it = QtWidgets.QListWidgetItem(_T.uebersetzen(m["name"]))
          it.setData(QtCore.Qt.UserRole, k)
          it.setFlags(it.flags() | QtCore.Qt.ItemIsUserCheckable)
          it.setCheckState(QtCore.Qt.Checked if k in v else QtCore.Qt.Unchecked)

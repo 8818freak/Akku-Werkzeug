@@ -7,6 +7,8 @@ if [ -d /run/systemd/system ]; then
 fi
 if [ "$1" = "purge" ]; then
     rm -rf /var/lib/akkuwerkzeug
+    # 0.9.3: Sicherungen und vorige Pakete gehören zu den Daten / backups and previous packages belong to the data
+    rm -rf /var/lib/akkuwerkzeug-aktualisierung
     if getent passwd akkuwerkzeug >/dev/null; then
         deluser --system akkuwerkzeug >/dev/null 2>&1 || true
     fi

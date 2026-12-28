@@ -170,6 +170,11 @@ class Zustand(object):
       k = next((x for x in g["kanaele"] if x["nr"] == int(kanal_nr)), None)
       if k is None:
          return False, "Kanal %s unbekannt" % kanal_nr
+      # Mac-App 0.9.3: eigenen Stopp (Webseite, App, MQTT, Ladelotse) merken → „gestoppt“ statt Fehlermeldung
+      # 0.9.3: remember an own stop (web page, app, MQTT, pilot) → "stopped" instead of an error notification
+      if aktion == "stopp":
+         from . import ereignisse
+         ereignisse.stopp_merken(geraet_id, kanal_nr)
       return self.befehl(geraet_id, int(kanal_nr), aktion)
 
 
@@ -187,13 +192,12 @@ def aus_app(alc, mit_kurven=True):
       temp = getattr(g, "temperatur", None) or {}
       for nr in sorted(getattr(g, "kanaele", {})):
          k = g.kanaele[nr]
-         rz = None
+         rz, rz_ermitteln = None, False
          try:
-            e = restzeit.fuer_kanal(k) if verbunden and k.KanStatus == KSTAT_AKTIV else None
-            if e and e.get("s_gesamt"):
-               rz = e["s_gesamt"][1]
-            elif e and e.get("s_schritt"):
-               rz = e["s_schritt"][1]
+            if verbunden and k.KanStatus == KSTAT_AKTIV:
+               rz, rz_ermitteln = restzeit.fuer_bild(k)       # Mac-App 0.9.3: Anlauf → „wird ermittelt“
+            else:
+               restzeit.anlauf_zuruecksetzen(k)               # 0.9.3: nächster Start zählt neu / next start anew
          except Exception:
             rz = None
          dauer = 0
@@ -205,7 +209,24 @@ def aus_app(alc, mit_kurven=True):
          c_ah = getattr(k, "CMess", 0.0)          # laufend gemessene Ladung (Ah) / live measured charge
          kan.append(kanal_aus_werten(nr, verbunden, k.KanStatus, k.AkStatus, k.IRichtg, k.Progr, k.AKTyp, k.AnzZellen,
                                      k.CNenn, k.UMess, k.IMess, c_ah, dauer, rz,
-                                     temp.get("akku") if nr == 1 else None, getattr(k, "akku_nr", "")))
+                                     temp.get("akku") if nr == 1 else None,
+                                     # Mac-App 0.9.3: wie die Kachel – nach dem Ende bleibt der gezeigte Akku
+                                     # as the tile – after the end the shown battery stays
+                                     getattr(k, "akku_nr", "") or getattr(k, "akku_anzeige", "") or ""))
+         # Mac-App 0.9.3: Ergebnis des letzten Vorgangs statt „bereit“ (dauerhaft gemerkt) / last result instead of "ready"
+         try:
+            from . import letztes_ergebnis as _LE
+            _LE.feld_setzen(kan[-1], _LE.kanal_schluessel(getattr(g, "nr", 1), nr), k.KanStatus, k.AkStatus)
+         except Exception:
+            pass
+         # Mac-App 0.9.3: Kontakt-Hinweis nur bei Flachkopf-Akkus und „kein Akku“ (Feld fehlt sonst wie bisher)
+         # 0.9.3: contact hint only for flat-top batteries and "no battery" (field absent otherwise, as before)
+         from . import flachkopf as FK
+         fk = FK.kanal_feld(k, verbunden)
+         if fk:
+            kan[-1]["flachkopf_hinweis"] = fk
+         if rz_ermitteln:
+            kan[-1]["restzeit_ermitteln"] = True
          if mit_kurven:
             werte = []
             for w in restzeit.ausduennen(list(getattr(k, "messwerte", []) or []), 600):
@@ -279,7 +300,9 @@ def start_stopp(k, aktion):
       return False, "Kein Akku erkannt oder kein Programm eingestellt – Start nur am Gerät bzw. im Programm"
    m = k.alc7t.commobject.start_pruefen(k)
    if m:
-      return False, "Startprüfung: " + m.strip().replace("\n", " ")
+      # Mac-App 0.9.3: Zeilen mit „; “ verbinden – so übersetzt der Katalog jede Zeile
+      # 0.9.3: join lines with "; " so the catalogue translates each line
+      return False, "Startprüfung: " + "; ".join(z_.strip() for z_ in m.strip().splitlines() if z_.strip())
    # Mac-App 0.9.2: erster Start mit einem nicht am echten Gerät erprobten Treiber nur mit Rückfrage im Programm
    # 0.9.2: first start with a driver not tried on a real device only with the question in the program
    from . import sammlungen

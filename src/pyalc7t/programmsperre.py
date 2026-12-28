@@ -41,12 +41,18 @@ def aktiv():
    return bool(laden())
 
 
-def einschalten(passwort, leerlauf_min=0):
+def richtlinie():
+   """Mac-App 0.9.3: Paßwortrichtlinie des Programms (aus der Kontodatei, ab Werk nur Empfehlung).
+   0.9.3: password policy of the program (from the account file, default only a recommendation)."""
+   return konto.richtlinie_aus_datei(konto.app_konto_pfad())
+
+
+def einschalten(passwort, leerlauf_min=0, trotzdem=False):
    """Sperre setzen: nur der Hash wird gespeichert, Datei mit Rechten 0600, atomar über „.neu“ ersetzt.
-      Enable the lock: only the hash is stored, file with mode 0600, replaced atomically via ".neu"."""
-   f = konto.passwort_fehler(passwort)
-   if f:
-      raise ValueError(f)
+      Mac-App 0.9.3: Richtlinie wie bei den Benutzern; Warnungen nur mit trotzdem=True übergehen (konto.PasswortRegel).
+      Enable the lock: only the hash is stored, file with mode 0600, replaced atomically via ".neu".
+      0.9.3: policy as for users; warnings are passed only with trotzdem=True (konto.PasswortRegel)."""
+   konto.passwort_kontrolle(passwort, richtlinie(), trotzdem)
    d = dict(hash=konto.hash_bilden(passwort), leerlauf_min=max(0, int(leerlauf_min or 0)))
    p = pfad()
    os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -116,18 +122,15 @@ def einstellen(parent=None):
          "Paßwort vergessen? Notweg: Programm beenden und die Datei\n%s\nlöschen (steht auch in der Anleitung).\n\n"
          "Jetzt einschalten?" % pfad()) != QtWidgets.QMessageBox.Yes:
       return
-   pw, ok = QtWidgets.QInputDialog.getText(parent, "Programmsperre", "Neues Paßwort (mindestens %d Zeichen):"
-                                           % konto.MIN_LAENGE, QtWidgets.QLineEdit.Password)
-   if not ok:
+   # Mac-App 0.9.3: Paßwortfeld mit sichtbaren Regeln, Live-Hinweis und Rückfrage statt stiller Sperre
+   # 0.9.3: password field with visible rules, live hint and question instead of a silent block
+   from . import passwortdialog
+   erg = passwortdialog.fragen(parent, "Programmsperre", richtlinie())
+   if erg is None:
       return
-   pw2, ok = QtWidgets.QInputDialog.getText(parent, "Programmsperre", "Paßwort wiederholen:", QtWidgets.QLineEdit.Password)
-   if not ok:
-      return
-   if pw != pw2:
-      QtWidgets.QMessageBox.warning(parent, "Programmsperre", "Die beiden Eingaben sind verschieden.")
-      return
+   pw, trotzdem = erg
    try:
-      einschalten(pw)
+      einschalten(pw, trotzdem=trotzdem)
       QtWidgets.QMessageBox.information(parent, "Programmsperre", "Die Programmsperre ist eingeschaltet. "
                                         "Ab dem nächsten Start fragt das Programm nach dem Paßwort.")
    except ValueError as e:

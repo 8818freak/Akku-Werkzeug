@@ -98,6 +98,11 @@ class GeraetSeite(QtWidgets.QWidget):
    def emit_crash(self):
       self.geraet.sig_crash.emit()
 
+   def emit_verloren(self, grund):
+      """Mac-App 0.9.3: Verbindungsverlust aus dem Abfragefaden melden (läuft im GUI-Faden weiter).
+      0.9.3: report a lost connection from the polling thread (continues in the GUI thread)."""
+      self.geraet.sig_verloren.emit(grund)
+
 
 class Geraet(QtCore.QObject):
    """Ein angeschlossenes Ladegerät: Treiberobjekt, Abfrage-Thread, Kanäle und seine Tab-Seite.
@@ -105,6 +110,7 @@ class Geraet(QtCore.QObject):
 
    sig_show_message = QtCore.Signal(str)
    sig_crash = QtCore.Signal()
+   sig_verloren = QtCore.Signal(str)     # Mac-App 0.9.3: Grund des Verbindungsverlusts / reason of the lost connection
    sig_kopf = QtCore.Signal()
 
    def __init__(self, app, eintrag, einzeln):
@@ -133,6 +139,7 @@ class Geraet(QtCore.QObject):
       self.ui = GeraetSeite(self)
       self.sig_show_message.connect(self.show_message, QtCore.Qt.QueuedConnection)
       self.sig_crash.connect(self.do_crash_cleanup, QtCore.Qt.QueuedConnection)
+      self.sig_verloren.connect(lambda g_: self.verbindung_verloren(g_, faden_endet=True), QtCore.Qt.QueuedConnection)
       self.sig_kopf.connect(self.kopf_zeigen, QtCore.Qt.QueuedConnection)
       # Menüs: ein Gerät -> „Kanal 1…n“ wie bisher; mehrere -> ein Menü je Gerät mit Untermenüs
       # menus: one device -> "Kanal 1…n" as before; several -> one menu per device with submenus
@@ -253,6 +260,14 @@ class Geraet(QtCore.QObject):
          z.append(e_(h["rat"]))
       return "<br><span style='color:#36c'><b>%s:</b> %s</span>" % (e_(_T.t("firmware_hinweis.titel")), "<br>".join(z))
 
+   def version_anzeige(self):
+      """Mac-App 0.9.3: Firmware/Seriennummer des Geräts für Kopf und Statuszeile in der Programmsprache
+      („FW h2.08, Serien-Nr. …“ → „FW h2.08, serial no. …“). / firmware/serial of the device for header and
+      status bar in the program language."""
+      from . import texte as _T
+      v = self.version or ""
+      return v.replace("Serien-Nr.", _T.uebersetzen("Serien-Nr.")) if "Serien-Nr." in v else v
+
    def kopf_zeigen(self):
       # Mac-App 0.9.1: Kopfzeile in der Programmsprache / header line in the program language
       from . import texte as _T
@@ -260,7 +275,7 @@ class Geraet(QtCore.QObject):
       t = _T.t("geraet.kopf_an", name=_u(self.info.anzeigename()), port=self.port or _u("(keine Schnittstelle eingestellt)"))
       if self.version:
          # DE: 0.9.2: „Serien-Nr.“ aus der Treiber-Kennung in der Programmsprache / EN: 0.9.2: in the program language
-         t += " · " + self.version.replace("Serien-Nr.", _u("Serien-Nr."))
+         t += " · " + self.version_anzeige()
       # Mac-App 0.9.2: eigener Name · Aufstellort als Zeile ÜBER den Gerätedaten (die bleiben immer sichtbar)
       # Mac app 0.9.2: own name · location as a line ABOVE the device data (which always stay visible)
       try:
@@ -280,7 +295,9 @@ class Geraet(QtCore.QObject):
       tm = getattr(self, "temperatur", None)
       if tm and any(v is not None for v in tm.values()):
          # Mac-App 3.1: Temperaturen live (Kühlkörper besonders) / live temperatures
-         f = lambda v: "–" if v is None else ("%.1f °C" % v).replace(".", ",")
+         # DE: Mac-App 0.9.3: Dezimalzeichen je Sprache (wie die Kacheln) – vorher immer Komma
+         # EN: Mac app 0.9.3: decimal sign per language (like the tiles) – before always a comma
+         f = lambda v: "–" if v is None else "%s °C" % _T.Zahl(v, 1).text(_T.sprache())
          t += "<br>" + _u("Kühlkörper %s · Trafo %s · Akkufühler %s") % (f(tm.get("kuehler")), f(tm.get("trafo")), f(tm.get("akku")))
       if getattr(self, "treibertest", None) is not None:
          t += "<br><b style='color:#c00'>%s</b>" % _u("Abfrage pausiert – Treibertest läuft (Start/Stopp an diesem Gerät gesperrt)")
@@ -294,7 +311,7 @@ class Geraet(QtCore.QObject):
          if not sammlungen.schreiben_freigegeben(b, getattr(self.commobject, "seriennummer", "") or ""):
             t += "<br><b style='color:#c60'>%s</b>" % T.t("treiber.schreibsperre")
       if not self.info.getestet:
-         t += "<br>" + _u("Quelle des Protokolls: %s") % self.info.quelle
+         t += "<br>" + _u("Quelle des Protokolls: %s") % treiber.quelle_text(self.info.quelle)
       # Mac-App 0.8.6: Geräte merken – beim ersten Verbinden fragen, Status im Kopf
       # 0.8.6: remember devices – ask at the first connection, status in the header
       try:
@@ -372,6 +389,61 @@ class Geraet(QtCore.QObject):
       self.commthread = cls_AlcThread(self.ui, self.kanaele)
       self.commthread.start()
       self.status = STAT_ENABLED
+      self._wache_starten()
+
+   # DE: Mac-App 0.9.3 (elfter Windows-Test): Verbindungswache. Nach dem Anhalten des Emulators hing der Abfragefaden
+   #     beim Neu-Verbinden im Schreiben, ohne jede Meldung. Die Wache prüft alle fünf Sekunden: Ist der Faden seit
+   #     WACHE_S Sekunden nicht weitergekommen (kein Schnittstellenaufruf zurück) oder unerwartet beendet, meldet sie
+   #     den Verbindungsverlust (Mitteilung, Statuszeile, Kacheln „nicht verbunden“) und trennt.
+   # EN: 0.9.3 (eleventh Windows test): connection watchdog. After stopping the emulator the polling thread hung in
+   #     a write on reconnect, without any message. Every five seconds the watchdog checks: if the thread has not
+   #     advanced for WACHE_S seconds (no port call returned) or ended unexpectedly, it reports the lost connection
+   #     (notification, status bar, tiles "not connected") and disconnects.
+   WACHE_S = 30
+   WACHE_TAKT_MS = 5000      # Prüfabstand / check interval
+
+   def _wache_starten(self):
+      """Startet (einmal) den Wach-Zeitgeber im GUI-Faden. / starts the watchdog timer (once) in the GUI thread."""
+      self._wache_gemeldet = False
+      if getattr(self, "_wache", None) is None:
+         self._wache = QtCore.QTimer(self)
+         self._wache.setInterval(self.WACHE_TAKT_MS)
+         self._wache.timeout.connect(self._wache_pruefen)
+      self._wache.start()
+
+   def _wache_pruefen(self):
+      """Ein Wachgang: hängender oder still beendeter Faden → Verbindungsverlust melden und trennen.
+      one watchdog pass: hanging or silently ended thread → report the lost connection and disconnect."""
+      t = self.commthread
+      if self.status != STAT_ENABLED or t is None or self._wache_gemeldet:
+         return
+      still_beendet = t.isFinished() and t.running
+      if not still_beendet and not t.haengt(self.WACHE_S):
+         return
+      from . import texte as _T
+      grund = (_T.uebersetzen("Abfrage unerwartet beendet") if still_beendet else
+               _T.uebersetzen("keine Antwort seit %d s") % self.WACHE_S)
+      self.verbindung_verloren(grund)
+
+   def verbindung_verloren(self, grund, faden_endet=False):
+      """Mac-App 0.9.3: der eine Weg für jeden Verbindungsverlust (Lesefehler im Faden oder Wache): genau eine
+      Mitteilung und die Statuszeile „nicht verbunden – Grund“, beides in der Programmsprache; dann trennen.
+      faden_endet=True: der Abfragefaden meldet selbst und endet gleich (wie bisher do_crash_cleanup).
+      0.9.3: the single path for every lost connection (read error in the thread or watchdog): exactly one
+      notification and the status "nicht verbunden – reason", both in the program language; then disconnect."""
+      if getattr(self, "_wache_gemeldet", False):
+         return
+      self._wache_gemeldet = True
+      from .kachel import mitteilung
+      from . import texte as _T
+      grund = _T.uebersetzen(str(grund or ""))
+      mitteilung(_T.uebersetzen("%s – Verbindung verloren") % self.name,
+                 _T.uebersetzen("%s: %s. Laufende Ladungen gehen im Gerät weiter; mit Datei → Neu verbinden wieder "
+                                "aufnehmen.") % (self.name, grund), "fehler")
+      if faden_endet:
+         self.commthread = None
+      self.disable()
+      self.show_message("nicht verbunden – %s" % grund)
 
    def disable(self, beenden=False):
       """Verbindung trennen. beenden=True beim Programmende: kürzere Frist, kein terminate().
@@ -379,8 +451,22 @@ class Geraet(QtCore.QObject):
       if self.status == STAT_DISABLED:
          return self.commthread is None or self.commthread.isFinished()
       fertig = True
-      if self.commthread is not None and self.commthread.isRunning:
-         fertig = self.commthread.finish(frist=(8 if beenden else 20), beenden=beenden)
+      if getattr(self, "_wache", None) is not None:
+         self._wache.stop()
+      t = self.commthread
+      if t is not None and not t.isFinished():
+         # DE: Mac-App 0.9.3: erst kurz warten; hängt der Faden (z. B. im Lesen/Schreiben an einem angehaltenen
+         #     Gegenüber), die Schnittstelle schließen – das bricht den Aufruf ab, der Faden endet still (running ist
+         #     schon False) –, dann die übrige Frist. So blockiert „Neu verbinden“ nicht.
+         # EN: 0.9.3: wait briefly first; if the thread hangs (e.g. reading/writing to a stopped peer), close the
+         #     port – this aborts the call and the thread ends quietly (running is already False) – then the rest.
+         fertig = t.finish(frist=2, beenden=beenden, hart=False)
+         if not fertig:
+            try:
+               self.commobject.close()
+            except Exception:
+               pass
+            fertig = t.finish(frist=(6 if beenden else 18), beenden=beenden)
       for k in self.kanaele.values():
          try:
             k.disable()            # schließt Meßdateien / closes measurement files

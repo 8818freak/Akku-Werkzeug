@@ -45,6 +45,40 @@ TEXTE = dict(
 )
 
 
+def _tr(text):
+   """Mac-App 0.9.3 (fünfter Windows-Test): Text in die Programmsprache (Katalog, eingesetzte Werte mit).
+   0.9.3 (fifth Windows test): text into the program language (catalogue, filled-in values too)."""
+   from . import texte as _T
+   return _T.uebersetzen(text)
+
+
+def _zahl(x, n=2):
+   """Mac-App 0.9.3: Zahl mit dem Dezimalzeichen der Programmsprache (Deutsch Komma, sonst Punkt).
+   0.9.3: number with the decimal mark of the program language (German comma, otherwise point)."""
+   from . import texte as _T
+   return AW.zahl_de(x, n) if _T.sprache() == "de" else AW.zahl(x, n)
+
+
+
+def dateiname_sprache(name, sprache=None):
+   """Mac-App 0.9.3: deutschen Meßdateinamen („2026-12-27 23-45 Laden Kanal 1“, „… Gerät 1 Kanal 2“, „0_kanal1“)
+   für einen Vorschlag in die Programmsprache bringen; Datum, Nummern und Unbekanntes bleiben.
+   brings a German measurement file name into the program language for a suggestion; dates, numbers and anything
+   unknown stay."""
+   import re
+   from . import texte as T, api_texte as AT
+   s = T.sprache_pruefen(sprache) if sprache else T.sprache()
+   if s == "de":
+      return name
+   wort = {"Kanal": T.t("dateiname.kanal", s), "kanal": T.t("dateiname.kanal", s).lower(),
+           "Gerät": T.t("dateiname.geraet", s), "Logger": "Logger"}
+   name = re.sub(r"(?<![A-Za-zÄÖÜäöüß])(Kanal|kanal|Gerät)(\s?)(\d+)", lambda m: wort[m.group(1)] + m.group(2) + m.group(3), name)
+   for de in sorted(AT.PROGRAMME_EN, key=len, reverse=True):
+      for form in {de, de.replace("/", "-")}:
+         en = AT.PROGRAMME_EN[de] if s == "en" else T.uebersetzen(de, s)
+         name = re.sub(r"(?<![\w-])%s(?![\w-])" % re.escape(form), en.replace("/", "-"), name)
+   return name
+
 class Diagramm(QtCharts.QChartView):
    """Diagramm mit zwei Marken: Klick setzt A, ⇧-Klick oder Rechtsklick setzt B. / chart with two markers."""
    marke = QtCore.Signal(str, float)
@@ -98,7 +132,9 @@ class AuswertungDialog(QtWidgets.QDialog):
       self.vorlage = QtWidgets.QComboBox(); self.vorlage.setMinimumWidth(160)
       self.vorlage.activated.connect(self.vorlage_anwenden)
       oben.addWidget(self.vorlage)
-      b = QtWidgets.QPushButton("Speichern …"); b.clicked.connect(self.vorlage_speichern); oben.addWidget(b)
+      # Mac-App 0.9.3: ohne das Häkchen-Argument von clicked/triggered (sonst landet False im ersten Parameter)
+      # 0.9.3: without the checked argument of clicked/triggered (otherwise False ends up in the first parameter)
+      b = QtWidgets.QPushButton("Speichern …"); b.clicked.connect(lambda *_: self.vorlage_speichern()); oben.addWidget(b)
       b = QtWidgets.QPushButton("Löschen"); b.clicked.connect(self.vorlage_loeschen); oben.addWidget(b)
       lay.addLayout(oben)
 
@@ -163,8 +199,12 @@ class AuswertungDialog(QtWidgets.QDialog):
       self.stat = QtWidgets.QTextBrowser(); self.stat.setMaximumHeight(150)
       rechts.addWidget(self.stat)
       ex = QtWidgets.QHBoxLayout()
-      b = QtWidgets.QPushButton("Lauf als CSV …"); b.clicked.connect(self.csv_sichern); ex.addWidget(b)
-      b = QtWidgets.QPushButton("Diagramm als Bild …"); b.clicked.connect(self.bild_sichern); ex.addWidget(b)
+      # Mac-App 0.9.3: ohne das Häkchen-Argument von clicked/triggered (sonst landet False im ersten Parameter)
+      # 0.9.3: without the checked argument of clicked/triggered (otherwise False ends up in the first parameter)
+      b = QtWidgets.QPushButton("Lauf als CSV …"); b.clicked.connect(lambda *_: self.csv_sichern()); ex.addWidget(b)
+      # Mac-App 0.9.3: ohne das Häkchen-Argument von clicked/triggered (sonst landet False im ersten Parameter)
+      # 0.9.3: without the checked argument of clicked/triggered (otherwise False ends up in the first parameter)
+      b = QtWidgets.QPushButton("Diagramm als Bild …"); b.clicked.connect(lambda *_: self.bild_sichern()); ex.addWidget(b)
       ex.addStretch(1)
       # Mac-App 0.8.9: Datensatz beschneiden / trim the data set
       self.knopf_beschneiden = QtWidgets.QPushButton(TEXTE["beschneiden"])
@@ -215,8 +255,9 @@ class AuswertungDialog(QtWidgets.QDialog):
             from .akkudb import nummer_belegt
             nr = nummer_belegt(nr) or nr
             for v in reversed(AW.laeufe_fuer(nr, self.gleiche.isChecked())):
-               it = QtWidgets.QListWidgetItem("%s · %s%s" % ((v["ende"] or "")[:16], v["programm"],
-                                                             "" if v["nummer"] == nr else " · Akku %s" % v["nummer"]))
+               # Mac-App 0.9.3: Programmname und „Akku“ in der Programmsprache / in the program language
+               it = QtWidgets.QListWidgetItem("%s · %s%s" % ((v["ende"] or "")[:16], _tr(v["programm"] or ""),
+                                                             "" if v["nummer"] == nr else " · " + _tr("Akku %s") % v["nummer"]))
                it.setData(QtCore.Qt.UserRole, v["messdatei"])
                it.setData(QtCore.Qt.UserRole + 2, v["id"])        # Mac-App 0.8.9: Vorgang / run id
                it.setFlags(it.flags() | QtCore.Qt.ItemIsUserCheckable)
@@ -238,7 +279,7 @@ class AuswertungDialog(QtWidgets.QDialog):
 
    def datei_hinzu(self):
       """Meßdateien von Hand auswählen und hinzufügen. / Pick measurement files manually and add them."""
-      pfade, _ = QtWidgets.QFileDialog.getOpenFileNames(self, "Meßdateien", os.path.expanduser("~"),
+      pfade, _ = QtWidgets.QFileDialog.getOpenFileNames(self, "Meßdateien wählen", os.path.expanduser("~"),
                                                          "Meßdateien (*.amw);;Alle Dateien (*)")
       for p in pfade:
          self.datei_aufnehmen(p)
@@ -251,6 +292,11 @@ class AuswertungDialog(QtWidgets.QDialog):
       it.setFlags(it.flags() | QtCore.Qt.ItemIsUserCheckable); it.setCheckState(QtCore.Qt.Checked)
       self.liste.addItem(it)
       self.liste.setCurrentItem(it)
+      # DE: Mac-App 0.9.3 (siebter Windows-Test): addItem mit schon gesetztem Häkchen löst kein itemChanged aus –
+      #     ohne dieses Neuzeichnen erschien der neue Lauf erst nach dem Abwählen eines anderen.
+      # EN: 0.9.3 (seventh Windows test): addItem with the box already ticked emits no itemChanged – without this
+      #     redraw the new run only appeared after unticking another one.
+      self.zeichnen()
       return it
 
    def _lauf(self, pfad):
@@ -302,7 +348,10 @@ class AuswertungDialog(QtWidgets.QDialog):
          xs += [a for a, _ in werte]; ys += [b for _, b in werte]
       if xs:
          rand = (max(ys) - min(ys)) * 0.05 or 0.1
-         ax.setRange(min(xs), max(max(xs), min(xs) + 1)); ay.setRange(min(ys) - rand, max(ys) + rand)
+         # Mac-App 0.9.3 (sechster Windows-Test): runde Teilung, keine doppelten Beschriftungen bei kurzen Läufen
+         # 0.9.3 (sixth Windows test): nice division, no duplicate labels for short runs
+         from .diagramm import x_achse_setzen
+         x_achse_setzen(ax, min(xs), max(max(xs), min(xs) + 1)); ay.setRange(min(ys) - rand, max(ys) + rand)
          if ylast:
             # Mac-App 0.9.1: Spannungsachse ohne Leerlauf-/Abklemmspitzen / voltage axis without no-load spikes
             from . import kurvenachse as KA
@@ -360,10 +409,10 @@ class AuswertungDialog(QtWidgets.QDialog):
       m = AW.zweipunkt(l, a, b, self.x.currentData())
       if not m:
          return
-      z = AW.zahl_de
-      self.messung.setText(
+      z = _zahl                                       # Mac-App 0.9.3: Zahlen nach Sprache / per language
+      self.messung.setText(_tr(
          "<b>Zwischen A und B</b> (%s): Δt %s min · ΔU %s V (%s → %s V) · ΔI %s A · ΔC %s mAh · Energie %s Wh · "
-         "mittlere Leistung %s W" % (os.path.basename(l["pfad"]), z(m["dt_s"] / 60.0, 1), z(m["du"], 3), z(m["u1"], 3),
+         "mittlere Leistung %s W") % (os.path.basename(l["pfad"]), z(m["dt_s"] / 60.0, 1), z(m["du"], 3), z(m["u1"], 3),
                                      z(m["u2"], 3), z(m["di"], 3), z(m["dc_mah"], 0), z(m["e_wh"], 3),
                                      z(m["p_mittel_w"], 2)))
       self.letzte_messung = m
@@ -375,24 +424,29 @@ class AuswertungDialog(QtWidgets.QDialog):
       """Statistik des aktuellen Laufs mit Grenzwerten anzeigen. / Show statistics of the current run with limits."""
       l = self.aktueller()
       if l is None:
-         self.stat.setHtml("<p style='color:gray'>Kein Lauf gewählt.</p>"); return
+         self.stat.setHtml("<p style='color:gray'>%s</p>" % _tr("Kein Lauf gewählt.")); return
       s = AW.statistik(l, self.grenzwerte())
       if s is None:
          return
-      z = AW.zahl_de
-      zeilen = [("Dauer", "%s h" % z(s["dauer_s"] / 3600.0, 2)), ("Spannung", "%s … %s V, Mittel %s V" % (
+      # DE: Mac-App 0.9.3 (fünfter Windows-Test): Beschriftungen und Werte in der Programmsprache, Zahlen mit deren
+      #     Dezimalzeichen (bisher immer deutsch mit Komma).
+      # EN: 0.9.3 (fifth Windows test): labels and values in the program language, numbers with its decimal mark
+      #     (so far always German with a comma).
+      z = _zahl
+      zeilen = [(_tr("Dauer"), "%s h" % z(s["dauer_s"] / 3600.0, 2)), (_tr("Spannung"), _tr("%s … %s V, Mittel %s V") % (
                    z(s["u_min"], 3), z(s["u_max"], 3), z(s["u_mittel"], 3))),
-                ("Strom", "höchstens %s A, Mittel %s A" % (z(s["i_max"], 3), z(s["i_mittel"], 3))),
-                ("Geladen / entladen", "%s / %s mAh" % (z(s["lade_mah"], 0), z(s["entl_mah"], 0))),
-                ("Energie", "%s Wh" % z(s["e_wh"], 2)),
-                ("Temperatur", ("höchstens %s °C" % z(s["t_max"], 1)) if s["t_max"] is not None else "–")]
+                (_tr("Strom"), _tr("höchstens %s A, Mittel %s A") % (z(s["i_max"], 3), z(s["i_mittel"], 3))),
+                (_tr("Geladen / entladen"), "%s / %s mAh" % (z(s["lade_mah"], 0), z(s["entl_mah"], 0))),
+                (_tr("Energie"), "%s Wh" % z(s["e_wh"], 2)),
+                (_tr("Temperatur"), (_tr("höchstens %s °C") % z(s["t_max"], 1)) if s["t_max"] is not None else "–")]
       if self.berechnet.isChecked():
-         zeilen += [(TEXTE["p_max"], TEXTE["p_max_wert"] % z(s["p_max_w"], 2)),
-                    (TEXTE["ri"], (TEXTE["ri_wert"] % (z(s["ri_mohm"], 0), s["ri_anzahl"])) if s["ri_mohm"] else "–")]
+         zeilen += [(_tr(TEXTE["p_max"]), _tr(TEXTE["p_max_wert"]) % z(s["p_max_w"], 2)),
+                    (_tr(TEXTE["ri"]), (_tr(TEXTE["ri_wert"]) % (z(s["ri_mohm"], 0), s["ri_anzahl"])) if s["ri_mohm"] else "–")]
       h = "<b>%s</b><table cellspacing=0 cellpadding=2>" % os.path.basename(l["pfad"]) + "".join(
          "<tr><td>%s</td><td>%s</td></tr>" % r for r in zeilen) + "</table>"
       if s["verletzungen"]:
-         h += "<p style='color:#c0392b'><b>Grenzwerte überschritten:</b> %s</p>" % "; ".join(s["verletzungen"])
+         h += "<p style='color:#c0392b'><b>%s</b> %s</p>" % (_tr("Grenzwerte überschritten:"),
+                                                            "; ".join(_tr(v) for v in s["verletzungen"]))
       self.stat.setHtml(h)
       self.letzte_statistik = s
       self._knoepfe_beschneiden()
@@ -405,7 +459,10 @@ class AuswertungDialog(QtWidgets.QDialog):
          return None
       if pfad is None:
          from . import plattform
-         vorschlag = os.path.join(plattform.dokumente_ordner(), os.path.splitext(os.path.basename(l["pfad"]))[0] + ".csv")
+         # Mac-App 0.9.3 (neunter Windows-Test): Name der Meßdatei in der Programmsprache vorschlagen
+         # 0.9.3 (ninth Windows test): suggest the measurement file name in the program language
+         vorschlag = os.path.join(plattform.dokumente_ordner(),
+                                  dateiname_sprache(os.path.splitext(os.path.basename(l["pfad"]))[0]) + ".csv")
          # Mac-App 0.8.8: „Speichern“ / „Speichern und öffnen“ / two buttons
          from .speichern import speichern_unter, oeffnen_falls
          pfad, oeffnen = speichern_unter(self, "Lauf als CSV", vorschlag, "CSV (*.csv)", "csv")
@@ -424,7 +481,11 @@ class AuswertungDialog(QtWidgets.QDialog):
       ansicht = ansicht if isinstance(ansicht, QtWidgets.QWidget) else self.diagramm
       if pfad is None:
          from . import plattform
-         vorschlag = os.path.join(plattform.dokumente_ordner(), "Auswertung %s.png" % datetime.date.today().isoformat())
+         # Mac-App 0.9.3 (achter Windows-Test): vorgeschlagener Dateiname in der Programmsprache
+         # 0.9.3 (eighth Windows test): suggested file name in the program language
+         from . import texte as _TXT
+         vorschlag = os.path.join(plattform.dokumente_ordner(),
+                                  _TXT.t("dateiname.auswertung", datum=datetime.date.today().isoformat()))
          # Mac-App 0.8.8: „Speichern“ / „Speichern und öffnen“ / two buttons
          from .speichern import speichern_unter
          pfad, oeffnen = speichern_unter(self, "Diagramm sichern", vorschlag, "PNG (*.png);;PDF (*.pdf)")
@@ -597,17 +658,17 @@ class AuswertungDialog(QtWidgets.QDialog):
             ch.addSeries(sw); sw.attachAxis(ax); sw.attachAxis(ay)
             ys.append(tr["schwelle_ah"])
          t1 = ende
-         z = AW.zahl_de
-         text = "Trend %s Ah je Jahr (Bestimmtheit %s, %d Messungen%s)." % (
+         z = _zahl                                    # Mac-App 0.9.3: Zahlen und Texte nach Sprache / per language
+         text = _tr("Trend %s Ah je Jahr (Bestimmtheit %s, %s Messungen%s).") % (
             z(tr["steigung_ah_jahr"], 3), z(tr["r2"], 2), tr["punkte_genutzt"],
-            (", %d Ausreißer ausgeblendet" % len(weg)) if weg else "")
+            (_tr(", %s Ausreißer ausgeblendet") % len(weg)) if weg else "")
          if tr["prognose"]:
-            text += " Die Schwelle (%s Ah) wird voraussichtlich im <b>%s</b> erreicht." % (
+            text += _tr(" Die Schwelle (%s Ah) wird voraussichtlich im <b>%s</b> erreicht.") % (
                z(tr["schwelle_ah"], 2), tr["prognose"].strftime("%m.%Y"))
          elif tr["steigung_ah_jahr"] >= 0:
-            text += " Kein Kapazitätsverlust erkennbar."
-         self.trend_text.setText(text + " <span style='color:gray'>Die Prognose ist eine Gerade durch die Messungen "
-                                        "und nur ein Anhaltspunkt.</span>")
+            text += _tr(" Kein Kapazitätsverlust erkennbar.")
+         self.trend_text.setText(text + " <span style='color:gray'>%s</span>" % _tr(
+            "Die Prognose ist eine Gerade durch die Messungen und nur ein Anhaltspunkt."))
          self.letzter_trend = tr
       else:
          self.trend_text.setText("Für eine Trendlinie braucht es mindestens drei Messungen.")
@@ -677,7 +738,7 @@ class BeschneidenDialog(QtWidgets.QDialog):
       lay = QtWidgets.QFormLayout(self)
       ende_min = max(vorschau["t_letzter"], 1) / 60.0
       start_txt = vorschau["start"].strftime("%d.%m.%Y %H:%M:%S") if vorschau["start"] else "–"
-      lay.addRow(QtWidgets.QLabel(TEXTE["dauer"] % (AW.zahl_de(ende_min, 1), vorschau["punkte"], start_txt)))
+      lay.addRow(QtWidgets.QLabel(TEXTE["dauer"] % (_zahl(ende_min, 1), vorschau["punkte"], start_txt)))
       self.von = QtWidgets.QDoubleSpinBox(); self.von.setRange(0, ende_min); self.von.setDecimals(2)
       self.von.setSuffix(" min")
       self.bis = QtWidgets.QDoubleSpinBox(); self.bis.setRange(0, ende_min); self.bis.setDecimals(2)

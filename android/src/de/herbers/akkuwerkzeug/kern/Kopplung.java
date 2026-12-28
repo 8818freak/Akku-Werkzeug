@@ -7,6 +7,10 @@ package de.herbers.akkuwerkzeug.kern;
 // die erste erreichbare bekommt ihn.
 // 0.86: parse and redeem the pairing code (DataMatrix). The main token is never in it; the computer returns a device
 // key. The code is single-use, so every address is probed first and only the first reachable one receives it.
+// 0.9.3: mit HTTPS hängt am Code „;s=<https-Port>;f=<Pin>“ – dann verbindet die App per https auf diesem Port und
+// merkt sich den Pin (siehe Pinning). Ältere Rechner ohne Zusatz: wie bisher http.
+// 0.9.3: with HTTPS the code carries ";s=<https port>;f=<pin>" – the app then connects via https on that port and
+// remembers the pin (see Pinning). Older computers without the suffix: http as before.
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -20,13 +24,22 @@ public final class Kopplung {
    public final List<String> adressen;
    public final int port;
    public final String code;
+   /** 0.9.3: https-Port (0 = kein HTTPS) und Pin der CA. / https port (0 = no HTTPS) and pin of the CA. */
+   public final int httpsPort;
+   public final String pin;
 
    // Nur über zerlegen() erzeugt, damit die Werte immer geprüft sind. / only created via zerlegen(), so the values are always checked.
-   private Kopplung(List<String> adressen, int port, String code) {
+   private Kopplung(List<String> adressen, int port, String code, int httpsPort, String pin) {
       this.adressen = adressen;
       this.port = port;
       this.code = code;
+      this.httpsPort = httpsPort;
+      this.pin = pin;
    }
+
+   /** 0.9.3: Schema und Port, über die verbunden wird. / scheme and port used for connecting. */
+   public String schema() { return httpsPort > 0 ? "https" : "http"; }
+   public int verbindungsPort() { return httpsPort > 0 ? httpsPort : port; }
 
    /** Inhalt zerlegen oder null, wenn es kein Kopplungscode ist. / parse, or null if not a pairing code. */
    public static Kopplung zerlegen(String inhalt) {
@@ -42,22 +55,41 @@ public final class Kopplung {
          if (!s.isEmpty() && s.matches("[A-Za-z0-9.-]{1,80}")) a.add(s);
       }
       if (a.isEmpty()) return null;
-      return new Kopplung(a, port, t[3]);
+      // 0.9.3: Zusatz nach „;“ (s=<https-Port>, f=<Pin>); unbekannte Teile übergehen
+      // 0.9.3: suffix after ";" (s=<https port>, f=<pin>); unknown parts are skipped
+      String[] teile = t[3].split(";", -1);
+      String code = teile[0];
+      if (code.isEmpty()) return null;
+      int sp = 0;
+      String pin = "";
+      for (int i = 1; i < teile.length; i++) {
+         String x = teile[i];
+         if (x.startsWith("s=")) {
+            try { sp = Integer.parseInt(x.substring(2)); } catch (NumberFormatException e) { return null; }
+            if (sp < 1 || sp > 65535) return null;
+         } else if (x.startsWith("f=")) {
+            pin = x.substring(2);
+         }
+      }
+      if (sp > 0 && !Pinning.gueltig(pin)) sp = 0;            // ohne gültigen Pin kein https / no valid pin: http
+      if (sp == 0) pin = "";
+      return new Kopplung(a, port, code, sp, pin);
    }
 
-   /** Liefert die Basis-URL (http://adresse:port) für jede Adresse. / returns the base URL (http://address:port) for each address. */
+   /** Liefert die Basis-URL (http(s)://adresse:port) für jede Adresse. / returns the base URL for each address. */
    public List<String> basen() {
       List<String> l = new ArrayList<>();
-      for (String a : adressen) l.add("http://" + a + ":" + port);
+      for (String a : adressen) l.add(schema() + "://" + a + ":" + verbindungsPort());
       return l;
    }
 
    /** Ergebnis des Einlösens. / redemption result. */
    public static final class Ergebnis {
-      public final String basis, adresse, modus, benutzer, schluessel, meldung;
-      Ergebnis(String basis, String adresse, Map<String, Object> m) {
+      public final String basis, adresse, modus, benutzer, schluessel, meldung, pin;
+      Ergebnis(String basis, String adresse, Map<String, Object> m, String pin) {
          this.basis = basis;
          this.adresse = adresse;
+         this.pin = pin;
          this.modus = Json.str(m, "modus");
          this.benutzer = Json.str(m, "benutzer");
          this.schluessel = Json.str(m, "schluessel");
@@ -72,8 +104,9 @@ public final class Kopplung {
    public Ergebnis einloesen(String geraetename, int zeitgrenzeMs) throws IOException {
       IOException letzter = null;
       for (int i = 0; i < adressen.size(); i++) {
-         String basis = Api.lokalAufloesen("http://" + adressen.get(i) + ":" + port);
+         String basis = Api.lokalAufloesen(schema() + "://" + adressen.get(i) + ":" + verbindungsPort());
          Api probe = new Api(basis, "");
+         probe.pin(pin);
          probe.zeitgrenze(zeitgrenzeMs);
          try {
             probe.info();
@@ -84,9 +117,12 @@ public final class Kopplung {
             continue;
          }
          Api api = new Api(basis, "");
+         api.pin(pin);
          api.zeitgrenze(Math.max(zeitgrenzeMs, 8000));
          Map<String, Object> m = Json.obj(api.post("koppeln", Json.map("code", code, "name", geraetename)));
-         Ergebnis e = new Ergebnis(basis, adressen.get(i) + (port == Api.STANDARD_PORT ? "" : ":" + port), m);
+         String adr = httpsPort > 0 ? "https://" + adressen.get(i) + ":" + httpsPort
+               : adressen.get(i) + (port == Api.STANDARD_PORT ? "" : ":" + port);
+         Ergebnis e = new Ergebnis(basis, adr, m, pin);
          if (e.schluessel.isEmpty()) throw new Api.Fehler(500, "Kein Schlüssel erhalten / no key received");
          return e;
       }

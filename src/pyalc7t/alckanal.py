@@ -143,10 +143,14 @@ class cls_kanal(QtCore.QObject):
       self.actionConfig.triggered.connect(self.do_config_kanal)
 
       self.actionStart= self.kmenu.addAction("Starten")
-      self.actionStart.triggered.connect(self.do_start)
+      # Mac-App 0.9.3: ohne das Häkchen-Argument von clicked/triggered (sonst landet False im ersten Parameter)
+      # 0.9.3: without the checked argument of clicked/triggered (otherwise False ends up in the first parameter)
+      self.actionStart.triggered.connect(lambda *_: self.do_start())
 
       self.actionStop= self.kmenu.addAction("Programm beenden")
-      self.actionStop.triggered.connect(self.do_stop)
+      # Mac-App 0.9.3: ohne das Häkchen-Argument von clicked/triggered (sonst landet False im ersten Parameter)
+      # 0.9.3: without the checked argument of clicked/triggered (otherwise False ends up in the first parameter)
+      self.actionStop.triggered.connect(lambda *_: self.do_stop())
       self.kmenu.addSeparator()
 
       self.actionCharge= self.kmenu.addAction("Laden")
@@ -383,6 +387,14 @@ class cls_kanal(QtCore.QObject):
       except:
          pass
       self.status= STAT_DISABLED
+      # DE: Mac-App 0.9.3 (elfter Windows-Test): Kachel erst NACH dem Statuswechsel neu zeichnen – vorher stand nach
+      #     einem Verbindungsverlust weiter „bereit“ statt „nicht verbunden“.
+      # EN: 0.9.3 (eleventh Windows test): redraw the tile only AFTER the status change – before, it kept showing
+      #     "ready" instead of "not connected" after a lost connection.
+      try:
+         self.kwidget.refresh()
+      except Exception:
+         pass
       
 #
 #
@@ -422,6 +434,7 @@ class cls_kanal(QtCore.QObject):
       self.IGrFlag= False
       self.i_ueber= 0            # Mac-App: Meßwerte mit zu hohem Strom in Folge
       self.abbruch_info= None    # Mac-App: Einzelheiten zum Abbruch
+      self.flachkopf_hinweis= "" # Mac-App 0.9.3: Kontakt-Hinweis bei Flachkopf-Akkus / contact hint for flat-top cells
       self._umgestellt= None     # Mac-App 0.9.2: am Gerät während des Laufs gewähltes neues Programm / new program set on the device
       self._aktiv_ang_n= 0       # Mac-App 0.9.2: Abfragen in Folge „aktiv + Akku angeschlossen“ ohne Aufzeichnung / polls in a row
 #
@@ -557,7 +570,8 @@ class cls_kanal(QtCore.QObject):
          self.KanStatus= self.alc7t.commobject.read_KanStatus(kanalnr)
          self._selbst_beendet= None
          if self.KanStatus == KSTAT_AKTIV and not getattr(self, "_aktiv_seit", None):
-            self._aktiv_seit= datetime.datetime.now(); self.start_abgelehnt= ""
+            self._aktiv_seit= datetime.datetime.now(); self.start_abgelehnt= ""; self.flachkopf_hinweis= ""
+            self._eigener_stopp= False   # Mac-App 0.9.3: neuer Lauf → alte Stopp-Marke weg / new run → drop old stop mark
          if oldstatus != self.KanStatus:
             self.config_menu()
             # Mac-App: merken, wann das Gerät den Kanal aktiv geschaltet hat – und ob es ihn gleich wieder beendet
@@ -568,6 +582,13 @@ class cls_kanal(QtCore.QObject):
             self._aktiv_seit= None
             self._erste_messung= False    # Mac-App 0.9.2: ab jetzt ist ein Start „neu“, nicht „vorgefunden“ / from now on a start is "new"
          self.AkStatus = self.alc7t.commobject.read_AkStatus(kanalnr)
+         # Mac-App 0.9.3: neuer Vorgang oder Akku entnommen → gemerktes Ergebnis der Kachel vergessen
+         # 0.9.3: new run or battery removed → forget the tile's remembered result
+         try:
+            from . import letztes_ergebnis as _LE
+            _LE.pruefen(self._le_schluessel(), self.KanStatus, self.AkStatus)
+         except Exception:
+            pass
 #
 #        Stromrichtung lesen
 #
@@ -1251,19 +1272,46 @@ class cls_kanal(QtCore.QObject):
       zellen= max(self.AnzZellen, 1)
       sek= int(dauer.total_seconds())
       grund= ("keine Akkuspannung" if self.UMess < 0.05 else
-              ("Akkuspannung zu niedrig (%s V je Zelle)" % zahl(self.UMess/zellen)) if self.UMess < 0.3*zellen else "kein Akku erkannt")
+              ("Akkuspannung zu niedrig, %s V je Zelle" % zahl(self.UMess/zellen)) if self.UMess < 0.3*zellen else "kein Akku erkannt")
       text= "Das Gerät hat %s nach %d:%02d min selbst beendet – %s (%s V, %d mA)." % (
          dict_programme.get(self.Progr, "das Programm"), sek//60, sek%60, grund, zahl(self.UMess), round(self.IMess*1000))
       if self.Progr == PROG_REFRESH:
          text+= " Auch Auffrischen konnte den Akku nicht beleben: tiefentladen bzw. Zellenschluß – oder kein Kontakt."
       else:
          text+= " Kontakt prüfen; ist der Akku tiefentladen (unter 0,3 V je Zelle), nimmt das Gerät nur „Auffrischen“ an."
+      # Mac-App 0.9.3: Flachkopf-Akku → Kontakt-Hinweis anhängen und an die Meldungsziele (sonst wie bisher)
+      # 0.9.3: flat-top battery → append the contact hint and send to the notification targets (else unchanged)
+      text= self._flachkopf_text(text)
       self.start_abgelehnt= text
       wer= ("Akku %s" % self.akku_anzeige) if self.akku_anzeige else ("Kanal %d" % self.kanalnummer)
       mitteilung(self.geraetename+" – Kanal %d beendet" % self.kanalnummer, "%s: %s" % (wer, text), "fehler")
       if self.akku_nr:
          from .akkudb import ereignis
          ereignis(self.akku_nr, self.schluessel, "warnung", text)
+      self._flachkopf_melden("%s – Kanal %d: %s: %s" % (self.geraetename, self.kanalnummer, wer,
+                                                         getattr(self, "_fk_grundtext", text)))
+
+   def _flachkopf_nr(self):
+      """Mac-App 0.9.3: Nummer des Akkus im Kanal (zugeordnet, sonst angezeigt) für das Merkmal Flachkopf.
+      0.9.3: number of the battery in the channel (assigned, else displayed) for the flat-top attribute."""
+      return getattr(self, "akku_nr", "") or getattr(self, "akku_anzeige", "") or ""
+
+   def _flachkopf_text(self, text):
+      """Mac-App 0.9.3: Text um den Flachkopf-Hinweis ergänzen (nur bei markierten Akkus; merkt den Hinweis für
+      Kachel/Webseite/App). / 0.9.3: append the flat-top hint (marked batteries only; remembers it for the tile/API)."""
+      from . import flachkopf as FK
+      self._fk_grundtext= text
+      neu= FK.text_mit_hinweis(text, self._flachkopf_nr(), "de")
+      self.flachkopf_hinweis= FK.hinweis() if neu != text else ""
+      return neu
+
+   def _flachkopf_melden(self, text):
+      """Mac-App 0.9.3: Meldung „fehler“ an die üblichen Ziele (meldungen.py), nur bei Flachkopf-Akkus.
+      0.9.3: notification "fehler" to the usual targets, flat-top batteries only."""
+      if not getattr(self, "flachkopf_hinweis", ""):
+         return
+      from . import flachkopf as FK
+      FK.melden(text, self._flachkopf_nr(), "g%d" % int(getattr(self.alc7t, "nr", 1) or 1), self.kanalnummer)
 
    def _messpunkt_gueltig(self):
       """Mac-App 0.9.2: zählt der aktuelle Meßpunkt für Umax/Umin/Delta-Peak? Nein bei Leerlauf (Strom unter der
@@ -1302,10 +1350,12 @@ class cls_kanal(QtCore.QObject):
          text= ("Das Gerät meldet nach dem Start von %s „kein Akku“ (%s V, %d mA) – das Programm läuft nicht an. "
                 "Kontakt prüfen (Akku richtig eingelegt, Halter, Kabel); einen tiefentladenen Akku (unter 0,3 V je "
                 "Zelle) nimmt das Gerät nur mit „Auffrischen“ an." % (prog, zahl(self.UMess), round(self.IMess*1000)))
+         text= self._flachkopf_text(text)          # Mac-App 0.9.3: nur bei Flachkopf / flat top only
          self.start_abgelehnt= text
          mitteilung(self.geraetename+" – Kanal %d: kein Akku" % self.kanalnummer, "%s: %s" % (wer, text), "fehler")
          if self.akku_nr:
             ereignis(self.akku_nr, self.schluessel, "warnung", text)
+         self._flachkopf_melden("%s – Kanal %d: %s: %s" % (self.geraetename, self.kanalnummer, wer, self._fk_grundtext))
       elif self.KanStatus != KSTAT_AKTIV and self.KanStatus != KSTAT_UNKNOWN:
          self._start_offen= None
          grund= "Gerät meldete „kein Akku“" if (so.get("kein_akku") or self.AkStatus == AKSTAT_KEIN_AKKU) else \
@@ -1411,15 +1461,16 @@ class cls_kanal(QtCore.QObject):
       if not vorschlag:
          self.Beschreibung= "Unbekannter Akku – zuordnen?"
          self.kwidget.refresh()
+      # Mac-App 0.9.3 (neunter Windows-Test): Rückfrage in der Sprache der Oberfläche (Katalog [zuordnen])
+      # 0.9.3 (ninth Windows test): question in the UI language (catalogue [zuordnen])
+      from . import texte as _TXZ
       box= QtWidgets.QMessageBox(self.kwidget.window())
       box.setIcon(QtWidgets.QMessageBox.Question)
-      box.setWindowTitle("Kanal %d: Akku zuordnen?" % self.kanalnummer)
-      box.setText("Auf Kanal %d läuft ein Vorgang ohne zugeordneten Akku:\n%s.\n\n"
-                  "Ohne Zuordnung landen die Meßwerte nur in der Kanaldatei – Logbuch, Verlauf und Befunde des Akkus "
-                  "bekommen nichts.\n\nWelcher Akku steckt im Kanal?" % (self.kanalnummer, text))
-      ja= box.addButton("Akku %s (zuletzt hier)" % vorschlag, QtWidgets.QMessageBox.YesRole) if vorschlag else None
-      anderer= box.addButton("Akku wählen …", QtWidgets.QMessageBox.ActionRole)
-      box.addButton("Unbekannt lassen", QtWidgets.QMessageBox.NoRole)
+      box.setWindowTitle(_TXZ.t("zuordnen.titel", n=self.kanalnummer))
+      box.setText(_TXZ.t("zuordnen.text", n=self.kanalnummer, vorgang=_TXZ.uebersetzen(text)))
+      ja= box.addButton(_TXZ.t("zuordnen.zuletzt", nr=vorschlag), QtWidgets.QMessageBox.YesRole) if vorschlag else None
+      anderer= box.addButton(_TXZ.t("zuordnen.waehlen"), QtWidgets.QMessageBox.ActionRole)
+      box.addButton(_TXZ.t("zuordnen.unbekannt"), QtWidgets.QMessageBox.NoRole)
       box.setDefaultButton(ja or anderer)
       box.exec()
       if self.akku_nr or not self.Aufz:
@@ -1522,19 +1573,25 @@ class cls_kanal(QtCore.QObject):
       self._laufend_entfernen()
       # Mac-App: Vorgang in der Akku-Datenbank vermerken
       lsd_nr= self.akku_nr if (self.Aufz and self.akku_nr) else ""   # vorgang_speichern leert akku_nr
+      # Mac-App 0.9.3 (achter Windows-Test): Endursache an einer Stelle bestimmen – „von Hand beendet“ nur nach
+      # eigenem Stopp (do_stop: Fenster, Webseite, API, Lotse, Pflege), sonst „vom Gerät beendet“; für Datenbank,
+      # Pflegekette, Mitteilung und die Kachel (dauerhaft gemerkt, übersteht Neustarts)
+      # 0.9.3 (eighth Windows test): determine the end cause in one place – "stopped by hand" only after an own stop
+      # (do_stop), otherwise "ended by the device"; for database, care chain, notification and the tile (persistent)
+      ergebnis= None
+      if self.Aufz:
+         from . import letztes_ergebnis as _LE
+         um= getattr(self, "_umgestellt", None)
+         ergebnis= _LE.ende_ergebnis(self.KanStatus, self.AkStatus, getattr(self, "_eigener_stopp", False),
+                                     self.CGrFlag, self.IGrFlag, (self.abbruch_info or {}).get("richtung"),
+                                     dict_programme.get(um, "?") if um is not None else None)
+         self._eigener_stopp= False
+         try:
+            _LE.merken(self._le_schluessel(), ergebnis, self.akku_anzeige or self.akku_nr)
+         except Exception:
+            pass
       if self.Aufz and self.akku_nr:
          self._phase_abschluss(self.IRichtg)
-         if self.CGrFlag:
-            ergebnis="Abbruch: Kapazitätsgrenze"
-         elif self.IGrFlag:
-            ergebnis="Abbruch: %s zu hoch" % ((self.abbruch_info or {}).get("richtung") or "Strom")
-         elif getattr(self, "_umgestellt", None) is not None:
-            # Mac-App 0.9.2 / 0.9.2: am Gerät auf ein anderes Programm umgestellt / changed on the device
-            ergebnis="am Gerät umgestellt auf %s" % dict_programme.get(self._umgestellt, "?")
-         elif self.KanStatus== KSTAT_INAKTIV and self.AkStatus== AKSTAT_AKKU_ANG:
-            ergebnis="von Hand beendet"
-         else:
-            ergebnis=dict_akku_status.get(self.AkStatus,"beendet")
          self._letztes_ergebnis= ergebnis
          from .akkudb import vorgang_speichern
          vorgang_speichern(self, ergebnis)
@@ -1547,11 +1604,10 @@ class cls_kanal(QtCore.QObject):
                ("Kapazitätsgrenze %s Ah überschritten" % zahl(self.CLadGr,3)) if self.CGrFlag else self.abbruch_text(kurz=True)), "fehler")
          else:
             mitteilung(self.geraetename+" – Kanal %d fertig" % self.kanalnummer, "%s: %s · geladen %s Ah · entladen %s Ah" % (
-               wer, dict_akku_status.get(self.AkStatus,"beendet"), zahl(self.CLad,2), zahl(self.letzte_entnahme or self.CEntl,2)), "fertig")
+               wer, ergebnis or dict_akku_status.get(self.AkStatus,"beendet"), zahl(self.CLad,2), zahl(self.letzte_entnahme or self.CEntl,2)), "fertig")
       # Mac-App: Pflegekette weiterschalten
       if self.Aufz:
-         erg= getattr(self, "_letztes_ergebnis", None) or ("Abbruch" if (self.CGrFlag or self.IGrFlag) else
-              ("von Hand beendet" if self.KanStatus== KSTAT_INAKTIV and self.AkStatus== AKSTAT_AKKU_ANG else "beendet"))
+         erg= getattr(self, "_letztes_ergebnis", None) or ergebnis or "beendet"
          self._letztes_ergebnis= None
          from . import pflege
          ui_call(lambda: pflege.schritt_fertig(self, erg))
@@ -1805,6 +1861,7 @@ class cls_kanal(QtCore.QObject):
          # 0.9.2: remember the start until a recording begins or the channel is inactive again
          self._start_offen= dict(zeit=datetime.datetime.now(), progr=soll["Progr"])
          self.start_abgelehnt= ""
+         self.flachkopf_hinweis= ""            # Mac-App 0.9.3 / 0.9.3
          try:
             self.readconfig()
          except KanalError as e:
@@ -1905,12 +1962,27 @@ class cls_kanal(QtCore.QObject):
       return True
 
 # laufendes Programm des Kanals stoppen ---
+   def _le_schluessel(self):
+      """Mac-App 0.9.3: Speicherschlüssel für das letzte Ergebnis („g1/k2“). / storage key for the last result."""
+      from . import letztes_ergebnis as _LE
+      return _LE.kanal_schluessel(getattr(self.alc7t, "nr", 1), self.kanalnummer)
+
    def do_stop(self, fertig=None):
       """Laufendes Programm des Kanals beenden. / stops the channel's running program."""
       co= self.alc7t.commobject
       if not self._sammel_rueckfrage(False):
          if fertig: fertig(False)
          return False
+      # Mac-App 0.9.3: eigener Stopp → Endursache „von Hand beendet“ statt „vom Gerät beendet“
+      # 0.9.3: own stop → end cause "stopped by hand" instead of "ended by the device"
+      self._eigener_stopp= True
+      # Mac-App 0.9.3: eigenen Stopp merken → Mitteilung „gestoppt“ statt Fehler (ereignisse.stopp_merken)
+      # 0.9.3: remember the own stop → notification "stopped" instead of an error
+      try:
+         from . import ereignisse
+         ereignisse.stopp_merken("g%d" % int(getattr(self.alc7t, "nr", 1) or 1), self.kanalnummer)
+      except Exception:
+         pass
       def arbeit():
          """Kanal deaktivieren und Bestätigung abwarten. / deactivate channel and wait for confirmation."""
          co.write_KanAktivieren(self.kanalnummer,0)
