@@ -17,6 +17,10 @@
 #   backups with a suffix (vor-import, vor-migration …) additionally at least 30 days.
 # - Export: ZIP with akkus.sqlite, manifest.json and (optionally) the folder Akkus/ with the curves.
 # - Import: merge or replace – always a backup of the current state first.
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
+from .alcconfig import AlcConfigError as _AlcConfigError
 import datetime
 import json
 import os
@@ -26,7 +30,16 @@ import sqlite3
 import tempfile
 import threading
 import zipfile
-from PySide6 import QtCore, QtWidgets, QtGui
+# Mac-App 0.9.3.1: im Pi-Dienst ohne Qt Platzhalter wie in akkudb – sonst scheiterte dort schon der Import und damit
+# jede Sicherung vor einem Datenbankumbau. / in the headless Pi service use placeholders as in akkudb – otherwise the
+# import, and with it every backup before a database upgrade, failed there.
+if os.environ.get("AKKUWERKZEUG_OHNE_QT") == "1":
+   from .qtersatz import QtCore, QtWidgets, QtGui
+else:
+   try:
+      from PySide6 import QtCore, QtWidgets, QtGui
+   except ImportError:
+      from .qtersatz import QtCore, QtWidgets, QtGui
 from .alccore import *
 from . import plattform   # Mac-App: Ordner/Laufwerke/Öffnen je System / folders, drives, open per OS
 
@@ -34,8 +47,8 @@ NAME = "pyalc7t"
 MUSTER = re.compile(r"^akkus (\d{4}-\d\d-\d\d) (\d{4}|\d{6})(?: ([a-z][a-z0-9-]*))?\.(sqlite|zip)$")
 ZUSATZ_TAGE = 30            # Sicherungen mit Zusatz mindestens so lange behalten / keep suffixed backups at least this long
 FORMAT = "ALC7000-Akkus"
-ZUSATZ_NAMEN = {"": "automatisch", "manuell": "von Hand", "vor-import": "vor Import", "vor-migration": "vor Umbau der Datenbank",
-                "vor-wiederherstellen": "vor Wiederherstellen"}
+ZUSATZ_NAMEN = {"": T.KText("vm093c.automatisch"), "manuell": T.KText("c_sicherung.hand"), "vor-import": T.KText("c_sicherung.vor_import"), "vor-migration": T.KText("c_sicherung.vor_umbau_datenbank"),
+                "vor-wiederherstellen": T.KText("c_sicherung.vor_wiederherstellen")}
 
 
 def standard_ordner():
@@ -69,7 +82,7 @@ def einstellungen():
       """Wert lesen, bei Fehler Vorgabe. / Read value, default on error."""
       try:
          return ALCCONFIG.get(NAME, k, d)
-      except Exception:
+      except _AlcConfigError:
          return d
    return dict(auto=bool(g("sicherung_auto", True)), ordner=str(g("sicherung_ordner", "") or standard_ordner()),
                tage=int(g("sicherung_tage", 14)), monate=int(g("sicherung_monate", 12)),
@@ -89,8 +102,8 @@ def _speichern():
    from .alcconfig import ALCCONFIG
    try:
       ALCCONFIG.save()
-   except Exception:
-      pass
+   except (_AlcConfigError, AttributeError):
+      _plog.exception("_speichern")
 
 
 def _speichern_im_hauptthread():
@@ -102,7 +115,7 @@ def _speichern_im_hauptthread():
          alckanal.ui_call(_speichern)
          return
    except Exception:
-      pass
+      _plog.exception("_speichern_im_hauptthread: Speichern im Hauptthread fällt aus")
    _speichern()
 
 
@@ -111,7 +124,7 @@ def _cfg(k, d=""):
    from .alcconfig import ALCCONFIG
    try:
       return ALCCONFIG.get(NAME, k, d)
-   except Exception:
+   except _AlcConfigError:
       return d
 
 
@@ -150,7 +163,7 @@ def ziel_ordner(melden=True, jetzt=None):
       heute = (jetzt or datetime.datetime.now()).strftime("%Y-%m-%d")
       if _cfg("sicherung_ersatz_gemeldet", "") != heute:
          from . import kachel
-         kachel.mitteilung("Sicherung", "Sicherungsordner nicht erreichbar (%s) – gesichert in %s"
+         kachel.mitteilung(T.KText("vm093l.mt_033"), T.KText("vm093l.mt_035")
                            % (e["ordner"], ersatz))
          from .alcconfig import ALCCONFIG
          ALCCONFIG.put(NAME, "sicherung_ersatz_gemeldet", heute)
@@ -248,7 +261,7 @@ def dateiname(ordner, jetzt, zusatz="", zip_=False):
       p = os.path.join(ordner, "akkus %s %s%s%s" % (tag, zeit, (" " + zus) if zus else "", endung))
       if not os.path.exists(p) and not os.path.exists(p + ".teil"):
          return p
-   raise OSError("kein freier Dateiname in %s" % ordner)
+   raise OSError(T.KText("c_sicherung.kein_freier_name") % ordner)
 
 
 def sichern(zusatz="", kurven=None, ordner=None, jetzt=None, melden=True):
@@ -269,22 +282,88 @@ def sichern(zusatz="", kurven=None, ordner=None, jetzt=None, melden=True):
    return ziel
 
 
-def vor_migration(fehlt):
-   """Von akkudb.db() vor einer Schemaänderung aufgerufen (synchron, ohne Meßkurven).
-   Called by akkudb.db() before a schema change (synchronous, without curves); tries several folders."""
-   for ordner in (None, standard_ordner(), _notordner()):
+PLATZ_RESERVE = 2 * 1024 * 1024   # Mac-App 0.9.3.1: Byte zusätzlich zur Datenbankgröße / bytes in addition to the DB
+
+
+def _platz_reicht(ordner, noetig):
+   """Mac-App 0.9.3.1: Genug freier Platz im Ordner (bzw. im nächsten vorhandenen Elternordner) für noetig Byte?
+   Läßt sich das nicht feststellen, wird es versucht (True).
+   0.9.3.1: enough free space in the folder (or the nearest existing parent) for noetig bytes? If unknown, try (True)."""
+   p = os.path.abspath(ordner)
+   while p and not os.path.exists(p):
+      oben = os.path.dirname(p)
+      if oben == p:
+         break
+      p = oben
+   try:
+      return shutil.disk_usage(p).free >= noetig
+   except OSError:
+      return True
+
+
+def _migrations_orte():
+   """Mac-App 0.9.3.1: Orte für die Sicherung vor einem Umbau, der Reihe nach: eingestellter Sicherungsordner,
+   Standardordner, neben der Datenbank, dann als Ersatz (Flag True) Protokoll- und Temp-Ordner. Doppelte entfallen.
+   0.9.3.1: places for the backup before an upgrade in order: configured folder, default folder, next to the
+   database, then as fallback (flag True) log and temp folder. Duplicates are dropped."""
+   orte = []
+
+   def dazu(funktion, ersatz):
       try:
-         if ordner is None:
-            ordner, _ = ziel_ordner(melden=False)
-         p = sichern("vor-migration", kurven=False, ordner=ordner, melden=False)
-         try:
-            with open(os.path.join(os.path.dirname(p), os.path.basename(p) + ".txt"), "w", encoding="utf-8") as f:
-               f.write("Sicherung vor Umbau der Datenbank; ergänzt wurden: %s\n" % ", ".join(fehlt))
-         except Exception:
-            pass
-         return p
-      except Exception:
+         o = funktion()
+      except Exception:          # noqa: BLE001 – ein Ort darf ausfallen / one place may fail
+         _plog.exception("vor_migration: Sicherungsort nicht bestimmbar")
+         return
+      if o and all(os.path.realpath(o) != os.path.realpath(x) for x, _ in orte):
+         orte.append((o, ersatz))
+   dazu(lambda: ziel_ordner(melden=False)[0], False)
+   dazu(standard_ordner, False)
+   dazu(_notordner, False)
+   dazu(lambda: os.path.join(plattform.log_ordner(), "Akku-Werkzeug Sicherungen"), True)
+   dazu(lambda: os.path.join(tempfile.gettempdir(), "Akku-Werkzeug Sicherungen"), True)
+   return orte
+
+
+def vor_migration(fehlt):
+   """Von akkudb.db() vor einer Schemaänderung aufgerufen (synchron, ohne Meßkurven). Liefert den Pfad der Sicherung
+   oder None, wenn sie an keinem Ort gelang.
+   DE: Mac-App 0.9.3.1: Scheitert der eingestellte Ort, folgen Standardordner, Ordner neben der Datenbank und als
+       Ersatz Protokoll- und Temp-Ordner; vor jedem Ort wird der freie Platz geprüft (Datenbankgröße + Reserve).
+       Landet die Sicherung an einem Ersatzort, kommt eine Mitteilung (der Temp-Ordner kann geleert werden).
+   Called by akkudb.db() before a schema change (synchronous, without curves). Returns the backup path or None.
+   EN: 0.9.3.1: if the configured place fails, default folder, folder next to the database and as fallback the log
+       and temp folder follow; free space is checked before each (database size + reserve). A notification follows
+       when the backup ends up in a fallback place (the temp folder may be emptied)."""
+   from .akkudb import DBPFAD
+   noetig = PLATZ_RESERVE
+   for endung in ("", "-wal"):
+      try:
+         noetig += os.path.getsize(DBPFAD + endung)
+      except OSError:
+         pass
+   for ordner, ersatz in _migrations_orte():
+      if not _platz_reicht(ordner, noetig):
+         _plog.warning("vor_migration: zu wenig Platz in %s (nötig %d Byte) / not enough space", ordner, noetig)
          continue
+      try:
+         p = sichern("vor-migration", kurven=False, ordner=ordner, melden=False)
+      except Exception:          # noqa: BLE001 – nächster Ort / next place
+         _plog.exception("vor_migration: Sicherung in %s mißlungen / backup failed", ordner)
+         continue
+      try:
+         with open(os.path.join(os.path.dirname(p), os.path.basename(p) + ".txt"), "w", encoding="utf-8") as f:
+            f.write(T.KText("c_sicherung.begleittext") % ", ".join(fehlt))
+      except OSError:
+         _plog.warning("vor_migration: Begleittext zu %s nicht geschrieben", p, exc_info=True)
+      if ersatz:
+         _plog.warning("vor_migration: Sicherung ersatzweise in %s / backup stored in fallback place", p)
+         try:
+            from . import kachel
+            from . import texte as _T
+            kachel.mitteilung(_T.t("aufr0931.sicherung_ersatzort_titel"), _T.t("aufr0931.sicherung_ersatzort", pfad=p))
+         except Exception:       # noqa: BLE001 – Mitteilung darf nie stören / notification must never disturb
+            _plog.exception("vor_migration: Mitteilung Ersatzort")
+      return p
    return None
 
 
@@ -371,7 +450,7 @@ def automatisch(jetzt=None, warten=False, fertig=None):
          # the next start) – in the main thread so that two threads never write the file at the same time.
          _speichern_im_hauptthread()
          from . import kachel
-         kachel.mitteilung("Sicherung fehlgeschlagen", fehler[:200])
+         kachel.mitteilung(T.KText("vm093l.mt_034"), fehler[:200])
       if fertig:
          fertig(pfad, fehler)
    if warten:
@@ -463,14 +542,14 @@ def vorbereiten(pfad):
             dbname = "akkus.sqlite" if "akkus.sqlite" in namen else next(
                (n for n in namen if n.endswith(".sqlite") and "/" not in n.strip("/")), None)
             if not dbname:
-               raise ImportFehler("Die ZIP-Datei enthält keine Akku-Datenbank (akkus.sqlite).")
+               raise ImportFehler(T.KText("c_sicherung.zip_ohne_db", datei=T.kennung("akkus.sqlite")))
             with z.open(dbname) as q, open(info["db"], "wb") as f:
                shutil.copyfileobj(q, f)
             if "manifest.json" in namen:
                try:
                   info["manifest"] = json.loads(z.read("manifest.json").decode("utf-8"))
-               except Exception:
-                  pass
+               except (KeyError, ValueError, zipfile.BadZipFile):
+                  _plog.debug("vorbereiten", exc_info=True)
             ziel = os.path.join(tmp, "Akkus")
             for n in namen:
                if not n.startswith("Akkus/") or n.endswith("/"):
@@ -490,7 +569,7 @@ def vorbereiten(pfad):
          # DE: SQLite-Dateikopf prüfen / EN: check SQLite file header magic
          with open(pfad, "rb") as f:
             if f.read(16) != b"SQLite format 3\x00":
-               raise ImportFehler("Das ist weder eine ZIP-Datei noch eine SQLite-Datenbank.")
+               raise ImportFehler(T.KText("c_sicherung.weder_zip_noch_sqlite"))
          q = sqlite3.connect("file:%s?mode=ro" % pfad, uri=True)
          z = sqlite3.connect(info["db"])
          try:
@@ -502,16 +581,16 @@ def vorbereiten(pfad):
          try:
             ok = c.execute("PRAGMA integrity_check").fetchone()[0]
          except sqlite3.DatabaseError as e:
-            raise ImportFehler("Die Datenbank ist beschädigt: %s" % e)
+            raise ImportFehler(T.KText("c_sicherung.db_beschaedigt") % e)
          if ok != "ok":
-            raise ImportFehler("Die Datenbank ist beschädigt: %s" % ok)
+            raise ImportFehler(T.KText("c_sicherung.db_beschaedigt") % ok)
          da = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
          for t, spalten in _PFLICHT.items():
             if t not in da:
-               raise ImportFehler("Das ist keine Akku-Datenbank dieser App (Tabelle „%s“ fehlt)." % t)
+               raise ImportFehler(T.KText("c_sicherung.tabelle_fehlt") % t)
             vorhanden = {r[1] for r in c.execute("PRAGMA table_info(%s)" % t)}
             if not spalten <= vorhanden:
-               raise ImportFehler("Das ist keine Akku-Datenbank dieser App (Tabelle „%s“: Spalten %s fehlen)."
+               raise ImportFehler(T.KText("c_sicherung.spalten_fehlen")
                                   % (t, ", ".join(sorted(spalten - vorhanden))))
          schema_anwenden(c)          # Umbau auf den aktuellen Stand – nur auf der Kopie / migrate to current schema – copy only
          c.commit()
@@ -524,7 +603,7 @@ def vorbereiten(pfad):
       raise
    except Exception as e:
       shutil.rmtree(tmp, ignore_errors=True)
-      raise ImportFehler("Datei kann nicht gelesen werden: %s" % e)
+      raise ImportFehler(T.KText("c_sicherung.datei_nicht_lesbar") % e)
 
 
 def aufraeumen_import(info):
@@ -579,14 +658,14 @@ def ergaenzen(info, kurven=True):
             if k in lokal_a:
                l = lokal_a[k]
                if l is None:
-                  ber["konflikte"].append("%s: in der Datei doppelt (gleiche Nummer anders geschrieben)" % a["nummer"])
+                  ber["konflikte"].append(T.KText("c_sicherung.doppelt") % a["nummer"])
                   continue
                gleich = ((l["bezeichnung"] or "").strip() == (a["bezeichnung"] or "").strip() and
                          (l["vname"] or "") == (vname_q.get(a["vorlage_id"]) or ""))
                if gleich:
                   nmap[a["nummer"]] = l["nummer"]; ber["akkus_gleich"] += 1
                else:
-                  ber["konflikte"].append("%s: hier „%s“ (%s), in der Datei „%s“ (%s)" % (
+                  ber["konflikte"].append(T.KText("c_sicherung.konflikt") % (
                      l["nummer"], l["bezeichnung"] or "", l["vname"] or "–", a["bezeichnung"] or "",
                      vname_q.get(a["vorlage_id"]) or "–"))
                continue
@@ -762,7 +841,7 @@ def bestaetigen(parent, titel, text, knopf):
    box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Warning, titel, text,
                                QtWidgets.QMessageBox.Ok | QtWidgets.QMessageBox.Cancel, parent)
    box.button(QtWidgets.QMessageBox.Ok).setText(knopf)
-   box.button(QtWidgets.QMessageBox.Cancel).setText("Abbrechen")
+   box.button(QtWidgets.QMessageBox.Cancel).setText(T.t("knopf.abbrechen"))
    box.setDefaultButton(QtWidgets.QMessageBox.Cancel)
    box.setEscapeButton(QtWidgets.QMessageBox.Cancel)
    return box.exec() == QtWidgets.QMessageBox.Ok
@@ -773,7 +852,7 @@ def laufende_kanaele():
    try:
       from .akkudb import _ALC
       alc = _ALC[0]
-      return sorted(k for k, kan in alc.kanaele.items() if getattr(kan, "Aufz", False))
+      return sorted(k for k, kan in alc.kanaele.items() if getattr(kan, T.kennung("Aufz"), False))
    except Exception:
       return []
 
@@ -798,12 +877,23 @@ def ansichten_neu_laden():
       pass
 
 
-def _groesse(n):
-   """Dateigröße lesbar mit deutschem Komma. / Human-readable file size with German decimal comma."""
-   for e in ("Byte", "KB", "MB", "GB"):
+def _groesse(n, sprache_=None):
+   """Dateigröße lesbar mit dem Dezimalzeichen der Programmsprache (Mac-App 0.9.3.1, zweiter Windows-Test; vorher
+   immer deutsches Komma). / human-readable file size with the decimal separator of the program language (before
+   always a German comma)."""
+   dez = T._sprachwert(sprache_ or T.sprache(), "dezimal", ".")
+   for e in (T.kennung("Byte"), "KB", "MB", "GB"):
       if n < 1024 or e == "GB":
-         return ("%d %s" % (n, e)) if e == "Byte" else ("%.1f %s" % (n, e)).replace(".", ",")
+         return ("%d %s" % (n, e)) if e == "Byte" else ("%.1f %s" % (n, e)).replace(".", dez)
       n /= 1024.0
+
+
+def _zeit_text(zeit, sprache_=None):
+   """Zeitpunkt „Datum Uhrzeit“ in der Datumsform der Programmsprache (Deutsch 29.12.2026 14:05, Englisch
+   2026-12-29 14:05) – Mac-App 0.9.3.1, zweiter Windows-Test. / point in time in the date form of the program
+   language – 0.9.3.1, second Windows test."""
+   sp = sprache_ or T.sprache()
+   return zeit.strftime(T._sprachwert(sp, "datum", "%Y-%m-%d") + " %H:%M")
 
 
 # --------------------------------------------------------------------------- Import-Dialog
@@ -811,7 +901,7 @@ class ImportDialog(QtWidgets.QDialog):
    """Inhalt der Datei vs. aktueller Stand; Ergänzen oder Ersetzen mit Sicherheitsabfrage.
    File content vs. current state; merge or replace with safety question."""
 
-   def __init__(self, pfad, parent=None, ersetzen_vorschlagen=False, titel="Importieren"):
+   def __init__(self, pfad, parent=None, ersetzen_vorschlagen=False, titel=T.KText("c_sicherung.importieren")):
       """Datei vorbereiten und Vergleichstabelle aufbauen. / Prepare file and build comparison table."""
       super().__init__(parent)
       from .akkudb import DBPFAD, hilfeknopf
@@ -823,13 +913,14 @@ class ImportDialog(QtWidgets.QDialog):
       m = self.info["manifest"]
       kopf = "<b>%s</b>" % os.path.basename(pfad)
       if m:
-         kopf += "<br><span style='color:gray'>erstellt %s mit %s</span>" % (m.get("datum", "?"), m.get("app", "?"))
+         kopf += T.t("c_sicherung.erstellt_mit") % (m.get("datum", "?"), m.get("app", "?"))
       l = QtWidgets.QLabel(kopf); l.setTextFormat(QtCore.Qt.RichText); l.setWordWrap(True)
       lay.addWidget(l)
       jetzt_z = zaehlen(DBPFAD)
       tab = QtWidgets.QTableWidget(6, 2)
-      tab.setHorizontalHeaderLabels(["in der Datei", "jetzt in der App"])
-      tab.setVerticalHeaderLabels(["Akkutypen", "Akkus", "Vorgänge", "Logbuch-Einträge", "LSD-Prüfungen", "Meßkurven"])
+      tab.setHorizontalHeaderLabels([T.t("c_sicherung.datei"), T.t("c_sicherung.jetzt_app")])
+      tab.setVerticalHeaderLabels([T.t("c_sicherung.akkutypen"), T.t("c_sicherung.akkus"), T.t("detail.vorgaenge"),
+                                   T.t("c_sicherung.logbuch_eintraege"), T.t("c_sicherung.lsd_pruefungen"), T.t("c_sicherung.messkurven")])
       from .akkudb import akkus_ordner
       jetzt_k = sum(len(f) for _, _, f in os.walk(akkus_ordner())) if os.path.isdir(akkus_ordner()) else 0
       for i, k in enumerate(("vorlagen", "akkus", "vorgaenge", "logbuch", "lsd_pruefung")):
@@ -841,30 +932,26 @@ class ImportDialog(QtWidgets.QDialog):
       tab.horizontalHeader().setStretchLastSection(True)
       tab.setMaximumHeight(230)
       lay.addWidget(tab)
-      self.erg = QtWidgets.QRadioButton("Ergänzen – Neues hinzufügen, Vorhandenes bleibt unverändert")
-      self.ers = QtWidgets.QRadioButton("Ersetzen – die Datenbank der App wird durch die Datei ersetzt")
+      self.erg = QtWidgets.QRadioButton(T.t("c_sicherung.ergaenzen_neues_hinzufuegen_vorhandenes"))
+      self.ers = QtWidgets.QRadioButton(T.t("c_sicherung.ersetzen_datenbank_app_durch"))
       (self.ers if ersetzen_vorschlagen else self.erg).setChecked(True)
       lay.addWidget(self.erg); lay.addWidget(self.ers)
-      erkl = QtWidgets.QLabel("<span style='color:gray'>Ergänzen: Akkutypen nach Name, Akkus nach Nummer. Gibt es eine Nummer "
-                              "schon mit anderer Bezeichnung oder anderem Typ, bleibt der hiesige Akku unverändert und er "
-                              "wird als Konflikt gemeldet. Vorgänge und Logbuch-Einträge werden nur übernommen, wenn sie "
-                              "noch fehlen.<br>Vor dem Import wird immer der jetzige Stand gesichert.</span>")
+      erkl = QtWidgets.QLabel(T.t("c_sicherung.ergaenzen_akkutypen_nach_name"))
       erkl.setWordWrap(True); erkl.setTextFormat(QtCore.Qt.RichText)
       lay.addWidget(erkl)
-      self.kurven = QtWidgets.QCheckBox("Meßkurven übernehmen (%d Dateien)" % self.info["kurven_anzahl"])
+      self.kurven = QtWidgets.QCheckBox(T.t("c_sicherung.messkurven_uebernehmen_dateien") % self.info["kurven_anzahl"])
       self.kurven.setChecked(self.info["kurven_anzahl"] > 0)
       self.kurven.setEnabled(self.info["kurven_anzahl"] > 0)
       lay.addWidget(self.kurven)
-      self.ordner = QtWidgets.QCheckBox("Meßkurven-Ordner ebenfalls ersetzen (der alte Ordner wird in den "
-                                        "Sicherungsordner verschoben, nicht gelöscht)")
+      self.ordner = QtWidgets.QCheckBox(T.t("c_sicherung.messkurven_ordner_ebenfalls_ersetzen"))
       lay.addWidget(self.ordner)
       for w in (self.erg, self.ers, self.kurven):
          w.toggled.connect(self._knoepfe)
       kn = QtWidgets.QHBoxLayout()
-      kn.addWidget(hilfeknopf(self, "sicherung", "Hilfe"))
+      kn.addWidget(hilfeknopf(self, "sicherung", T.KText("nav.hilfe")))
       kn.addStretch(1)
-      ab = QtWidgets.QPushButton("Abbrechen"); ab.clicked.connect(self.reject); kn.addWidget(ab)
-      self.los = QtWidgets.QPushButton("Importieren …"); self.los.clicked.connect(self.importieren); kn.addWidget(self.los)
+      ab = QtWidgets.QPushButton(T.t("knopf.abbrechen")); ab.clicked.connect(self.reject); kn.addWidget(ab)
+      self.los = QtWidgets.QPushButton(T.t("c_sicherung.importieren_2")); self.los.clicked.connect(self.importieren); kn.addWidget(self.los)
       lay.addLayout(kn)
       self._knoepfe()
 
@@ -885,22 +972,18 @@ class ImportDialog(QtWidgets.QDialog):
       ersetzen_ = self.ers.isChecked()
       a = self.info["anzahl"]
       if ersetzen_:
-         text = ("Die Akku-Datenbank der App wird durch die Datei ersetzt (%d Akkus, %d Vorgänge).\n\n"
-                 "Alles, was seit dem Stand der Datei eingetragen wurde, ist danach nur noch in der Sicherung, "
-                 "die jetzt vorher angelegt wird.%s\n\nWirklich ersetzen?" % (
+         text = (T.t("c_sicherung.ersetzen_frage") % (
                     a.get("akkus", 0), a.get("vorgaenge", 0),
-                    "\n\nDer bisherige Meßkurven-Ordner wird in den Sicherungsordner verschoben." if self.ordner.isChecked() else ""))
-         knopf = "Ersetzen"
+                    T.t("c_sicherung.ordner_verschieben") if self.ordner.isChecked() else ""))
+         knopf = T.t("c_sicherung.ersetzen_knopf")
       else:
-         text = ("Den Inhalt der Datei in die laufende Datenbank übernehmen (ergänzen)?\n\n"
-                 "Vorhandene Einträge werden nicht verändert; vorher wird der jetzige Stand gesichert.")
-         knopf = "Ergänzen"
-      if not bestaetigen(self, "Importieren", text, knopf):
+         text = (T.t("c_sicherung.ergaenzen_frage"))
+         knopf = T.t("c_sicherung.ergaenzen_knopf")
+      if not bestaetigen(self, T.t("c_sicherung.importieren"), text, knopf):
          return
       lauf = laufende_kanaele()
-      if lauf and not bestaetigen(self, "Importieren", "Kanal %s zeichnet gerade auf. Der Vorgang wird am Ende in die "
-                                  "dann gültige Datenbank geschrieben.\n\nTrotzdem jetzt importieren?" %
-                                  ", ".join(str(k) for k in lauf), "Trotzdem importieren"):
+      if lauf and not bestaetigen(self, T.t("c_sicherung.importieren"), T.t("c_sicherung.kanal_laeuft") %
+                                  ", ".join(str(k) for k in lauf), T.t("c_sicherung.trotzdem_knopf")):
          return
       QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
       try:
@@ -909,8 +992,8 @@ class ImportDialog(QtWidgets.QDialog):
             vorher = sichern("vor-import", melden=True)
          except Exception as e:
             QtWidgets.QApplication.restoreOverrideCursor()
-            QtWidgets.QMessageBox.critical(self, "Importieren", "Der jetzige Stand konnte nicht gesichert werden – "
-                                           "Import abgebrochen.\n\n%s" % e)
+            QtWidgets.QMessageBox.critical(self, T.t("c_sicherung.importieren"),
+                                           T.t("c_sicherung.jetzige_stand_konnte_gesichert") % e)
             return
          try:
             if ersetzen_:
@@ -919,7 +1002,7 @@ class ImportDialog(QtWidgets.QDialog):
                self.bericht = ergaenzen(self.info, self.kurven.isChecked())
          except Exception as e:
             QtWidgets.QApplication.restoreOverrideCursor()
-            QtWidgets.QMessageBox.critical(self, "Importieren", "Import fehlgeschlagen: %s\n\nDer vorherige Stand liegt in\n%s"
+            QtWidgets.QMessageBox.critical(self, T.t("c_sicherung.importieren"), T.t("c_sicherung.import_fehlgeschlagen_vorherige_stand")
                                            % (e, vorher))
             return
          self.bericht["sicherung"] = vorher
@@ -927,7 +1010,7 @@ class ImportDialog(QtWidgets.QDialog):
          if QtWidgets.QApplication.overrideCursor() is not None:
             QtWidgets.QApplication.restoreOverrideCursor()
       ansichten_neu_laden()
-      QtWidgets.QMessageBox.information(self, "Importieren", bericht_text(self.bericht, ersetzen_))
+      QtWidgets.QMessageBox.information(self, T.t("c_sicherung.importieren"), bericht_text(self.bericht, ersetzen_))
       self.accept()
 
 
@@ -935,21 +1018,20 @@ def bericht_text(b, ersetzt):
    """Import-Bericht als Text. / Import report as text."""
    if ersetzt:
       a = b.get("anzahl", {})
-      t = ("Datenbank ersetzt: %d Akkutypen, %d Akkus, %d Vorgänge, %d Logbuch-Einträge, %d LSD-Prüfungen." % (
+      t = (T.KText("c_sicherung.bericht_ersetzt") % (
          a.get("vorlagen", 0), a.get("akkus", 0), a.get("vorgaenge", 0), a.get("logbuch", 0), a.get("lsd_pruefung", 0)))
-      t += "\nMeßkurven: %d neu, %d überschrieben." % (b["kurven_neu"], b["kurven_ueberschrieben"])
+      t += T.KText("c_sicherung.bericht_kurven") % (b["kurven_neu"], b["kurven_ueberschrieben"])
       if b.get("ordner_verschoben"):
-         t += "\nAlter Meßkurven-Ordner verschoben nach:\n%s" % b["ordner_verschoben"]
+         t += T.KText("c_sicherung.bericht_ordner") % b["ordner_verschoben"]
    else:
-      t = ("Ergänzt: %d Akkutypen neu (%d schon vorhanden), %d Akkus neu (%d gleich), %d Vorgänge neu (%d doppelt), "
-           "%d Logbuch-Einträge neu (%d doppelt), %d LSD-Prüfungen, %d Meßkurven kopiert (%d schon da)." % (
+      t = (T.KText("c_sicherung.bericht_ergaenzt") % (
               b["vorlagen_neu"], b["vorlagen_da"], b["akkus_neu"], b["akkus_gleich"], b["vorgaenge_neu"], b["vorgaenge_da"],
               b["logbuch_neu"], b["logbuch_da"], b["lsd_neu"], b["kurven_neu"], b["kurven_da"]))
       if b["konflikte"]:
-         t += "\n\nNicht übernommen – Nummer schon mit anderem Akku belegt (%d):\n" % len(b["konflikte"]) + \
+         t += T.KText("c_sicherung.bericht_konflikte") % len(b["konflikte"]) + \
               "\n".join(b["konflikte"][:20]) + ("\n…" if len(b["konflikte"]) > 20 else "")
    if b.get("sicherung"):
-      t += "\n\nVorheriger Stand gesichert in:\n%s" % b["sicherung"]
+      t += T.KText("c_sicherung.bericht_sicherung") % b["sicherung"]
    return t
 
 
@@ -964,14 +1046,15 @@ def jetzt_sichern(parent=None):
       weg = aufraeumen(ordner)
    except Exception as e:
       QtWidgets.QApplication.restoreOverrideCursor()
-      QtWidgets.QMessageBox.critical(parent, "Datenbank sichern", "Sicherung fehlgeschlagen:\n%s" % e)
+      QtWidgets.QMessageBox.critical(parent, T.t("c_sicherung.datenbank_sichern"),
+                                     T.t("c_sicherung.sicherung_fehlgeschlagen") % e)
       return None
    QtWidgets.QApplication.restoreOverrideCursor()
    z = inhalt(p)[0]
-   QtWidgets.QMessageBox.information(parent, "Datenbank sichern", "Gesichert (%s, %d Akkus, %d Vorgänge):\n%s%s%s" % (
+   QtWidgets.QMessageBox.information(parent, T.t("c_sicherung.datenbank_sichern"), T.t("c_sicherung.gesichert_akkus_vorgaenge") % (
       _groesse(os.path.getsize(p)), z.get("akkus", 0), z.get("vorgaenge", 0), p,
-      "\n\nDer eingestellte Ordner war nicht erreichbar – deshalb im Standardordner." if ersatz else "",
-      ("\n\n%d alte Sicherung(en) aufgeräumt." % len(weg)) if weg else ""))
+      T.t("c_sicherung.ersatzordner") if ersatz else "",
+      (T.t("c_sicherung.aufgeraeumt") % len(weg)) if weg else ""))
    return p
 
 
@@ -983,30 +1066,33 @@ def export_dialog(parent=None):
    from . import texte as _TXT
    vorschlag = os.path.join(plattform.dokumente_ordner(),
                             _TXT.t("dateiname.datenbank", datum=datetime.datetime.now().strftime("%Y-%m-%d")))
-   pfad, _ = QtWidgets.QFileDialog.getSaveFileName(parent, "Akku-Datenbank exportieren", vorschlag, "ZIP-Archiv (*.zip)")
+   pfad, _ = QtWidgets.QFileDialog.getSaveFileName(parent, T.t("c_sicherung.akku_datenbank_exportieren"), vorschlag,
+                                                   T.t("c_sicherung.zip_archiv_zip"))
    if not pfad:
       return None
    n = len(_kurven_dateien())
    kurven = True
    if n:
-      kurven = QtWidgets.QMessageBox.question(parent, "Exportieren", "Die Meßkurven (%d Dateien) mit exportieren?" % n,
+      kurven = QtWidgets.QMessageBox.question(parent, T.t("c_sicherung.exportieren"), T.t("c_sicherung.messkurven_dateien_exportieren") % n,
                                               QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No,
                                               QtWidgets.QMessageBox.Yes) == QtWidgets.QMessageBox.Yes
    try:
       p = exportieren(pfad, kurven)
    except Exception as e:
-      QtWidgets.QMessageBox.critical(parent, "Exportieren", "Export fehlgeschlagen:\n%s" % e)
+      QtWidgets.QMessageBox.critical(parent, T.t("c_sicherung.exportieren"),
+                                     T.t("c_sicherung.export_fehlgeschlagen") % e)
       return None
-   QtWidgets.QMessageBox.information(parent, "Exportieren", "Exportiert (%s):\n%s" % (_groesse(os.path.getsize(p)), p))
+   QtWidgets.QMessageBox.information(parent, T.t("c_sicherung.exportieren"),
+                                     T.t("c_sicherung.exportiert") % (_groesse(os.path.getsize(p)), p))
    return p
 
 
-def import_dialog(parent=None, pfad=None, ersetzen_vorschlagen=False, titel="Importieren"):
+def import_dialog(parent=None, pfad=None, ersetzen_vorschlagen=False, titel=T.KText("c_sicherung.importieren")):
    """Datei wählen und Import-Dialog zeigen; liefert den Bericht oder None.
    Choose file and show import dialog; returns the report or None."""
    if not pfad:
-      pfad, _ = QtWidgets.QFileDialog.getOpenFileName(parent, "Akku-Datenbank importieren", plattform.dokumente_ordner(),
-                                                      "Akku-Datenbank (*.zip *.sqlite);;Alle Dateien (*)")
+      pfad, _ = QtWidgets.QFileDialog.getOpenFileName(parent, T.t("c_sicherung.akku_datenbank_importieren"), plattform.dokumente_ordner(),
+                                                      T.t("c_sicherung.akku_datenbank_zip_sqlite"))
    if not pfad:
       return None
    try:
@@ -1026,12 +1112,13 @@ class WiederherstellenDialog(QtWidgets.QDialog):
       """Tabelle und Knöpfe aufbauen. / Build table and buttons."""
       super().__init__(parent)
       from .akkudb import hilfeknopf
-      self.setWindowTitle("Sicherung wiederherstellen")
+      self.setWindowTitle(T.t("c_sicherung.sicherung_wiederherstellen"))
       self.resize(900, 440)
       self.ergebnis = None
       lay = QtWidgets.QVBoxLayout(self)
       self.tab = QtWidgets.QTableWidget(0, 8)
-      self.tab.setHorizontalHeaderLabels(["Datum", "Art", "Größe", "Akkus", "Akkutypen", "Vorgänge", "Meßkurven", "Ordner"])
+      self.tab.setHorizontalHeaderLabels([T.t("c_sicherung.datum"), T.t("c_sicherung.art"), T.t("c_sicherung.groesse"),
+                                          T.t("c_sicherung.akkus"), T.t("c_sicherung.akkutypen"), T.t("detail.vorgaenge"), T.t("c_sicherung.messkurven"), T.t("c_sicherung.ordner")])
       self.tab.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
       self.tab.setSelectionMode(QtWidgets.QAbstractItemView.SingleSelection)
       self.tab.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
@@ -1041,12 +1128,12 @@ class WiederherstellenDialog(QtWidgets.QDialog):
       lay.addWidget(self.tab, 1)
       self.leer = QtWidgets.QLabel(""); self.leer.setStyleSheet("color: gray"); lay.addWidget(self.leer)
       kn = QtWidgets.QHBoxLayout()
-      b = QtWidgets.QPushButton("Wiederherstellen …"); b.clicked.connect(self.wiederherstellen); kn.addWidget(b)
-      b = QtWidgets.QPushButton("Im %s zeigen" % plattform.dateimanager()); b.clicked.connect(self.finder); kn.addWidget(b)
-      b = QtWidgets.QPushButton("Andere Datei …"); b.clicked.connect(self.andere); kn.addWidget(b)
+      b = QtWidgets.QPushButton(T.t("c_sicherung.wiederherstellen")); b.clicked.connect(self.wiederherstellen); kn.addWidget(b)
+      b = QtWidgets.QPushButton(T.t("c_sicherung.zeigen") % plattform.dateimanager()); b.clicked.connect(self.finder); kn.addWidget(b)
+      b = QtWidgets.QPushButton(T.t("c_sicherung.andere_datei")); b.clicked.connect(self.andere); kn.addWidget(b)
       kn.addStretch(1)
-      kn.addWidget(hilfeknopf(self, "sicherung", "Hilfe"))
-      zu = QtWidgets.QPushButton("Schließen"); zu.clicked.connect(self.reject); kn.addWidget(zu)
+      kn.addWidget(hilfeknopf(self, "sicherung", T.KText("nav.hilfe")))
+      zu = QtWidgets.QPushButton(T.t("knopf.schliessen")); zu.clicked.connect(self.reject); kn.addWidget(zu)
       lay.addLayout(kn)
       self.laden()
 
@@ -1056,9 +1143,12 @@ class WiederherstellenDialog(QtWidgets.QDialog):
       self.tab.setRowCount(len(self.daten))
       for i, d in enumerate(self.daten):
          z, kurven = inhalt(d["pfad"])
-         werte = (d["zeit"].strftime("%d.%m.%Y %H:%M"), ZUSATZ_NAMEN.get(d["zusatz"], d["zusatz"]), _groesse(d["groesse"]),
+         # DE: Mac-App 0.9.3.1 (erster Windows-Test): Art und „ja/nein“ in der Programmsprache
+         # EN: 0.9.3.1 (first Windows test): kind and "yes/no" in the program language
+         werte = (_zeit_text(d["zeit"]), T.uebersetzen(ZUSATZ_NAMEN.get(d["zusatz"], d["zusatz"])),
+                  _groesse(d["groesse"]),
                   str(z.get("akkus", "?")), str(z.get("vorlagen", "?")), str(z.get("vorgaenge", "?")),
-                  "ja" if kurven else "nein", d["ordner"])
+                  T.t("allgemein.ja") if kurven else T.t("allgemein.nein"), d["ordner"])
          for j, w in enumerate(werte):
             it = QtWidgets.QTableWidgetItem(w)
             it.setToolTip(d["pfad"])
@@ -1066,7 +1156,7 @@ class WiederherstellenDialog(QtWidgets.QDialog):
       self.tab.resizeColumnsToContents()
       if self.daten:
          self.tab.selectRow(0)
-      self.leer.setText("" if self.daten else "Keine Sicherungen gefunden (Ordner: %s)." % einstellungen()["ordner"])
+      self.leer.setText("" if self.daten else T.t("c_sicherung.keine_sicherungen_gefunden_ordner") % einstellungen()["ordner"])
 
    def gewaehlt(self):
       r = self.tab.currentRow()
@@ -1075,12 +1165,12 @@ class WiederherstellenDialog(QtWidgets.QDialog):
    def wiederherstellen(self):
       """Gewählte Sicherung über den Import-Dialog (Ersetzen) zurückholen. / Restore selected backup via import dialog (replace)."""
       p = self.gewaehlt()
-      if p and import_dialog(self, p, True, "Sicherung wiederherstellen") is not None:
+      if p and import_dialog(self, p, True, T.KText("c_sicherung.sicherung_wiederherstellen")) is not None:
          self.ergebnis = "ok"
          self.laden()
 
    def andere(self):
-      if import_dialog(self, None, True, "Sicherung wiederherstellen") is not None:
+      if import_dialog(self, None, True, T.KText("c_sicherung.sicherung_wiederherstellen")) is not None:
          self.laden()
 
    def finder(self):
@@ -1100,68 +1190,72 @@ class EinstellungenDialog(QtWidgets.QDialog):
       super().__init__(parent)
       from .akkudb import hilfeknopf
       from . import lsd as LSD
-      self.setWindowTitle("Einstellungen: Sicherung und LSD-Prüfung")
+      self.setWindowTitle(T.t("c_sicherung.einstellungen_sicherung_lsd_pruefung"))
       e = einstellungen()
       lay = QtWidgets.QVBoxLayout(self)
-      g = QtWidgets.QGroupBox("Sicherung der Akku-Datenbank")
+      g = QtWidgets.QGroupBox(T.t("c_sicherung.sicherung_akku_datenbank"))
       f = QtWidgets.QFormLayout(g)
       f.setFieldGrowthPolicy(QtWidgets.QFormLayout.AllNonFixedFieldsGrow)  # Mac: Felder sonst schmal
-      self.auto = QtWidgets.QCheckBox("Automatische Sicherung (einmal am Tag beim Start und vor jedem Umbau der Datenbank)")
+      self.auto = QtWidgets.QCheckBox(T.t("c_sicherung.automatische_sicherung_einmal_am"))
       self.auto.setChecked(e["auto"])
       f.addRow(self.auto)
       self.ordner = QtWidgets.QLineEdit(e["ordner"])
-      wahl = QtWidgets.QPushButton("Ordner wählen …"); wahl.clicked.connect(self._waehlen)
-      std = QtWidgets.QPushButton("Standard"); std.clicked.connect(lambda: self.ordner.setText(standard_ordner()))
+      wahl = QtWidgets.QPushButton(T.t("c_sicherung.ordner_waehlen")); wahl.clicked.connect(self._waehlen)
+      std = QtWidgets.QPushButton(T.t("c_sicherung.standard")); std.clicked.connect(lambda: self.ordner.setText(standard_ordner()))
       zeile = QtWidgets.QHBoxLayout(); zeile.addWidget(self.ordner, 1); zeile.addWidget(wahl); zeile.addWidget(std)
-      f.addRow("Zielordner:", zeile)
+      f.addRow(T.t("c_sicherung.zielordner"), zeile)
       self.ordner_info = QtWidgets.QLabel(); self.ordner_info.setWordWrap(True); self.ordner_info.setStyleSheet("color: gray")
       self.ordner.textChanged.connect(self._ordner_pruefen)
       f.addRow("", self.ordner_info)
-      self.tage = QtWidgets.QSpinBox(); self.tage.setRange(1, 365); self.tage.setValue(e["tage"]); self.tage.setSuffix(" Tage")
-      self.monate = QtWidgets.QSpinBox(); self.monate.setRange(0, 240); self.monate.setValue(e["monate"]); self.monate.setSuffix(" Monate")
+      self.tage = QtWidgets.QSpinBox(); self.tage.setRange(1,
+                                                           365); self.tage.setValue(e["tage"]); self.tage.setSuffix(T.t("c_sicherung.tage"))
+      self.monate = QtWidgets.QSpinBox(); self.monate.setRange(0,
+                                                               240); self.monate.setValue(e["monate"]); self.monate.setSuffix(T.t("c_sicherung.monate"))
       zeile = QtWidgets.QHBoxLayout()
-      zeile.addWidget(QtWidgets.QLabel("je Tag die neueste für die letzten")); zeile.addWidget(self.tage)
-      zeile.addWidget(QtWidgets.QLabel(", dazu je Monat eine für")); zeile.addWidget(self.monate); zeile.addStretch(1)
-      f.addRow("Aufbewahren:", zeile)
-      self.kurven = QtWidgets.QCheckBox("Meßkurven mit sichern (ZIP samt Ordner Akkus)")
+      zeile.addWidget(QtWidgets.QLabel(T.t("c_sicherung.je_tag_neueste_letzten"))); zeile.addWidget(self.tage)
+      zeile.addWidget(QtWidgets.QLabel(T.t("c_sicherung.dazu_je_monat"))); zeile.addWidget(self.monate); zeile.addStretch(1)
+      f.addRow(T.t("c_sicherung.aufbewahren"), zeile)
+      self.kurven = QtWidgets.QCheckBox(T.t("c_sicherung.messkurven_mit_sichern", ordner=T.kennung("Akkus")))
       self.kurven.setChecked(e["kurven"])
       f.addRow("", self.kurven)
       kn = QtWidgets.QHBoxLayout()
-      for text, fn in (("Jetzt sichern …", lambda: (self._uebernehmen(), jetzt_sichern(self))),
-                       ("Sicherungen zeigen …", lambda: (self._uebernehmen(), WiederherstellenDialog(self).exec())),
-                       ("Ordner öffnen", self._oeffnen)):
+      for text, fn in ((T.KText("c_sicherung.jetzt_sichern"), lambda: (self._uebernehmen(), jetzt_sichern(self))),
+                       (T.KText("c_sicherung.sicherungen_zeigen"), lambda: (self._uebernehmen(),
+                                                                            WiederherstellenDialog(self).exec())),
+                       (T.KText("c_sicherung.ordner_oeffnen"), self._oeffnen)):
          b = QtWidgets.QPushButton(text); b.clicked.connect(fn); kn.addWidget(b)
       kn.addStretch(1)
       f.addRow(kn)
       lay.addWidget(g)
-      g2 = QtWidgets.QGroupBox("LSD-Prüfung (geringe Selbstentladung bestimmen)")
+      g2 = QtWidgets.QGroupBox(T.t("c_sicherung.lsd_pruefung_geringe_selbstentladung"))
       f2 = QtWidgets.QFormLayout(g2)
       f2.setFieldGrowthPolicy(QtWidgets.QFormLayout.AllNonFixedFieldsGrow)  # Mac: Felder sonst schmal
-      self.lsd = QtWidgets.QCheckBox("LSD-Prüfungen (Knöpfe, Mitteilungen, Kalendereinträge)")
+      self.lsd = QtWidgets.QCheckBox(T.t("c_sicherung.lsd_pruefungen_knoepfe_mitteilungen"))
       self.lsd.setChecked(LSD.eingeschaltet())
       f2.addRow(self.lsd)
-      self.lsd_kal = QtWidgets.QCheckBox("Kalendereintrag vorschlagen (je Akku im Startdialog abwählbar)")
+      self.lsd_kal = QtWidgets.QCheckBox(T.t("c_sicherung.kalendereintrag_vorschlagen_je_akku"))
       self.lsd_kal.setChecked(LSD.kalender_vorgabe())
       f2.addRow(self.lsd_kal)
       self.kal_name = QtWidgets.QLineEdit(LSD.kalender_name())
-      self.kal_name.setPlaceholderText("leer = erster beschreibbarer Kalender")
-      f2.addRow("Kalender:", self.kal_name)
+      self.kal_name.setPlaceholderText(T.t("c_sicherung.leer_erster_beschreibbarer_kalender"))
+      f2.addRow(T.t("c_sicherung.kalender"), self.kal_name)
       if not plattform.kalender_direkt():
          # Windows/Linux: Kalendername gibt es nicht (.ics-Datei) / no calendar name (.ics file)
          f2.setRowVisible(self.kal_name, False)
-         self.lsd_kal.setText("Kalendereintrag vorschlagen (.ics-Datei für das Kalenderprogramm, je Akku abwählbar)")
+         self.lsd_kal.setText(T.t("c_sicherung.kalendereintrag_vorschlagen_ics_datei"))
       lay.addWidget(g2)
       bb = QtWidgets.QHBoxLayout()
-      bb.addWidget(hilfeknopf(self, "sicherung", "Hilfe"))
+      bb.addWidget(hilfeknopf(self, "sicherung", T.KText("nav.hilfe")))
       bb.addStretch(1)
-      ab = QtWidgets.QPushButton("Abbrechen"); ab.clicked.connect(self.reject); bb.addWidget(ab)
+      ab = QtWidgets.QPushButton(T.t("knopf.abbrechen")); ab.clicked.connect(self.reject); bb.addWidget(ab)
       ok = QtWidgets.QPushButton("OK"); ok.setDefault(True); ok.clicked.connect(self._ok); bb.addWidget(ok)
       lay.addLayout(bb)
       self._ordner_pruefen()
 
    def _waehlen(self):
       """Den Sicherungsordner per Dialog wählen. / Choose the backup folder with a dialog."""
-      d = QtWidgets.QFileDialog.getExistingDirectory(self, "Sicherungsordner wählen", self.ordner.text() or standard_ordner())
+      d = QtWidgets.QFileDialog.getExistingDirectory(self, T.t("c_sicherung.sicherungsordner_waehlen"),
+                                                     self.ordner.text() or standard_ordner())
       if d:
          self.ordner.setText(d)
 
@@ -1170,11 +1264,9 @@ class EinstellungenDialog(QtWidgets.QDialog):
       p = self.ordner.text().strip()
       fehlt = plattform.fehlendes_laufwerk(p or os.sep)   # Mac: /Volumes/<Name> nicht eingehängt / not mounted
       if fehlt:
-         self.ordner_info.setText("Laufwerk „%s“ ist zur Zeit nicht verbunden – dann wird im Standardordner gesichert "
-                                  "(einmal am Tag eine Mitteilung)." % fehlt)
+         self.ordner_info.setText(T.t("c_sicherung.laufwerk_zeit_verbunden_dann") % fehlt)
       else:
-         self.ordner_info.setText("Ist der Ordner nicht erreichbar (z. B. Netzlaufwerk getrennt), wird im Standardordner "
-                                  "gesichert: %s" % standard_ordner())
+         self.ordner_info.setText(T.t("c_sicherung.ordner_erreichbar_z_b") % standard_ordner())
 
    def _oeffnen(self):
       o, _ = ziel_ordner(melden=False)
@@ -1202,11 +1294,13 @@ def einrichten(alc, menu):
    """Menüpunkte und tägliche Sicherung beim Start (15 s verzögert, damit der Start flott bleibt).
    Menu entries and daily backup at start (delayed 15 s to keep startup quick)."""
    menu.addSeparator()
-   for text, fn in (("Datenbank sichern …", lambda: jetzt_sichern(alc.ui)),
-                    ("Exportieren …", lambda: export_dialog(alc.ui)),
-                    ("Importieren …", lambda: import_dialog(alc.ui)),
-                    ("Sicherung wiederherstellen …", lambda: __import__("pyalc7t.fenster", fromlist=["x"]).zeigen("wiederherstellen", lambda: WiederherstellenDialog(alc.ui))),
-                    ("Einstellungen: Sicherung und LSD-Prüfung …", lambda: EinstellungenDialog(alc.ui).exec())):
+   for text, fn in ((T.KText("c_sicherung.datenbank_sichern_2"), lambda: jetzt_sichern(alc.ui)),
+                    (T.KText("c_sicherung.exportieren_2"), lambda: export_dialog(alc.ui)),
+                    (T.KText("c_sicherung.importieren_2"), lambda: import_dialog(alc.ui)),
+                    (T.KText("c_sicherung.sicherung_wiederherstellen_2"), lambda: __import__("pyalc7t.fenster",
+                                                                                             fromlist=["x"]).zeigen("wiederherstellen", lambda: WiederherstellenDialog(alc.ui))),
+                    (T.KText("c_sicherung.einstellungen_sicherung_lsd_pruefung_2"),
+                     lambda: EinstellungenDialog(alc.ui).exec())):
       a = menu.addAction(text)
       a.setMenuRole(QtGui.QAction.NoRole)
       a.triggered.connect(fn)

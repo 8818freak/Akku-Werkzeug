@@ -49,6 +49,9 @@
 # Mathias Akku-Werkzeug: main program – main object with device threads, menu commands (settings, about,
 # help, manuals), clean-up on quit and main() with language, file/link opening (macOS) and the event loop.
 #
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import os
 import sys
 import argparse
@@ -77,9 +80,9 @@ from .alcwidgets import cls_ui, cls_AboutWindow, cls_HelpWindow, HelpError,cls_A
 # 0.9.0: manuals (folder below Manual, PDF title) and language of the help
 HANDBUCH_VERSION = MAC_VERSION       # 0.9.2: Vorgabe = Programmfassung / default = program version
 HANDBUCH_NAME = "Mathias Akku-Werkzeug"      # Dateiname-Anfang wie handbuecher_pdf.sh / file name start as in the script
-HANDBUCH_TITEL = {"bedienung": "Bedienungsanleitung", "einrichtung": "Einrichtung und Verwaltung",
-                  "schnittstellen": "Schnittstellen und Treiber",
-                  "lexikon": "Ladelexikon"}      # Mac-App 0.9.3: Ladelexikon / 0.9.3: charging lexicon
+HANDBUCH_TITEL = {"bedienung": T.kennung("Bedienungsanleitung"), "einrichtung": T.kennung("Einrichtung und Verwaltung"),
+                  "schnittstellen": T.kennung("Schnittstellen und Treiber"),
+                  "lexikon": T.kennung("Ladelexikon")}      # Mac-App 0.9.3: Ladelexikon / 0.9.3: charging lexicon
 
 
 def hilfe_sprache():
@@ -88,6 +91,7 @@ def hilfe_sprache():
       from . import texte
       return "en" if texte.sprache() == "en" else "de"
    except Exception:
+      _plog.debug("hilfe_sprache: Sprachabfrage", exc_info=True)
       return "de"
 
 
@@ -134,14 +138,14 @@ def handbuch_pdf(ordner, sprache=None, basis=None):
 #     Programmsprache) ist zugleich der Titel des Hinweises, falls die PDF fehlt.
 # EN: 0.9.2: (menu text, folder, language) – the path is looked up only when clicked; the menu text (in the program
 #     language) is also the title of the notice if the PDF is missing.
-HANDBUECHER_MENUE = (("Bedienungsanleitung (PDF)", "bedienung", "de"),
-                     ("User manual (PDF, English)", "bedienung", "en"),
-                     ("Einrichtung und Verwaltung (PDF)", "einrichtung", "de"),
-                     ("Setup and administration (PDF, English)", "einrichtung", "en"),
-                     ("Schnittstellen und Treiber (PDF)", "schnittstellen", "de"),
-                     ("Interfaces and drivers (PDF, English)", "schnittstellen", "en"),
-                     ("Ladelexikon (PDF)", "lexikon", "de"),                  # Mac-App 0.9.3 / 0.9.3
-                     ("Charging lexicon (PDF, English)", "lexikon", "en"))
+HANDBUECHER_MENUE = ((T.KText("c_pyalc7tmain.hb_bedienung"), "bedienung", "de"),
+                     (T.t("c_pyalc7tmain.hb_bedienung_en", "en"), "bedienung", "en"),
+                     (T.KText("c_pyalc7tmain.hb_einrichtung"), "einrichtung", "de"),
+                     (T.t("c_pyalc7tmain.hb_einrichtung_en", "en"), "einrichtung", "en"),
+                     (T.KText("c_pyalc7tmain.hb_schnittstellen"), "schnittstellen", "de"),
+                     (T.t("c_pyalc7tmain.hb_schnittstellen_en", "en"), "schnittstellen", "en"),
+                     (T.KText("c_pyalc7tmain.hb_lexikon"), "lexikon", "de"),                  # Mac-App 0.9.3 / 0.9.3
+                     (T.t("c_pyalc7tmain.hb_lexikon_en", "en"), "lexikon", "en"))
 
 
 class cls_alc7t(QtCore.QObject):
@@ -187,7 +191,7 @@ class cls_alc7t(QtCore.QObject):
       self.ui.actionReconnect.triggered.connect(self.do_Reconnect)
       self.ui.actionExit.triggered.connect(self.do_Exit)
       # Mac-App: „Neu starten“ im Datei-Menü
-      self.actionNeustart= QtGui.QAction(APP_NAME+" neu starten", self.ui)
+      self.actionNeustart= QtGui.QAction(T.t("c_pyalc7tmain.neu_starten", name=APP_NAME), self.ui)
       self.actionNeustart.setMenuRole(QtGui.QAction.NoRole)
       self.actionNeustart.setShortcut(QtGui.QKeySequence("Ctrl+Alt+R"))
       self.actionNeustart.triggered.connect(self.do_Neustart)
@@ -236,7 +240,8 @@ class cls_alc7t(QtCore.QObject):
          geraeteliste()     # Mac-App 3.0: Geräteliste anlegen bzw. aus „tty“ übernehmen
          ALCCONFIG.save()
       except AlcConfigError as e:
-         reply=QtWidgets.QMessageBox.critical(self.ui,'Fehler',e.msg+': '+e.add_msg,QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
+         reply=QtWidgets.QMessageBox.critical(self.ui,T.t("c_pyalc7tmain.fehler"),e.msg+': '+e.add_msg,
+                                              QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
          QtWidgets.QApplication.quit()
 #
 #     ermitteln ob wir eine Version von alc7t erstmalig ausführen
@@ -259,16 +264,16 @@ class cls_alc7t(QtCore.QObject):
       self.schnellstart= akkudb.Schnellstart(self)
       akkudb._ALC[0]= self
       self.ui.vbox.insertWidget(0, self.schnellstart)
-      self.menuAkkus= QtWidgets.QMenu("Akkus", self.ui.menubar)
+      self.menuAkkus= QtWidgets.QMenu(T.t("c_pyalc7tmain.akkus"), self.ui.menubar)
       self.ui.menubar.insertMenu(self.ui.menuHelp.menuAction(), self.menuAkkus)
-      a= self.menuAkkus.addAction("Akkus …"); a.setShortcut(QtGui.QKeySequence("Ctrl+L"))
+      a= self.menuAkkus.addAction(T.t("c_pyalc7tmain.akkus_2")); a.setShortcut(QtGui.QKeySequence("Ctrl+L"))
       a.setMenuRole(QtGui.QAction.NoRole)
       a.triggered.connect(lambda: fenster.zeigen("akkus", lambda: akkudb.AkkusDialog(self.ui), self.schnellstart.info))
-      a= self.menuAkkus.addAction("Akkutypen (Vorlagen) …"); a.setShortcut(QtGui.QKeySequence("Ctrl+T"))
+      a= self.menuAkkus.addAction(T.t("c_pyalc7tmain.akkutypen_vorlagen")); a.setShortcut(QtGui.QKeySequence("Ctrl+T"))
       a.setMenuRole(QtGui.QAction.NoRole)
       a.triggered.connect(lambda: fenster.zeigen("vorlagen", lambda: akkudb.VorlagenDialog(self.ui), self.schnellstart.info))
       # Mac-App 0.6.0: Fensteranordnung zurücksetzen (Hilfe-Menü) / reset window layout
-      a= self.ui.menuFile.addAction("Programmsperre …")
+      a= self.ui.menuFile.addAction(T.t("c_pyalc7tmain.programmsperre"))
       a.setMenuRole(QtGui.QAction.NoRole)
       from . import programmsperre
       a.triggered.connect(lambda: programmsperre.einstellen(self.ui))
@@ -291,10 +296,10 @@ class cls_alc7t(QtCore.QObject):
       a.setMenuRole(QtGui.QAction.NoRole)
       a.triggered.connect(lambda: _UD.zeigen(self.ui))
       self.update_automatik= _UD.Automatik(self.ui)
-      a= self.ui.menuHelp.addAction("Fensteranordnung zurücksetzen")
+      a= self.ui.menuHelp.addAction(T.t("c_pyalc7tmain.fensteranordnung_zuruecksetzen"))
       a.setMenuRole(QtGui.QAction.NoRole)
       a.triggered.connect(self._fenster_zuruecksetzen)
-      a= self.menuAkkus.addAction("Schnellstart: Akku-Nummer eingeben"); a.setShortcut(QtGui.QKeySequence("Ctrl+N"))
+      a= self.menuAkkus.addAction(T.t("c_pyalc7tmain.schnellstart_akku_nummer_eingeben")); a.setShortcut(QtGui.QKeySequence("Ctrl+N"))
       a.setMenuRole(QtGui.QAction.NoRole)
       a.triggered.connect(lambda: (self.schnellstart.nummer.setFocus(), self.schnellstart.nummer.selectAll()))
       # Mac-App 0.7.0: Ladelotse / charging pilot
@@ -302,7 +307,7 @@ class cls_alc7t(QtCore.QObject):
          from . import lotse_dialog
          lotse_dialog.einrichten(self, self.menuAkkus)
       except Exception as e:
-         print("Ladelotse nicht eingebunden: %s" % e, file=sys.stderr)
+         print(T.t("c_pyalc7tmain.lotse_fehlt") % e, file=sys.stderr)
 #     Mac-App: Ladeerinnerung (Menüpunkte, Prüfung beim Start und alle 6 Stunden)
       from . import erinnerung
       erinnerung.einrichten(self, self.menuAkkus)
@@ -324,20 +329,20 @@ class cls_alc7t(QtCore.QObject):
             importlib.import_module("." + modname, __package__).einrichten(self, self.menuAkkus)
          except Exception as e:
             import sys
-            print("Modul %s nicht eingebunden: %s" % (modname, e), file=sys.stderr)
+            print(T.t("c_pyalc7tmain.modul_fehlt") % (modname, e), file=sys.stderr)
       # Mac-App 0.8.6: Gemerkte Ladegeräte (Datei-Menü) / remembered chargers (File menu)
       try:
          from . import geraetemerker_dialog
          geraetemerker_dialog.einrichten(self)
       except Exception as e:
-         print("Gemerkte Ladegeräte nicht eingebunden: %s" % e, file=sys.stderr)
+         print(T.t("c_pyalc7tmain.gemerkte_fehlt") % e, file=sys.stderr)
       # Mac-App 0.4.0: lokale Schnittstellen (ab Werk aus) / local interfaces (off by default)
       try:
          from . import schnittstellendialog
          schnittstellendialog.einrichten(self)
       except Exception as e:
          import sys
-         print("Schnittstellen nicht eingebunden: %s" % e, file=sys.stderr)
+         print(T.t("c_pyalc7tmain.schnittstellen_fehlt") % e, file=sys.stderr)
       # Mac-App: Qt verschiebt sonst Menüpunkte nach Textähnlichkeit ins App-Menü
       # (z. B. „Beenden“ eines Kanals als App-Beenden) – nur die drei gewollten behalten ihre Rolle
       gewollt= (self.ui.actionExit, self.ui.actionConfig, self.ui.actionAbout)
@@ -362,7 +367,7 @@ class cls_alc7t(QtCore.QObject):
       try:
          fenster.wiederherstellen(self.ui)
       except Exception as e:
-         print("Fensterlage nicht wiederhergestellt: %s" % e, file=sys.stderr)
+         print(T.t("c_pyalc7tmain.fensterlage_fehler") % e, file=sys.stderr)
 #
 #     GUI anzeigen
 #
@@ -405,7 +410,7 @@ class cls_alc7t(QtCore.QObject):
          from . import geraetemerker_dialog
          geraetemerker_dialog.beim_beenden()
       except Exception as e:
-         print("Leihgeräte vergessen: %s" % e, file=sys.stderr)
+         print(T.t("c_pyalc7tmain.leihgeraete_fehler") % e, file=sys.stderr)
       liste= geraeteliste()
       for e in liste:
          g= Geraet(self, e, einzeln=(len(liste) == 1))
@@ -416,7 +421,7 @@ class cls_alc7t(QtCore.QObject):
          from . import geraetemerker_dialog as _GD092
          _GD092.anzeige_auffrischen(self)
       except Exception as e:
-         print("Gerätenamen: %s" % e, file=sys.stderr)
+         print(T.t("c_pyalc7tmain.geraetenamen_fehler") % e, file=sys.stderr)
       self.kanaele.clear()
       for g in self.geraete:
          for kan in g.kanaele.values():
@@ -449,10 +454,12 @@ class cls_alc7t(QtCore.QObject):
       try:
          os.chdir(ALCCONFIG.get(self.name,"workdir"))
       except EnvironmentError as e:
-         reply=QtWidgets.QMessageBox.critical(self.ui,'Fehler',"Kann nicht auf Arbeitsverzeichnis wechseln ",QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
+         reply=QtWidgets.QMessageBox.critical(self.ui,T.t("c_pyalc7tmain.fehler"),
+                                              T.t("c_pyalc7tmain.kann_arbeitsverzeichnis_wechseln"),QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
          return
       except TypeError as e:
-         reply=QtWidgets.QMessageBox.critical(self.ui,'Fehler',"Kann nicht auf Arbeitsverzeichnis wechseln",QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
+         reply=QtWidgets.QMessageBox.critical(self.ui,T.t("c_pyalc7tmain.fehler"),
+                                              T.t("c_pyalc7tmain.kann_arbeitsverzeichnis_wechseln_2"),QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
          return
 #
 #     Mac-App 3.0: jedes Gerät baut seine Verbindung und seinen Thread selbst auf
@@ -494,7 +501,7 @@ class cls_alc7t(QtCore.QObject):
          from . import texte as _T
          message = _T.uebersetzen(message)
       except Exception:
-         pass
+         _plog.debug("cls_alc7t.show_message: Übersetzung", exc_info=True)
       if len(self.geraete) == 1:
          g= self.geraete[0]
          # DE: Mac-App 0.9.3 (N3): Firmware/Seriennummer in der Programmsprache („Serien-Nr.“ → „serial no.“)
@@ -526,8 +533,8 @@ class cls_alc7t(QtCore.QObject):
                ALCCONFIG.save()
             except AlcConfigError:
                pass
-            if QtWidgets.QMessageBox.question(self.ui, "Geräte geändert",
-                  "Die Geräteliste wurde geändert. Damit Tabs und Menüs passen, muß die App neu starten. Jetzt neu starten?") == QtWidgets.QMessageBox.Yes:
+            if QtWidgets.QMessageBox.question(self.ui, T.t("c_pyalc7tmain.geraete_geaendert"),
+                  T.t("c_pyalc7tmain.geraeteliste_neustart")) == QtWidgets.QMessageBox.Yes:
                self.do_Neustart()
                return
          else:
@@ -538,7 +545,8 @@ class cls_alc7t(QtCore.QObject):
          try:
             ALCCONFIG.save()
          except AlcConfigError as e:
-            reply=QtWidgets.QMessageBox.critical(self.ui,'Fehler',e.msg+": "+e.add_msg,QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
+            reply=QtWidgets.QMessageBox.critical(self.ui,T.t("c_pyalc7tmain.fehler"),e.msg+": "+e.add_msg,
+                                                 QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
             return
          self.enable()
 #
@@ -564,14 +572,14 @@ class cls_alc7t(QtCore.QObject):
          from . import etiketten_wahl
          n= etiketten_wahl.anzahl()
       except Exception:
+         _plog.debug("cls_alc7t.do_Exit: Etikettensammlung zählen beim Beenden", exc_info=True)
          n= 0
       if n:
          box= QtWidgets.QMessageBox(self.ui)
-         box.setWindowTitle("Etiketten")
-         box.setText("%d gesammelte(s) Etikett(en) warten noch auf den Druck (Rolle mit zwei Etiketten je Seite).\n\n"
-                     "Sie bleiben gespeichert und werden beim nächsten Druck mitgenommen." % n)
-         jetzt= box.addButton("Jetzt drucken …", QtWidgets.QMessageBox.ActionRole)
-         box.addButton("Beenden", QtWidgets.QMessageBox.AcceptRole)
+         box.setWindowTitle(T.t("c_pyalc7tmain.etiketten"))
+         box.setText(T.t("c_pyalc7tmain.warteschlange_offen") % n)
+         jetzt= box.addButton(T.t("app_anlegen.jetzt_drucken"), QtWidgets.QMessageBox.ActionRole)
+         box.addButton(T.t("c_pyalc7tmain.beenden"), QtWidgets.QMessageBox.AcceptRole)
          box.exec()
          if box.clickedButton() is jetzt:
             from . import etiketten_bauform_dialog
@@ -594,16 +602,15 @@ class cls_alc7t(QtCore.QObject):
       try:
          fenster.alle_merken(speichern=True)
       except Exception as e:
-         print("Fenster merken: %s" % e, file=sys.stderr)
+         print(T.t("c_pyalc7tmain.fenster_merken_fehler") % e, file=sys.stderr)
       try:
          ALCCONFIG.save()
       except Exception as e:
-         print("Einstellungen nicht gespeichert: %s" % e, file=sys.stderr)
+         print(T.t("c_pyalc7tmain.einstellungen_fehler") % e, file=sys.stderr)
       from . import plattform
       plattform.beim_beenden()
       if self.threads_offen:
-         print("Ein Gerätethread lief beim Beenden noch – harter Ausstieg nach dem Aufräumen. / "
-               "A device thread was still running at quit – hard exit after cleanup.", file=sys.stderr)
+         print("%s / %s" % T.beide("c_pyalc7tmain.thread_offen"), file=sys.stderr)
       try:
          sys.stdout.flush(); sys.stderr.flush()
       except Exception:
@@ -632,14 +639,13 @@ class cls_alc7t(QtCore.QObject):
          if not fenster.lage_gemerkt("cls_ui") and not self.ui.isMaximized():
             fenster.startgroesse(self.ui)
       except Exception as e:
-         print("Startgröße: %s" % e, file=sys.stderr)
+         print(T.t("c_pyalc7tmain.startgroesse_fehler") % e, file=sys.stderr)
 
    def _fenster_zuruecksetzen(self):
       """Alle gemerkten Fensterstände löschen. / delete all stored window states."""
       fenster.zuruecksetzen()
-      QtWidgets.QMessageBox.information(self.ui, "Fensteranordnung",
-         "Die gemerkten Fenstergrößen und -lagen sind gelöscht. Offene Fenster stehen jetzt auf dem Bildschirm des "
-         "Hauptfensters; ab dem nächsten Öffnen merkt sich jedes Fenster seinen Stand wieder.")
+      QtWidgets.QMessageBox.information(self.ui, T.t("c_pyalc7tmain.fensteranordnung"),
+         T.t("c_pyalc7tmain.fensteranordnung_geloescht"))
 
    def _aufraeumen(self):
       """Einmalig: Threads beenden, Ports schließen, Einstellungen speichern.
@@ -652,24 +658,24 @@ class cls_alc7t(QtCore.QObject):
       try:
          fenster.alle_merken()        # Mac-App 0.6.0: Fensterstände sichern / store window states
       except Exception as e:
-         print("Fenster merken: %s" % e, file=sys.stderr)
+         print(T.t("c_pyalc7tmain.fenster_merken_fehler") % e, file=sys.stderr)
       try:
          fenster.alle_schliessen()
       except Exception as e:
-         print("Fenster schließen: %s" % e, file=sys.stderr)
+         print(T.t("c_pyalc7tmain.fenster_schliessen_fehler") % e, file=sys.stderr)
       # Mac-App 0.4.0: Schnittstellen zuerst beenden (MQTT meldet „offline“) / stop interfaces first
       try:
          if getattr(self, "schnittstellen", None):
             self.schnittstellen.stoppen()
       except Exception as e:
-         print("Schnittstellen beenden: %s" % e, file=sys.stderr)
+         print(T.t("c_pyalc7tmain.schnittstellen_beenden_fehler") % e, file=sys.stderr)
       offen= False
       for g in self.geraete:
          try:
             if not g.disable(beenden=True):
                offen= True
          except Exception as e:
-            print("Beenden %s: %s" % (getattr(g, "name", "?"), e), file=sys.stderr)
+            print(T.t("c_pyalc7tmain.beenden_fehler") % (getattr(g, "name", "?"), e), file=sys.stderr)
       self.threads_offen= offen
       pos_x=self.ui.pos().x()
       pos_y=self.ui.pos().y()
@@ -685,14 +691,14 @@ class cls_alc7t(QtCore.QObject):
          from . import geraetemerker_dialog
          geraetemerker_dialog.beim_beenden(self)
       except Exception as e:
-         print("Leihgeräte vergessen: %s" % e, file=sys.stderr)
+         print(T.t("c_pyalc7tmain.leihgeraete_fehler") % e, file=sys.stderr)
       if self.helpwin!= None:
          helpposition=[self.helpwin.pos().x(),self.helpwin.pos().y(),self.helpwin.width(),self.helpwin.height()]
          ALCCONFIG.put(self.name,"helpposition",helpposition)
       try:
          ALCCONFIG.save()
       except AlcConfigError as e:
-         print("Einstellungen nicht gespeichert: %s %s" % (e.msg, e.add_msg), file=sys.stderr)
+         print(T.t("c_pyalc7tmain.einstellungen_fehler2") % (e.msg, e.add_msg), file=sys.stderr)
       self._abbau_ordnen()
 
    def _abbau_ordnen(self):
@@ -778,7 +784,8 @@ class cls_alc7t(QtCore.QObject):
          from . import plattform
          plattform.oeffnen(pdf)   # Mac-App: Mac „open“, sonst Standard-PDF-Programm / else default PDF viewer
       else:
-         QtWidgets.QMessageBox.information(self.ui, "Anleitung", "Die PDF-Anleitung ist in dieser Fassung nicht enthalten.")
+         QtWidgets.QMessageBox.information(self.ui, T.t("c_pyalc7tmain.anleitung"),
+                                           T.t("c_pyalc7tmain.pdf_anleitung_dieser_fassung"))
 
    def do_Handbuch(self, ordner, sprache, titel):
       """Mac-App 0.9.2: PDF eines Handbuchs öffnen; fehlt es, Hinweis mit dem Titel dieses Handbuchs.
@@ -792,7 +799,8 @@ class cls_alc7t(QtCore.QObject):
          return pdf
       from . import texte as _T
       titel= _T.uebersetzen(titel)
-      QtWidgets.QMessageBox.information(self.ui, titel, _T.uebersetzen("„%s“ ist in dieser Fassung nicht enthalten.") % titel)
+      QtWidgets.QMessageBox.information(self.ui, titel,
+                                        _T.uebersetzen(T.KText("c_pyalc7tmain.dieser_fassung_enthalten")) % titel)
       return None
 
    def do_Treiberanleitung(self, name):
@@ -805,7 +813,8 @@ class cls_alc7t(QtCore.QObject):
          from . import plattform
          plattform.oeffnen(pdf)
       else:
-         QtWidgets.QMessageBox.information(self.ui, "Treiberanleitung", "Die Treiberanleitung ist in dieser Fassung nicht enthalten.")
+         QtWidgets.QMessageBox.information(self.ui, T.t("c_pyalc7tmain.treiberanleitung"),
+                                           T.t("c_pyalc7tmain.treiberanleitung_dieser_fassung_enthalte"))
 
    def show_Help(self,path,document):
       """Hilfefenster (einmal angelegt) mit dem Dokument zeigen; Warnung, wenn es nicht geladen werden kann.
@@ -817,7 +826,8 @@ class cls_alc7t(QtCore.QObject):
             self.helpwin= cls_HelpWindow()
             self.helpwin.loadDocument(path,document)
          except HelpError as e:
-            reply=QtWidgets.QMessageBox.warning(self.ui,'Warnung',e.value,QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
+            reply=QtWidgets.QMessageBox.warning(self.ui,T.t("c_pyalc7tmain.warnung"),e.value,QtWidgets.QMessageBox.Ok,
+                                                QtWidgets.QMessageBox.Ok)
             return
          helpposition=ALCCONFIG.get(self.name,"helpposition")
          if helpposition!= "":
@@ -833,7 +843,7 @@ class cls_alc7t(QtCore.QObject):
 def dumpstacks(signal, frame):
   """Fehlersuche: bei SIGQUIT die Stapel aller Threads ausgeben. / debugging: print the stacks of all threads on SIGQUIT."""
   for threadId, stack in sys._current_frames().items():
-    print("Thread ID %x" % threadId)
+    print(T.t("c_pyalc7tmain.thread_id", id="%x" % threadId))
     traceback.print_stack(f=stack)
 
 
@@ -843,9 +853,12 @@ def dumpstacks(signal, frame):
 def main():
    """Programmstart: Befehlszeile, QApplication, Sprache, Haupt-Objekt, Datei-/Link-Öffnen, Ereignisschleife.
    program start: command line, QApplication, language, main object, file/link opening, event loop."""
-   parser=argparse.ArgumentParser(description='pyalc7t startup script')
-   parser.add_argument('--instance', '-instance', default="", help="Start a pyalc7t instance INSTANCE")
+   parser=argparse.ArgumentParser(description=T.t("c_pyalc7tmain.arg_beschreibung"))
+   parser.add_argument('--instance', '-instance', default="", help=T.t("c_pyalc7tmain.arg_instanz"))
    args=parser.parse_args()
+   # Mac-App 0.9.3.1: zentrales Programmprotokoll so früh wie möglich (protokoll.py) / central log as early as possible
+   from . import protokoll as _protokoll
+   _protokoll.einrichten("programm")
 
    if not isWINDOWS():
       signal.signal(signal.SIGQUIT, dumpstacks)
@@ -867,6 +880,10 @@ def main():
       ALCCONFIG.open("pyalc7t", CONFIG_VERSION, args.instance)
    except Exception:
       pass
+   # 0.9.3.1 (Windows-Test Nr. 165): die Befehlszeilentexte oben haben die Sprache schon VOR dem Lesen der
+   # Einstellungen bestimmt (= Systemsprache) – hier neu bestimmen, sonst wird eine eingestellte Sprache ignoriert.
+   # 0.9.3.1: the command line texts above fixed the language BEFORE the settings were read – determine it again.
+   _texte.sprache_setzen(None)
    _englisch = _texte.sprache() == "en"
    # Mac-App: deutsche Systemtexte (App-Menü: Einstellungen, Ausblenden, Beenden …) – nur bei Deutsch
    # German system texts (app menu) – German only
@@ -921,7 +938,7 @@ def main():
                from . import etiketten
                etiketten.oeffne_kennung(alc7t_ref[0], u)
          except Exception as e:
-            print("%s nicht geöffnet: %s" % (u, e), file=sys.stderr)
+            print(T.t("c_pyalc7tmain.nicht_geoeffnet") % (u, e), file=sys.stderr)
    alc7t_ref= []
    _filter= _UrlFilter(app)
    app.installEventFilter(_filter)
@@ -929,14 +946,14 @@ def main():
    try:
       fenster.einrichten(app)
    except Exception as e:
-      print("Fenstergedächtnis nicht eingerichtet: %s" % e, file=sys.stderr)
+      print(T.t("c_pyalc7tmain.fenstergedaechtnis_fehler") % e, file=sys.stderr)
    # Mac-App 0.6.0: optionale Programmsperre (ab Werk aus) vor dem Hauptfenster / optional program lock
    try:
       from . import programmsperre
       if not programmsperre.abfragen():
          return 0
    except Exception as e:
-      print("Programmsperre: %s" % e, file=sys.stderr)
+      print(T.t("c_pyalc7tmain.programmsperre_fehler") % e, file=sys.stderr)
    alc7t= cls_alc7t(args)
    fenster._hauptfenster[0]= alc7t.ui
    alc7t.hart_beenden= True
@@ -945,7 +962,7 @@ def main():
       from . import austausch
       austausch.ziehen_einrichten(alc7t.ui)
    except Exception as e:
-      print("Hineinziehen nicht eingerichtet: %s" % e, file=sys.stderr)
+      print(T.t("c_pyalc7tmain.hineinziehen_fehler") % e, file=sys.stderr)
    _url_oeffnen()
    rc= app.exec()
    # Mac-App 3.2.2: Sicherheitsnetz, falls aboutToQuit nicht kam / safety net if aboutToQuit did not come

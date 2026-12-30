@@ -14,6 +14,9 @@ EN: The data is in ONE file akkuvorlagen/schnellvorlagen.toml (program, web page
     catalogue. A template only prefills the "create battery type" form; everything stays editable. A template is
     locked when no known charger supports its family (lithium, lead, RAM) or when it is only a hint.
 """
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import os
 import tomllib
 
@@ -30,11 +33,11 @@ FAMILIEN = ("ni", "blei", "li", "ram", "einweg")
 AKKUTYP_CODE = {"nimh": AKKU_TYP_NIMH, "nicd": AKKU_TYP_NICD, "blei": AKKU_TYP_BLEI, "lipo": AKKU_TYP_LIPO,
                 "ram": AKKU_TYP_RAM}
 # Wert für das Datenbankfeld „Bauform“ (wie die Auswahllisten in akku_anlegen.BAUFORMEN) / database "shape" value
-BAUFORM_DB = {"9v": "9V-Block", "aa": "AA (Mignon)", "aaa": "AAA (Micro)", "c": "C (Baby)", "d": "D (Mono)",
-              "n": "Lady (N)", "aaaa": "AAAA", "23aa": "2/3-AA", "subc": "Sub-C", "pack_aaa": "Akkupack",
-              "pack_aa": "Akkupack", "pack_23aa": "Akkupack", "pack_subc": "Akkupack", "werkzeug": "Akkupack",
-              "flach": "Akkupack", "knopf": "Knopfzelle", "knopf_pack": "Akkupack", "lir2032": "LIR2032",
-              "ml": "Knopfzelle", "blei": "Pb-Block", "einweg": "", "flach_3lr12": ""}
+BAUFORM_DB = {"9v": "9V-Block", "aa": T.kennung("AA (Mignon)"), "aaa": T.kennung("AAA (Micro)"), "c": T.kennung("C (Baby)"), "d": "D (Mono)",
+              "n": T.kennung("Lady (N)"), "aaaa": "AAAA", "23aa": "2/3-AA", "subc": "Sub-C", "pack_aaa": T.kennung("Akkupack"),
+              "pack_aa": T.kennung("Akkupack"), "pack_23aa": T.kennung("Akkupack"), "pack_subc": T.kennung("Akkupack"), "werkzeug": T.kennung("Akkupack"),
+              "flach": T.kennung("Akkupack"), "knopf": T.kennung("Knopfzelle"), "knopf_pack": T.kennung("Akkupack"), "lir2032": "LIR2032",
+              "ml": T.kennung("Knopfzelle"), "blei": "Pb-Block", "einweg": "", "flach_3lr12": ""}
 # Wert für das Datenbankfeld „Zellchemie“ (wie die Auswahlliste im Akkutyp-Fenster) / database "chemistry" value
 CHEMIE_DB = {"nimh": "NiMH", "nicd": "NiCd", "blei": "Blei-Gel/AGM", "lipo": "Li-Ion", "ram": "RAM"}
 # Familien, die ein Gerätecode abdeckt / families covered by a device code
@@ -111,27 +114,27 @@ def pruefen(liste=None):
    for v in (liste if liste is not None else laden()):
       i = v.get("id", "?")
       if v.get("gruppe") not in GRUPPEN:
-         f.append("%s: gruppe unbekannt" % i)
+         f.append(T.KText("c_schnellvorlagen.gruppe_unbekannt") % i)
       if v.get("familie") not in FAMILIEN:
-         f.append("%s: familie unbekannt" % i)
+         f.append(T.KText("c_schnellvorlagen.familie_unbekannt") % i)
       if v.get("form") not in BAUFORM_DB:
-         f.append("%s: form unbekannt" % i)
+         f.append(T.KText("c_schnellvorlagen.form_unbekannt") % i)
       if abs(zell_u.get(v.get("akkutyp"), 0) * int(v.get("zellen", 0)) - float(v.get("u_nenn_v", -1))) > 0.01:
-         f.append("%s: u_nenn_v paßt nicht zu Zellen × Zellspannung" % i)
+         f.append(T.KText("c_schnellvorlagen.u_nenn_passt_nicht") % i)
       if v.get("laden", True):
          c = float(v.get("kap_mah", 0)) / 1000.0
          if v.get("akkutyp") not in AKKUTYP_CODE or c <= 0:
-            f.append("%s: ladbare Vorlage braucht akkutyp und Kapazität" % i)
+            f.append(T.KText("c_schnellvorlagen.ladbar_braucht") % i)
          elif not 0 < float(v["ilad_a"]) <= 0.5 * c + 1e-9:
-            f.append("%s: Ladestrom über 0,5 C" % i)
+            f.append(T.KText("c_schnellvorlagen.ladestrom_hoch") % i)
          elif not 0 < float(v["ientl_a"]) <= 0.5 * c + 1e-9:
-            f.append("%s: Entladestrom über 0,5 C" % i)
+            f.append(T.KText("c_schnellvorlagen.entladestrom_hoch") % i)
          if v.get("familie") == "blei" and float(v["ilad_a"]) > 0.25 * c + 1e-9:
-            f.append("%s: Blei höchstens 0,25 C" % i)
+            f.append(T.KText("c_schnellvorlagen.blei_hoch") % i)
          if v.get("gruppe") == "knopf" and float(v["ilad_a"]) > 0.1 * c + 1e-9:
-            f.append("%s: Knopfzellen höchstens 0,1 C" % i)
+            f.append(T.KText("c_schnellvorlagen.knopf_hoch") % i)
       elif v.get("familie") != "einweg":
-         f.append("%s: nicht ladbare Vorlage muß familie einweg haben" % i)
+         f.append(T.KText("c_schnellvorlagen.nicht_ladbar_einweg") % i)
    return f
 
 
@@ -187,6 +190,7 @@ def familien_der_treiber(treiber):
       try:
          codes.update(TR.modell(k).akkutypen or ())
       except Exception:
+         _plog.debug("familien_der_treiber: Treiber je Familie ausgelassen", exc_info=True)
          continue
    return {f for f, cs in _FAMILIE_CODES.items() if codes.intersection(cs)}
 
@@ -203,6 +207,7 @@ def mindeststrom(treiber):
          if sm:
             erg.append((b.name, float(min(sm))))
       except Exception:
+         _plog.debug("mindeststrom: Treiber ausgelassen (Mindeststrom)", exc_info=True)
          continue
    return erg
 
@@ -244,14 +249,17 @@ def eintrag(v, sprache_=None, treiber=None, familien=None):
    code = AKKUTYP_CODE.get(v.get("akkutyp"))
    chemie = CHEMIE_DB.get(v.get("akkutyp"), "")
    if v.get("lsd") and chemie == "NiMH":
-      chemie = "NiMH (LSD, geringe Selbstentladung)"
+      chemie = T.kennung("NiMH (LSD, geringe Selbstentladung)")
    hinweise = [T.t("schnellvorlage.h_" + h, sprache_) for h in v.get("hinweise") or []]
    hinweise += strom_warnungen(v, treiber, sprache_)
    sg = sperrgrund(v, fam, sprache_)
    n = name(v, sprache_)
    g = T.t("schnellvorlage.g_" + v["gruppe"], sprache_)
    return dict(id=v["id"], gruppe=v["gruppe"], gruppe_text=g, familie=v["familie"], name=n,
-               akkutyp=code, akkutyp_name=dict_akku_typ.get(code, "") if code is not None else "",
+               # Mac-App 0.9.3.1 (zweiter Windows-Test): Anzeigename des Akkutyps in der Sprache („Blei“ → „Lead-acid“);
+               # der Code in „akkutyp“ bleibt der gespeicherte Wert.
+               # 0.9.3.1 (second Windows test): display name of the battery type in the language; the code stays.
+               akkutyp=code, akkutyp_name=T.uebersetzen(dict_akku_typ.get(code, ""), sprache_) if code is not None else "",
                chemie_text=T.t("schnellvorlage.c_" + v["akkutyp"], sprache_),
                zellen=int(v.get("zellen", 1)), u_nenn_v=float(v.get("u_nenn_v", 0)),
                cnenn=round(float(v.get("kap_mah", 0)) / 1000.0, 4), ilad=float(v.get("ilad_a", 0)),
@@ -317,7 +325,7 @@ def bekannte_treiber(bild_geraete=None, alc=None):
          if g.get("modell"):
             t.add(str(g["modell"]))
    except Exception:
-      pass
+      _plog.debug("bekannte_treiber: gemerkte Geräte", exc_info=True)
    return sorted(t)
 
 

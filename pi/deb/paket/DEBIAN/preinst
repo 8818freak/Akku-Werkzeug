@@ -29,7 +29,10 @@ if [ "$1" = "upgrade" ] && [ -z "${AKKUWERKZEUG_SICHERUNG_GEMACHT:-}" ] && [ -d 
     for d in var/lib/akkuwerkzeug run/akkuwerkzeug/daten etc/akkuwerkzeug; do
         [ -e "$W/$d" ] && LISTE="$LISTE $d"
     done
-    if ( umask 027; tar -C "$W/" --exclude=var/lib/akkuwerkzeug/aktualisierung -czf \
+    # 0.9.3.1: USB-/Netzablage (groß, evtl. Einhängepunkt) und Notablage nicht mitsichern
+    # 0.9.3.1: do not back up the USB/network storage (large, maybe a mount point) and the emergency storage
+    if ( umask 027; tar -C "$W/" --exclude=var/lib/akkuwerkzeug/aktualisierung \
+            --exclude=var/lib/akkuwerkzeug/ablage --exclude=var/lib/akkuwerkzeug/notablage -czf \
             "$ABLAGE/sicherungen/$ID.tar.gz.neu" $LISTE ); then
         mv "$ABLAGE/sicherungen/$ID.tar.gz.neu" "$ABLAGE/sicherungen/$ID.tar.gz"
         # Beschreibung wie beim Helfer, damit „Zurück auf vorige Fassung“ sie anbietet

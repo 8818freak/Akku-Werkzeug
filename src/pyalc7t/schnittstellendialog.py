@@ -5,6 +5,8 @@
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import datetime
 
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -50,7 +52,11 @@ class Anbindung(object):
       from . import lotse as L, lotse_quelle as LQ
       self.zustand.lotse = LQ.AppQuelle(alc, self.bote)
       self.zustand.beobachter.append(
-         lambda bild: L.beobachten(bild, lambda: L.aus_app(self.alc)) if L.einstellungen()["an"] else None)
+         lambda bild: L.beobachten(bild, lambda: L.aus_app(self.alc),
+                                   # Mac-App 0.9.3.1: Partner fertig → beenden und wartenden Plan starten
+                                   # 0.9.3.1: partner finished → end it and start the waiting plan
+                                   lambda nr, zw, gid, kn: LQ.partner_beenden_und_starten(self.alc, nr, zw, gid, kn))
+         if L.einstellungen()["an"] else None)
       self.verwaltung = None
       self.timer = QtCore.QTimer()
       self.timer.timeout.connect(self.aktualisieren)
@@ -63,7 +69,7 @@ class Anbindung(object):
          self.zustand.setzen(g, k)
       except Exception as e:
          import sys
-         print("Schnittstellen: Zustandsbild: %s" % e, file=sys.stderr)
+         print(T.t("c_schnittstellendialog.schnittstellen_zustandsbild") % e, file=sys.stderr)
 
    def starten(self, cfg=None):
       """Schnittstellen (neu) starten – nur mit Einwilligung und mindestens einer eingeschalteten; liefert Meldungen.
@@ -88,13 +94,13 @@ class Anbindung(object):
          self.verwaltung = None
 
    def text(self):
-      return self.verwaltung.zustand_text() if self.verwaltung else "alle Schnittstellen aus"
+      return self.verwaltung.zustand_text() if self.verwaltung else T.t("c_schnittstellendialog.alle_schnittstellen_aus")
 
 
 def einrichten(alc):
    """Menüpunkt im Datei-Menü und Start der eingeschalteten Schnittstellen. / menu item and start."""
    alc.schnittstellen = Anbindung(alc)
-   a = QtGui.QAction("Schnittstellen (HTTP, MQTT, Home Assistant, AGFEO) …", alc.ui)
+   a = QtGui.QAction(T.t("c_schnittstellendialog.schnittstellen_http_mqtt_home_assistant"), alc.ui)
    a.setMenuRole(QtGui.QAction.NoRole)
    a.triggered.connect(lambda: __import__("pyalc7t.fenster", fromlist=["x"]).zeigen("schnittstellen", lambda: SchnittstellenDialog(alc, alc.ui)))
    alc.ui.menuFile.insertAction(alc.ui.actionExit, a)
@@ -102,23 +108,14 @@ def einrichten(alc):
    try:
       for m in alc.schnittstellen.starten():
          import sys
-         print("Schnittstellen: %s" % m, file=sys.stderr)
+         print(T.t("c_schnittstellendialog.schnittstellen") % m, file=sys.stderr)
    except Exception as e:
       import sys
-      print("Schnittstellen nicht gestartet: %s" % e, file=sys.stderr)
+      print(T.t("c_schnittstellendialog.schnittstellen_nicht_gestartet") % e, file=sys.stderr)
 
 
-EINWILLIGUNG = (
-   "<b>Bevor Sie Schnittstellen einschalten</b><br>"
-   "Die Schnittstellen geben Meßwerte und Zustände Ihrer Ladegeräte an andere Programme weiter (Home Assistant, "
-   "IP-Symcon, AGFEO SmartHome, Browser, spätere Handy-App). Ab Werk ist alles aus.<ul>"
-   "<li>HTTP lauscht nur auf diesem Rechner (127.0.0.1); das Heimnetz nur, wenn Sie es ausdrücklich erlauben. "
-   "Jeder Zugriff braucht das Token.</li>"
-   "<li>MQTT verbindet sich nur mit dem Broker, den Sie eintragen. Das Programm geht nie von sich aus ins Internet.</li>"
-   "<li>Steuern (Start/Stopp) ist je Schnittstelle getrennt abschaltbar, ab Werk aus, und wirkt nur bei "
-   "freigegebenen Treibern. Gestartet wird nur das am Gerät eingestellte Programm mit erkanntem Akku; Stopp geht immer.</li>"
-   "<li>Keine Schnittstelle ersetzt die Abschaltung des Ladegeräts. Laden Sie nie unbeaufsichtigt, nur weil es eine "
-   "Fernanzeige gibt.</li></ul>")
+# Einwilligungstext (HTML-Absatz) steht im Katalog: c_schnittstellendialog.einwilligung_html
+# consent text (HTML paragraph) lives in the catalogue
 
 
 def paare(text, art=str):
@@ -144,7 +141,7 @@ class SchnittstellenDialog(QtWidgets.QDialog):
       """Baut die Reiter aus der gespeicherten Konfiguration. / builds the tabs from the stored configuration."""
       super().__init__(parent)
       self.alc = alc
-      self.setWindowTitle("Schnittstellen")
+      self.setWindowTitle(T.t("w_einr.r_schnitt"))
       self.cfg = S.laden()
       c = self.cfg
       lay = QtWidgets.QVBoxLayout(self)
@@ -153,45 +150,43 @@ class SchnittstellenDialog(QtWidgets.QDialog):
 
       # --- Einwilligung / consent
       w = QtWidgets.QWidget(); v = QtWidgets.QVBoxLayout(w)
-      t = QtWidgets.QLabel(EINWILLIGUNG); t.setWordWrap(True); v.addWidget(t)
-      self.einw = QtWidgets.QCheckBox("Ich habe das gelesen und möchte Schnittstellen nutzen")
+      t = QtWidgets.QLabel(T.t("c_schnittstellendialog.einwilligung_html")); t.setWordWrap(True); v.addWidget(t)
+      self.einw = QtWidgets.QCheckBox(T.t("c_schnittstellendialog.ich_habe_das_gelesen_und"))
       self.einw.setChecked(bool(c.get("einwilligung"))); v.addWidget(self.einw)
       self.status = QtWidgets.QLabel(); self.status.setWordWrap(True); v.addWidget(self.status)
-      v.addStretch(); tabs.addTab(w, "Allgemein")
+      v.addStretch(); tabs.addTab(w, T.t("c_schnittstellendialog.allgemein"))
 
       # --- HTTP
       h = c["http"]
       w = QtWidgets.QWidget(); f = QtWidgets.QFormLayout(w)
-      self.h_an = QtWidgets.QCheckBox("HTTP/JSON-Schnittstelle und Webseite einschalten"); self.h_an.setChecked(h["an"])
-      self.h_heim = QtWidgets.QCheckBox("auch aus dem Heimnetz erreichbar (sonst nur dieser Rechner)"); self.h_heim.setChecked(h["heimnetz"])
+      self.h_an = QtWidgets.QCheckBox(T.t("c_schnittstellendialog.http_json_schnittstelle_und_webseite")); self.h_an.setChecked(h["an"])
+      self.h_heim = QtWidgets.QCheckBox(T.t("c_schnittstellendialog.auch_aus_dem_heimnetz_erreichbar")); self.h_heim.setChecked(h["heimnetz"])
       self.h_port = QtWidgets.QSpinBox(); self.h_port.setRange(1024, 65535); self.h_port.setValue(int(h["port"] or 8657))
       self.h_token = QtWidgets.QLineEdit(h["token"]); self.h_token.setMinimumWidth(260)
-      neu = QtWidgets.QPushButton("Neues Token"); neu.clicked.connect(lambda: self.h_token.setText(S.neues_token()))
+      neu = QtWidgets.QPushButton(T.t("c_schnittstellendialog.neues_token")); neu.clicked.connect(lambda: self.h_token.setText(S.neues_token()))
       zeile = QtWidgets.QHBoxLayout(); zeile.addWidget(self.h_token); zeile.addWidget(neu)
-      self.h_web = QtWidgets.QCheckBox("eingebaute Webseite anbieten"); self.h_web.setChecked(h["webseite"])
-      self.h_steuern = QtWidgets.QCheckBox("Start/Stopp über HTTP erlauben"); self.h_steuern.setChecked(h["steuern"])
+      self.h_web = QtWidgets.QCheckBox(T.t("c_schnittstellendialog.eingebaute_webseite_anbieten")); self.h_web.setChecked(h["webseite"])
+      self.h_steuern = QtWidgets.QCheckBox(T.t("c_schnittstellendialog.start_stopp_ueber_http_erlauben")); self.h_steuern.setChecked(h["steuern"])
       # Mac-App 0.6.0: Recht „drucken“ getrennt / separate right "drucken"
-      self.h_drucken = QtWidgets.QCheckBox("Etiketten über HTTP/Webseite drucken erlauben (CUPS)")
+      self.h_drucken = QtWidgets.QCheckBox(T.t("c_schnittstellendialog.etiketten_ueber_http_webseite_drucken"))
       self.h_drucken.setChecked(bool(h.get("drucken", False)))
       # Mac-App 0.8.8: Akkus am Handy/auf der Webseite anlegen (Token-Zugang) / create batteries with the token
-      self.h_akkus = QtWidgets.QCheckBox("Akkus und Akkutypen über HTTP/Webseite/Handy anlegen erlauben "
-                                         "(Token; angemeldete Benutzer brauchen das Recht „Akkus“)")
+      self.h_akkus = QtWidgets.QCheckBox(T.t("c_schnittstellendialog.akkus_und_akkutypen_ueber_http"))
       self.h_akkus.setChecked(bool(h.get("akkus", False)))
-      oeffnen = QtWidgets.QPushButton("Webseite im Browser öffnen")
+      oeffnen = QtWidgets.QPushButton(T.t("c_schnittstellendialog.webseite_im_browser_oeffnen"))
       oeffnen.clicked.connect(lambda: QtGui.QDesktopServices.openUrl(QtCore.QUrl(self._lokale_url())))
       # Mac-App 0.8.5: Benutzeranmeldung (Benutzer und Paßwort, z. B. für die Android-App), ab Werk aus
       # 0.8.5: user sign-in (user and password, e.g. for the Android app), off by default
-      self.h_benutzer = QtWidgets.QCheckBox("Benutzeranmeldung (Benutzer und Paßwort, z. B. für die Android-App; "
-                                            "das Token gilt weiter)")
+      self.h_benutzer = QtWidgets.QCheckBox(T.t("c_schnittstellendialog.benutzeranmeldung_benutzer_und_passwort_z"))
       self.h_benutzer.setChecked(bool(h.get("benutzer", False)))
-      bknopf = QtWidgets.QPushButton("Benutzer …"); bknopf.clicked.connect(lambda: BenutzerDialog(self).exec())
+      bknopf = QtWidgets.QPushButton(T.t("c_schnittstellendialog.benutzer")); bknopf.clicked.connect(lambda: BenutzerDialog(self).exec())
       bzeile = QtWidgets.QHBoxLayout(); bzeile.addWidget(self.h_benutzer); bzeile.addWidget(bknopf); bzeile.addStretch()
       for x in (self.h_an, self.h_heim):
          f.addRow(x)
-      f.addRow("Port:", self.h_port); f.addRow("Token:", zeile)
+      f.addRow(T.t("c_schnittstellendialog.port"), self.h_port); f.addRow(T.t("c_schnittstellendialog.token"), zeile)
       # Mac-App 0.8.6: Android-App per Codescan verbinden (Zugang wie das Token) / pair the Android app by code
       kz = QtWidgets.QHBoxLayout()
-      kk = QtWidgets.QPushButton("Handy per Code verbinden …"); kk.setObjectName("k_koppeln")
+      kk = QtWidgets.QPushButton(T.t("c_schnittstellendialog.handy_per_code_verbinden")); kk.setObjectName("k_koppeln")
       kk.clicked.connect(lambda: kopplung_zeigen(self, ""))
       # Mac-App 0.9.3: „Zugänge und Handys …“ zeigt alle Zugänge (bisher nur per Code gekoppelte)
       # 0.9.3: "accesses and phones …" shows all accesses (so far only phones paired by code)
@@ -209,50 +204,47 @@ class SchnittstellenDialog(QtWidgets.QDialog):
       self._adressen_bauen()
       f.addRow(self.adr_gruppe)
       self._adressen_zeigen()
-      tabs.addTab(w, "HTTP / Webseite")
+      tabs.addTab(w, T.t("c_schnittstellendialog.http_webseite"))
 
       # --- MQTT
       m = c["mqtt"]
       w = QtWidgets.QWidget(); f = QtWidgets.QFormLayout(w)
-      self.m_an = QtWidgets.QCheckBox("MQTT einschalten"); self.m_an.setChecked(m["an"]); f.addRow(self.m_an)
-      self.m_host = QtWidgets.QLineEdit(m["host"]); self.m_host.setPlaceholderText("z. B. 192.168.1.10 (AGFEO-Anlage oder Mosquitto)")
+      self.m_an = QtWidgets.QCheckBox(T.t("w_einr.mqtt_an")); self.m_an.setChecked(m["an"]); f.addRow(self.m_an)
+      self.m_host = QtWidgets.QLineEdit(m["host"]); self.m_host.setPlaceholderText(T.t("c_schnittstellendialog.z_b_192_168_1"))
       self.m_port = QtWidgets.QSpinBox(); self.m_port.setRange(1, 65535); self.m_port.setValue(int(m["port"] or 1883))
       self.m_user = QtWidgets.QLineEdit(m["benutzer"])
       self.m_pw = QtWidgets.QLineEdit(m["passwort"]); self.m_pw.setEchoMode(QtWidgets.QLineEdit.Password)
-      self.m_tls = QtWidgets.QCheckBox("TLS (verschlüsselt, meist Port 8883)"); self.m_tls.setChecked(m["tls"])
+      self.m_tls = QtWidgets.QCheckBox(T.t("c_schnittstellendialog.tls_verschluesselt_meist_port_8883")); self.m_tls.setChecked(m["tls"])
       self.m_praefix = QtWidgets.QLineEdit(m["praefix"])
-      self.m_ha = QtWidgets.QCheckBox("Home-Assistant-Discovery senden"); self.m_ha.setChecked(m["ha_discovery"])
-      self.m_milli = QtWidgets.QCheckBox("Spannung/Strom in mV/mA statt V/A"); self.m_milli.setChecked(m["einheiten"] == "milli")
-      self.m_steuern = QtWidgets.QCheckBox("Start/Stopp über MQTT erlauben (…/k<n>/set)"); self.m_steuern.setChecked(m["steuern"])
+      self.m_ha = QtWidgets.QCheckBox(T.t("c_schnittstellendialog.home_assistant_discovery_senden")); self.m_ha.setChecked(m["ha_discovery"])
+      self.m_milli = QtWidgets.QCheckBox(T.t("c_schnittstellendialog.spannung_strom_in_mv_ma")); self.m_milli.setChecked(m["einheiten"] == "milli")
+      self.m_steuern = QtWidgets.QCheckBox(T.t("c_schnittstellendialog.start_stopp_ueber_mqtt_erlauben")); self.m_steuern.setChecked(m["steuern"])
       self.m_json = QtWidgets.QLineEdit(m["json_schluessel"])
-      f.addRow("Broker:", self.m_host); f.addRow("Port:", self.m_port); f.addRow("Benutzer:", self.m_user)
-      f.addRow("Paßwort:", self.m_pw); f.addRow(self.m_tls); f.addRow("Topic-Präfix:", self.m_praefix); f.addRow(self.m_ha)
-      f.addRow(self.m_milli); f.addRow(self.m_steuern); f.addRow("JSON-Schlüssel für Befehle:", self.m_json)
-      tabs.addTab(w, "MQTT / Home Assistant")
+      f.addRow(T.t("c_schnittstellendialog.broker"), self.m_host); f.addRow(T.t("c_schnittstellendialog.port"), self.m_port); f.addRow(T.t("c_schnittstellendialog.benutzer_2"), self.m_user)
+      f.addRow(T.t("c_schnittstellendialog.passwort"), self.m_pw); f.addRow(self.m_tls); f.addRow(T.t("c_schnittstellendialog.topic_praefix"), self.m_praefix); f.addRow(self.m_ha)
+      f.addRow(self.m_milli); f.addRow(self.m_steuern); f.addRow(T.t("c_schnittstellendialog.json_schluessel_fuer_befehle"), self.m_json)
+      tabs.addTab(w, T.t("c_schnittstellendialog.mqtt_home_assistant"))
 
       # --- AGFEO
       a = c["agfeo_http"]
       w = QtWidgets.QWidget(); v = QtWidgets.QVBoxLayout(w)
       hinweis = QtWidgets.QLabel(
-         "AGFEO SmartHome (ES 5xx/6xx/7xx, HyperVoice) liest die Werte über MQTT: In der Anlage einen MQTT-Client "
-         "anlegen (einfachster Fall ab Firmware 3.3: interner Broker, Adresse = Anlage, Port 1883, anonym, ohne TLS), "
-         "Abo-Topic <tt>akkuwerkzeug/#</tt>, dann je Wert ein MQTT-Gerät nach der Tabelle unten. "
-         "Ohne Zusatzlizenz sind 3 Eingänge und 3 Ausgänge frei – zuerst die Sammelmeldungen anlegen.")
+         T.t("c_schnittstellendialog.agfeo_smarthome_es_5xx_6xx"))
       hinweis.setWordWrap(True); v.addWidget(hinweis)
       self.ag_tab = QtWidgets.QPlainTextEdit(); self.ag_tab.setReadOnly(True); self.ag_tab.setMinimumHeight(160)
       v.addWidget(self.ag_tab)
-      kn = QtWidgets.QPushButton("Tabelle kopieren"); kn.clicked.connect(lambda: QtWidgets.QApplication.clipboard().setText(self.ag_tab.toPlainText()))
+      kn = QtWidgets.QPushButton(T.t("c_schnittstellendialog.tabelle_kopieren")); kn.clicked.connect(lambda: QtWidgets.QApplication.clipboard().setText(self.ag_tab.toPlainText()))
       v.addWidget(kn)
-      g = QtWidgets.QGroupBox("Rückfallweg ohne MQTT: HTTP-Eingang der Anlage (nur fertig/Fehler/läuft)")
+      g = QtWidgets.QGroupBox(T.t("c_schnittstellendialog.rueckfallweg_ohne_mqtt_http_eingang"))
       f = QtWidgets.QFormLayout(g)
-      self.ag_an = QtWidgets.QCheckBox("Meldungen per HTTP an die Anlage senden"); self.ag_an.setChecked(a["an"])
-      self.ag_anlage = QtWidgets.QLineEdit(a["anlage"]); self.ag_anlage.setPlaceholderText("z. B. 192.168.1.2")
+      self.ag_an = QtWidgets.QCheckBox(T.t("c_schnittstellendialog.meldungen_per_http_an_die")); self.ag_an.setChecked(a["an"])
+      self.ag_anlage = QtWidgets.QLineEdit(a["anlage"]); self.ag_anlage.setPlaceholderText(T.t("kosm0931b.beispiel_anlage"))
       self.ag_user = QtWidgets.QLineEdit(a["benutzer"])
       self.ag_pw = QtWidgets.QLineEdit(a["passwort"]); self.ag_pw.setEchoMode(QtWidgets.QLineEdit.Password)
       self.ag_s = []
-      f.addRow(self.ag_an); f.addRow("Anlage:", self.ag_anlage); f.addRow("Benutzer:", self.ag_user); f.addRow("Paßwort:", self.ag_pw)
-      for name, key in (("HTTP-Sensor „fertig“:", "sensor_fertig"), ("HTTP-Sensor „Fehler“:", "sensor_fehler"),
-                        ("HTTP-Sensor „läuft“ (0 = aus):", "sensor_laeuft")):
+      f.addRow(self.ag_an); f.addRow(T.t("c_schnittstellendialog.anlage"), self.ag_anlage); f.addRow(T.t("c_schnittstellendialog.benutzer_2"), self.ag_user); f.addRow(T.t("c_schnittstellendialog.passwort"), self.ag_pw)
+      for name, key in ((T.t("c_schnittstellendialog.http_sensor_fertig"), "sensor_fertig"), (T.t("c_schnittstellendialog.http_sensor_fehler"), "sensor_fehler"),
+                        (T.t("c_schnittstellendialog.http_sensor_laeuft_0_aus"), "sensor_laeuft")):
          sb = QtWidgets.QSpinBox(); sb.setRange(0, 999); sb.setValue(int(a.get(key) or 0)); self.ag_s.append((key, sb))
          f.addRow(name, sb)
       v.addWidget(g)
@@ -265,28 +257,26 @@ class SchnittstellenDialog(QtWidgets.QDialog):
       from . import meldungen as MZ
       mz = c["meldungen"]
       w = QtWidgets.QWidget(); v = QtWidgets.QVBoxLayout(w)
-      t = QtWidgets.QLabel("Meldungen (fertig, fehlgeschlagen, Warnungen, Ladelotse, Erinnerungen, System) an MQTT, "
-                           "die AGFEO-Anlage, einen Webhook und – wenn es Benutzer gibt – an deren Systemtelefon und "
-                           "Handys. Wer einen Vorgang startet, wählt, wohin dessen Meldung geht. Ab Werk aus.")
+      t = QtWidgets.QLabel(T.t("c_schnittstellendialog.meldungen_fertig_fehlgeschlagen_warnungen_ladelotse"))
       t.setWordWrap(True); v.addWidget(t)
       f = QtWidgets.QFormLayout()
-      self.mz_an = QtWidgets.QCheckBox("Meldungen zustellen"); self.mz_an.setChecked(bool(mz["an"])); f.addRow(self.mz_an)
-      self.mz_mqtt = QtWidgets.QCheckBox("je Meldungsart ein MQTT-Topic <praefix>/meldungen/<art> (JSON)")
+      self.mz_an = QtWidgets.QCheckBox(T.t("c_schnittstellendialog.meldungen_zustellen")); self.mz_an.setChecked(bool(mz["an"])); f.addRow(self.mz_an)
+      self.mz_mqtt = QtWidgets.QCheckBox(T.t("c_schnittstellendialog.je_meldungsart_ein_mqtt_topic"))
       self.mz_mqtt.setChecked(bool(mz["mqtt_topics"])); f.addRow(self.mz_mqtt)
       self.mz_weg = QtWidgets.QComboBox()
-      for k, txt in (("mqtt", "über MQTT (<praefix>/meldungen/telefon/<Nebenstelle>/<art> 1→0)"),
-                     ("agfeo", "über den HTTP-Eingang der AGFEO-Anlage (Sensor je Nebenstelle)"), ("aus", "aus")):
+      for k, txt in (("mqtt", T.t("c_schnittstellendialog.ueber_mqtt_praefix_meldungen_telefon")),
+                     ("agfeo", T.t("c_schnittstellendialog.ueber_den_http_eingang_der")), ("aus", "aus")):
          self.mz_weg.addItem(txt, k)
       self.mz_weg.setCurrentIndex(max(0, self.mz_weg.findData(mz["telefon_weg"])))
-      f.addRow("Weg zum Systemtelefon:", self.mz_weg)
+      f.addRow(T.t("c_schnittstellendialog.weg_zum_systemtelefon"), self.mz_weg)
       self.mz_nst = QtWidgets.QLineEdit(", ".join("%s=%s" % kv for kv in (mz.get("nebenstellen_sensoren") or {}).items()))
-      self.mz_nst.setPlaceholderText("z. B. 21=11, 22=12  (Nebenstelle=HTTP-Sensor)")
-      f.addRow("AGFEO-Sensoren je Nebenstelle:", self.mz_nst)
+      self.mz_nst.setPlaceholderText(T.t("c_schnittstellendialog.z_b_21_11_22"))
+      f.addRow(T.t("c_schnittstellendialog.agfeo_sensoren_je_nebenstelle"), self.mz_nst)
       self.mz_dauer = QtWidgets.QSpinBox(); self.mz_dauer.setRange(5, 3600); self.mz_dauer.setSuffix(" s")
-      self.mz_dauer.setValue(int(mz.get("telefon_dauer_s") or 60)); f.addRow("Meldung steht am Telefon:", self.mz_dauer)
+      self.mz_dauer.setValue(int(mz.get("telefon_dauer_s") or 60)); f.addRow(T.t("c_schnittstellendialog.meldung_steht_am_telefon"), self.mz_dauer)
       self.mz_hook = QtWidgets.QLineEdit(mz.get("webhook") or "")
-      self.mz_hook.setPlaceholderText("z. B. http://192.168.1.5:3777/hook/akku (IP-Symcon), leer = aus")
-      f.addRow("Webhook (POST JSON):", self.mz_hook)
+      self.mz_hook.setPlaceholderText(T.t("c_schnittstellendialog.z_b_http_192_168"))
+      f.addRow(T.t("c_schnittstellendialog.webhook_post_json"), self.mz_hook)
       # Mac-App 0.8.10: Sprache für MQTT-Text und Webhook (text_de/text_en stehen immer beide dabei)
       # 0.8.10: language of MQTT text and webhook (text_de/text_en are always included)
       self.mz_sprache = QtWidgets.QComboBox()
@@ -294,44 +284,42 @@ class SchnittstellenDialog(QtWidgets.QDialog):
       for _code, _name in _T.sprachen_liste(_T.sprache()):
          self.mz_sprache.addItem(_name, _code)
       self.mz_sprache.setCurrentIndex(max(0, self.mz_sprache.findData(mz.get("sprache") or "de")))
-      self.mz_sprache.setToolTip("Feld „text“ in MQTT und Webhook; „text_de“ und „text_en“ stehen immer beide dabei. "
-                                 "Handys und Webseite bekommen die Sprache ihres Benutzerkontos.")
-      f.addRow("Sprache der Meldungstexte:", self.mz_sprache)
+      self.mz_sprache.setToolTip(T.t("c_schnittstellendialog.feld_text_in_mqtt_und"))
+      f.addRow(T.t("c_schnittstellendialog.sprache_der_meldungstexte"), self.mz_sprache)
       v.addLayout(f)
-      g = QtWidgets.QGroupBox("AGFEO-HTTP-Sensor je Meldungsart (0 = keiner)")
+      g = QtWidgets.QGroupBox(T.t("c_schnittstellendialog.agfeo_http_sensor_je_meldungsart"))
       gf = QtWidgets.QFormLayout(g)
       self.mz_sens = []
       for k, txt in MZ.ARTEN:
          sb = QtWidgets.QSpinBox(); sb.setRange(0, 999); sb.setValue(int((mz.get("agfeo_sensoren") or {}).get(k) or 0))
          self.mz_sens.append((k, sb)); gf.addRow(txt + ":", sb)
       v.addWidget(g); v.addStretch(1)
-      tabs.addTab(w, "Meldungen")
+      tabs.addTab(w, T.t("nav.meldungen"))
 
       # --- Mac-App 0.8.0: Temperaturfühler / temperature sensors
       fu = c["fuehler"]
       w = QtWidgets.QWidget(); f = QtWidgets.QFormLayout(w)
-      t = QtWidgets.QLabel("Externe Temperaturfühler: USB-TEMPer (ungetestet), DS18B20 am 1-Wire-Bus (Raspberry Pi) "
-                           "oder Werte aus einem MQTT-Topic. Über der Grenze kommt eine Warnung. Ab Werk aus.")
+      t = QtWidgets.QLabel(T.t("c_schnittstellendialog.externe_temperaturfuehler_usb_temper_ungetestet"))
       t.setWordWrap(True); f.addRow(t)
-      self.fu_an = QtWidgets.QCheckBox("Temperaturfühler abfragen"); self.fu_an.setChecked(bool(fu["an"])); f.addRow(self.fu_an)
+      self.fu_an = QtWidgets.QCheckBox(T.t("c_schnittstellendialog.temperaturfuehler_abfragen")); self.fu_an.setChecked(bool(fu["an"])); f.addRow(self.fu_an)
       self.fu_temper = QtWidgets.QCheckBox("USB-TEMPer"); self.fu_temper.setChecked(bool(fu["temper"])); f.addRow(self.fu_temper)
-      self.fu_ds = QtWidgets.QCheckBox("DS18B20 (1-Wire, /sys/bus/w1)"); self.fu_ds.setChecked(bool(fu["ds18b20"])); f.addRow(self.fu_ds)
+      self.fu_ds = QtWidgets.QCheckBox(T.t("c_schnittstellendialog.ds18b20_1_wire_sys_bus")); self.fu_ds.setChecked(bool(fu["ds18b20"])); f.addRow(self.fu_ds)
       self.fu_topic = QtWidgets.QLineEdit(fu.get("mqtt_topic") or "")
-      self.fu_topic.setPlaceholderText("z. B. zigbee2mqtt/werkstatt_temp (mehrere mit Komma)")
+      self.fu_topic.setPlaceholderText(T.t("c_schnittstellendialog.z_b_zigbee2mqtt_werkstatt_temp"))
       f.addRow("MQTT-Topic(s):", self.fu_topic)
       self.fu_grenze = QtWidgets.QDoubleSpinBox(); self.fu_grenze.setRange(0, 120); self.fu_grenze.setSuffix(" °C")
-      self.fu_grenze.setSpecialValueText("keine"); self.fu_grenze.setValue(float(fu.get("grenze_c") or 0))
-      f.addRow("Warnung über:", self.fu_grenze)
+      self.fu_grenze.setSpecialValueText(T.t("c_schnittstellendialog.grenze_keine")); self.fu_grenze.setValue(float(fu.get("grenze_c") or 0))
+      f.addRow(T.t("c_schnittstellendialog.warnung_ueber"), self.fu_grenze)
       self.fu_zu = QtWidgets.QLineEdit(", ".join("%s=%s" % kv for kv in (fu.get("zuordnung") or {}).items()))
-      self.fu_zu.setPlaceholderText("Fühler-ID=Gerät/Kanal, z. B. ds18b20:28-0123=g1/k2")
-      f.addRow("Zuordnung zu Kanälen:", self.fu_zu)
-      self.fu_werte = QtWidgets.QLabel(""); self.fu_werte.setWordWrap(True); f.addRow("Zuletzt gelesen:", self.fu_werte)
-      tabs.addTab(w, "Temperaturfühler")
+      self.fu_zu.setPlaceholderText(T.t("c_schnittstellendialog.fuehler_id_geraet_kanal_z"))
+      f.addRow(T.t("c_schnittstellendialog.zuordnung_zu_kanaelen"), self.fu_zu)
+      self.fu_werte = QtWidgets.QLabel(""); self.fu_werte.setWordWrap(True); f.addRow(T.t("c_schnittstellendialog.zuletzt_gelesen"), self.fu_werte)
+      tabs.addTab(w, T.t("w_ausw.fuehler"))
       try:
          from . import fuehler
          self.fu_werte.setText("; ".join("%s %.1f °C" % (x["id"], x["temperatur_c"]) for x in fuehler.liste()) or "–")
       except Exception:
-         pass
+         _plog.debug("SchnittstellenDialog.__init__: Fühleranzeige", exc_info=True)
 
       kn = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Save | QtWidgets.QDialogButtonBox.Close)
       kn.accepted.connect(self.speichern); kn.rejected.connect(self.reject)
@@ -339,7 +327,7 @@ class SchnittstellenDialog(QtWidgets.QDialog):
       self._status()
 
    def _status(self):
-      self.status.setText("Zustand: %s" % self.alc.schnittstellen.text())
+      self.status.setText(T.t("c_schnittstellendialog.zustand") % self.alc.schnittstellen.text())
 
    # ------------------------------------------------------------------ Mac-App 0.9.3: HTTPS
    def _lokale_url(self):
@@ -426,7 +414,7 @@ class SchnittstellenDialog(QtWidgets.QDialog):
          import os
          pfad, _ = QtWidgets.QFileDialog.getSaveFileName(self, T.t("https.ca_sichern"),
                                                          os.path.expanduser("~/Akku-Werkzeug-CA.crt"),
-                                                         "Zertifikat (*.crt *.pem)")
+                                                         T.t("c_schnittstellendialog.zertifikat_crt_pem"))
       if not pfad:
          return ""
       with open(pfad, "w", encoding="ascii", newline="\n") as d:
@@ -542,8 +530,8 @@ class SchnittstellenDialog(QtWidgets.QDialog):
       g, _k = Z.aus_app(self.alc, mit_kurven=False)
       z = M.agfeo_tabelle(
          dict(geraete=g), self.m_praefix.text().strip() or "akkuwerkzeug", self.m_host.text().strip() or "<Broker>",
-         self.m_milli.isChecked(), self.m_steuern.isChecked())
-      self.ag_tab.setPlainText(M.agfeo_text(z, self.m_praefix.text().strip() or "akkuwerkzeug"))
+         self.m_milli.isChecked(), self.m_steuern.isChecked(), T.sprache())   # 0.9.3.1: Programmsprache / language
+      self.ag_tab.setPlainText(M.agfeo_text(z, self.m_praefix.text().strip() or "akkuwerkzeug", T.sprache()))
 
    def _sammeln(self):
       """Formularwerte in eine frisch geladene Konfiguration übernehmen; das Einwilligungsdatum bleibt erhalten.
@@ -585,15 +573,13 @@ class SchnittstellenDialog(QtWidgets.QDialog):
       fehler = [x for x in S.pruefen(c)]
       if (c["http"]["an"] or c["mqtt"]["an"] or c["agfeo_http"]["an"] or c["meldungen"]["an"] or c["fuehler"]["an"]) \
             and not c["einwilligung"]:
-         QtWidgets.QMessageBox.information(self, "Schnittstellen", "Bitte zuerst unter „Allgemein“ die Einwilligung "
-                                           "bestätigen – ohne sie bleiben alle Schnittstellen aus.")
+         QtWidgets.QMessageBox.information(self, T.t("w_einr.r_schnitt"), T.t("c_schnittstellendialog.bitte_zuerst_unter_allgemein_die"))
          return
       if fehler:
-         QtWidgets.QMessageBox.warning(self, "Schnittstellen", "\n".join(fehler))
+         QtWidgets.QMessageBox.warning(self, T.t("w_einr.r_schnitt"), "\n".join(fehler))
          return
       if c["http"]["heimnetz"] and c["http"]["an"] and not self.cfg["http"].get("heimnetz"):
-         if QtWidgets.QMessageBox.question(self, "Heimnetz", "Die HTTP-Schnittstelle wird für alle Geräte im Heimnetz "
-               "erreichbar (mit Token, unverschlüsselt). Nur in einem vertrauenswürdigen Netz verwenden.\n\nFortfahren?") \
+         if QtWidgets.QMessageBox.question(self, T.t("c_schnittstellendialog.heimnetz"), T.t("c_schnittstellendialog.die_http_schnittstelle_wird_fuer")) \
                != QtWidgets.QMessageBox.Yes:
             return
       # Mac-App 0.9.3: „nur https“ neu → Rückfrage (Adressen ändern sich, ältere App-Fassungen verbinden nicht)
@@ -606,8 +592,7 @@ class SchnittstellenDialog(QtWidgets.QDialog):
       if c["http"]["an"] and c["http"].get("benutzer") and not self.cfg["http"].get("benutzer"):
          from . import konto as K
          if not K.Konto(K.app_konto_pfad()).hat_passwort():
-            QtWidgets.QMessageBox.information(self, "Benutzeranmeldung", "Es gibt noch keinen Benutzer. Bitte mit "
-                                              "„Benutzer …“ den ersten Verwalter anlegen – bis dahin gilt nur das Token.")
+            QtWidgets.QMessageBox.information(self, T.t("c_schnittstellendialog.benutzeranmeldung"), T.t("c_schnittstellendialog.es_gibt_noch_keinen_benutzer"))
       # Mac-App 0.9.3: Benutzeranmeldung ausgeschaltet → Paßwort-Sitzungen beenden (Gekoppelte ruhen)
       # 0.9.3: user sign-in switched off → end password sessions (paired phones stay dormant)
       beendet = 0
@@ -637,7 +622,7 @@ class SchnittstellenDialog(QtWidgets.QDialog):
       alt = getattr(self, "_meldung", None)
       if alt is not None and _lebt(alt):
          alt.close()
-      b = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Information, "Schnittstellen", text,
+      b = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Information, T.t("w_einr.r_schnitt"), text,
                                 QtWidgets.QMessageBox.Ok, self)
       b.setObjectName("schnittstellen_meldung")
       b.setAttribute(QtCore.Qt.WA_DeleteOnClose, True)
@@ -685,7 +670,7 @@ class BenutzerDialog(QtWidgets.QDialog):
       self.live = getattr(self.verwaltung, "konto_obj", None)
       self.geaendert = False
       self.konto = self.live or K.Konto(K.app_konto_pfad())
-      self.setWindowTitle("Benutzer der Anmeldung")
+      self.setWindowTitle(T.t("c_schnittstellendialog.benutzer_der_anmeldung"))
       v = QtWidgets.QVBoxLayout(self)
       # Mac-App 0.9.3: mit der Rolle „Einfach“ (Text aus dem Katalog) / with the role "Simple" (catalogue text)
       v.addWidget(QtWidgets.QLabel(T.t("einfach.rollen_desktop")))
@@ -697,13 +682,13 @@ class BenutzerDialog(QtWidgets.QDialog):
       v.addWidget(self.regeln)
       self.liste = QtWidgets.QListWidget(); v.addWidget(self.liste)
       z = QtWidgets.QHBoxLayout()
-      for text, fn in (("Anlegen …", self.anlegen), ("Paßwort …", self.passwort), ("Rolle …", self.rolle),
-                       ("Löschen", self.loeschen), ("Überall abmelden", self.abmelden)):
+      for text, fn in ((T.t("c_schnittstellendialog.anlegen"), self.anlegen), (T.t("webg.passwort_knopf"), self.passwort), (T.t("c_schnittstellendialog.rolle"), self.rolle),
+                       (T.t("knopf.loeschen"), self.loeschen), (T.t("w_konto.ueberall_abmelden"), self.abmelden)):
          b = QtWidgets.QPushButton(text); b.clicked.connect(fn); z.addWidget(b)
       v.addLayout(z)
       # Mac-App 0.8.6: Handy für den gewählten Benutzer per Code koppeln / pair a phone for the selected user
       z2 = QtWidgets.QHBoxLayout()
-      b = QtWidgets.QPushButton("Handy per Code koppeln …"); b.setObjectName("b_koppeln"); b.clicked.connect(self.koppeln)
+      b = QtWidgets.QPushButton(T.t("c_schnittstellendialog.handy_per_code_koppeln")); b.setObjectName("b_koppeln"); b.clicked.connect(self.koppeln)
       z2.addWidget(b)
       # Mac-App 0.9.3: „Zugänge und Handys …“ (bisher „Gekoppelte Handys …“) und Paßwortregeln
       # 0.9.3: "accesses and phones …" (formerly "paired phones …") and password rules
@@ -724,7 +709,7 @@ class BenutzerDialog(QtWidgets.QDialog):
       self.regeln.setText(self.K.regeln_text(self.konto.richtlinie(), T.sprache()))
       self.liste.clear()
       for b in self.konto.benutzer_liste(T.sprache()):           # Mac-App 0.9.3: Rollenname übersetzt / translated
-         it = QtWidgets.QListWidgetItem("%s – %s%s" % (b["name"], b["rolle_text"], "" if b["aktiv"] else " (gesperrt)"))
+         it = QtWidgets.QListWidgetItem("%s – %s%s" % (b["name"], b["rolle_text"], "" if b["aktiv"] else T.t("c_schnittstellendialog.gesperrt")))
          it.setData(QtCore.Qt.UserRole, b["name"])
          self.liste.addItem(it)
 
@@ -733,7 +718,7 @@ class BenutzerDialog(QtWidgets.QDialog):
       return it.data(QtCore.Qt.UserRole) if it else None
 
    def _fehler(self, x):
-      QtWidgets.QMessageBox.warning(self, "Benutzer", str(x))
+      QtWidgets.QMessageBox.warning(self, T.t("begriffe.benutzer"), str(x))
 
    def _rolle_waehlen(self, vorgabe="bediener"):
       """Rolle per Auswahlliste; liefert den Schlüssel oder None. / role via a choice list; returns the key or None."""
@@ -742,7 +727,7 @@ class BenutzerDialog(QtWidgets.QDialog):
       namen = list(self.K.rollen_namen(T.sprache()).items())
       texte = [t for _, t in namen]
       i = next((n for n, (k, _) in enumerate(namen) if k == vorgabe), 0)
-      t, ok = QtWidgets.QInputDialog.getItem(self, "Rolle", T.t("einfach.rolle_waehlen") + "\n\n" +
+      t, ok = QtWidgets.QInputDialog.getItem(self, T.t("w_konto.rolle"), T.t("einfach.rolle_waehlen") + "\n\n" +
                                              T.t("einfach.rolle_erklaerung"), texte, i, False)
       return next((k for k, tt in namen if tt == t), None) if ok else None
 
@@ -764,13 +749,13 @@ class BenutzerDialog(QtWidgets.QDialog):
       """Benutzer anlegen; der erste wird immer Verwalter und schließt die Einrichtung ab.
          Create a user; the first one always becomes administrator and completes the setup."""
       erst = not self.konto.hat_passwort()
-      name, ok = QtWidgets.QInputDialog.getText(self, "Benutzer anlegen", "Benutzername:")
+      name, ok = QtWidgets.QInputDialog.getText(self, T.t("c_schnittstellendialog.benutzer_anlegen"), T.t("c_schnittstellendialog.benutzername"))
       if not ok or not name.strip():
          return
       rolle = "verwalter" if erst else self._rolle_waehlen()
       if rolle is None:
          return
-      erg = self._pw_fragen("Benutzer anlegen")
+      erg = self._pw_fragen(T.t("c_schnittstellendialog.benutzer_anlegen"))
       if erg is None:
          return
       pw, trotzdem = erg
@@ -790,7 +775,7 @@ class BenutzerDialog(QtWidgets.QDialog):
          try:
             self.anbindung.starten(S.laden())
          except Exception:
-            pass
+            _plog.exception("BenutzerDialog.done: Schnittstellen starten nach dem Dialog nicht neu, ohne Meldung")
       super().done(r)
 
    def passwort(self):
@@ -798,7 +783,7 @@ class BenutzerDialog(QtWidgets.QDialog):
       n = self._gewaehlt()
       if not n:
          return
-      erg = self._pw_fragen("Paßwort für %s" % n)
+      erg = self._pw_fragen(T.t("c_schnittstellendialog.passwort_fuer") % n)
       if erg is None:
          return
       pw, trotzdem = erg
@@ -825,7 +810,7 @@ class BenutzerDialog(QtWidgets.QDialog):
    def loeschen(self):
       """Gewählten Benutzer nach Rückfrage löschen. / delete the selected user after confirmation."""
       n = self._gewaehlt()
-      if not n or QtWidgets.QMessageBox.question(self, "Benutzer", "Benutzer „%s“ löschen?" % n) != \
+      if not n or QtWidgets.QMessageBox.question(self, T.t("begriffe.benutzer"), T.t("c_schnittstellendialog.benutzer_loeschen") % n) != \
             QtWidgets.QMessageBox.Yes:
          return
       try:
@@ -839,10 +824,9 @@ class BenutzerDialog(QtWidgets.QDialog):
          Show a pairing code for the selected user (only while user sign-in is running)."""
       n = self._gewaehlt()
       if not n:
-         return self._fehler("Bitte zuerst einen Benutzer wählen.")
+         return self._fehler(T.t("c_schnittstellendialog.bitte_zuerst_einen_benutzer_waehlen"))
       if self.live is None:
-         return self._fehler("Die Benutzeranmeldung läuft noch nicht – bitte „Benutzeranmeldung“ anhaken, speichern "
-                             "und dann koppeln.")
+         return self._fehler(T.t("c_schnittstellendialog.die_benutzeranmeldung_laeuft_noch_nicht"))
       kopplung_zeigen(self, n)
 
    def abmelden(self):
@@ -853,12 +837,12 @@ class BenutzerDialog(QtWidgets.QDialog):
       n = self._gewaehlt()
       if n is None:
          a = QtWidgets.QMessageBox.question(
-            self, "Benutzer", "Kein Benutzer gewählt.\n\nALLE Benutzer überall abmelden?",
+            self, T.t("begriffe.benutzer"), T.t("c_schnittstellendialog.kein_benutzer_gewaehlt_alle_benutzer"),
             QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No, QtWidgets.QMessageBox.No)
          if a != QtWidgets.QMessageBox.Yes:
             return
       k = self.konto.alle_abmelden(n)
-      QtWidgets.QMessageBox.information(self, "Benutzer", "%d Sitzungen beendet." % k)
+      QtWidgets.QMessageBox.information(self, T.t("begriffe.benutzer"), T.t("c_schnittstellendialog.sitzungen_beendet") % k)
 
 
 # --------------------------------------------------------------------------- Mac-App 0.8.6: Koppeln per Code
@@ -875,7 +859,7 @@ def _http_laeuft(w):
    http = getattr(getattr(anb, "verwaltung", None), "http", None)
    port = http.port() if http is not None else 0
    if not port:
-      return 0, "Die HTTP-Schnittstelle läuft gerade nicht – bitte Einstellungen speichern (Schnittstellen einschalten)."
+      return 0, T.t("c_schnittstellendialog.die_http_schnittstelle_laeuft_gerade")
    # Mac-App 0.9.3: (http-Port, https-Port, Pin) statt nur des Ports / ports and pin instead of the port only
    from . import httpdienst
    return httpdienst.kopplung_angaben(http), ""
@@ -890,7 +874,7 @@ class KopplungAnzeige(QtWidgets.QDialog):
       super().__init__(parent)
       from . import datamatrix_mini
       self.setObjectName("kopplung_anzeige")
-      self.setWindowTitle("Handy per Code verbinden")
+      self.setWindowTitle(T.t("w_konto.handy_code"))
       self.k = k
       v = QtWidgets.QVBoxLayout(self)
       m = datamatrix_mini.matrix(k["inhalt"])
@@ -905,11 +889,9 @@ class KopplungAnzeige(QtWidgets.QDialog):
       p.end()
       self.bild = QtWidgets.QLabel(); self.bild.setPixmap(QtGui.QPixmap.fromImage(bild))
       self.bild.setAlignment(QtCore.Qt.AlignCenter); v.addWidget(self.bild)
-      wer = ("für Benutzer „%s“" % k["benutzer"]) if k["benutzer"] else "Zugang wie mit dem Token"
-      t = QtWidgets.QLabel("In der Android-App unter „Verbindung“ → „Mit Code verbinden“ scannen (%s).\n"
-                           "Der Code gilt 10 Minuten und nur einmal; das Token steht nicht darin.\n"
-                           "Adressen: %s, Port %d" % (wer, ", ".join(k["adressen"]) or "–", k["port"]) +
-                           ((" (HTTPS: Port %d)" % k["https_port"]) if k.get("https_port") else ""))
+      wer = (T.t("c_schnittstellendialog.fuer_benutzer") % k["benutzer"]) if k["benutzer"] else T.t("c_schnittstellendialog.zugang_wie_mit_dem_token")
+      t = QtWidgets.QLabel(T.t("c_schnittstellendialog.in_der_android_app_unter") % (wer, ", ".join(k["adressen"]) or "–", k["port"]) +
+                           ((T.t("c_schnittstellendialog.https_port") % k["https_port"]) if k.get("https_port") else ""))
       t.setWordWrap(True); v.addWidget(t)
       self.rest = QtWidgets.QLabel(); v.addWidget(self.rest)
       bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close); bb.rejected.connect(self.reject)
@@ -927,9 +909,9 @@ class KopplungAnzeige(QtWidgets.QDialog):
       if r <= 0:
          self.uhr.stop()
          self.bild.clear()
-         self.rest.setText("Abgelaufen – bitte einen neuen Code anzeigen.")
+         self.rest.setText(T.t("c_schnittstellendialog.abgelaufen_bitte_einen_neuen_code"))
       else:
-         self.rest.setText("Noch %d:%02d min gültig." % (r // 60, r % 60))
+         self.rest.setText(T.t("c_schnittstellendialog.noch_min_gueltig") % (r // 60, r % 60))
 
 
 def kopplung_zeigen(w, benutzer):
@@ -937,9 +919,9 @@ def kopplung_zeigen(w, benutzer):
    from . import kopplung
    angaben, grund = _http_laeuft(w)
    if not angaben:
-      QtWidgets.QMessageBox.information(w, "Handy per Code verbinden", grund)
+      QtWidgets.QMessageBox.information(w, T.t("w_konto.handy_code"), grund)
       return None
-   d = KopplungAnzeige(kopplung.code_neu(angaben[0], benutzer, "Programm", https_port=angaben[1], pin=angaben[2]), w)
+   d = KopplungAnzeige(kopplung.code_neu(angaben[0], benutzer, T.t("detail.v_programm"), https_port=angaben[1], pin=angaben[2]), w)
    d.setAttribute(QtCore.Qt.WA_DeleteOnClose)
    d.show()
    return d

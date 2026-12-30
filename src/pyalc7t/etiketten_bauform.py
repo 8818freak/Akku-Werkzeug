@@ -11,6 +11,9 @@
 # Structure: geometry and layout are pure Python (no Qt, testable); only drawing/PDF/dialog need PySide6.
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import math
 import re
 import urllib.parse
@@ -36,34 +39,35 @@ POL_ABZUG = 5.0            # Rundzellen: Länge minus Pole und Ränder (vorsicht
 # Prismatisch (9 V): umfang und seite = breite Seitenfläche. Pack: flach, Fahne um ein Kabel (umfang frei).
 # cell sizes: d = diameter, l = length (mm). Prismatic (9 V): perimeter and broad face. Pack: flat or flag on a cable.
 BAUFORMEN = {
-   "AAAA": dict(name="AAAA (Mini)", d=8.3, l=42.5),
-   "AAA": dict(name="AAA (Micro)", d=10.5, l=44.5),
-   "AA": dict(name="AA (Mignon)", d=14.5, l=50.5),
+   "AAAA": dict(name=T.KText("c_etiketten_bauform.aaaa"), d=8.3, l=42.5),
+   "AAA": dict(name=T.KText("c_etiketten_bauform.aaa"), d=10.5, l=44.5),
+   "AA": dict(name=T.KText("c_etiketten_bauform.aa"), d=14.5, l=50.5),
    "SubC": dict(name="Sub-C", d=22.2, l=42.9),
-   "C": dict(name="C (Baby)", d=26.2, l=50.0),
+   "C": dict(name=T.KText("c_etiketten_bauform.c"), d=26.2, l=50.0),
    "D": dict(name="D (Mono)", d=34.2, l=61.5),
    "9V": dict(name="9 V (E-Block)", umfang=2 * (26.5 + 17.5), seite=26.5, l=48.5, pol=6.0),
    "18650": dict(name="18650", d=18.6, l=65.2),
    "21700": dict(name="21700", d=21.4, l=70.4),
-   "Pack": dict(name="Pack (flach oder Fahne am Kabel)", umfang=15.0, l=None, pack=True),
+   "Pack": dict(name=T.KText("vm093c.eb_pack"), umfang=15.0, l=None, pack=True),
 }
 # Bauform-Texte der Akkuvorlagen → Schlüssel / template cell size texts → key
 BAUFORM_AUS_VORLAGE = {"AAAA": "AAAA", "AAA": "AAA", "10440": "AAA", "AA": "AA", "14500": "AA", "SubC": "SubC",
                        "Sub-C": "SubC", "C": "C", "D": "D", "9V": "9V", "18650": "18650", "21700": "21700",
-                       "Pack": "Pack", "Pouch": "Pack", "Prismatisch": "Pack", "Pb-Block": "Pack",
-                       "LFP-Block": "Pack", "Pb-Motorrad": "Pack", "Pb-Starter": "Pack"}
+                       "Pack": T.kennung("Pack"), "Pouch": T.kennung("Pack"), "Prismatisch": T.kennung("Pack"), "Pb-Block": T.kennung("Pack"),
+                       "LFP-Block": T.kennung("Pack"), "Pb-Motorrad": T.kennung("Pack"), "Pb-Starter": T.kennung("Pack")}
 
-ARTEN = (("wickel", "Wickeletikett (rundherum)"), ("fahne", "Fahne"), ("flach", "Flach (Aufkleber)"))
+ARTEN = (("wickel", T.KText("vm093c.eb_wickel")), ("fahne", T.KText("vm093c.eb_fahne")), ("flach",
+                                                                                          T.KText("vm093c.eb_flach")))
 
 # Druckervorlagen. art: endlos (Höhe = bedruckbare Bandbreite, vorsichtig knapp), einzel (Stanzetikett b×h),
 # bogen (A4-Bogen aus etiketten.FORMATE oder frei), frei. / printer presets.
 MEDIEN = {
-   "ptouch9": dict(name="Brother P-touch TZe 9 mm (Endlosband)", art="endlos", druckhoehe=7.0),
-   "ptouch12": dict(name="Brother P-touch TZe 12 mm (Endlosband)", art="endlos", druckhoehe=9.0),
-   "ptouch18": dict(name="Brother P-touch TZe 18 mm (Endlosband)", art="endlos", druckhoehe=15.0),
-   "ql12": dict(name="Brother QL, DK 12 mm endlos", art="endlos", druckhoehe=10.0),
-   "ql29": dict(name="Brother QL, DK 29 mm endlos", art="endlos", druckhoehe=25.0),
-   "ql62": dict(name="Brother QL, DK 62 mm endlos", art="endlos", druckhoehe=58.0),
+   "ptouch9": dict(name=T.KText("vm093c.eb_tze9"), art="endlos", druckhoehe=7.0),
+   "ptouch12": dict(name=T.KText("vm093c.eb_tze12"), art="endlos", druckhoehe=9.0),
+   "ptouch18": dict(name=T.KText("vm093c.eb_tze18"), art="endlos", druckhoehe=15.0),
+   "ql12": dict(name=T.KText("vm093c.eb_dk12"), art="endlos", druckhoehe=10.0),
+   "ql29": dict(name=T.KText("vm093c.eb_dk29"), art="endlos", druckhoehe=25.0),
+   "ql62": dict(name=T.KText("vm093c.eb_dk62"), art="endlos", druckhoehe=58.0),
    # Dymo LabelWriter: 300 dpi (LW 320/400/450) – Modul mindestens 3 Punkte = 0,25 mm (ab 0.6.0; Module werden auf
    # ganze Druckpunkte gerundet, DataMatrix mit Ruhezone 1 Modul) / at least 3 dots, modules snapped to whole dots.
    # Seiten wie im CUPS-PPD („ppd“ = PageSize-Name). Inhalt nur im bedruckbaren Bereich plus 0,5 mm Sicherheit.
@@ -72,7 +76,7 @@ MEDIEN = {
    # geprüft). Übrige Dymo-Formate: Druckbereich unbekannt → vorsichtig 2 mm Rand; Etikett quer angeordnet und um 90°
    # gedreht auf die hochkant liegende Seite gesetzt.
    # pages as in the CUPS PPD; content only inside the imageable area plus 0.5 mm.
-   "dymo11353": dict(name="Dymo LabelWriter 11353 – 2 × (12 × 25 mm) je Seite", art="einzel", b=9.5, h=20.5,
+   "dymo11353": dict(name=T.KText("vm093c.eb_11353"), art="einzel", b=9.5, h=20.5,
                      modul_min=0.25, seite=(25.4, 25.4), plaetze=[(1.95, 2.87), (13.9, 2.87)], ppd="w72h72",
                      drehen=False, text_quer=True),
    "dymo11355": dict(name="Dymo LabelWriter 11355 – 51 × 19 mm", art="einzel", b=46.8, h=15.05, modul_min=0.25,
@@ -88,16 +92,16 @@ MEDIEN = {
                    seite=(17.0, 54.0), plaetze=[(2.0, 2.0)], ppd="17x54"),
    "ql11209": dict(name="Brother QL, DK-11209 – 29 × 62 mm", art="einzel", b=58.0, h=25.0, modul_min=0.25,
                    seite=(29.0, 62.0), plaetze=[(2.0, 2.0)], ppd="29x62"),
-   "zebra51x25": dict(name="Zebra/Thermo 51 × 25 mm (2 × 1 Zoll)", art="einzel", b=47.0, h=21.0, modul_min=0.25),
-   "zebra57x32": dict(name="Zebra/Thermo 57 × 32 mm", art="einzel", b=53.0, h=28.0, modul_min=0.25),
-   "zebra25x13": dict(name="Zebra/Thermo 25 × 13 mm", art="einzel", b=22.0, h=10.0, modul_min=0.25),
-   "bogen:L4730": dict(name="A4-Bogen Avery Zweckform L4730 – 17,8 × 10 mm", art="bogen", fmt="L4730"),
-   "bogen:L4731": dict(name="A4-Bogen Avery Zweckform L4731 – 25,4 × 10 mm", art="bogen", fmt="L4731"),
-   "bogen:3666": dict(name="A4-Bogen Avery Zweckform 3666 – 38 × 21,2 mm", art="bogen", fmt="3666"),
-   "bogen:3667": dict(name="A4-Bogen Avery Zweckform 3667 – 48,5 × 16,9 mm", art="bogen", fmt="3667"),
-   "bogen:3474": dict(name="A4-Bogen Avery Zweckform 3474 – 70 × 37 mm", art="bogen", fmt="3474"),
-   "bogen:frei": dict(name="A4-Bogen, Raster frei einstellbar", art="bogen", fmt=None),
-   "frei": dict(name="freie Größe (ein Etikett je Seite)", art="frei"),
+   "zebra51x25": dict(name=T.KText("vm093c.eb_zoll"), art="einzel", b=47.0, h=21.0, modul_min=0.25),
+   "zebra57x32": dict(name=T.KText("vm093c.eb_thermo57"), art="einzel", b=53.0, h=28.0, modul_min=0.25),
+   "zebra25x13": dict(name=T.KText("vm093c.eb_thermo25"), art="einzel", b=22.0, h=10.0, modul_min=0.25),
+   "bogen:L4730": dict(name=T.KText("vm093c.eb_bogen_l4730"), art="bogen", fmt="L4730"),
+   "bogen:L4731": dict(name=T.KText("vm093c.eb_bogen_l4731"), art="bogen", fmt="L4731"),
+   "bogen:3666": dict(name=T.KText("vm093c.eb_bogen_3666"), art="bogen", fmt="3666"),
+   "bogen:3667": dict(name=T.KText("vm093c.eb_bogen_3667"), art="bogen", fmt="3667"),
+   "bogen:3474": dict(name=T.KText("vm093c.eb_bogen_3474"), art="bogen", fmt="3474"),
+   "bogen:frei": dict(name=T.KText("vm093c.eb_bogen_frei"), art="bogen", fmt=None),
+   "frei": dict(name=T.KText("vm093c.eb_frei"), art="frei"),
 }
 
 # Druckervorgaben: wählt je Bauform Etikett und Art passend zu einem bestimmten Drucker.
@@ -114,25 +118,25 @@ DRUCKER = {
 _DYMO_ZUORDNUNG = dict(DRUCKER["dymo320"]["zuordnung"])
 DRUCKER.update({
    "dymo4xx": dict(name="Dymo LabelWriter 400/450 (300 dpi)", dpi=300, zuordnung=_DYMO_ZUORDNUNG),
-   "dymo5xx": dict(name="Dymo LabelWriter 550 (300 dpi, nur Original-Etiketten mit Chip)", dpi=300,
+   "dymo5xx": dict(name=T.KText("vm093c.eb_dymo550"), dpi=300,
                    zuordnung=_DYMO_ZUORDNUNG),
    "brother_ql": dict(name="Brother QL-500/570/700/800 (300 dpi)", dpi=300, zuordnung={
       "AAAA": ("ql12", "wickel"), "AAA": ("ql12", "wickel"), "AA": ("ql11204", "wickel"),
       "SubC": ("ql11209", "wickel"), "C": ("ql11209", "wickel"), "D": ("ql11209", "wickel"),
       "18650": ("ql11209", "wickel"), "21700": ("ql11209", "wickel"), "9V": ("ql29", "wickel"),
       "Pack": ("ql62", "flach")}),
-   "ptouch": dict(name="Brother P-touch mit PC-Anschluß (180 dpi)", dpi=180, zuordnung={
+   "ptouch": dict(name=T.KText("vm093c.eb_ptouch"), dpi=180, zuordnung={
       "AAAA": ("ptouch9", "wickel"), "AAA": ("ptouch9", "wickel"), "AA": ("ptouch12", "wickel"),
       "SubC": ("ptouch12", "wickel"), "C": ("ptouch18", "wickel"), "D": ("ptouch18", "wickel"),
       "18650": ("ptouch12", "wickel"), "21700": ("ptouch18", "wickel"), "9V": ("ptouch12", "wickel"),
       "Pack": ("ptouch18", "flach")}),
-   "zebra203": dict(name="Zebra ZPL, 203 dpi (roh, ohne Treiber)", dpi=203, sprache="zpl", zuordnung={
+   "zebra203": dict(name=T.KText("vm093c.eb_zebra203"), dpi=203, sprache="zpl", zuordnung={
       "AAAA": ("zebra25x13", "fahne"), "AAA": ("zebra25x13", "fahne"), "AA": ("zebra51x25", "wickel"),
       "SubC": ("zebra51x25", "wickel"), "C": ("zebra57x32", "wickel"), "D": ("zebra57x32", "wickel"),
       "18650": ("zebra51x25", "wickel"), "21700": ("zebra57x32", "wickel"), "9V": ("zebra51x25", "wickel"),
       "Pack": ("zebra57x32", "flach")}),
-   "zebra300": dict(name="Zebra ZPL, 300 dpi (roh, ohne Treiber)", dpi=300, sprache="zpl", zuordnung={}),
-   "a4": dict(name="Normaler Drucker mit A4-Etikettenbögen", dpi=300, zuordnung={
+   "zebra300": dict(name=T.KText("vm093c.eb_zebra300"), dpi=300, sprache="zpl", zuordnung={}),
+   "a4": dict(name=T.KText("vm093c.eb_a4drucker"), dpi=300, zuordnung={
       bf: ("bogen:3666", "fahne" if bf in ("AAAA", "AAA") else "wickel") for bf in
       ("AAAA", "AAA", "AA", "SubC", "C", "D", "18650", "21700", "9V")}),
 })
@@ -158,7 +162,7 @@ def medium_aus_ppd(name):
    key = "ppd:" + t
    if key not in MEDIEN:
       quer = pw >= ph
-      MEDIEN[key] = dict(name="%s (%.0f × %.0f mm, aus dem Druckertreiber)" % (t, pw, ph), art="einzel",
+      MEDIEN[key] = dict(name=T.KText("c_etiketten_bauform.aus_treiber") % (t, pw, ph), art="einzel",
                          b=(pw if quer else ph) - 4.0, h=(ph if quer else pw) - 4.0, modul_min=0.25,
                          seite=(round(pw, 2), round(ph, 2)), plaetze=[(2.0, 2.0)], ppd=t, drehen=not quer)
    return key
@@ -170,7 +174,7 @@ def ppd_hinweis(medium, warteschlange="DYMO_LabelWriter_320"):
    m = MEDIEN.get(medium, {})
    if not m.get("ppd"):
       return ""
-   return 'lp -d %s -o PageSize=%s "<Datei>.pdf"' % (warteschlange, m["ppd"])
+   return T.kennung('lp -d %s -o PageSize=%s "<Datei>.pdf"') % (warteschlange, m["ppd"])
 
 
 def drucker_vorgabe(drucker, bauform):
@@ -179,18 +183,19 @@ def drucker_vorgabe(drucker, bauform):
    return d["zuordnung"].get(bauform) if d else None
 
 
-FELDER = (("nummer", "Eigene Nummer"), ("name", "Name/Bezeichnung"), ("kapazitaet", "Nennkapazität"),
-          ("gemessen", "Zuletzt gemessene Kapazität"), ("kaufdatum", "Kaufdatum"), ("typ", "Akkutyp"),
+FELDER = (("nummer", T.KText("vm093c.et_eigene_nummer")), ("name", "Name/Bezeichnung"), ("kapazitaet", T.KText("c_etiketten_bauform.nennkapazitaet")),
+          ("gemessen", T.KText("detail.kapazitaet_gemessen")), ("kaufdatum", T.KText("detail.kaufdatum")), ("typ",
+                                                                                                            T.KText("c_etiketten_bauform.akkutyp")),
           # Mac-App 0.8.10: Einsatzort auf Wunsch (ab Werk nicht gewählt, fällt bei Platzmangel zuerst weg)
           # 0.8.10: place of use on request (not chosen by default, dropped first when space is short)
-          ("einsatzort", "Einsatzort"))
+          ("einsatzort", T.KText("c_etiketten_bauform.einsatzort")))
 STD_FELDER = ("nummer", "name", "kapazitaet", "gemessen")
 # Mac-App 0.6.0: ab Werk IMMER DataMatrix mit kurzem Inhalt „AW:<Nummer>“ auf allen Größen (große Etiketten: größer
 # gedruckt); QR nur als Einstellung. „auto“ bleibt als Schlüssel für alte Einstellungen und bedeutet jetzt DataMatrix.
 # from 0.6.0 always DataMatrix with the short content "AW:<number>"; QR only as a setting.
-CODES = (("auto", "DataMatrix (Standard)"), ("qr", "QR-Code"), ("kein", "kein Code"))
-INHALTE = (("auto", "kurz „AW:<Nummer>“ (Standard)"), ("lang", "Kennung akkuwerkzeug://akku/…"),
-           ("kurz", "nur die Nummer"))
+CODES = (("auto", T.KText("vm093c.eb_datamatrix")), ("qr", "QR-Code"), ("kein", T.KText("vm093c.eb_kein_code")))
+INHALTE = (("auto", T.KText("vm093c.eb_kurz")), ("lang", T.KText("vm093c.eb_lang")),
+           ("kurz", T.KText("vm093c.eb_nur_nummer")))
 KURZ_PRAEFIX = "AW:"
 DPI_STANDARD = 300                # wenn Medium/Drucker nichts sagt / if media/printer gives nothing
 
@@ -259,9 +264,9 @@ def groesse(cfg):
       b, h = ib, min(ih, m["druckhoehe"])
       if h < ih - 0.05:
          if art == "wickel":
-            hinweise.append("Band mit %s mm Höhe statt ganzem Mantel (%s mm)." % (_z(h), _z(ih)))
+            hinweise.append(T.KText("vm093b.band_hoehe") % (_z(h), _z(ih)))
          else:
-            hinweise.append("Höhe auf die Bandbreite gekürzt: %s mm." % _z(h))
+            hinweise.append(T.KText("vm093b.hoehe_gekuerzt") % _z(h))
    elif m["art"] == "einzel":
       b, h = m["b"], m["h"]
    elif m["art"] == "bogen":
@@ -272,14 +277,14 @@ def groesse(cfg):
    if m["art"] in ("einzel", "bogen", "frei") and art == "wickel":
       u = umfang(bf)
       if b < u * 0.9:
-         hinweise.append("Reicht nicht ganz herum (%s von %s mm Umfang) – Code und Nummer liegen trotzdem vorn." % (_z(b), _z(u)))
+         hinweise.append(T.KText("vm093b.nicht_herum") % (_z(b), _z(u)))
       elif b > u * 1.15:
-         hinweise.append("Länger als der Umfang (%s mm) – das Etikett überlappt sich." % _z(u))
+         hinweise.append(T.KText("vm093b.laenger_umfang") % _z(u))
       wh = wickel_hoehe(bf)
       if wh and h > wh + 0.5:
-         hinweise.append("Höher als der Mantel (%s mm) – steht über die Pole." % _z(wh))
+         hinweise.append(T.KText("vm093b.hoeher_mantel") % _z(wh))
    if art == "fahne" and m["art"] in ("einzel", "bogen") and b < ib - 0.5:
-      hinweise.append("Für eine Fahne um %s ist das Etikett zu kurz (ideal %s mm)." % (BAUFORMEN[bf]["name"], _z(ib)))
+      hinweise.append(T.KText("vm093b.fahne_kurz") % (BAUFORMEN[bf]["name"], _z(ib)))
    return round(b, 2), round(h, 2), hinweise, m["art"]
 
 
@@ -371,6 +376,7 @@ def _englisch():
       from . import texte as _T
       return _T.sprache() != "de"
    except Exception:
+      _plog.debug("_englisch: Sprachabfrage", exc_info=True)
       return False
 
 
@@ -380,6 +386,7 @@ def _wort(text):
       from . import texte as _T
       return _T.uebersetzen(text)
    except Exception:
+      _plog.debug("_wort: Übersetzung", exc_info=True)
       return text
 
 
@@ -408,7 +415,7 @@ def werte(nummer, felder, daten=None):
       elif f == "gemessen" and daten.get("gemessen"):
          t = _wort("gem.") + " " + _mah(daten["gemessen"]) + ((" " + daten["gemessen_am"]) if daten.get("gemessen_am") else "")
       elif f == "kaufdatum" and daten.get("kaufdatum"):
-         t = _wort("Kauf") + " " + daten["kaufdatum"]
+         t = _wort(T.KText("vm093e.et_kauf")) + " " + daten["kaufdatum"]
       elif f == "typ":
          t = daten.get("typ") or ""
       elif f == "einsatzort":
@@ -470,7 +477,7 @@ def akkudaten(nummer):
          d["gemessen"] = g
          d["gemessen_am"] = ("%s/%s" % (am[5:7], am[2:4])) if am and len(am) >= 10 else ""
    except Exception:
-      pass
+      _plog.exception("akkudaten: Etikett wird mit unvollständigen Daten gedruckt")
    return d
 
 
@@ -482,7 +489,7 @@ def akkudaten(nummer):
 # 9 V block from the quick templates got "AA (Mignon)".
 _BAUFORM_NAMEN = {"9vblock": "9V", "9v": "9V", "eblock": "9V", "6f22": "9V", "6lr61": "9V", "6hr61": "9V",
                   "pp3": "9V", "mignon": "AA", "micro": "AAA", "mikro": "AAA", "mini": "AAAA", "baby": "C",
-                  "mono": "D", "subc": "SubC", "akkupack": "Pack", "pack": "Pack", "bleiakku": "Pack",
+                  "mono": "D", "subc": "SubC", "akkupack": T.kennung("Pack"), "pack": T.kennung("Pack"), "bleiakku": T.kennung("Pack"),
                   "hr6": "AA", "lr6": "AA", "hr03": "AAA", "lr03": "AAA", "hr14": "C", "lr14": "C", "hr20": "D",
                   "lr20": "D"}
 # eindeutige Wörter im Namen eines Akkus (nur als letzter Rückgriff) / unambiguous words in a battery's name
@@ -692,13 +699,13 @@ def anordnen(nummer, cfg, daten=None):
       it, code, weg = _block(b, h, nummer, texte, cfg, code_max(bf, art) if art == "wickel" else 1e9)
       items = it
    if code and code.get("gewoelbt"):
-      hinweise.append("Code breiter als der halbe Durchmesser – beim Scannen den Akku so drehen, daß der Code mittig liegt.")
+      hinweise.append(T.KText("vm093b.code_breit"))
    if code and code["modul"] < cfg["modul_min"] - 0.01:
-      hinweise.append("Code sehr klein (Modul %s mm) – Scannen evtl. unsicher; größeres Etikett oder „nur die Nummer“."
+      hinweise.append(T.KText("vm093b.code_klein")
                       % ("%.2f" % code["modul"]).replace(".", ","))
    if weg:
       namen = dict(FELDER, flachkopf=FT_TEXT)
-      hinweise.append("Kein Platz für: %s." % ", ".join(namen.get(f, f) for f in weg))
+      hinweise.append(T.KText("vm093b.kein_platz") % ", ".join(namen.get(f, f) for f in weg))
    return dict(b=b, h=h, items=items, code=code, weg=weg, hinweise=hinweise)
 
 
@@ -821,20 +828,20 @@ def pdf(nummern, ziel, cfg, start=0, kopien=1, rahmen=False, daten=None):
    cfg = dict(STANDARD, **(cfg or {}))
    liste = eintraege(nummern, cfg, kopien)
    if not liste:
-      raise ValueError("Keine Etiketten / no labels")
+      raise ValueError("%s / %s" % T.beide("c_etiketten_pdf.keine_etiketten"))
    b, h, _, art = groesse(cfg)
    if isinstance(ziel, str):
       w = QtGui.QPdfWriter(ziel)
       w.setResolution(1200)
       w.setCreator("Mathias Akku-Werkzeug")
-      w.setTitle("Akku-Etiketten je Bauform")
+      w.setTitle(T.t("c_etiketten_bauform.akku_etiketten_je_bauform"))
    else:
       w = ziel
    bogen = _bogenformat(cfg) if art == "bogen" else None
    med = MEDIEN[cfg["medium"]]
    plaetze = med.get("plaetze") if med.get("seite") else None
    seite = A4 if bogen else (tuple(med["seite"]) if plaetze else (b, h))
-   w.setPageSize(QtGui.QPageSize(QtCore.QSizeF(seite[0], seite[1]), QtGui.QPageSize.Millimeter, (plaetze and med.get("ppd")) or "Etikett",
+   w.setPageSize(QtGui.QPageSize(QtCore.QSizeF(seite[0], seite[1]), QtGui.QPageSize.Millimeter, (plaetze and med.get("ppd")) or T.t("c_etiketten_bauform.etikett"),
                                  QtGui.QPageSize.ExactMatch))
    w.setPageOrientation(QtGui.QPageLayout.Portrait)
    w.setPageMargins(QtCore.QMarginsF(0, 0, 0, 0), QtGui.QPageLayout.Millimeter)

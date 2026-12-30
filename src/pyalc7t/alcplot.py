@@ -49,11 +49,11 @@ if QTBINDINGS=="PySide6":
 if QTBINDINGS=="PyQt5":
    from PyQt5 import QtCore,  QtWidgets
 from .alcconfig import ALCCONFIG
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 
 # Mac-App 0.8.9: Texte der Zusatzkurve (später übersetzbar) / texts of the extra curve (translatable later)
-AW_TEXTE = dict(zusatz="Zusatzkurve:", keine="– keine –",
-                tip="Berechnet aus der Meßdatei: Leistung U·I, bewegte Energie (Wh) oder fortlaufender "
-                    "Innenwiderstands-Schätzwert aus Stromsprüngen (nur ein Anhaltspunkt).")
+AW_TEXTE = dict(zusatz=T.KText("vm093b.zusatzkurve"), keine=T.KText("c_alcplot.keine"),
+                tip=T.KText("vm093b.zusatzkurve_tip"))
 
 
 #
@@ -116,9 +116,9 @@ class cls_PlotDialog(QtWidgets.QDialog):
 #
 #     Header beschriften
 #
-      self.model.setHeaderData(0,QtCore.Qt.Horizontal,"Zeit")
-      self.model.setHeaderData(1,QtCore.Qt.Horizontal,"Spannung")
-      self.model.setHeaderData(2,QtCore.Qt.Horizontal,"Strom")
+      self.model.setHeaderData(0,QtCore.Qt.Horizontal,T.t("detail.zeit"))
+      self.model.setHeaderData(1,QtCore.Qt.Horizontal,T.t("detail.spannung"))
+      self.model.setHeaderData(2,QtCore.Qt.Horizontal,T.t("detail.strom"))
       self.table.setModel(self.model)
       self.dataFont= QtGui.QFont()
       metrics= QtGui.QFontMetrics(self.dataFont)
@@ -146,8 +146,8 @@ class cls_PlotDialog(QtWidgets.QDialog):
       cvl = QtWidgets.QVBoxLayout(self.chartbox)
       cvl.setContentsMargins(0,0,0,0)
       self.charts = []
-      for titel, farbe in (("Spannung (V)", QtGui.QColor("#1f5fbf")),
-                           ("Strom (A)", QtGui.QColor("#2e8b3d"))):
+      for titel, farbe in ((T.KText("w_ausw.y_u"), QtGui.QColor("#1f5fbf")),
+                           (T.KText("w_ausw.y_i"), QtGui.QColor("#2e8b3d"))):
          chart = QtCharts.QChart()
          chart.legend().hide()
          chart.setTitle(titel)
@@ -157,7 +157,7 @@ class cls_PlotDialog(QtWidgets.QDialog):
          serie = QtCharts.QLineSeries()
          pen = QtGui.QPen(farbe); pen.setWidth(2); serie.setPen(pen)
          chart.addSeries(serie)
-         ax = QtCharts.QValueAxis(); ax.setLabelFormat("%.1f"); ax.setTitleText("Minuten")
+         ax = QtCharts.QValueAxis(); ax.setLabelFormat("%.1f"); ax.setTitleText(T.t("c_alcplot.minuten"))
          ay = QtCharts.QValueAxis(); ay.setLabelFormat("%.2f")
          chart.addAxis(ax, QtCore.Qt.AlignBottom); chart.addAxis(ay, QtCore.Qt.AlignLeft)
          serie.attachAxis(ax); serie.attachAxis(ay)
@@ -176,7 +176,7 @@ class cls_PlotDialog(QtWidgets.QDialog):
       chart.setMargins(QtCore.QMargins(4,4,4,4))
       serie = QtCharts.QLineSeries(); pen = QtGui.QPen(farbe); pen.setWidth(2); serie.setPen(pen)
       chart.addSeries(serie)
-      ax = QtCharts.QValueAxis(); ax.setLabelFormat("%.1f"); ax.setTitleText("Minuten")
+      ax = QtCharts.QValueAxis(); ax.setLabelFormat("%.1f"); ax.setTitleText(T.t("c_alcplot.minuten"))
       ay = QtCharts.QValueAxis(); ay.setLabelFormat("%.2f")
       chart.addAxis(ax, QtCore.Qt.AlignBottom); chart.addAxis(ay, QtCore.Qt.AlignLeft)
       serie.attachAxis(ax); serie.attachAxis(ay)
@@ -186,7 +186,7 @@ class cls_PlotDialog(QtWidgets.QDialog):
       self.zusatz_ansicht.setVisible(False)
       cvl.addWidget(self.zusatz_ansicht)
       self.zusatz = (chart, serie, ax, ay)
-      self.lblPlot = QtWidgets.QLabel("Diagramm wird ab 4 Messwerten angezeigt")
+      self.lblPlot = QtWidgets.QLabel(T.t("c_alcplot.ab_vier_messwerten"))
       self.lblPlot.setAlignment(QtCore.Qt.AlignCenter)
       cvl.addWidget(self.lblPlot)
       self.chartbox.setFixedWidth(self.plotsize)
@@ -217,8 +217,8 @@ class cls_PlotDialog(QtWidgets.QDialog):
 # 
       self.kanal=kanal
       self.kanalnr=kanal.kanalnummer
-      self.setWindowTitle("Messwerte Kanal "+str(self.kanalnr))
-      self.label_Titel.setText("Messwerte für Kanal "+str(self.kanalnr))
+      self.setWindowTitle(T.t("c_alcplot.titel_kanal", nr=self.kanalnr))
+      self.label_Titel.setText(T.t("c_alcplot.messwerte_fuer_kanal", nr=self.kanalnr))
       self.starttime=0
       self.anzmess=0
       self.rowcount=0
@@ -277,7 +277,8 @@ class cls_PlotDialog(QtWidgets.QDialog):
                entries.append(values)
             f.close()
       except EnvironmentError as e:
-         reply=QtWidgets.QMessageBox.critical(self,'Fehler',"Zugriff auf Messwertdatei fehlgeschlagen. "+e.strerror,QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
+         reply=QtWidgets.QMessageBox.critical(self,T.t("c_alcplot.fehler"),T.t("c_alcplot.datei_fehler")+e.strerror,
+                                              QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
          self.do_exit()
 #
 #     Tabelle leeren, wenn befüllt
@@ -299,7 +300,7 @@ class cls_PlotDialog(QtWidgets.QDialog):
             self.model.setItem(i,j,item)
          self.rowcount+=1
 
-      self.label_Titel.setText("%d Messwerte für Kanal %d" % (len(entries),self.kanalnr))
+      self.label_Titel.setText(T.t("c_alcplot.anzahl_messwerte") % (len(entries),self.kanalnr))
 
       if len(entries) < 4 :
          self.lblPlot.setVisible(True)

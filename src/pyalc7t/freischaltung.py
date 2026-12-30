@@ -6,6 +6,7 @@
 # Mac app extension to pyalc7t (GPLv2 or later), version 3.2:
 # per-device (model + serial number) unlocks for parameter groups the driver file only allows writing after
 # a check at the device (e.g. storage voltage „z“). Stores which fields were confirmed; only those may change.
+from . import texte as T
 import datetime
 import json
 import os
@@ -82,7 +83,7 @@ def setzen(modell, seriennummer, art, bestaetigt, zuordnung=None, kennung_=None)
    """Bestätigte Felder speichern (ergänzt frühere); ohne Seriennummer wird nicht freigeschaltet.
    stores confirmed fields (adds to earlier ones); without a serial number there is no unlock."""
    if not (seriennummer or "").strip():
-      raise ValueError("Ohne Seriennummer kann nicht freigeschaltet werden")
+      raise ValueError(T.t("c_freischaltung.ohne_seriennummer_kann_nicht_freigeschaltet", "de"))
    d = _laden()
    k = _schluessel(modell, seriennummer, art)
    alt = d.get(k, {})
@@ -126,7 +127,7 @@ def plausibel(satz, werte):
       if a is None:
          continue
       if (f.min is not None and a < f.min - 1e-9) or (f.max is not None and a > f.max + 1e-9):
-         hinweise.append("%s: %s %s liegt außerhalb %s–%s %s" % (f.titel, ("%g" % a).replace(".", ","), f.einheit,
+         hinweise.append(T.t("c_freischaltung.liegt_ausserhalb", "de") % (f.titel, ("%g" % a).replace(".", ","), f.einheit,
                          ("%g" % f.min).replace(".", ","), ("%g" % f.max).replace(".", ","), f.einheit))
    roh = [werte[f.name] for f in satz.felder if f.name in werte and f.bytes == 2]
    cp = bool(roh) and (roh[0] >> 8) == 0x7A

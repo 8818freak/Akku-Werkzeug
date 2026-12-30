@@ -41,17 +41,42 @@ def _dialogtexte():
             a = n.func.attr if isinstance(n.func, ast.Attribute) else n.func.id
             if a in namen or a in ("speichern_unter", "dialog"):
                for i, art in ((1, "titel"), (3, "filter")):
-                  if i < len(n.args) and isinstance(n.args[i], ast.Constant) and isinstance(n.args[i].value, str):
-                     erg.append((f, art, n.args[i].value))
+                  if i < len(n.args):
+                     w = _wert(n.args[i])
+                     if w is not None:
+                        erg.append((f, art, w))
             if a in ("setNameFilters", "setNameFilter"):
                for c in ast.walk(n):
-                  if isinstance(c, ast.Constant) and isinstance(c.value, str):
-                     erg.append((f, "filter", c.value))
+                  w = _wert(c) if isinstance(c, ast.Call) else None
+                  if w is None and isinstance(c, ast.Constant) and isinstance(c.value, str):
+                     w = c.value
+                  if w is not None:
+                     erg.append((f, "filter", w))
          # Filter in Variablen/Wörterbüchern / filters kept in variables or dicts
          if isinstance(n, ast.Constant) and isinstance(n.value, str) and "\n" not in n.value \
                and re.search(r"^[^(]{1,60} \(\*[^)]*\)", n.value):
             erg.append((f, "filter", n.value))
+   # Mac-App 0.9.3.1: Filter stehen jetzt im Katalog (deutscher Wert) / filters now live in the catalogue (German value)
+   for k, v in sorted(T.roh("de").items()):
+      if isinstance(v, str) and "\n" not in v and re.search(r"^[^(]{1,60} \(\*[^)]*\)", v):
+         erg.append(("katalog:" + k, "filter", v))
    return erg
+
+
+_KATALOG = {"t", "_t", "tt", "KText"}
+
+
+def _wert(knoten):
+   """Zeichenkette eines Arguments: Literal oder deutscher Katalogwert von t("schluessel")/KText("schluessel").
+   string of an argument: literal or German catalogue value of t("key")/KText("key") (Mac-App 0.9.3.1)."""
+   if isinstance(knoten, ast.Constant) and isinstance(knoten.value, str):
+      return knoten.value
+   if isinstance(knoten, ast.Call) and knoten.args and isinstance(knoten.args[0], ast.Constant) \
+         and isinstance(knoten.args[0].value, str):
+      f = knoten.func.attr if isinstance(knoten.func, ast.Attribute) else getattr(knoten.func, "id", "")
+      if f in _KATALOG and T.hat(knoten.args[0].value):
+         return T.t(knoten.args[0].value, "de")
+   return None
 
 
 class _En(unittest.TestCase):

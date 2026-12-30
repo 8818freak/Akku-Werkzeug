@@ -3,6 +3,8 @@
 # Farbiger Zustand, Füllstand (gemessene vs. Nennkapazität), Akkugesundheit,
 # Mini-Kurve und Bedienknöpfe direkt in der Kanalspalte.
 #
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import subprocess
 import datetime
 
@@ -28,7 +30,7 @@ def mitteilung(titel, text, art="info"):
       from . import texte as _T
       titel, text = _T.uebersetzen(titel), _T.uebersetzen(text)
    except Exception:
-      pass
+      _plog.debug("mitteilung: Übersetzung", exc_info=True)
    plattform.mitteilung(titel, text, art)
 
 
@@ -65,6 +67,20 @@ def _u(text):
    translation table). For painted texts and composed lines that qt_sprache does not know as a whole."""
    from . import texte as T
    return T.uebersetzen(text)
+
+
+def _kt(schluessel):
+   """Mac-App 0.9.3.1: Katalogtext [c_kachel] in der Programmsprache. / catalogue text [c_kachel] in the program
+   language."""
+   from . import texte as T
+   return T.t("c_kachel." + schluessel)
+
+
+def _kanalname(k):
+   """Mac-App 0.9.3.1: Titel des Kanals in der Programmsprache, sonst „Kanal N“ (c_alckanal.kanal_n).
+   0.9.3.1: channel title in the program language, else "channel N"."""
+   from . import texte as T
+   return _u(getattr(k, "titel", None) or T.t("c_alckanal.kanal_n", "de") % k.kanalnummer)
 
 
 # ---------------------------------------------------------------- Füllstandsbalken
@@ -105,11 +121,11 @@ class Fuellbalken(QtWidgets.QWidget):
          p.drawRoundedRect(f, 4, 4)
       klein = QtGui.QFont(); klein.setPointSize(9); p.setFont(klein)
       # Mac-App 0.9.1: art = interner Schlüssel, text = Anzeige in der Programmsprache / key and display text
-      for ah, art, farbe in ((self.nenn, "Nenn", pal.color(QtGui.QPalette.Text)),
-                            (self.gemessen, "gemessen", QtGui.QColor("#d22"))):
+      for ah, art, schl, farbe in ((self.nenn, "nenn", "nenn", pal.color(QtGui.QPalette.Text)),
+                                  (self.gemessen, "gemessen", "gemessen", QtGui.QColor("#d22"))):
          if not ah:
             continue
-         text = _u(art)
+         text = _kt(schl)
          xx = x(ah)
          p.setPen(QtGui.QPen(farbe, 2, QtCore.Qt.DashLine if art == "gemessen" else QtCore.Qt.SolidLine))
          p.drawLine(QtCore.QPointF(xx, r.top() - 1), QtCore.QPointF(xx, r.bottom() + 1))
@@ -132,8 +148,7 @@ class MiniKurve(QtWidgets.QWidget):
       super().__init__()
       self.setFixedHeight(112)
       self.werte = []
-      self.setToolTip("Verlauf seit Programmstart – blau mit Skala links: Spannung, grün mit Skala rechts: Strom, "
-                      "unten die Zeit. Der Knopf „Kurven …“ zeigt beide Kurven groß mit Tabelle.")
+      self.setToolTip(_kt("kurve_tip"))
 
    def setze(self, messwerte):
       self.werte = messwerte
@@ -168,7 +183,7 @@ class MiniKurve(QtWidgets.QWidget):
       for w in ausduennen(self.werte, max(50, 2 * self.width())):
          try:
             pts.append((float(w[0]), float(w[1]), float(w[2])))
-         except Exception:
+         except (ValueError, TypeError, IndexError):
             pass
       # Mac-App 0.9.2: Skalen vorab rechnen, Randbreite aus den wirklichen Beschriftungen (vorher wurde „-0,03 A“
       #   rechts abgeschnitten); Strom, der nie negativ ist, bekommt keine Achse unter 0.
@@ -200,7 +215,7 @@ class MiniKurve(QtWidgets.QWidget):
       p.drawRect(r)
       if len(pts) < 2:
          p.setPen(pal.color(QtGui.QPalette.PlaceholderText))
-         p.drawText(r, QtCore.Qt.AlignCenter, _u("noch keine Kurve"))
+         p.drawText(r, QtCore.Qt.AlignCenter, _kt("keine_kurve"))
          return
       t0, t1 = pts[0][0], pts[-1][0]
       dt = max(t1 - t0, 1)
@@ -252,16 +267,100 @@ class MiniKurve(QtWidgets.QWidget):
       # Legende oben / legend on top
       f2 = QtGui.QFont(f); f2.setBold(True); p.setFont(f2); fm2 = QtGui.QFontMetrics(f2)
       x = r.left()
-      for text, farbe in ((_u("Spannung (links)"), self.BLAU), (_u("Strom (rechts)"), self.GRUEN)):
+      # DE: Mac-App 0.9.3.1: Paßt die Legende nicht in die Breite (Windows mit 125/150 %, schmale Kachel: „Curre“),
+      #     die kurze Fassung „Spannung“/„Strom“ nehmen; reicht auch die nicht, wird der Text mit „…“ gekürzt.
+      # EN: 0.9.3.1: if the legend does not fit the width (Windows at 125/150 %, narrow tile: "Curre"), use the short
+      #     form "Voltage"/"Current"; if even that does not fit, the text is elided with "…".
+      lang = ((_kt("spannung_links"), self.BLAU), (_kt("strom_rechts"), self.GRUEN))
+      kurz = ((_kt("spannung"), self.BLAU), (_kt("strom"), self.GRUEN))
+      verfuegbar = self.width() - x - 2
+
+      def bedarf(eintraege):
+         return sum(18 + fm2.horizontalAdvance(t_) + 14 for t_, _f in eintraege) - 14
+      eintraege = lang if bedarf(lang) <= verfuegbar else kurz
+      for text, farbe in eintraege:
          ym = fm.height() / 2 + 1
          p.setPen(QtGui.QPen(QtGui.QColor(farbe), 3)); p.drawLine(QtCore.QPointF(x, ym), QtCore.QPointF(x + 14, ym))
          x += 18
+         rest = max(0, self.width() - x - 2)
+         if fm2.horizontalAdvance(text) > rest:
+            text = fm2.elidedText(text, QtCore.Qt.ElideRight, int(rest))
          p.setPen(QtGui.QColor(farbe))
          p.drawText(QtCore.QRectF(x, 0, fm2.horizontalAdvance(text) + 2, fm.height() + 2), QtCore.Qt.AlignVCenter, text)
          x += fm2.horizontalAdvance(text) + 14
 
 
 # ---------------------------------------------------------------- Kachel
+def endstufe_warten(k):
+   """DE: Mac-App 0.9.3.1: Wartet der aktive Kanal k auf den Partner mit gemeinsamer Endstufe (Gerätebeschreibung
+   endstufen_paare)? (Partner, "wartet") solange der Partner wirklich lädt; (Partner, "vergeblich"), wenn der
+   Partner fertig ist (Erhaltungsladung – k rückt dann nicht nach, am Gerät bestätigt); sonst (None, None).
+   EN: 0.9.3.1: is the active channel k waiting for the partner sharing the output stage? (partner, "wartet") while
+   the partner really charges; (partner, "vergeblich") if the partner has finished (trickle charge – k does then not
+   move up, confirmed at the device); else (None, None)."""
+   from . import empfehlung as _EMP
+   if getattr(k, "KanStatus", 0) != KSTAT_AKTIV or abs(getattr(k, "IMess", 0) or 0) >= 0.005:
+      return None, None
+   andere = _EMP.ladeteil_partner(k)
+   if andere is None or getattr(andere, "KanStatus", 0) != KSTAT_AKTIV:
+      return None, None
+   if _EMP.fertig(andere):
+      return andere, "vergeblich"
+   if abs(getattr(andere, "IMess", 0) or 0) > 0.02:
+      return andere, "wartet"
+   return None, None
+
+
+class _HinweisZeile(QtWidgets.QLabel):
+   """Mac-App 0.9.3.1 (Windows-Test Nr. 165): Hinweiszeile der Kachel – zwei Zeilen hoch, wächst aber bis vier
+   Zeilen, wenn der Text (z. B. mit Verweis „Kanal 1 beenden …“) sonst abgeschnitten würde.
+   Mac-App 0.9.3.1 (zweiter Windows-Test): auch für die Restzeit-Zeile. Mit nur_wachsen=True wird sie beim Takt nur
+   höher, nie niedriger – kleiner wird sie erst, wenn die Art der Anzeige wechselt (art=…), der Text leer wird oder
+   sich die Breite ändert. So springt die Kachel nicht, wenn eine Zahl im Text eine Zeile mal braucht und mal nicht.
+   the tile's note line – two lines high, but grows up to four lines if the text (e.g. with a link) would be cut.
+   0.9.3.1 (second Windows test): also for the remaining-time line. With nur_wachsen=True it only grows on a tick,
+   never shrinks – it shrinks only when the kind of display changes (art=…), the text becomes empty or the width
+   changes. So the tile does not jump when a number in the text sometimes needs one more line and sometimes not."""
+
+   def __init__(self, text="", nur_wachsen=False):
+      super().__init__(text)
+      self._nur_wachsen = nur_wachsen
+      self._art = None
+
+   def _zeilen(self, n):
+      return self.fontMetrics().lineSpacing() * n + 4
+
+   def _anpassen(self, schrumpfen=True):
+      w = self.width()
+      noetig = 0
+      if self.text() and w > 0:
+         # DE: heightForWidth rechnet die gesetzte Mindesthöhe mit ein – ohne das kurz Aufheben wurde die Zeile nach
+         #     einem langen Text nie wieder niedriger (zweiter Windows-Test).
+         # EN: heightForWidth includes the set minimum height – without lifting it briefly the line never got lower
+         #     again after a long text (second Windows test).
+         alt_min = self.minimumHeight()
+         self.setMinimumHeight(0)
+         noetig = self.heightForWidth(w)
+         self.setMinimumHeight(alt_min)
+      h = min(max(self._zeilen(2), noetig), self._zeilen(4))
+      if self._nur_wachsen and not schrumpfen and self.text():
+         h = max(h, min(self.minimumHeight(), self._zeilen(4)))
+      if self.height() != h or self.minimumHeight() != h:
+         self.setFixedHeight(h)
+
+   def setText(self, text, art=None):
+      super().setText(text)
+      neue_art = art is not None and art != self._art
+      if art is not None:
+         self._art = art
+      self._anpassen(schrumpfen=neue_art or not self._nur_wachsen)
+
+   def resizeEvent(self, ev):
+      super().resizeEvent(ev)
+      if ev.oldSize().width() != ev.size().width():
+         self._anpassen()
+
+
 class Kachel(QtWidgets.QFrame):
    """Kachel eines Kanals: Zustand, Meßwerte, Programmwahl, Akku, Restzeit und Knöpfe.
    tile of one channel: state, readings, program choice, battery, remaining time and buttons."""
@@ -277,17 +376,17 @@ class Kachel(QtWidgets.QFrame):
       # Mac-App: Farbe nur im Kopfband und am Rand, Inhalt bleibt klar
       self.kopfband = QtWidgets.QFrame(); self.kopfband.setObjectName("kopfband")
       kopf = QtWidgets.QHBoxLayout(self.kopfband); kopf.setContentsMargins(10, 6, 10, 6)
-      self.titel = QtWidgets.QLabel("Kanal %d" % kanal.kanalnummer)
+      self.titel = QtWidgets.QLabel(_T().t("c_alckanal.kanal_n") % kanal.kanalnummer)
       f = QtGui.QFont(); f.setPointSize(f.pointSize() + 4); f.setBold(True)
       self.titel.setFont(f)
       self.zustand = QtWidgets.QLabel("–")
-      self.zustand.setMinimumWidth(QtGui.QFontMetrics(QtGui.QFont()).horizontalAdvance("nicht verbunden") + 16)
+      self.zustand.setMinimumWidth(QtGui.QFontMetrics(QtGui.QFont()).horizontalAdvance(_kt("nicht_verbunden")) + 16)
       self.zustand.setAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
       fz = QtGui.QFont(); fz.setBold(True); self.zustand.setFont(fz)
       kopf.addWidget(self.titel); kopf.addStretch(1); kopf.addWidget(self.zustand)
       v.addWidget(self.kopfband)
 
-      self.akku = QtWidgets.QLabel("kein Akku zugeordnet")
+      self.akku = QtWidgets.QLabel(_kt("kein_akku_zugeordnet"))
       self.akku.setWordWrap(True)
       self.akku.setFixedHeight(self.akku.fontMetrics().lineSpacing() * 2 + 4)
       self.akku.setAlignment(QtCore.Qt.AlignTop | QtCore.Qt.AlignLeft)
@@ -295,8 +394,13 @@ class Kachel(QtWidgets.QFrame):
       self.akku.linkActivated.connect(self.akku_info)
       v.addWidget(self.akku)
 
-      self.warnung = QtWidgets.QLabel("")
+      self.warnung = _HinweisZeile("")
       self.warnung.setWordWrap(True)
+      # Mac-App 0.9.3.1: Verweis „Partner beenden …“ bei gemeinsamer Endstufe / link "end partner …"
+      self.warnung.setTextInteractionFlags(QtCore.Qt.LinksAccessibleByMouse)
+      self.warnung.linkActivated.connect(self._warnung_link)
+      self._wartet_auf = None
+      self._lief = False           # Mac-App 0.9.3.1: für „Akku entnehmen“ / for "remove the battery"
       self.warnung.setStyleSheet("color: #f55; font-weight: bold")
       self.warnung.setFixedHeight(self.warnung.fontMetrics().lineSpacing() * 2 + 4)
       v.addWidget(self.warnung)
@@ -312,8 +416,10 @@ class Kachel(QtWidgets.QFrame):
       self.dauer = QtWidgets.QLabel("")
       self.dauer.setFixedHeight(self.dauer.fontMetrics().lineSpacing() + 2)
       v.addWidget(self.dauer)
-      # Mac-App: Restlaufzeit (Schritt, gesamt, Endzeit) – zwei kurze Zeilen, feste Höhe
-      self.restzeit = QtWidgets.QLabel("")
+      # Mac-App: Restlaufzeit (Schritt, gesamt, Endzeit) – zwei kurze Zeilen; 0.9.3.1 (zweiter Windows-Test): längere
+      # Texte („Programm dauert ca. … (höchstens …, Ladezustand unbekannt)“) wachsen bis vier Zeilen statt abgeschnitten
+      # remaining time – two short lines; 0.9.3.1: longer texts grow up to four lines instead of being cut off
+      self.restzeit = _HinweisZeile("", nur_wachsen=True)
       fr = QtGui.QFont(); fr.setPointSize(fr.pointSize() - 1); self.restzeit.setFont(fr)
       self.restzeit.setWordWrap(True)
       self.restzeit.setFixedHeight(QtGui.QFontMetrics(fr).lineSpacing() * 2 + 4)
@@ -349,15 +455,17 @@ class Kachel(QtWidgets.QFrame):
       fk = QtGui.QFont(); fk.setPointSize(fk.pointSize() - 1)
       fb = QtGui.QFont(fk); fb.setBold(True)
       self._titel_raster = []
-      for titel in ("Eingestellt", "Gemessen"):
+      for titel in (_kt("eingestellt"), _kt("gemessen_titel")):
          t = QtWidgets.QLabel(titel); t.setFont(fb); self._titel_raster.append(t)
-      links = ("Programm", "Akkutyp", "Zellen", "Nennspannung", "Nennkapazität", "Ladestrom", "Entladestrom")
-      rechts = ("Spannung", "U max", "U min", "Delta-Peak", "Strom", "Geladen", "Entladen")
+      links = tuple(_kt(x) for x in ("programm", "akkutyp", "zellen", "nennspannung", "nennkapazitaet", "ladestrom",
+                                     "entladestrom"))
+      rechts = (_kt("spannung"), "U max", "U min", "Delta-Peak", _kt("strom"), _kt("geladen"), _kt("entladen"))
       self.wl = []; self.wr = []
       self._nl = []; self._nr = []
       fm = QtGui.QFontMetrics(fk)
       # Breite nach dem längsten möglichen Wert, damit nichts abgeschnitten wird
-      breit_l = max(fm.horizontalAdvance(t) for t in ("Entl./Laden", "Auffrischen", "NiCd/NiMH", "99,999 Ah", "88,8 V")) + 6
+      breit_l = max(fm.horizontalAdvance(t) for t in (_kt("prog_entl_laden_kurz"), _kt("prog_auffrischen"), "NiCd/NiMH",
+                                                                "99,999 Ah", "88,8 V")) + 6
       breit_r = max(fm.horizontalAdvance(t) for t in ("↓ 8,888 A", "88,888 V", "88,888 Ah")) + 6
       for z in range(7):
          for spalte, namen, ziel, nziel in ((0, links, self.wl, self._nl), (2, rechts, self.wr, self._nr)):
@@ -377,24 +485,25 @@ class Kachel(QtWidgets.QFrame):
       self._zeile1 = zeile1
       self.programm = QtWidgets.QComboBox()
       self.programm.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToContents)
-      for p, n in ((PROG_LADEN, "Laden"), (PROG_ENTLADEN_LADEN, "Entladen/Laden"), (PROG_ENTLADEN, "Entladen"),
-                   (PROG_TEST, "Test"), (PROG_REFRESH, "Auffrischen"), (PROG_ZYKLISCH, "Zyklisch")):
-         self.programm.addItem(n, p)
+      for p, n in ((PROG_LADEN, "prog_laden"), (PROG_ENTLADEN_LADEN, "prog_entladen_laden"),
+                   (PROG_ENTLADEN, "prog_entladen"), (PROG_TEST, "prog_test"), (PROG_REFRESH, "prog_auffrischen"),
+                   (PROG_ZYKLISCH, "prog_zyklisch")):
+         self.programm.addItem(_kt(n), p)
       # Mac-App 0.5.1: Auswahl des Nutzers ist ein Bearbeitungszustand, den die Abfrage nie überschreibt
       # the user's choice is an edit state that polling never overwrites
       self._wahl = None            # gewähltes, noch nicht gestartetes Programm / chosen, not yet started
       self._wahl_basis = None      # Geräteprogramm beim Wählen / device program when chosen
       self.programm.activated.connect(self._gewaehlt)
-      self.start = QtWidgets.QPushButton("Start")
+      self.start = QtWidgets.QPushButton(_T().t("knopf.start"))
       self.start.clicked.connect(self.do_start)
-      self.stopp = QtWidgets.QPushButton("Stopp")
+      self.stopp = QtWidgets.QPushButton(_T().t("knopf.stopp"))
       self.stopp.clicked.connect(lambda: self.kanal.do_stop())
       v.addLayout(zeile1)
       zeile_w = QtWidgets.QHBoxLayout()
       self.wahl_hinweis = QtWidgets.QLabel("")
       self.wahl_hinweis.setWordWrap(True)
-      self.verwerfen = QtWidgets.QPushButton("Verwerfen")
-      self.verwerfen.setToolTip("Auswahl zurücknehmen – es gilt wieder das Programm im Gerät")
+      self.verwerfen = QtWidgets.QPushButton(_kt("verwerfen_knopf"))
+      self.verwerfen.setToolTip(_kt("verwerfen_tip"))
       self.verwerfen.clicked.connect(lambda: self.wahl_verwerfen())
       self.verwerfen.hide(); self.wahl_hinweis.hide()
       zeile_w.addWidget(self.wahl_hinweis, 1); zeile_w.addWidget(self.verwerfen)
@@ -402,12 +511,12 @@ class Kachel(QtWidgets.QFrame):
       zeile2 = QtWidgets.QGridLayout()          # 0.9.2: Raster für die schmale Anordnung / grid for the narrow layout
       zeile2.setHorizontalSpacing(6); zeile2.setVerticalSpacing(4)
       self._zeile2 = zeile2
-      self.konfig = QtWidgets.QPushButton("Konfigurieren …")
+      self.konfig = QtWidgets.QPushButton(_kt("konfigurieren_knopf"))
       self.konfig.clicked.connect(lambda: self.kanal.do_config_kanal())
-      self.kurven = QtWidgets.QPushButton("Kurven …")
+      self.kurven = QtWidgets.QPushButton(_kt("kurven_knopf"))
       self.kurven.clicked.connect(lambda: self.kanal.do_messwerte())
-      self.akkuknopf = QtWidgets.QPushButton("Akku …")
-      self.akkuknopf.setToolTip("Diesem Kanal (auch einer laufenden Ladung) einen Akku aus der Datenbank zuordnen")
+      self.akkuknopf = QtWidgets.QPushButton(_kt("akku_knopf"))
+      self.akkuknopf.setToolTip(_kt("akku_knopf_tip"))
       self.akkuknopf.clicked.connect(self.akku_zuordnen)
       v.addLayout(zeile2)
       v.addStretch(1)
@@ -531,7 +640,7 @@ class Kachel(QtWidgets.QFrame):
       if self._wahl is None:
          self.wahl_hinweis.hide(); self.verwerfen.hide(); self.programm.setStyleSheet("")
          return
-      self.wahl_hinweis.setText(_u("✎ %s gewählt – geändert, noch nicht gestartet (im Gerät: %s)") % (
+      self.wahl_hinweis.setText(_kt("wahl_geaendert") % (
          _u(dict_programme.get(self._wahl, "?")), _u(dict_programme.get(self.kanal.Progr, "?"))))
       self.wahl_hinweis.setStyleSheet("color:#9a6700; font-weight:bold")
       self.programm.setStyleSheet("QComboBox{background:#fff3b0; color:#000; border:2px solid #d4a000; border-radius:4px}")
@@ -555,6 +664,7 @@ class Kachel(QtWidgets.QFrame):
       try:
          return set(b.erlaubte_programme(k.AKTyp) or []) or None
       except Exception:
+         _plog.debug("Kachel.erlaubte: Programmliste unbekannt (keine Einschränkung)", exc_info=True)
          return None
 
    def _erlaubte_markieren(self):
@@ -577,6 +687,66 @@ class Kachel(QtWidgets.QFrame):
          self.programm.setCurrentIndex(i)
 
    # --- Aktionen
+   def _warnung_link(self, ziel):
+      """DE: Mac-App 0.9.3.1: Verweis im Hinweis – „partner_beenden“: der Partner mit gemeinsamer Endstufe ist fertig
+      (Erhaltungsladung), dieser Kanal wartet vergeblich → Rückfrage, dann den Partner beenden; das Gerät bedient
+      danach diesen Kanal. EN: 0.9.3.1: link in the note – "partner_beenden": the partner sharing the output stage
+      has finished (trickle charge), this channel waits in vain → ask, then end the partner; the device then serves
+      this channel."""
+      if ziel == "plan_auffrischen":
+         # Mac-App 0.9.3.1: wartenden Plan dieses Kanals auf Auffrischen umstellen (wie im Fenster des Ladelotsen)
+         # 0.9.3.1: switch the waiting plan of this channel to refresh (as in the pilot window)
+         try:
+            from . import lotse as _L
+            kp = _L.kanal_plan("g%d" % int(getattr(self.kanal.alc7t, "nr", 1) or 1), self.kanal.kanalnummer)
+            if kp is not None:
+               _L.plan_zweck_aendern(kp.get("nummer"), "auffrischen")
+         except Exception:
+            _plog.warning("Kachel._warnung_link: Plan umstellen", exc_info=True)
+         self.refresh()
+         return
+      if ziel == "entnahme_ok":
+         # Mac-App 0.9.3.1: Entnahmehinweis quittiert → wie eine Entnahme / note acknowledged → like a removal
+         self._lief = False
+         try:
+            self.kanal.neuer_akku()
+         except Exception:
+            _plog.warning("Kachel._warnung_link: Hinweis quittieren", exc_info=True)
+         self.refresh()
+         return
+      andere = self._wartet_auf
+      if ziel != "partner_beenden" or andere is None:
+         return
+      k = self.kanal
+      T = _T()
+      werte = dict(titel=_kanalname(k), partner=_kanalname(andere))
+      if QtWidgets.QMessageBox.question(self, T.t("knopf.start"), T.t("kachel0931.beenden_frage", **werte)) \
+            != QtWidgets.QMessageBox.Yes:
+         return
+      andere.do_stop()
+
+   @staticmethod
+   def _plan_hinweis(kplan, en=False):
+      """DE: Mac-App 0.9.3.1: Zeile zum wartenden Plan dieses Kanals – Kontakt-/Tiefentlade-Hinweis (lotse.
+      _partner_fertig_starten, Feld spannung_hinweis) mit Auffrischen-Alternative bzw. „Akku N einlegen“, sonst "".
+      EN: 0.9.3.1: line for the waiting plan of this channel – contact/deep-discharge note with the refresh
+      alternative or "insert battery N", else ""."""
+      from . import lotse as _L
+      hinweis = kplan.get("spannung_hinweis") or ""
+      if not hinweis:
+         return ""
+      T = _T()
+      if hinweis == "einlegen":
+         return T.t("lotse_geraet.einlegen",
+                    geraet=_L._geraet_anzeige(kplan.get("gid"), kplan.get("geraet_name"), en),
+                    akku=str(kplan.get("nummer", "")), kanal=str(int(kplan.get("kanal", 0) or 0)))
+      alt = kplan.get("auffrischen_alternative") or ""
+      if en:
+         pa = _L.plan_api(kplan)
+         hinweis = pa.get("spannung_hinweis_en") or hinweis
+         alt = pa.get("auffrischen_alternative_en") or alt
+      return hinweis + ((" " + alt) if alt else "")
+
    def do_start(self):
       k = self.kanal
       # Mac-App 0.5.1: gestartet wird die gemerkte Auswahl, nie der (evtl. zurückgesetzte) Anzeigewert
@@ -591,8 +761,7 @@ class Kachel(QtWidgets.QFrame):
          nr = k.akku_nr
          hatte = True                      # akku_zuordnen schreibt selbst ins Logbuch / writes its own log entry
       if not nr:
-         QtWidgets.QMessageBox.information(self, _u("Start"), _u(
-            "Kein Akku zugeordnet – Start abgebrochen. Ohne Akku würde die Messung nirgends gespeichert."))
+         QtWidgets.QMessageBox.information(self, _T().t("knopf.start"), _kt("start_ohne_akku"))
          return
       def fertig(ok):
          if ok:
@@ -600,14 +769,38 @@ class Kachel(QtWidgets.QFrame):
             if not hatte:
                try:
                   from . import akkudb
-                  akkudb.ereignis(nr, k.schluessel, "start", "%s über die Kachel gestartet (Akku %s zuletzt auf "
-                                  "diesem Kanal)" % (dict_programme.get(prog, "Programm"), nr))
+                  T = _T()
+                  akkudb.ereignis(nr, k.schluessel, "start", T.t("c_kachel.kachel_gestartet", "de") % (
+                     dict_programme.get(prog, T.t("c_kachel.programm", "de")), nr))
                except Exception:
-                  pass
-      if prog != k.Progr:
-         k.do_config_program(prog, lambda ok: ok and k.do_start(fertig, soll_progr=prog))
-      else:
-         k.do_start(fertig, soll_progr=prog)
+                  _plog.exception("Kachel.do_start.fertig: Logbucheintrag zum Kachelstart geht verloren")
+      def los(ok=True):
+         if not ok:
+            return
+         if prog != k.Progr:
+            k.do_config_program(prog, lambda ok: ok and k.do_start(fertig, soll_progr=prog))
+         else:
+            k.do_start(fertig, soll_progr=prog)
+      # DE: Mac-App 0.9.3.1: gemeinsame Endstufe – lädt der Partner, startet der Kanal und wartet (das Gerät bedient
+      #     ihn danach von selbst, Kachel „wartet“). Ist der Partner fertig (Erhaltungsladung), rückt der Kanal nie
+      #     nach → Rückfrage „Erhaltungsladung auf Kanal X beenden und Kanal Y starten?“, Partner beenden, starten.
+      # EN: 0.9.3.1: shared output stage – if the partner charges, the channel starts and waits (the device serves it
+      #     afterwards by itself, tile "waiting"). If the partner has finished (trickle charge), the channel never
+      #     moves up → question, end the partner, start.
+      # Mac-App 0.9.3.1: offener Plan eines anderen Akkus auf diesem Kanal/Partner → Rückfrage / plan conflict
+      from . import lotse_dialog as _LD
+      if not _LD.plan_konflikt_fragen(self, k, nr):
+         return
+      from . import empfehlung as _EMP
+      partner, art = _EMP.ladeteil_lage(k)
+      if art == "fertig":
+         werte = dict(titel=_kanalname(k), partner=_kanalname(partner))
+         schl = "lotse_dlg.partner_frage" if partner.AkStatus == AKSTAT_AKKU_VOLL else "lotse_dlg.partner_frage_aktiv"
+         if QtWidgets.QMessageBox.question(self, _T().t("knopf.start"), _T().t(schl, **werte)) != QtWidgets.QMessageBox.Yes:
+            return
+         partner.do_stop(los)        # danach Kachel des Partners: „Akku entnehmen“ / then the partner tile: "remove"
+         return
+      los()
 
    # --- Anzeige
    @staticmethod
@@ -623,6 +816,7 @@ class Kachel(QtWidgets.QFrame):
          from . import flachkopf as FK
          return FK.kanal_hinweis(getattr(k, "akku_nr", "") or getattr(k, "akku_anzeige", ""), True)
       except Exception:
+         _plog.exception("Kachel._flachkopf_hinweis: Flachkopf-Hinweis entfällt still (sicherheitsrelevant)")
          return ""
 
    def _setze_farbe(self, art):
@@ -662,34 +856,44 @@ class Kachel(QtWidgets.QFrame):
       ak = k.AkStatus
       warn = ""
       if getattr(k, "CGrFlag", False):
-         warn = "Abbruch: Kapazitätsgrenze (%s Ah) überschritten" % zahl(k.CLadGr)
+         warn = _kt("abbruch_kapazitaet") % zahl(k.CLadGr)
       elif getattr(k, "IGrFlag", False):
          a = getattr(k, "abbruch_info", None)
-         warn = (_u("Abbruch: %s %s A statt max. %s A") % (_u(a["richtung"]), zahl(a["imess"]), zahl(a["grenze"]))) if a else "Abbruch: Strom zu hoch"
+         warn = (_kt("abbruch_strom") % (_u(a["richtung"]), zahl(a["imess"]), zahl(a["grenze"]))) if a \
+            else _kt("abbruch_strom_hoch")
       elif verbunden and k.AnzZellen and k.UMess > dict_akku_uzelle_max.get(k.AKTyp, 1.6) * k.AnzZellen:
-         warn = "Akkuspannung zu hoch für %d Zelle(n)" % k.AnzZellen
+         warn = _kt("spannung_zu_hoch") % k.AnzZellen
 
       # Zustand + Farbe
       if not verbunden:
-         art, text = "aus", "nicht verbunden"
+         art, text = "aus", _kt("nicht_verbunden")
       elif warn:
-         art, text = "warnung", "Warnung"
+         art, text = "warnung", _kt("warnung")
       elif ak == AKSTAT_KEIN_AKKU and aktiv:
          # Gerät meldet „kein Akku“, der Kanal läuft aber: trotzdem als aktiv zeigen, mit Hinweis
          art = "entladen" if k.IRichtg == STRR_ENTLADEN else "laden"
-         text = "aktiv (?)"
+         text = _kt("aktiv_frage")
       elif ak == AKSTAT_KEIN_AKKU:
-         art, text = "aus", "kein Akku"
+         art, text = "aus", _kt("kein_akku")
       elif ak == AKSTAT_AKKU_VOLL:
          art, text = "voll", "voll"
       elif ak == AKSTAT_AKKU_LEER:
          art, text = "leer", "leer"
-      elif aktiv and k.IRichtg == STRR_LADEN:
-         art, text = "laden", "lädt"
-      elif aktiv and k.IRichtg == STRR_ENTLADEN:
-         art, text = "entladen", "entlädt"
       elif aktiv:
-         art, text = "laden", "aktiv"
+         # DE: Mac-App 0.9.3.1 (Gerätetest 28.12.2026): „lädt/entlädt/Pause“ aus demselben Zahlcode wie Schnittstelle,
+         #     Webseite und App (zustand.kanal_code) – vorher sagte die Kachel „lädt“, die Schnittstelle „Pause“.
+         # EN: 0.9.3.1 (device test): "charging/discharging/pause" from the same code as interface, web page and app
+         #     (zustand.kanal_code) – before, the tile said "charging" and the interface "pause".
+         from . import zustand as _Z
+         code = _Z.kanal_code(k, verbunden)
+         if code == 3:
+            art, text = "entladen", _kt("entlaedt")
+         elif code == 4:
+            art, text = ("entladen" if k.IRichtg == STRR_ENTLADEN else "laden"), _T().t("kachel0931.pause")
+         elif k.IRichtg == STRR_LADEN:
+            art, text = "laden", _kt("laedt")
+         else:
+            art, text = "laden", "aktiv"
       else:
          art, text = "aus", "bereit"
          # Mac-App 0.9.3: Ergebnis des letzten Vorgangs (auch nach Neustart), bis Akku entnommen / neuer Vorgang
@@ -700,28 +904,29 @@ class Kachel(QtWidgets.QFrame):
             if a:
                art, text = a[1], a[3]
          except Exception:
-            pass
+            _plog.debug("Kachel._refresh: Entnahme-Hinweis", exc_info=True)
       if k.busy:
-         text = "arbeitet …"
+         text = _kt("arbeitet")
       self._setze_farbe(art)
       self.zustand.setText(text)
       self.warnung.setText(warn)
-      self.warnung.setToolTip(k.abbruch_text() if getattr(k, "IGrFlag", False) and hasattr(k, "abbruch_text") else "")
+      self.warnung.setToolTip(_u(k.abbruch_text()) if getattr(k, "IGrFlag", False) and hasattr(k, "abbruch_text") else "")
       try:
          from .pflege import text_fuer_kachel
          ptext = text_fuer_kachel(k.schluessel)
       except Exception:
+         _plog.debug("Kachel._refresh: Pflegetext, im Takt", exc_info=True)
          ptext = ""
       abgel = getattr(k, "start_abgelehnt", "")
       if not warn and abgel and not aktiv:
-         self.warnung.setText("<span style='color:#c60'>Gerät hat selbst beendet – kein Akku erkannt (Maus drauf: Einzelheiten)</span>")
+         self.warnung.setText("<span style='color:#c60'>%s</span>" % _kt("selbst_beendet"))
          self.warnung.setToolTip(abgel)
       elif not warn and ptext:
          self.warnung.setText("<span style='color:#36c'>%s</span>" % ptext)
       elif not warn and k.Aufz and getattr(k, "am_geraet", False):
-         self.warnung.setText("<span style='color:gray'>am Gerät gestartet – Einstellungen vom Gerät gelesen</span>")
+         self.warnung.setText("<span style='color:gray'>%s</span>" % _kt("am_geraet_gestartet"))
       if not warn and verbunden and aktiv and (ak == AKSTAT_KEIN_AKKU or getattr(k, "akku_vermutet", False)):
-         self.warnung.setText("<span style='color:#c60'>Gerät meldet „kein Akku“, der Kanal läuft aber. Kontakt prüfen?</span>")
+         self.warnung.setText("<span style='color:#c60'>%s</span>" % _kt("kein_akku_kontakt"))
       # Mac-App 0.9.3: Flachkopf-Akku und „kein Akku“ → Kontakt-Hinweis (Magnet/Messing-Aufsatz); sonst wie bisher
       # 0.9.3: flat-top battery and "no battery" → contact hint (magnet/brass cap); otherwise unchanged
       fk = self._flachkopf_hinweis(k, verbunden, aktiv, ak, abgel)
@@ -729,36 +934,111 @@ class Kachel(QtWidgets.QFrame):
          self.warnung.setText("<span style='color:#c60'>%s</span>" % _T().t("flachkopf.hinweis_kurz"))
          self.warnung.setToolTip(abgel if abgel and fk in abgel else "\n\n".join(x for x in (abgel, fk) if x))
       # Kanal 1 und 2 teilen sich eine Endstufe (Relais RE 200): das Gerät bedient sie nacheinander
-      # Mac-App 3.0: welches Kanalpaar sich eine Endstufe teilt, weiß der Treiber (nur ALC 7000)
-      paar = getattr(k.alc7t.commobject, "endstufen_paar", lambda x: None)(k.kanalnummer) if verbunden else None
-      if not warn and verbunden and aktiv and paar:
+      # Mac-App 3.0: welches Kanalpaar sich eine Endstufe teilt, weiß der Treiber (Gerätebeschreibung endstufen_paare)
+      # Mac-App 0.9.3.1: „wartet“ nur, solange der Partner wirklich lädt (deutlicher Text). Ist der Partner fertig
+      #   (Erhaltungsladung), rückt dieser Kanal nicht nach (am Gerät bestätigt) → Hinweis mit Verweis „beenden …“.
+      # 0.9.3.1: "waiting" only while the partner really charges (clearer text). If the partner has finished (trickle
+      #   charge) this channel does not move up (confirmed at the device) → note with the link "end …".
+      self._wartet_auf = None
+      if not warn and verbunden and aktiv:
          try:
-            andere = k.alc7t.kanaele[paar]
-            if (andere.KanStatus == KSTAT_AKTIV and abs(andere.IMess) > 0.02
-                  and abs(k.IMess) < 0.005):
-               self.warnung.setText("<span style='color:#36c'>wartet – Kanal %d ist dran (Kanal 1 und 2 arbeiten nacheinander)</span>" % andere.kanalnummer)
-               self.zustand.setText("wartet")
-               self.warnung.setToolTip("Kanal 1 und 2 teilen sich im ALC 7000 eine Leistungsendstufe; ein Relais schaltet sie um. "
-                                       "Laufen beide, bedient das Gerät sie nacheinander – dieser Kanal bekommt solange keinen Strom.")
+            andere, w_art = endstufe_warten(k)
+            if w_art is not None:
+               T = _T()
+               werte = dict(titel=_kanalname(k), partner=_kanalname(andere))
+               if w_art == "vergeblich":
+                  self._wartet_auf = andere
+               farbe = "#c60" if w_art == "vergeblich" else "#36c"
+               self.warnung.setText("<span style='color:%s'>%s</span>" % (farbe, T.t("kachel0931.%s_text" % w_art,
+                                                                                      **werte)))
+               self.zustand.setText(T.t("kachel0931.wartet"))
+               self.warnung.setToolTip(T.t("kachel0931.%s_tip" % w_art, **werte))
          except Exception:
-            pass
+            _plog.debug("Kachel._refresh: Endstufe wartet", exc_info=True)
+      # Mac-App 0.9.3.1: lief der Kanal in dieser Sitzung (auch Erhaltungsladung)? Vergessen bei „kein Akku“.
+      # 0.9.3.1: did the channel run in this session (also trickle charge)? Forgotten on "no battery".
+      if verbunden and aktiv:
+         self._lief = True
+      elif verbunden and (ak == AKSTAT_KEIN_AKKU or getattr(k, "_entnommen", False)):
+         self._lief = False      # Mac-App 0.9.3.1: auch nach erkannter Entnahme/neuem Akku / also after removal
+      # Mac-App 0.9.3.1: Vorgang beendet, Akku steckt noch (letztes Ergebnis gemerkt, bis „kein Akku“ oder neuer
+      #   Vorgang) → deutlicher Hinweis „Akku aus Kanal X entnehmen“. / 0.9.3.1: run ended, battery still inserted
+      #   (last result remembered until "no battery" or a new run) → clear note "remove the battery from channel X".
+      # Mac-App 0.9.3.1 (Gerätetest 28.12.): der Hinweis gehört zum alten Akku – er verschwindet bei erkannter
+      #   Entnahme (Spannung ~0, alckanal._entnahme_pruefen), bei neuer Zuordnung, per Klick („erledigt“) und wenn
+      #   ein Lotse-Plan einen anderen Akku für diesen Kanal vorsieht (dann steht dieser Plan da).
+      # 0.9.3.1 (device test): the note belongs to the old battery – it disappears on detected removal (voltage ~0),
+      #   on a new assignment, by click ("done") and when a pilot plan reserves the channel for another battery.
+      kplan = None
+      if verbunden and not aktiv and not warn and not k.Aufz:
+         try:
+            from . import lotse as _L
+            kplan = _L.kanal_plan("g%d" % int(getattr(k.alc7t, "nr", 1) or 1), k.kanalnummer)
+         except Exception:
+            _plog.debug("Kachel._refresh: Kein-Akku-Hinweis", exc_info=True)
+            kplan = None
+      akku_jetzt = str(getattr(k, "akku_nr", "") or getattr(k, "akku_anzeige", "") or "")
+      if verbunden and aktiv:
+         self._lief_akku = akku_jetzt
+      fremd = bool(self._lief and akku_jetzt and getattr(self, "_lief_akku", akku_jetzt) != akku_jetzt)
+      if kplan is not None and str(kplan.get("nummer", "")) == akku_jetzt:
+         kplan_fremd = False
+      else:
+         kplan_fremd = kplan is not None
+      if (not warn and verbunden and not aktiv and ak != AKSTAT_KEIN_AKKU and not abgel and not fk and not ptext
+            and not k.Aufz and not getattr(k, "_entnommen", False) and not fremd
+            and not kplan_fremd):
+         try:
+            from . import letztes_ergebnis as _LE
+            if self._lief or _LE.holen(_LE.kanal_schluessel(getattr(k.alc7t, "nr", 1), k.kanalnummer)):
+               T = _T()
+               tt = _kanalname(k)
+               self.warnung.setText("<span style='color:#c60'>%s – <a href='entnahme_ok'>%s</a></span>" % (
+                  T.t("kachel0931.entnehmen", titel=tt), T.t("kachel0931.entnommen_link")))
+               self.warnung.setToolTip(T.t("kachel0931.entnehmen_tip", titel=tt) + "\n\n" +
+                                       T.t("kachel0931.entnommen_tip"))
+         except Exception:
+            _plog.debug("Kachel._refresh: Entnahme-Hinweis", exc_info=True)
+      if kplan is not None and not ptext and not abgel and not fk and not warn:
+         try:
+            from . import lotse as _L
+            T = _T()
+            en = T.sprache() != "de"
+            zn = _L.ZWECKE.get(kplan.get("zweck"), (kplan.get("zweck"),) * 2)[1 if en else 0]
+            html = "<span style='color:#36c'>%s</span>" % T.t(
+               "kachel0931.plan_vorgesehen", akku=kplan.get("nummer", "?"), zweck=zn)
+            # DE: Mac-App 0.9.3.1 (Gerätetest 28.12.2026): Kontakt-/Tiefentlade-Hinweis des wartenden Plans und die
+            #     Auffrischen-Alternative auch hier, nicht nur im Fenster des Ladelotsen (sonst stand nur „vorgesehen“).
+            # EN: 0.9.3.1 (device test): contact/deep-discharge note of the waiting plan and the refresh alternative
+            #     here too, not only in the pilot window (before, only "reserved" was shown).
+            zeile = self._plan_hinweis(kplan, en)
+            tip = _L.plan_status(kplan, en)
+            if zeile:
+               import html as _html
+               html += "<br><span style='color:#c60'>%s</span>" % _html.escape(zeile)
+               if kplan.get("vorschlag_zweck") == "auffrischen":
+                  html += " – <a href='plan_auffrischen'>%s</a>" % _html.escape(T.t("lotse_dlg.auf_auffrischen"))
+               tip += "\n\n" + zeile
+            self.warnung.setText(html)
+            self.warnung.setToolTip(tip)
+         except Exception:
+            _plog.debug("Kachel._refresh: Kein-Akku-Hinweis", exc_info=True)
 
       # Akku
       info = self._akkuinfo()
       if info:
          self.akku.setText("<a href='info' style='text-decoration:none'><b>%s</b> %s <span style='font-size:small'>ⓘ %s</span></a>" % (
-            _T().t("nachtrag091.akku_nr", nr=info["nummer"]), ("– " + info["bezeichnung"]) if info["bezeichnung"] else "", _u("Infos")))
-         self.akku.setToolTip("Klicken: Gesundheit, Verlauf und Logbuch dieses Akkus zeigen")
+            _T().t("nachtrag091.akku_nr", nr=info["nummer"]), ("– " + info["bezeichnung"]) if info["bezeichnung"] else "", _kt("infos")))
+         self.akku.setToolTip(_kt("akku_tip"))
          # Mac-App 0.9.2: nur noch angezeigt (letzter Akku), nicht zugeordnet – ein Lauf würde ihm nicht gutgeschrieben
          # 0.9.2: only shown (last battery), not assigned – a run would not be credited to it
          if not getattr(k, "akku_nr", "") and k.Aufz:
-            self.akku.setText(self.akku.text() + " <span style='color:#c60;font-size:small'>%s</span>" % _u("nicht zugeordnet"))
-            self.akku.setToolTip(_u("Dieser Akku wird nur angezeigt; der laufende Vorgang ist keinem Akku zugeordnet. "
-                                    "Knopf „Akku …“ ordnet ihn zu."))
+            self.akku.setText(self.akku.text() + " <span style='color:#c60;font-size:small'>%s</span>" % _kt("nicht_zugeordnet"))
+            self.akku.setToolTip(_kt("nur_angezeigt_tip"))
       elif k.Beschreibung:
          self.akku.setText(k.Beschreibung)
       else:
-         self.akku.setText("<span style='color:gray'>kein Akku zugeordnet</span>")
+         self.akku.setText("<span style='color:gray'>%s</span>" % _kt("kein_akku_zugeordnet"))
       if not info:
          self.akku.setToolTip("")
 
@@ -772,12 +1052,12 @@ class Kachel(QtWidgets.QFrame):
          self.u.setText(leer + " V"); self.i.setText(leer + " A")
       if k.Aufz and k.DeltaTime is not None:
          s = int(k.DeltaTime.total_seconds())
-         t = _u("Laufzeit %d:%02d:%02d") % (s // 3600, s % 3600 // 60, s % 60)
+         t = _kt("laufzeit") % (s // 3600, s % 3600 // 60, s % 60)
          # Mac-App 3.2.1: bei mehrteiligen Programmen zusätzlich die Dauer des laufenden Schritts
          # for multi-step programs also the duration of the current step
          if getattr(k, "ph_start", None) and k.TStart and (k.ph_start - k.TStart).total_seconds() > 30:
             ss = int((datetime.datetime.now() - k.ph_start).total_seconds())
-            t += _u(" · Schritt %d:%02d:%02d") % (ss // 3600, ss % 3600 // 60, ss % 60)
+            t += _kt("schritt_dauer") % (ss // 3600, ss % 3600 // 60, ss % 60)
          self.dauer.setText(t)
       else:
          self.dauer.setText("")
@@ -790,30 +1070,30 @@ class Kachel(QtWidgets.QFrame):
       inhalt = None; ftext = ""
       if verbunden and ref:
          if ak == AKSTAT_AKKU_VOLL:
-            inhalt = ref; ftext = _u("voll (≈ %s Ah)") % zahl(ref, 2)
+            inhalt = ref; ftext = _kt("voll_ah") % zahl(ref, 2)
          elif ak == AKSTAT_AKKU_LEER:
             inhalt = 0; ftext = "leer"
          elif k.Aufz and k.IRichtg == STRR_LADEN:
             inhalt = min(k.CLad, ref * 1.2)
-            ftext = _u("eingeladen %s Ah (≈ %d %% von %s Ah)") % (zahl(k.CLad, 2), round(100 * k.CLad / ref), zahl(ref, 2))
+            ftext = _kt("eingeladen") % (zahl(k.CLad, 2), round(100 * k.CLad / ref), zahl(ref, 2))
          elif k.Aufz and k.IRichtg == STRR_ENTLADEN:
             inhalt = max(ref - k.CEntl, 0)
-            ftext = _u("entnommen %s Ah (≈ %d %% Rest)") % (zahl(k.CEntl, 2), max(0, round(100 * (ref - k.CEntl) / ref)))
+            ftext = _kt("entnommen") % (zahl(k.CEntl, 2), max(0, round(100 * (ref - k.CEntl) / ref)))
       if not ftext and ref:
-         ftext = _u("Bezug: %s Ah (%s)") % (zahl(ref, 2), _u("gemessen") if gemessen else _u("Nennkapazität"))
+         ftext = _kt("bezug") % (zahl(ref, 2), _kt("gemessen") if gemessen else _kt("nennkapazitaet"))
       self.balken.setze(inhalt, nenn, gemessen, FARBEN[art][1])
       self.fuelltext.setText(ftext)
       if gemessen and nenn:
          g = 100 * gemessen / nenn
          farbe = "#2a4" if g >= 80 else ("#db0" if g >= 60 else "#d22")
-         self.gesundheit.setText(_u("Gesundheit: <b style='color:%s'>%d %%</b> (%s von %s Ah%s)") % (
+         self.gesundheit.setText(_kt("gesundheit_prozent") % (
             farbe, round(g), zahl(gemessen, 2), zahl(nenn, 2), ", " + info["gemessen_am"] if info.get("gemessen_am") else "")
             + ((" · <b style='color:%s'>%s</b>" % (info["bewertung"][2], _u(info["bewertung"][1]))) if info.get("bewertung") and info["bewertung"][0] >= 2 else ""))
       elif info and info.get("bewertung") and info["bewertung"][0] >= 2:
-         self.gesundheit.setText(_u("Gesundheit: <b style='color:%s'>%s</b> – Einzelheiten unter Akkus → Gesundheit") % (
+         self.gesundheit.setText(_kt("gesundheit_bewertung") % (
             info["bewertung"][2], _u(info["bewertung"][1])))
       elif info:
-         self.gesundheit.setText("<span style='color:gray'>Gesundheit: noch nicht gemessen (Entladen oder Test)</span>")
+         self.gesundheit.setText("<span style='color:gray'>%s</span>" % _kt("gesundheit_nicht_gemessen"))
       else:
          self.gesundheit.setText("")
       # Mac-App 3.3: Alterungswarnung in der Kachel / ageing warning on the tile
@@ -845,8 +1125,7 @@ class Kachel(QtWidgets.QFrame):
             if aktiv or (k.Progr != self._wahl_basis and k.Progr != PROG_UNKNOWN):
                alt = self._wahl
                self._wahl = self._wahl_basis = None
-               self._wahl_zeigen(_u("⚠ Programm im Gerät ist jetzt %s – Ihre Auswahl „%s“ wurde nicht übernommen. "
-                                    "Bitte neu wählen.") % (_u(dict_programme.get(k.Progr, "?")), _u(dict_programme.get(alt, "?"))))
+               self._wahl_zeigen(_kt("programm_geaendert") % (_u(dict_programme.get(k.Progr, "?")), _u(dict_programme.get(alt, "?"))))
                self._programm_zeigen(k.Progr)
             else:
                self._programm_zeigen(self._wahl)
@@ -884,15 +1163,17 @@ class Kachel(QtWidgets.QFrame):
          try:
             v = restzeit.fuer_kanal_vorab(self.kanal)
          except Exception:
+            _plog.debug("Kachel._restzeit_zeigen: Vorab-Restzeit", exc_info=True)
             v = None
          if v and v.get("zustand") == "laeuft":
-            self.restzeit.setText("<span style='color:gray'>⏱ Programm dauert %s</span>" % restzeit.vorab_text(v))
+            self.restzeit.setText("<span style='color:gray'>%s</span>" % (_kt("programm_dauert") % restzeit.vorab_text(v)),
+                                  art="vorab")
             self.restzeit.setToolTip(v["tooltip"])
          else:
-            self.restzeit.setText(""); self.restzeit.setToolTip("")
+            self.restzeit.setText("", art="leer"); self.restzeit.setToolTip("")
          return
       if e["zustand"] == "erhaltung":
-         self.restzeit.setText("<span style='color:#2a4'>%s</span>" % e["zeile1"])
+         self.restzeit.setText("<span style='color:#2a4'>%s</span>" % e["zeile1"], art="erhaltung")
          self.restzeit.setToolTip(e["tooltip"]); self._glaetter.schluessel = None
          return
       jetzt = time.time()
@@ -904,12 +1185,12 @@ class Kachel(QtWidgets.QFrame):
       fm = QtGui.QFontMetrics(self.restzeit.font())
       breite = max(self.restzeit.width(), 200) - 6
       z1 = "⏱ " + z1
-      for alt, neu in (("noch ", ""), ("ca. ", "≈"), (" · gesamt ", " · ges. ")):
+      for alt, neu in ((_kt("kurz_noch"), ""), (_kt("kurz_ca"), "≈"), (_kt("kurz_gesamt"), _kt("kurz_ges"))):
          if fm.horizontalAdvance(z1) > breite:
             z1 = z1.replace(alt, neu)
       while fm.horizontalAdvance(z2) > breite and " · " in z2:
          z2 = z2.rsplit(" · ", 1)[0]
-      self.restzeit.setText("%s<br><span style='color:gray'>%s</span>" % (z1, z2))
+      self.restzeit.setText("%s<br><span style='color:gray'>%s</span>" % (z1, z2), art="laeuft")
       self.restzeit.setToolTip(e["tooltip"])
 
    def akku_info(self, *a):
@@ -925,26 +1206,32 @@ class Kachel(QtWidgets.QFrame):
       assigns a battery to the channel (for the whole running measurement, else for the next one)."""
       from . import akkudb
       k = self.kanal
-      nr = akkudb.akku_waehlen(self, "Kanal %d: Akku zuordnen" % k.kanalnummer,
-                               "Akku für Kanal %d%s:" % (k.kanalnummer, " (läuft gerade – gilt für die ganze laufende Messung)" if k.Aufz else
-                                                         " (gilt für die nächste Messung)"), k.akku_nr)
+      nr = akkudb.akku_waehlen(self, _kt("zuordnen_titel") % k.kanalnummer,
+                               _kt("zuordnen_frage_laeuft" if k.Aufz else "zuordnen_frage_naechste") % k.kanalnummer,
+                               k.akku_nr)
       if nr is None:
          return
       alt = k.akku_nr
       if nr:
          a = akkudb.akku(nr)
-         if a["zellen"] and k.AnzZellen and a["zellen"] != k.AnzZellen and QtWidgets.QMessageBox.question(self, "Akku zuordnen",
-               "Akku %s hat laut Akkutyp %d Zelle(n), der Kanal ist auf %d eingestellt. Trotzdem zuordnen?" % (nr, a["zellen"], k.AnzZellen)) != QtWidgets.QMessageBox.Yes:
+         if a["zellen"] and k.AnzZellen and a["zellen"] != k.AnzZellen and QtWidgets.QMessageBox.question(self, _kt("akku_zuordnen_titel"),
+               _kt("zellen_frage") % (nr, a["zellen"], k.AnzZellen)) != QtWidgets.QMessageBox.Yes:
             return
       k.akku_nr = nr; k.akku_anzeige = nr
-      k.Beschreibung = ("Akku %s" % nr) if nr else ""
+      k.Beschreibung = (_T().t("c_lotse_quelle.akku_n", "de") % nr) if nr else ""
       if nr and nr != alt:
-         seit = (" seit %s" % k.TStart.strftime("%d.%m. %H:%M")) if (k.Aufz and k.TStart) else ""
-         akkudb.ereignis(nr, k.schluessel, "start", "Kanal %d zugeordnet%s (%s)" % (
-            k.kanalnummer, ("; laufende Messung" + seit) if k.Aufz else "; für die nächste Messung",
-            dict_programme.get(k.Progr, "?")))
+         T = _T()
+         prog = dict_programme.get(k.Progr, "?")
+         if k.Aufz and k.TStart:
+            text = T.t("c_kachel.zugeordnet_laufend_seit", "de") % (k.kanalnummer, k.TStart.strftime("%d.%m. %H:%M"),
+                                                                      prog)
+         elif k.Aufz:
+            text = T.t("c_kachel.zugeordnet_laufend", "de") % (k.kanalnummer, prog)
+         else:
+            text = T.t("c_kachel.zugeordnet_naechste", "de") % (k.kanalnummer, prog)
+         akkudb.ereignis(nr, k.schluessel, "start", text)
       if alt and alt != nr:
-         akkudb.ereignis(alt, k.schluessel, "info", "Zuordnung zu Kanal %d aufgehoben" % k.kanalnummer)
+         akkudb.ereignis(alt, k.schluessel, "info", _T().t("c_kachel.zuordnung_aufgehoben", "de") % k.kanalnummer)
       if k.Aufz:
          k._laufend_sichern()
       self.refresh()
@@ -958,4 +1245,5 @@ class Kachel(QtWidgets.QFrame):
          from . import akkudb
          return akkudb.kachel_info(nr)
       except Exception:
+         _plog.debug("Kachel._akkuinfo: Kachelinfo, leer bei Fehler", exc_info=True)
          return None

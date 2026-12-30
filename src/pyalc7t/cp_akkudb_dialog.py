@@ -5,6 +5,9 @@
 # check (tick and action per row), import. The core logic lives in cp_akkudb (no Qt).
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import os
 
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -14,31 +17,29 @@ from . import cp_akkudb as CP
 # Mac-App 0.8.9: sichtbare Texte an einer Stelle (für eine spätere Übersetzung).
 # visible texts in one place (for a later translation).
 TEXTE = {
-   "menue": "ChargeProfessional-Akkudatenbank importieren …",
-   "titel": "ChargeProfessional-Akkudatenbank importieren",
-   "erklaerung": ("Übernimmt die Akkudatenbank von ELV ChargeProfessional (Datei „accu.alc“, gespeichert über "
-                  "„Akku-Datenbank → Speichern“) als Akkutypen und auf Wunsch als Akkus. Kapazität und Ströme "
-                  "werden nie größer übernommen als in der Datei. Vor dem Übernehmen wird die Datenbank gesichert."),
-   "datei": "Datei:",
-   "datei_leer": "keine Datei gewählt",
-   "waehlen": "Datei wählen …",
-   "filter": "ChargeProfessional-Akkudatenbank (*.alc);;Alle Dateien (*)",
-   "spalten": ["", "Platz", "Name", "Typ", "Zellen", "Kapazität", "Laden", "Entladen", "Pause", "Ladefaktor",
-               "Zustand", "Aktion", "Hinweise"],
-   "leere_zeigen": "Nicht verwendete Plätze zeigen",
-   "alle": "Alle neuen wählen",
-   "keine": "Keine wählen",
-   "uebernehmen": "Übernehmen",
-   "schliessen": "Schließen",
-   "zusammenfassung": "%d belegte Plätze: %d neu, %d schon vorhanden, %d nicht übernehmbar.",
-   "fehler_titel": "Datei nicht lesbar",
-   "nichts": "Es ist nichts zum Übernehmen gewählt.",
-   "fertig_titel": "Übernommen",
-   "fertig": "%d Akkutypen und %d Akkus angelegt, %d Plätze übersprungen.",
-   "fertig_akkus": "Neue Akkunummern: %s",
-   "fertig_sicherung": "Sicherung vorher: %s",
-   "fertig_fehler": "Fehler:",
-   "aktivator": ", Aktivator",
+   "menue": T.KText("c_cp_akkudb_dialog.chargeprofessional_akkudatenbank_importi"),
+   "titel": T.KText("c_cp_akkudb_dialog.chargeprofessional_akkudatenbank_importi_2"),
+   "erklaerung": (T.KText("c_cp_akkudb_dialog.uebernimmt_akkudatenbank_elv_chargeprofe")),
+   "datei": T.KText("c_cp_akkudb_dialog.datei"),
+   "datei_leer": T.KText("c_cp_akkudb_dialog.keine_datei_gewaehlt"),
+   "waehlen": T.KText("c_cp_akkudb_dialog.datei_waehlen"),
+   "filter": T.KText("c_cp_akkudb_dialog.chargeprofessional_akkudatenbank_alc_all"),
+   "spalten": ["", T.KText("c_cp_akkudb_dialog.platz"), T.KText("web.name"), T.KText("c_cp_akkudb_dialog.typ"), T.KText("detail.zellen"), T.KText("c_cp_akkudb_dialog.kapazitaet"), T.KText("c_cp_akkudb_dialog.laden"), T.KText("c_cp_akkudb_dialog.entladen"), T.KText("kachel0931.pause"), T.KText("c_cp_akkudb_dialog.ladefaktor"),
+               T.KText("c_cp_akkudb_dialog.zustand"), T.KText("c_cp_akkudb_dialog.aktion"), T.KText("c_cp_akkudb_dialog.hinweise")],
+   "leere_zeigen": T.KText("c_cp_akkudb_dialog.verwendete_plaetze_zeigen"),
+   "alle": T.KText("c_cp_akkudb_dialog.alle_neuen_waehlen"),
+   "keine": T.KText("c_cp_akkudb_dialog.keine_waehlen"),
+   "uebernehmen": T.KText("knopf.uebernehmen"),
+   "schliessen": T.KText("knopf.schliessen"),
+   "zusammenfassung": T.KText("c_cp_akkudb_dialog.belegte_plaetze_neu_schon"),
+   "fehler_titel": T.KText("c_cp_akkudb_dialog.datei_lesbar"),
+   "nichts": T.KText("c_cp_akkudb_dialog.nichts_uebernehmen_gewaehlt"),
+   "fertig_titel": T.KText("c_cp_akkudb_dialog.uebernommen"),
+   "fertig": T.KText("c_cp_akkudb_dialog.akkutypen_akkus_angelegt_plaetze"),
+   "fertig_akkus": T.KText("c_cp_akkudb_dialog.neue_akkunummern"),
+   "fertig_sicherung": T.KText("c_cp_akkudb_dialog.sicherung_vorher"),
+   "fertig_fehler": T.KText("c_cp_akkudb_dialog.fehler"),
+   "aktivator": T.KText("c_cp_akkudb_dialog.aktivator"),
    "min": "%d min",
    "mah": "%s mAh",
    "ma": "%s mA",
@@ -243,7 +244,7 @@ class CPAkkuDBDialog(QtWidgets.QDialog):
          from . import sicherung
          sicherung.ansichten_neu_laden()
       except Exception:
-         pass
+         _plog.debug("CPAkkuDBDialog.uebernehmen: Ansichten neu laden (GUI)", exc_info=True)
       # Vorschau neu aufbauen (Übernommenes erscheint jetzt als „vorhanden“) / rebuild preview
       if self.cpdb:
          self.zeilen = CP.vorschau(self.cpdb)

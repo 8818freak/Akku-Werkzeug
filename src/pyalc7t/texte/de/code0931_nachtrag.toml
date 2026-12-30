@@ -1,0 +1,51 @@
+# Mathias Akku-Werkzeug – Texte 0.9.3.1 „Keine Texte mehr im Code!“, Nachtrag der Integrationsrunde (vom geschärften Prüftest gefundene Stellen) – Deutsch
+# Mathias Akku-Werkzeug – texts 0.9.3.1 "no more texts in the code", supplement of the integration round (places found by the sharpened check) – German
+#
+# Schlüsseltexte (texte.t / KText); %s-Vorlagen für deutsch gespeicherte Texte (Statuszeile, Treibermeldungen).
+# key texts (texte.t / KText); %s templates for texts stored in German (status line, driver messages).
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[c_akkudb]
+datum_seit = "seit"
+ausgemustert_marke = "AUSGEMUSTERT"
+ausgemustert_seit_marke = "AUSGEMUSTERT seit {datum}"
+
+[c_akkukatalog]
+isi_import_menue = "ISI/TUM-Zelldatenbank (XLSX, CC BY 4.0) …"
+nennung_titel = "Namensnennung (CC BY 4.0)"
+nennung_frage = "Exportierte Akkuvorlagen stehen unter CC BY 4.0.\nWie sollen eigene Angaben genannt werden\n(Name, Kürzel oder Projekt – keine Mailadresse; leer = „Ersteller dieser Datei“)?"
+vorlagen_uebernommen_nach = "%d Vorlagen übernommen nach\n%s."
+
+[c_alcwidgets]
+vollfaktor_aus = "aus"
+
+[c_energie]
+bis = "bis"
+
+[c_etiketten_bauform_dialog]
+seite_frei = "frei"
+
+[c_geraetefunktionen]
+spalte_vorher = "vorher"
+spalte_jetzt = "jetzt"
+feld_gesperrt = "gesperrt"
+
+[c_schnittstellen]
+http_an = "HTTP an %s"
+mqtt_verbunden = "MQTT verbunden"
+mqtt_nicht_verbunden = "MQTT nicht verbunden (%s)"
+agfeo_an = "AGFEO-HTTP an"
+
+[c_schnittstellendialog]
+grenze_keine = "keine"
+
+[c_treiber_alm]
+# benannte Platzhalter: „%s am %s: %s“ wäre als Suchmuster zu allgemein / named: too generic as a reverse pattern
+typ_gesperrt_am = "{typ} am {geraet}: {grund}"
+
+[c_treiberdatei]
+p_toleranz_zahl = "%s: toleranz muß eine Zahl > 0 sein"
+p_typ_feld_zahl = "Akkutyp „%s“: %s muß eine Zahl > 0 sein"
+p_typ_stufe_v_zahl = "Akkutyp „%s“: stufe_v muß eine Zahl > 0 sein"

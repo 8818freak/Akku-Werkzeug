@@ -22,6 +22,9 @@
 #     the battery type). Thresholds: ordinary NiMH keeps about 40–60 % after 90 days, LSD cells 85–90 %; the
 #     limits lie with a margin in between, values in the gap are rated "uncertain"; after 28 days both kinds are
 #     still close, so the short waiting time is less reliable. Values in between are interpolated linearly.
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
+from .alcconfig import AlcConfigError as _AlcConfigError
 import datetime
 import os
 import subprocess
@@ -30,35 +33,51 @@ import uuid
 from PySide6 import QtCore, QtWidgets, QtGui
 from .alccore import *
 from . import plattform   # Mac-App: Kalender/Öffnen je System / calendar/open per OS
+# Mac-App 0.9.3.1: alle Texte aus dem Katalog [c_lsd] (texte/*/code0931_kern_lsd.toml); Logbuch, Mitteilungen,
+# Kalender und gespeicherte Ergebnisse bleiben deutsch (_de), Dialoge in der Desktop-Sprache (_T.t).
+# 0.9.3.1: all texts from the catalogue [c_lsd]; log book, notifications, calendar and stored results stay German
+# (_de), dialogs in the desktop language (_T.t).
+from . import texte as _T
+
+
+def _de(schluessel):
+   """Deutsche %-Vorlage eines Katalogschlüssels (für gespeicherte Texte). / German %-template (stored texts)."""
+   return _T.t("c_lsd." + schluessel, "de")
+
+
+def _tx(schluessel):
+   """Katalogtext in der Desktop-Sprache. / catalogue text in the desktop language."""
+   return _T.t("c_lsd." + schluessel)
+
 
 NAME = "pyalc7t"                 # Schlüssel-Präfix in der App-Konfiguration
-WARTEZEITEN = ((28, "28 Tage – schnell, aber weniger sicher"),
-               (90, "90 Tage – empfohlen"),
-               (180, "180 Tage – am sichersten"))
+# Wartezeiten: (Tage, Katalogschlüssel) / waiting times: (days, catalogue key)
+WARTEZEITEN = ((28, "c_lsd.warte_28"), (90, "c_lsd.warte_90"), (180, "c_lsd.warte_180"))
 STANDARD_TAGE = 90
-REFERENZ_PROGRAMME = ("Test", "Entladen/Laden")      # danach ist der Akku voll und die Kapazität bekannt
-MESS_PROGRAMME = ("Entladen", "Entladen/Laden")      # beginnen mit dem Entladen → messen den Rest
+# gespeicherte Programmnamen (Vorgänge) / stored program names (runs)
+REFERENZ_PROGRAMME = _T.kennung(("Test", "Entladen/Laden"))   # danach ist der Akku voll und die Kapazität bekannt
+MESS_PROGRAMME = _T.kennung(("Entladen", "Entladen/Laden"))   # beginnen mit dem Entladen → messen den Rest
 # (Tage, LSD ab … %, keine LSD bis … %)
 SCHWELLEN = ((28, 88, 80), (90, 75, 60), (180, 70, 50), (365, 65, 40))
 MIN_TAGE = 14                    # darunter ist kein Urteil möglich
 AKTIV = ("laden", "warten", "messen")
-PHASEN = {"laden": "Referenz messen und laden", "warten": "wartet", "messen": "Restkapazität messen",
-          "fertig": "fertig", "abgebrochen": "abgebrochen"}
-BEWERTUNG = {"lsd": "geringe Selbstentladung (LSD)", "keine": "keine LSD-Zelle (normale Selbstentladung)",
-             "unsicher": "unsicher"}
+# Phase → Katalogschlüssel (Anzeige) / phase → catalogue key (display)
+PHASEN = {"laden": "c_lsd.phase_laden", "warten": "c_lsd.phase_warten", "messen": "c_lsd.phase_messen",
+          "fertig": "c_lsd.phase_fertig", "abgebrochen": "c_lsd.phase_abgebrochen"}
+# deutsch, weil Teil des gespeicherten Ergebnisses / German, part of the stored result
+BEWERTUNG = {"lsd": _de("bew_lsd"), "keine": _de("bew_keine"), "unsicher": _de("bew_unsicher")}
 PRUEF_STUNDEN = 6
 # Mac-App 3.3: zweite Art „Selbstentladungstest“ für alle Zellchemien (gleicher Ablauf, Ergebnis in % je Monat)
 # second kind "self-discharge test" for all chemistries (same procedure, result in % per month)
-ARTNAME = {"lsd": "LSD-Prüfung", "selbstentladung": "Selbstentladungstest"}
-WARTEZEITEN_SE = ((14, "14 Tage – schnell, für Nickel und NiZn"), (28, "28 Tage – empfohlen"),
-                  (90, "90 Tage – für Lithium und Blei genauer"))
+ARTNAME = {"lsd": _de("art_lsd"), "selbstentladung": _de("art_se")}
+WARTEZEITEN_SE = ((14, "c_lsd.se_warte_14"), (28, "c_lsd.se_warte_28"), (90, "c_lsd.se_warte_90"))
 MONAT = 30.44
 # üblicher Verlust in % je Monat (Mittel über die Wartezeit, Zimmertemperatur) je Familie
 # usual loss in % per month (average over the waiting time, room temperature) per family
 TYPISCH = {"nimh": (12.0, 30.0), "lsd": (0.5, 4.0), "nicd": (8.0, 20.0), "blei": (2.0, 6.0),
            "liion": (1.0, 4.0), "lipo": (1.0, 4.0), "lifepo4": (1.0, 3.5), "nizn": (5.0, 15.0)}
-BEWERTUNG_SE = {"gering": "geringer als üblich", "normal": "üblich", "erhoeht": "erhöht",
-                "hoch": "deutlich erhöht – Zellschluß/Alterung möglich"}
+BEWERTUNG_SE = {"gering": _de("se_gering"), "normal": _de("se_normal"), "erhoeht": _de("se_erhoeht"),
+                "hoch": _de("se_hoch")}
 SYNCHRON = False                 # Tests: Kalenderaufrufe nicht im Hintergrund-Thread
 
 
@@ -83,13 +102,13 @@ def _art(r):
    EN: kind of test of a row; old rows without the column count as "lsd"."""
    try:
       return (r["art"] or "lsd") if r is not None and "art" in r.keys() else "lsd"
-   except Exception:
+   except (IndexError, KeyError, TypeError, AttributeError):
       return "lsd"
 
 
 def _n(r):
    """Name der Prüfung einer Zeile. / name of the test of a row."""
-   return ARTNAME.get(_art(r), "LSD-Prüfung")
+   return ARTNAME.get(_art(r), ARTNAME["lsd"])
 
 
 def pro_monat(prozent, tage):
@@ -104,7 +123,7 @@ def bewerten_se(familie, pm, tage):
    of the chemistry: (key, text)."""
    lo, hi = TYPISCH.get(familie, TYPISCH["nimh"])
    if pm is None:
-      return "normal", "keine Bewertung möglich"
+      return "normal", _de("se_keine_bewertung")
    if pm < lo:
       k = "gering"
    elif pm <= hi:
@@ -114,10 +133,9 @@ def bewerten_se(familie, pm, tage):
    else:
       k = "hoch"
    from .erinnerung import CHEMIE
-   t = "%s %% je Monat – für %s %s (üblich %s–%s %%)" % (_z(pm, 1), CHEMIE.get(familie, familie), BEWERTUNG_SE[k],
-                                                       _z(lo, 1), _z(hi, 1))
+   t = _de("se_text") % (_z(pm, 1), CHEMIE.get(familie, familie), BEWERTUNG_SE[k], _z(lo, 1), _z(hi, 1))
    if familie in ("nimh", "nicd", "nizn") and tage < 28:
-      t += "; Nickelzellen verlieren in den ersten Tagen am meisten – kurze Wartezeiten überschätzen den Monatswert"
+      t += "; " + _de("se_nickel")
    return k, t
 
 
@@ -131,7 +149,7 @@ def eingeschaltet():
    from .alcconfig import ALCCONFIG
    try:
       return bool(ALCCONFIG.get(NAME, "lsd_pruefungen", True))
-   except Exception:
+   except _AlcConfigError:
       return True
 
 
@@ -147,7 +165,7 @@ def kalender_vorgabe():
    from .alcconfig import ALCCONFIG
    try:
       return bool(ALCCONFIG.get(NAME, "lsd_kalender", True))
-   except Exception:
+   except _AlcConfigError:
       return True
 
 
@@ -156,7 +174,7 @@ def kalender_name():
    from .alcconfig import ALCCONFIG
    try:
       return str(ALCCONFIG.get(NAME, "lsd_kalendername", "") or "")
-   except Exception:
+   except _AlcConfigError:
       return ""
 
 
@@ -165,8 +183,8 @@ def _speichern():
    from .alcconfig import ALCCONFIG
    try:
       ALCCONFIG.save()
-   except Exception:
-      pass
+   except (_AlcConfigError, AttributeError):
+      _plog.debug("_speichern", exc_info=True)
 
 
 # --------------------------------------------------------------------------- Bewertung
@@ -185,15 +203,15 @@ def bewerten(prozent, tage):
    """Restladung nach Wartezeit bewerten → ('lsd'|'keine'|'unsicher', Begründung).
    EN: rates the remaining charge after the waiting time → (verdict, reason)."""
    ab, bis = schwellen(tage)
-   grenzen = "Grenzen nach %d Tagen: LSD ab %d %%, keine LSD bis %d %%" % (round(tage), round(ab), round(bis))
+   # deutsch: Teil des gespeicherten Ergebnisses / German: part of the stored result
+   grenzen = _de("grenzen") % (round(tage), round(ab), round(bis))
    if tage < MIN_TAGE:
-      return "unsicher", "nur %d Tage gewartet – zu kurz für ein Urteil (mindestens %d)" % (round(tage), MIN_TAGE)
+      return "unsicher", _de("zu_kurz") % (round(tage), MIN_TAGE)
    if prozent >= ab:
-      return "lsd", "%d %% Restladung nach %d Tagen – %s" % (round(prozent), round(tage), grenzen)
+      return "lsd", _de("restladung") % (round(prozent), round(tage), grenzen)
    if prozent <= bis:
-      return "keine", "%d %% Restladung nach %d Tagen – %s" % (round(prozent), round(tage), grenzen)
-   return "unsicher", "%d %% Restladung nach %d Tagen liegt zwischen den Grenzen (%s); " \
-                      "längere Wartezeit oder Wiederholung empfohlen" % (round(prozent), round(tage), grenzen)
+      return "keine", _de("restladung") % (round(prozent), round(tage), grenzen)
+   return "unsicher", _de("zwischen") % (round(prozent), round(tage), grenzen)
 
 
 def geeignet(a, art="lsd"):
@@ -201,26 +219,23 @@ def geeignet(a, art="lsd"):
    EN: (ok, reason) – LSD only for NiMH batteries with a battery type that are not retired; self-discharge for
    all chemistries."""
    from .erinnerung import familie
+   # Mac-App 0.9.3.1: Grund als Baustein (str = deutsch wie bisher, Anzeige je Sprache) / reason as building block
    if a is None:
-      return False, "Der Akku ist nicht erfaßt."
+      return False, _T.KText("c_lsd.nicht_erfasst")
    if a["ausgemustert"]:
-      return False, "Der Akku ist ausgemustert."
+      return False, _T.KText("c_lsd.ausgemustert")
    if a["vorlage_id"] is None or a["vname"] is None:
-      return False, "Dem Akku ist kein Akkutyp zugeordnet – der Schnellstart braucht ihn für Zellenzahl und Ströme."
+      return False, _T.KText("c_lsd.kein_akkutyp")
    if art == "selbstentladung":
       return True, ""
    fam = familie(a)
    if fam == "nicd":
-      return False, ("NiCd-Akkus gibt es nicht mit geringer Selbstentladung: „LSD“ ist eine Bauart von NiMH-Zellen "
-                     "(andere Elektroden und Separatoren). NiCd verliert etwa 10–20 % je Monat – die Prüfung "
-                     "hätte kein verwertbares Ergebnis.")
+      return False, _T.KText("c_lsd.nicd_sinnlos")
    if fam == "blei":
-      return False, ("Bleiakkus entladen sich ohnehin nur um 3–5 % je Monat; die Unterscheidung LSD/normal gibt es nur "
-                     "bei NiMH. Für Blei ist die Prüfung sinnlos.")
+      return False, _T.KText("c_lsd.blei_sinnlos")
    if fam not in ("nimh", "lsd"):
       # Lithium: Selbstentladung ohnehin gering, LSD gibt es nur bei NiMH / lithium: LSD exists only for NiMH
-      return False, ("Lithium-Akkus entladen sich ohnehin nur um 2–3 % je Monat; „LSD“ ist eine Bauart von "
-                     "NiMH-Zellen. Für Lithium ist die Prüfung sinnlos.")
+      return False, _T.KText("c_lsd.lithium_sinnlos")
    return True, ""
 
 
@@ -278,27 +293,27 @@ def referenz_aus(nummer, v=None):
    else the last good measurement, else the nominal capacity. → (Ah, source)"""
    from .akkudb import db, akku, gemessene_kapazitaet
    wert = v["entladen"] if v is not None and (v["entladen"] or 0) >= 0.05 else None
-   if wert and v["programm"] == "Entladen/Laden":
+   if wert and v["programm"] == REFERENZ_PROGRAMME[1]:
       vor_jahr = (datetime.datetime.now() - datetime.timedelta(days=365)).strftime("%Y-%m-%d %H:%M")
       with db() as c:
          r = c.execute("""SELECT MAX(entladen) FROM vorgaenge WHERE nummer=? AND id<? AND entladen >= 0.05
                           AND COALESCE(ergebnis,'') NOT LIKE 'Abbruch%' AND COALESCE(ergebnis,'') NOT LIKE 'von Hand%'
                           AND programm IN ('Test','Zyklisch') AND ende >= ?""", (nummer, v["id"], vor_jahr)).fetchone()
       if r and r[0] and r[0] > wert:
-         return r[0], "beste Test-Messung des letzten Jahres (Entladen/Laden ergab nur %s Ah)" % _z(wert)
+         return r[0], _de("ref_beste") % _z(wert)
    if wert:
-      return wert, "%s vom %s" % (v["programm"], _tag(v["ende"]))
+      return wert, _T.KText("c_lsd.ref_vorgang", programm=_T.Wort(v["programm"]), datum=_tag(v["ende"]))
    g, am = gemessene_kapazitaet(nummer)
    if g:
-      return g, "letzte Kapazitätsmessung vom %s" % _tag(am)
+      return g, _de("ref_letzte") % _tag(am)
    a = akku(nummer)
    if a is not None and a["cnenn"]:
-      return a["cnenn"], "Nennkapazität (keine Messung vorhanden – Ergebnis ungenauer)"
-   return None, "keine Kapazität bekannt"
+      return a["cnenn"], _de("ref_nenn")
+   return None, _de("ref_keine")
 
 
-def starten(nummer, wartetage=STANDARD_TAGE, kalender=True, schon_voll=False, referenz_prog="Test", jetzt=None,
-            art="lsd"):
+def starten(nummer, wartetage=STANDARD_TAGE, kalender=True, schon_voll=False, referenz_prog=REFERENZ_PROGRAMME[0],
+            jetzt=None, art="lsd"):
    """Neue Prüfung anlegen. schon_voll: Akku ist voll geladen, Kapazität bekannt → gleich „warten“.
    art: "lsd" (NiMH: LSD ja/nein) oder "selbstentladung" (alle Chemien, Ergebnis in % je Monat).
    Liefert die id; ValueError mit Begründung, wenn es nicht geht.
@@ -313,20 +328,19 @@ def starten(nummer, wartetage=STANDARD_TAGE, kalender=True, schon_voll=False, re
    if not ok:
       raise ValueError(grund)
    if laufend(nummer) is not None:
-      raise ValueError("Für Akku %s läuft schon eine %s." % (nummer, _n(laufend(nummer))))
+      raise ValueError(_tx("laeuft_schon") % (nummer, _T.uebersetzen(_n(laufend(nummer)))))
    geladen_am = ""
    ref = None; quelle = ""; letzter = 0
    if schon_voll:
       zuletzt, bezug, leer = ERI.ladezustand(nummer)
       if zuletzt is None or leer:
-         raise ValueError("Nach den erfaßten Vorgängen ist Akku %s nicht voll geladen (der letzte Vorgang war "
-                          "kein vollständiges Laden). Bitte „Referenz messen und laden“ wählen." % nummer)
+         raise ValueError(_tx("nicht_voll") % nummer)
       v = letzter_vorgang(nummer)
       geladen_am = _jetzt_text(zuletzt)
       ref, quelle = referenz_aus(nummer, v if (v is not None and v["programm"] in REFERENZ_PROGRAMME
                                                and _zeit(v["ende"]) == zuletzt) else None)
       if not ref:
-         raise ValueError("Für Akku %s ist keine Kapazität bekannt." % nummer)
+         raise ValueError(_tx("keine_kapazitaet") % nummer)
       letzter = v["id"] if v is not None else 0
    with db() as c:
       cur = c.execute("""INSERT INTO lsd_pruefung(nummer,phase,gestartet,wartetage,referenz_prog,referenz_ah,geladen_am,
@@ -338,24 +352,25 @@ def starten(nummer, wartetage=STANDARD_TAGE, kalender=True, schon_voll=False, re
       pid = cur.lastrowid
    if schon_voll:
       r = zeile(pid)
-      _log(nummer, ARTNAME[art] + " gestartet (Akku war schon voll): Referenz %s Ah (%s), geladen am %s, "
-                   "Restkapazität messen ab %s (%d Tage)" % (_z(ref), quelle, _tag(geladen_am), _tag(r["faellig_am"]), wartetage))
+      _log(nummer, _de("lb_start_voll") % (ARTNAME[art], _z(ref), quelle, _tag(geladen_am), _tag(r["faellig_am"]),
+                                            wartetage))
       if kalender:
          kalender_anlegen(pid)
    else:
-      _log(nummer, ARTNAME[art] + " gestartet: zuerst %s (Referenzkapazität und volle Ladung), dann %d Tage warten"
-           % (referenz_prog, wartetage))
+      _log(nummer, _de("lb_start") % (ARTNAME[art], referenz_prog, wartetage))
    return pid
 
 
-def abbrechen(pid, grund="von Hand abgebrochen"):
-   """Prüfung beenden, im Logbuch vermerken, Kalendereintrag entfernen.
-   EN: stops a test, writes it to the log book and removes the calendar entry."""
+def abbrechen(pid, grund=None):
+   """Prüfung beenden, im Logbuch vermerken, Kalendereintrag entfernen (Grund deutsch, Vorgabe „von Hand abgebrochen“).
+   EN: stops a test, writes it to the log book and removes the calendar entry (reason in German)."""
+   grund = _de("von_hand") if grund is None else grund
    r = zeile(pid)
    if r is None or not r["aktiv"]:
       return
    _setzen(pid, aktiv=0, phase="abgebrochen", ergebnis=grund, beendet=_jetzt_text())
-   _log(r["nummer"], _n(r) + " abgebrochen: %s" % grund, "warnung" if grund.startswith("verfälscht") else "lsd")
+   _log(r["nummer"], _de("lb_abgebrochen") % (_n(r), grund),
+        "warnung" if grund.startswith("verfälscht") else "lsd")
    kalender_entfernen(pid)
 
 
@@ -371,8 +386,10 @@ def wartezeit_aendern(pid, tage):
       if r["phase"] == "messen" and _zeit(werte["faellig_am"]) > datetime.datetime.now():
          werte["phase"] = "warten"
    _setzen(pid, **werte)
-   _log(r["nummer"], _n(r) + ": Wartezeit auf %d Tage geändert%s" % (
-      tage, (" – messen ab %s" % _tag(werte["faellig_am"])) if "faellig_am" in werte else ""))
+   if "faellig_am" in werte:
+      _log(r["nummer"], _de("lb_wartezeit_ab") % (_n(r), tage, _tag(werte["faellig_am"])))
+   else:
+      _log(r["nummer"], _de("lb_wartezeit") % (_n(r), tage))
    if r["geladen_am"] and r["kalender"]:
       kalender_entfernen(pid, dann=lambda: kalender_anlegen(pid))
 
@@ -417,9 +434,8 @@ def auswerten(nummer=None, jetzt=None):
                _setzen(pid, phase="warten", referenz_ah=ref, geladen_am=geladen_am, faellig_am=_jetzt_text(faellig),
                        letzter_vorgang=v["id"])
                phase = "warten"
-               _log(p["nummer"], _n(p) + ": Referenz %s Ah (%s), voll geladen am %s – jetzt %d Tage liegen lassen, "
-                                 "Restkapazität messen ab %s" % (_z(ref) if ref else "?", quelle, _tag(ende),
-                                                                p["wartetage"], _tag(faellig)))
+               _log(p["nummer"], _de("lb_referenz") % (_n(p), _z(ref) if ref else "?", quelle, _tag(ende),
+                                                       p["wartetage"], _tag(faellig)))
                ereignisse.append(("warten", pid))
                if p["kalender"]:
                   kalender_anlegen(pid)
@@ -436,9 +452,7 @@ def auswerten(nummer=None, jetzt=None):
                # EN: aborted measurement: keep the Ah taken out and add them to the next discharge.
                teil += v["entladen"] or 0.0
                _setzen(pid, teil_ah=teil, letzter_vorgang=v["id"])
-               _log(p["nummer"], _n(p) + ": Restmessung abgebrochen (%s) – %s Ah entnommen; sie werden beim nächsten "
-                                 "Entladen hinzugerechnet. Bitte bald erneut „Entladen“ starten." % (
-                                    v["ergebnis"], _z(v["entladen"] or 0)), "warnung")
+               _log(p["nummer"], _de("lb_rest_abgebrochen") % (_n(p), v["ergebnis"], _z(v["entladen"] or 0)), "warnung")
                continue
             rest = teil + (v["entladen"] or 0.0)
             start = _zeit(v["start"]) or _zeit(v["ende"]) or jetzt
@@ -450,19 +464,21 @@ def auswerten(nummer=None, jetzt=None):
                from .akkudb import akku
                from .erinnerung import familie
                bew, grund = bewerten_se(familie(akku(p["nummer"])), pm, tage)
-               text = "Rest %s von %s Ah = %d %% nach %d Tagen → %s" % (_z(rest), _z(ref), round(prozent), round(tage), grund)
+               text = _de("ergebnis") % (_z(rest), _z(ref), round(prozent), round(tage), grund)
             else:
                bew, grund = bewerten(prozent, tage)
-               text = "Rest %s von %s Ah = %d %% nach %d Tagen → %s" % (_z(rest), _z(ref), round(prozent), round(tage),
-                                                                       BEWERTUNG[bew])
                if pm is not None:
-                  text += " (%s %% je Monat)" % _z(pm, 1)
+                  text = _de("ergebnis_monat") % (_z(rest), _z(ref), round(prozent), round(tage), BEWERTUNG[bew],
+                                                  _z(pm, 1))
+               else:
+                  text = _de("ergebnis") % (_z(rest), _z(ref), round(prozent), round(tage), BEWERTUNG[bew])
             _setzen(pid, phase="fertig", aktiv=0, rest_ah=rest, tage=round(tage, 2), prozent=round(prozent, 1),
                     bewertung=bew, ergebnis=text, beendet=_jetzt_text(jetzt), letzter_vorgang=v["id"], gefragt=0,
                     pro_monat=round(pm, 2) if pm is not None else None)
-            _log(p["nummer"], _n(p) + " fertig: %s (%s)" % (text, grund))
+            _log(p["nummer"], _de("lb_fertig") % (_n(p), text, grund))
             ereignisse.append(("fertig", pid))
-            _mitteilung(_n(p) + " fertig", "Akku %s: %s" % (p["nummer"], text))
+            _mitteilung(_de("mt_fertig_se" if _art(p) == "selbstentladung" else "mt_fertig_lsd"),
+                        _de("mt_akku") % (p["nummer"], text))
             f = _zeit(zeile(pid)["faellig_am"])
             if f and f > jetzt:
                kalender_entfernen(pid)       # früher gemessen: Termin ist überflüssig
@@ -472,10 +488,10 @@ def auswerten(nummer=None, jetzt=None):
          # EN: every other run recharges the battery → the test is spoiled (from 0.02 Ah charged)
          _setzen(pid, letzter_vorgang=v["id"])
          if (v["geladen"] or 0) >= 0.02:
-            grund = "verfälscht: zwischendurch „%s“ (%s Ah geladen) am %s" % (v["programm"], _z(v["geladen"] or 0),
-                                                                              _tag(v["ende"]))
+            grund = _de("verfaelscht") % (v["programm"], _z(v["geladen"] or 0), _tag(v["ende"]))
             abbrechen(pid, grund)
-            _mitteilung(_n(p) + " abgebrochen", "Akku %s: %s" % (p["nummer"], grund))
+            _mitteilung(_de("mt_abgebrochen_se" if _art(p) == "selbstentladung" else "mt_abgebrochen_lsd"),
+                        _de("mt_akku") % (p["nummer"], grund))
             ereignisse.append(("verfaelscht", pid))
             phase = "abgebrochen"
             break
@@ -483,7 +499,7 @@ def auswerten(nummer=None, jetzt=None):
          f = _zeit(zeile(pid)["faellig_am"])
          if f and f <= jetzt:
             _setzen(pid, phase="messen")
-            _log(p["nummer"], _n(p) + ": Wartezeit vorbei – jetzt Restkapazität messen (Entladen)")
+            _log(p["nummer"], _de("lb_faellig") % _n(p))
             ereignisse.append(("faellig", pid))
    return ereignisse
 
@@ -496,12 +512,12 @@ def vorgang_fertig(nummer, ergebnis=None):
    try:
       ev = auswerten(nummer)
    except Exception:
+      _plog.exception("vorgang_fertig: Auswertung der Selbstentladung fällt still aus")
       return
    for art, pid in ev:
       if art == "warten":
          r = zeile(pid)
-         _mitteilung(_n(r), "Akku %s: Referenz %s Ah gemessen. Jetzt liegen lassen bis %s, "
-                     "dann Restkapazität messen." % (r["nummer"], _z(r["referenz_ah"] or 0), _tag(r["faellig_am"])))
+         _mitteilung(_n(r), _de("mt_referenz") % (r["nummer"], _z(r["referenz_ah"] or 0), _tag(r["faellig_am"])))
       elif art == "fertig":
          QtCore.QTimer.singleShot(500, lambda pid=pid: ergebnis_zeigen(pid))
 
@@ -515,7 +531,7 @@ def pruefen(mitteilen=True, jetzt=None):
    try:
       auswerten(jetzt=jetzt)
    except Exception:
-      pass
+      _plog.exception("pruefen: Auswertung fällt still aus")
    from .akkudb import db, _nr_sort
    with db() as c:
       faellig = sorted((r["nummer"] for r in c.execute("SELECT nummer FROM lsd_pruefung WHERE aktiv=1 AND phase='messen'")),
@@ -529,11 +545,10 @@ def pruefen(mitteilen=True, jetzt=None):
       if ALCCONFIG.get(NAME, "lsd_mitgeteilt", "") != heute:
          from . import kachel
          if len(faellig) == 1:
-            text = "Akku %s: Wartezeit vorbei – jetzt Restkapazität messen (Entladen)." % faellig[0]
+            text = _de("mt_faellig_eins") % faellig[0]
          else:
-            text = "%d Akkus: Restkapazität messen (Entladen): %s" % (len(faellig), ", ".join(faellig[:8]) +
-                                                                       (" …" if len(faellig) > 8 else ""))
-         kachel.mitteilung("LSD-Prüfung", text, "erinnerung")
+            text = _de("mt_faellig_mehr") % (len(faellig), ", ".join(faellig[:8]) + (" …" if len(faellig) > 8 else ""))
+         kachel.mitteilung(ARTNAME["lsd"], text, "erinnerung")
          ALCCONFIG.put(NAME, "lsd_mitgeteilt", heute)
          _speichern()
    if mitteilen:
@@ -565,17 +580,17 @@ def stoert(nummer, programm, jetzt=None):
       return None
    jetzt = jetzt or datetime.datetime.now()
    f = _zeit(r["faellig_am"])
+   # Mac-App 0.9.3.1: Rückfrage im Schnellstart → Desktop-Sprache / question in the quick start → desktop language
+   prog = _T.uebersetzen(programm)
    if programm in MESS_PROGRAMME:
       if f and f > jetzt:
          tage = (jetzt - _zeit(r["geladen_am"])).days
-         return ("Für Akku %s läuft eine LSD-Prüfung; die Restmessung ist erst ab %s fällig.\n\n"
-                 "Jetzt „%s“ zu starten mißt die Restkapazität schon nach %d Tagen – das Ergebnis ist dann "
-                 "weniger sicher%s.\n\nTrotzdem starten?" % (nummer, _tag(f), programm, tage,
-                                                             " (unter %d Tagen gar keins)" % MIN_TAGE if tage < MIN_TAGE else ""))
+         if tage < MIN_TAGE:
+            return _tx("stoert_frueh_keins") % (nummer, _tag(f), prog, tage, MIN_TAGE)
+         return _tx("stoert_frueh") % (nummer, _tag(f), prog, tage)
       return None
-   return ("Für Akku %s läuft eine LSD-Prüfung (%s).\n\n„%s“ lädt den Akku und würde die LSD-Prüfung verfälschen – "
-           "sie wird dann abgebrochen. Zum Messen der Restkapazität „Entladen“ wählen.\n\nTrotzdem starten?"
-           % (nummer, "wartet bis %s" % _tag(f) if r["phase"] == "warten" else "Restkapazität messen", programm))
+   return _tx("stoert_laden") % (nummer, _tx("wartet_bis") % _tag(f) if r["phase"] == "warten" else
+                                 _tx("phase_messen"), prog)
 
 
 def html(nummer):
@@ -585,18 +600,18 @@ def html(nummer):
       return ""
    if r["aktiv"]:
       if r["phase"] == "laden":
-         t = "läuft – zuerst %s (Referenz messen und voll laden)" % (r["referenz_prog"] or "Test")
+         t = _tx("html_laden") % _T.uebersetzen(r["referenz_prog"] or REFERENZ_PROGRAMME[0])
       elif r["phase"] == "warten":
-         t = "läuft – Akku liegen lassen bis %s (Referenz %s Ah)" % (_tag(r["faellig_am"]), _z(r["referenz_ah"] or 0))
+         t = _tx("html_warten") % (_tag(r["faellig_am"]), _z(r["referenz_ah"] or 0))
       else:
-         t = "<span style='color:#d22'>fällig – jetzt Restkapazität messen (Entladen)</span>"
+         t = "<span style='color:#d22'>%s</span>" % _tx("html_faellig")
    elif r["phase"] == "fertig":
       farbe = {"lsd": "#2a8a3a", "keine": "#c60", "unsicher": "#888", "gering": "#2a8a3a", "normal": "#2a8a3a",
                "erhoeht": "#c60", "hoch": "#d22"}.get(r["bewertung"], "#222")
-      t = "<span style='color:%s'>%s</span> (%s)" % (farbe, r["ergebnis"], _tag(r["beendet"]))
+      t = "<span style='color:%s'>%s</span> (%s)" % (farbe, _T.uebersetzen(r["ergebnis"]), _tag(r["beendet"]))
    else:
-      t = "<span style='color:gray'>%s (%s)</span>" % (r["ergebnis"], _tag(r["beendet"]))
-   return "<p style='margin:6px 0 2px 0'><b>%s:</b> %s</p>" % (_n(r), t)
+      t = "<span style='color:gray'>%s (%s)</span>" % (_T.uebersetzen(r["ergebnis"]), _tag(r["beendet"]))
+   return "<p style='margin:6px 0 2px 0'><b>%s:</b> %s</p>" % (_T.uebersetzen(_n(r)), t)
 
 
 def schnellstart_vorbelegen(nr, programm, fenster=None):
@@ -606,7 +621,7 @@ def schnellstart_vorbelegen(nr, programm, fenster=None):
    alc = _ALC[0]
    ss = getattr(alc, "schnellstart", None) if alc is not None else None
    if ss is None:
-      QtWidgets.QMessageBox.information(fenster, "Schnellstart", "Der Schnellstart ist nicht verfügbar.")
+      QtWidgets.QMessageBox.information(fenster, _tx("schnellstart"), _tx("schnellstart_fehlt"))
       return False
    ss.kanal_auto = True
    ss.nummer.setText(nr)
@@ -629,29 +644,24 @@ def _as(s):
 
 
 def kalender_titel(r):
-   return "Akku %s: LSD-Prüfung – Restkapazität messen" % r["nummer"]
+   """Titel des Kalendertermins (deutsch, steht im Kalender). / title of the calendar event (German, stored)."""
+   return _de("kal_titel") % r["nummer"]
 
 
 def kalender_notiz(r):
    """Notiztext des Kalendertermins. / note text of the calendar event."""
-   return ("Akku-Werkzeug: Die Wartezeit der LSD-Prüfung von Akku %s ist vorbei.\n"
-           "Akku in einen Kanal einsetzen und im Schnellstart „Entladen“ starten "
-           "(Menü Akkus → LSD-Prüfungen … → Restkapazität messen).\n"
-           "Referenz: %s Ah, voll geladen am %s, Wartezeit %d Tage.\n"
-           "Bis dahin den Akku nicht laden – sonst ist die Prüfung verfälscht."
-           % (r["nummer"], _z(r["referenz_ah"] or 0), _tag(r["geladen_am"]), r["wartetage"] or 0))
+   return _de("kal_notiz") % (r["nummer"], _z(r["referenz_ah"] or 0), _tag(r["geladen_am"]), r["wartetage"] or 0)
 
 
 def kalender_skript(titel, notiz, tag, kalender=""):
    """AppleScript: ganztägigen Termin anlegen, liefert die uid.
    EN: AppleScript that creates an all-day event and returns its uid. The date is set field by field (day 1
-   first), so that no month overflow happens (e.g. 31st into a short month)."""
-   wahl = ""
-   if kalender:
-      wahl = ("   try\n      set kal to first calendar whose name is %s and writable is true\n   end try\n" % _as(kalender))
+   first), so that no month overflow happens (e.g. 31st into a short month).
+   Mac-App 0.9.3.1: der try-Block steht immer im Skript (leerer Name → kein Treffer → erster beschreibbarer).
+   0.9.3.1: the try block is always in the script (empty name → no match → first writable calendar)."""
    return ('tell application "Calendar"\n'
            '   set kal to missing value\n'
-           '%s'
+           '   try\n      set kal to first calendar whose name is %s and writable is true\n   end try\n'
            '   if kal is missing value then set kal to first calendar whose writable is true\n'
            '   set d to current date\n'
            '   set day of d to 1\n'
@@ -662,7 +672,7 @@ def kalender_skript(titel, notiz, tag, kalender=""):
            '   set ev to make new event at end of events of kal with properties '
            '{summary:%s, start date:d, end date:(d + 1 * days), allday event:true, description:%s}\n'
            '   return uid of ev\n'
-           'end tell\n' % (wahl, tag.year, tag.month, tag.day, _as(titel), _as(notiz)))
+           'end tell\n' % (_as(kalender or ""), tag.year, tag.month, tag.day, _as(titel), _as(notiz)))
 
 
 def kalender_loesch_skript(uid):
@@ -700,10 +710,10 @@ def ics_text(uid, titel, notiz, tag, jetzt=None):
          teile.append(b[:n]); b = b[n:]
       teile.append(b)
       return "\r\n ".join(t.decode("utf-8") for t in teile)
-   z = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Mathias Akku-Werkzeug//LSD-Pruefung//DE", "CALSCALE:GREGORIAN",
-        "METHOD:PUBLISH", "BEGIN:VEVENT", "UID:" + uid, "DTSTAMP:" + jetzt.strftime("%Y%m%dT%H%M%SZ"),
-        "DTSTART;VALUE=DATE:" + tag.strftime("%Y%m%d"),
-        "DTEND;VALUE=DATE:" + (tag + datetime.timedelta(days=1)).strftime("%Y%m%d"),
+   z = ["BEGIN:VCALENDAR", "VERSION:2.0", _T.kennung("PRODID:-//Mathias Akku-Werkzeug//LSD-Pruefung//DE"),
+        "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT", "UID:" + uid, jetzt.strftime("DTSTAMP:%Y%m%dT%H%M%SZ"),
+        tag.strftime("DTSTART;VALUE=DATE:%Y%m%d"),
+        (tag + datetime.timedelta(days=1)).strftime("DTEND;VALUE=DATE:%Y%m%d"),
         "SUMMARY:" + esc(titel), "DESCRIPTION:" + esc(notiz), "TRANSP:TRANSPARENT",
         "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + esc(titel), "TRIGGER:PT9H", "END:VALARM",
         "END:VEVENT", "END:VCALENDAR"]
@@ -714,6 +724,8 @@ def _osascript(skript, timeout=90):
    """(ok, Ausgabe) – in Tests ersetzt. Nur macOS; sonst (False, "") / macOS only; otherwise (False, "")."""
    if not plattform.kalender_direkt():
       return False, ""
+   if not plattform.nach_aussen("kalender", skript[:60]):     # Mac-App 0.9.3.1: nie im Testlauf / never in tests
+      return False, _de("testlauf")
    try:
       p = subprocess.run(["osascript", "-"], input=skript, capture_output=True, text=True, timeout=timeout)
       return p.returncode == 0, (p.stdout.strip() if p.returncode == 0 else p.stderr.strip())
@@ -732,12 +744,8 @@ def _oeffnen(pfad):
 def kalender_hinweis():
    """Erklärung, wie der Termin in den Kalender kommt (je System). / How the event gets into the calendar (per OS)."""
    if plattform.kalender_direkt():
-      return "Der Kalendereintrag wird angelegt (beim ersten Mal fragt macOS, ob die App auf den Kalender zugreifen darf)."
-   return ("Der Termin wird als .ics-Datei gespeichert und an das %s übergeben. Dort den Import bestätigen "
-           "(Outlook: „Speichern & schließen“, Thunderbird: Kalender wählen, „OK“).\n\n"
-           "Öffnet sich nichts, die Datei von Hand importieren – sie liegt in:\n%s\n\n"
-           "Wird die Prüfung abgebrochen oder verschoben, kann die App den alten Termin nicht selbst löschen – "
-           "sie erinnert dann daran." % (plattform.kalender_programm(), _ics_ordner()))
+      return _tx("hinweis_direkt")
+   return _tx("hinweis_ics") % (_T.uebersetzen(plattform.kalender_programm()), _ics_ordner())
 
 
 def _ics_ordner():
@@ -770,10 +778,10 @@ def kalender_anlegen(pid):
       ok, aus = _osascript(kalender_skript(titel, notiz, tag, name)) if plattform.kalender_direkt() else (False, "")
       if ok and aus:
          _setzen(pid, kalender_uid=aus, kalender_art="kalender")
-         _log(r["nummer"], "LSD-Prüfung: Kalendereintrag am %s angelegt" % _tag(r["faellig_am"]))
+         _log(r["nummer"], _de("lb_kal_angelegt") % _tag(r["faellig_am"]))
          return
       # Ersatz: .ics-Datei, der Kalender zeigt seinen Importdialog
-      uid = "alc7000-lsd-%d-%s@pyalc7t" % (pid, uuid.uuid4().hex[:12])
+      uid = _T.kennung("alc7000-lsd-%d-%s@pyalc7t") % (pid, uuid.uuid4().hex[:12])
       try:
          os.makedirs(_ics_ordner(), exist_ok=True)
          pfad = os.path.join(_ics_ordner(), "Akku %s LSD-Pruefung.ics" % plattform.dateiname_teil(r["nummer"]))
@@ -782,14 +790,12 @@ def kalender_anlegen(pid):
          _setzen(pid, kalender_uid=uid, kalender_art="ics")
          _oeffnen(pfad)
          if plattform.kalender_direkt():
-            _log(r["nummer"], "LSD-Prüfung: Kalender nicht direkt erreichbar (%s) – Termin als Datei an den Kalender "
-                              "übergeben: %s" % ((aus or "keine Antwort")[:120], pfad))
+            _log(r["nummer"], _de("lb_kal_datei") % ((aus or _de("keine_antwort"))[:120], pfad))
          else:
             # Windows/Linux: immer als .ics-Datei / always as .ics file
-            _log(r["nummer"], "LSD-Prüfung: Termin am %s als .ics-Datei an das Kalenderprogramm übergeben "
-                              "(Import dort bestätigen): %s" % (_tag(r["faellig_am"]), pfad))
+            _log(r["nummer"], _de("lb_kal_ics") % (_tag(r["faellig_am"]), pfad))
       except Exception as e:
-         _log(r["nummer"], "LSD-Prüfung: Kalendereintrag fehlgeschlagen: %s" % e, "warnung")
+         _log(r["nummer"], _de("lb_kal_fehl") % e, "warnung")
    _im_hintergrund(arbeit)
 
 
@@ -810,12 +816,10 @@ def kalender_entfernen(pid, dann=None):
       # Windows/Linux: .ics-Termine kann die App nicht löschen → Hinweis / app cannot delete .ics events → notice
       ok, aus = _osascript(kalender_loesch_skript(uid)) if plattform.kalender_direkt() else (False, "")
       if ok and aus.strip() not in ("", "0"):
-         _log(r["nummer"], "LSD-Prüfung: Kalendereintrag gelöscht")
+         _log(r["nummer"], _de("lb_kal_geloescht"))
       else:
-         _log(r["nummer"], "LSD-Prüfung: Kalendereintrag „%s“ am %s konnte nicht gelöscht werden – bitte im Kalender "
-                           "von Hand löschen" % (kalender_titel(r), _tag(r["faellig_am"])), "warnung")
-         _mitteilung("LSD-Prüfung", "Bitte den Kalendereintrag für Akku %s am %s von Hand löschen." % (
-            r["nummer"], _tag(r["faellig_am"])))
+         _log(r["nummer"], _de("lb_kal_nicht_weg") % (kalender_titel(r), _tag(r["faellig_am"])), "warnung")
+         _mitteilung(ARTNAME["lsd"], _de("mt_kal_von_hand") % (r["nummer"], _tag(r["faellig_am"])))
       if dann:
          dann()
    _im_hintergrund(arbeit)
@@ -833,11 +837,15 @@ def ergebnis_zeigen(pid, parent=None):
    if parent is None and _ALC[0] is not None:
       parent = _ALC[0].ui
    a = akku(r["nummer"])
+   # Mac-App 0.9.3.1: Anzeige in der Desktop-Sprache (gespeichertes Ergebnis übersetzt) / display in the desktop language
+   tr = _T.uebersetzen
    if _art(r) == "selbstentladung":
-      text = "Akku %s: %s\n\nDas Ergebnis steht im Lebenslauf und auf der Akku-Seite." % (r["nummer"], r["ergebnis"])
+      text = _tx("ergebnis_se") % (r["nummer"], tr(r["ergebnis"]))
+      titel = _tx("mt_fertig_se")
    else:
-      text = "Akku %s: %s\n\n%s" % (r["nummer"], r["ergebnis"], bewerten(r["prozent"] or 0, r["tage"] or 0)[1])
-   QtWidgets.QMessageBox.information(parent, _n(r) + " fertig", text)
+      text = _tx("ergebnis_lsd") % (r["nummer"], tr(r["ergebnis"]), tr(bewerten(r["prozent"] or 0, r["tage"] or 0)[1]))
+      titel = _tx("mt_fertig_lsd")
+   QtWidgets.QMessageBox.information(parent, titel, text)
    bew = r["bewertung"]
    if _art(r) == "lsd" and a is not None and a["vorlage_id"] is not None and bew in ("lsd", "keine"):
       soll = 1 if bew == "lsd" else 0
@@ -845,23 +853,20 @@ def ergebnis_zeigen(pid, parent=None):
       if soll != ist:
          with db() as c:
             n = c.execute("SELECT COUNT(*) FROM akkus WHERE vorlage_id=?", (a["vorlage_id"],)).fetchone()[0]
-         frage = ("Den Akkutyp „%s“ als LSD (geringe Selbstentladung) kennzeichnen?" if soll else
-                  "Beim Akkutyp „%s“ das Häkchen „geringe Selbstentladung (LSD)“ entfernen?") % a["vname"]
-         frage += ("\n\nDas gilt für alle %d Akku(s) dieses Typs und wirkt auf die Ladeerinnerung (%s)."
-                   % (n, "12 statt 3 Monate" if soll else "3 statt 12 Monate"))
-         if QtWidgets.QMessageBox.question(parent, "LSD-Prüfung", frage, QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No,
+         frage = _tx("frage_setzen" if soll else "frage_entfernen") % (a["vname"], n,
+                                                                       _tx("monate_12" if soll else "monate_3"))
+         if QtWidgets.QMessageBox.question(parent, _tx("art_lsd"), frage, QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No,
                                            QtWidgets.QMessageBox.No) == QtWidgets.QMessageBox.Yes:
             with db() as c:
                c.execute("UPDATE vorlagen SET lsd=? WHERE id=?", (soll, a["vorlage_id"]))
-            _log(r["nummer"], "Akkutyp „%s“: LSD-Häkchen %s (nach LSD-Prüfung)" % (a["vname"], "gesetzt" if soll else "entfernt"),
-                 "notiz")
+            _log(r["nummer"], _de("lb_haekchen") % (a["vname"], _de("gesetzt" if soll else "entfernt")), "notiz")
    # Entladen läßt den Akku leer zurück
    with db() as c:
       v = c.execute("SELECT programm FROM vorgaenge WHERE id=?", (r["letzter_vorgang"],)).fetchone()
-   if v is None or v["programm"] == "Entladen":
-      if QtWidgets.QMessageBox.question(parent, "LSD-Prüfung", "Akku %s ist jetzt leer – bitte bald wieder laden.\n\n"
-                                        "Jetzt im Schnellstart „Laden“ vorbelegen?" % r["nummer"]) == QtWidgets.QMessageBox.Yes:
-         schnellstart_vorbelegen(r["nummer"], "Laden", parent)
+   if v is None or v["programm"] == MESS_PROGRAMME[0]:
+      if QtWidgets.QMessageBox.question(parent, _tx("art_lsd"), _tx("leer_laden") % r["nummer"]) \
+            == QtWidgets.QMessageBox.Yes:
+         schnellstart_vorbelegen(r["nummer"], _T.kennung("Laden"), parent)
 
 
 # --------------------------------------------------------------------------- Dialoge
@@ -876,54 +881,31 @@ class LsdStart(QtWidgets.QDialog):
       self.nummer = nummer
       self.art = art
       self.pid = None
-      self.setWindowTitle(("LSD bestimmen – Akku %s" if art == "lsd" else "Selbstentladung messen – Akku %s") % nummer)
+      self.setWindowTitle(_tx("titel_lsd_akku" if art == "lsd" else "titel_se_akku") % nummer)
       self.resize(620, 0)
       a = akku(nummer)
       lay = QtWidgets.QVBoxLayout(self)
-      # Mac-App 0.9.3 (vierter Windows-Test): Vorlage erst übersetzen, dann befüllen
-      # 0.9.3 (fourth Windows test): translate the template first, then fill it in
-      from . import texte as _T
-      _u = _T.uebersetzen
-      kal = _u(", Kalendereintrag") if eingeschaltet() else ""
-      se_text = _u(
-         "<p><b>Wieviel Ladung verliert Akku %s im Monat?</b> Geführter Ablauf für alle Zellchemien:</p>"
-         "<ol><li><b>Laden:</b> „Test“ mißt die Kapazität und lädt den Akku danach voll.</li>"
-         "<li><b>Ruhen:</b> den Akku unbenutzt liegen lassen – nicht laden. Die App erinnert am Fälligkeitstag "
-         "(Mitteilung%s).</li>"
-         "<li><b>Messen:</b> „Entladen“ mißt die Restkapazität.</li>"
-         "<li><b>Ergebnis:</b> Verlust in %% je Monat, im Lebenslauf gespeichert und mit der Herstellerangabe "
-         "verglichen (Akkutyp aus dem Katalog).</li></ol>"
-         "<p style='color:gray'>Zimmertemperatur verwenden; Wärme beschleunigt die Selbstentladung. Bei Lithium und "
-         "Blei ist der Verlust klein – längere Wartezeit gibt ein genaueres Ergebnis.</p>"
-         ) % (nummer, kal)
-      t = QtWidgets.QLabel(se_text) if art == "selbstentladung" else QtWidgets.QLabel(_u(
-         "<p><b>Hat Akku %s geringe Selbstentladung (LSD)?</b> Auf dem Akku steht das oft nicht. "
-         "Die App findet es heraus, indem sie mißt, wieviel Ladung nach einer Wartezeit noch drin ist:</p>"
-         "<ol><li><b>Referenz:</b> „Test“ mißt die Kapazität und lädt den Akku danach voll "
-         "(„Entladen/Laden“ geht schneller, mißt die Kapazität aber nur richtig, wenn der Akku vorher voll war).</li>"
-         "<li><b>Warten:</b> den Akku unbenutzt liegen lassen – nicht laden. Die Ladeerinnerung schweigt so lange, "
-         "der Schnellstart warnt.</li>"
-         "<li><b>Messen:</b> nach der Wartezeit erinnert die App (Mitteilung%s); dann „Entladen“ starten.</li>"
-         "<li><b>Ergebnis:</b> Restladung in %% der Referenz. LSD-Zellen behalten nach 90 Tagen meist über 85 %%, "
-         "gewöhnliche NiMH nur 40–60 %%.</li></ol>"
-         "<p style='color:gray'>Zimmertemperatur verwenden; Wärme beschleunigt die Selbstentladung.</p>"
-         ) % (nummer, kal))
+      # Mac-App 0.9.3 (vierter Windows-Test): Vorlage erst übersetzen, dann befüllen; 0.9.3.1: aus dem Katalog
+      # 0.9.3 (fourth Windows test): translate the template first, then fill it in; 0.9.3.1: from the catalogue
+      kal = _tx("kalender_eintrag") if eingeschaltet() else ""
+      t = QtWidgets.QLabel(_tx("html_se" if art == "selbstentladung" else "html_lsd") % (nummer, kal))
       t.setWordWrap(True); t.setTextFormat(QtCore.Qt.RichText)
       lay.addWidget(t)
       form = QtWidgets.QFormLayout()
       form.setFieldGrowthPolicy(QtWidgets.QFormLayout.AllNonFixedFieldsGrow)  # Mac: Felder sonst schmal
       self.warte = QtWidgets.QComboBox()
-      for tage, text in (WARTEZEITEN_SE if art == "selbstentladung" else WARTEZEITEN):
-         self.warte.addItem(text, tage)
+      for tage, schl in (WARTEZEITEN_SE if art == "selbstentladung" else WARTEZEITEN):
+         self.warte.addItem(_T.t(schl), tage)
       self.warte.setCurrentIndex(1)
-      form.addRow("Wartezeit:", self.warte)
+      form.addRow(_tx("wartezeit_feld"), self.warte)
       self.ref = QtWidgets.QComboBox()
-      self.ref.addItem("Test (genau, dauert länger)", "Test")
-      self.ref.addItem("Entladen/Laden (schneller)", "Entladen/Laden")
-      self.ref.addItem("Akku ist schon voll geladen und Kapazität bekannt – gleich warten", "vorhanden")
-      form.addRow("Referenz:", self.ref)
-      self.kal = QtWidgets.QCheckBox("Kalendereintrag am Fälligkeitstag anlegen (%s)" % (
-         "Programm „Kalender“" if plattform.kalender_direkt() else ".ics-Datei für Outlook, Thunderbird && Co."))   # 0.9.3: „&&“ = sichtbares & (Qt-Kürzel) / visible &
+      self.ref.addItem(_tx("ref_test"), REFERENZ_PROGRAMME[0])
+      self.ref.addItem(_tx("ref_entl_laden"), REFERENZ_PROGRAMME[1])
+      self.ref.addItem(_tx("ref_vorhanden"), "vorhanden")
+      form.addRow(_tx("referenz_feld"), self.ref)
+      # 0.9.3: „&&“ = sichtbares & (Qt-Kürzel), im Katalog „Thunderbird && Co.“ / visible & (Qt mnemonic)
+      self.kal = QtWidgets.QCheckBox(_tx("kal_anlegen") % (
+         _tx("kal_programm") if plattform.kalender_direkt() else _tx("kal_ics_datei")))
       self.kal.setChecked(kalender_vorgabe() and eingeschaltet())
       self.kal.setEnabled(eingeschaltet())
       form.addRow("", self.kal)
@@ -931,12 +913,12 @@ class LsdStart(QtWidgets.QDialog):
       self.info = QtWidgets.QLabel(); self.info.setWordWrap(True); self.info.setStyleSheet("color: gray")
       lay.addWidget(self.info)
       if art == "lsd" and a is not None and a["lsd"]:
-         self.info.setText("Der Akkutyp „%s“ ist schon als LSD gekennzeichnet – die Prüfung bestätigt oder widerlegt das." % a["vname"])
+         self.info.setText(_tx("schon_lsd") % a["vname"])
       bb = QtWidgets.QHBoxLayout()
-      bb.addWidget(hilfeknopf(self, "lsd", "Hilfe"))
+      bb.addWidget(hilfeknopf(self, "lsd", _T.t("nav.hilfe")))
       bb.addStretch(1)
-      ab = QtWidgets.QPushButton("Abbrechen"); ab.clicked.connect(self.reject); bb.addWidget(ab)
-      self.los = QtWidgets.QPushButton("Prüfung starten"); self.los.setDefault(True); self.los.clicked.connect(self.starten)
+      ab = QtWidgets.QPushButton(_T.t("knopf.abbrechen")); ab.clicked.connect(self.reject); bb.addWidget(ab)
+      self.los = QtWidgets.QPushButton(_tx("pruefung_starten")); self.los.setDefault(True); self.los.clicked.connect(self.starten)
       bb.addWidget(self.los)
       lay.addLayout(bb)
 
@@ -945,13 +927,14 @@ class LsdStart(QtWidgets.QDialog):
       ref = self.ref.currentData()
       try:
          self.pid = starten(self.nummer, self.warte.currentData(), self.kal.isChecked(),
-                            schon_voll=(ref == "vorhanden"), referenz_prog=ref if ref != "vorhanden" else "Test",
+                            schon_voll=(ref == "vorhanden"),
+                            referenz_prog=ref if ref != "vorhanden" else REFERENZ_PROGRAMME[0],
                             art=self.art)
       except ValueError as e:
          QtWidgets.QMessageBox.warning(self, self.windowTitle(), str(e)); return
       if ref != "vorhanden":
-         if QtWidgets.QMessageBox.question(self, "LSD bestimmen",
-               "Jetzt den Schnellstart mit Akku %s und „%s“ vorbelegen?\n\nStarten mußt Du selbst." % (self.nummer, ref)) \
+         if QtWidgets.QMessageBox.question(self, _tx("lsd_bestimmen"),
+               _tx("vorbelegen_frage") % (self.nummer, _T.uebersetzen(ref))) \
                == QtWidgets.QMessageBox.Yes:
             schnellstart_vorbelegen(self.nummer, ref, self)
       self.accept()
@@ -962,21 +945,20 @@ def start_dialog(nummer, parent=None, art="lsd"):
    art: "lsd" oder "selbstentladung" (Mac-App 3.3).
    EN: begins a test for a battery (checks suitability and the switch first). True if started."""
    from .akkudb import akku
-   titel = "LSD bestimmen" if art == "lsd" else "Selbstentladung messen"
+   titel = _tx("lsd_bestimmen" if art == "lsd" else "se_messen")
    if not nummer:
       return False
    if not eingeschaltet():
-      QtWidgets.QMessageBox.information(parent, titel, "Die LSD- und Selbstentladungsprüfungen sind ausgeschaltet "
-                                        "(Einstellungen → Sicherung und LSD-Prüfung).")
+      QtWidgets.QMessageBox.information(parent, titel, _tx("ausgeschaltet"))
       return False
    ok, grund = geeignet(akku(nummer), art)
    if not ok:
-      QtWidgets.QMessageBox.information(parent, titel, "Für Akku %s nicht möglich:\n\n%s" % (nummer, grund))
+      QtWidgets.QMessageBox.information(parent, titel, _tx("nicht_moeglich") % (nummer, _T.uebersetzen(grund)))
       return False
    r = laufend(nummer)
    if r is not None:
-      QtWidgets.QMessageBox.information(parent, titel, "Für Akku %s läuft schon eine %s (%s).\n\n"
-                                        "Verwalten: Menü Akkus → LSD-Prüfungen …" % (nummer, _n(r), PHASEN[r["phase"]]))
+      QtWidgets.QMessageBox.information(parent, titel, _tx("laeuft_schon_verwalten") % (
+         nummer, _T.uebersetzen(_n(r)), _T.t(PHASEN[r["phase"]])))
       return False
    return bool(LsdStart(nummer, parent, art).exec())
 
@@ -989,20 +971,19 @@ class LsdDialog(QtWidgets.QDialog):
       """Tabelle und Knöpfe aufbauen, Prüfungen weiterschalten. / builds the table and buttons, advances the tests."""
       super().__init__(parent)
       from .akkudb import hilfeknopf
-      self.setWindowTitle("LSD-Prüfungen")
+      self.setWindowTitle(_tx("dlg_titel"))
       self.resize(1050, 440)
       self.ergebnis = None
       lay = QtWidgets.QVBoxLayout(self)
-      self.aus_hinweis = QtWidgets.QLabel("Die LSD-Prüfungen sind ausgeschaltet (Einstellungen) – keine Mitteilungen, "
-                                          "keine Kalendereinträge, keine neuen Prüfungen.")
+      self.aus_hinweis = QtWidgets.QLabel(_tx("dlg_aus"))
       self.aus_hinweis.setStyleSheet("color: #c60"); self.aus_hinweis.setWordWrap(True)
       lay.addWidget(self.aus_hinweis)
-      self.alle = QtWidgets.QCheckBox("auch beendete und abgebrochene zeigen")
+      self.alle = QtWidgets.QCheckBox(_tx("dlg_alle"))
       self.alle.toggled.connect(self.laden)
       lay.addWidget(self.alle)
       self.tab = QtWidgets.QTableWidget(0, 8)
-      self.tab.setHorizontalHeaderLabels(["Nummer", "Bezeichnung", "Phase", "Referenz", "geladen am", "messen ab",
-                                          "Kalender", "Ergebnis"])
+      self.tab.setHorizontalHeaderLabels([_tx(k) for k in ("sp_nummer", "sp_bezeichnung", "sp_phase", "sp_referenz",
+                                                           "sp_geladen", "sp_messen_ab", "sp_kalender", "sp_ergebnis")])
       self.tab.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
       self.tab.setSelectionMode(QtWidgets.QAbstractItemView.SingleSelection)
       self.tab.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
@@ -1012,21 +993,21 @@ class LsdDialog(QtWidgets.QDialog):
       lay.addWidget(self.tab, 1)
       self.anzahl = QtWidgets.QLabel(); self.anzahl.setStyleSheet("color: gray"); lay.addWidget(self.anzahl)
       kn = QtWidgets.QHBoxLayout()
-      self.k_weiter = QtWidgets.QPushButton("Im Schnellstart vorbelegen"); self.k_weiter.clicked.connect(self.weiter)
-      self.k_warte = QtWidgets.QPushButton("Wartezeit ändern …"); self.k_warte.clicked.connect(self.warte)
-      self.k_kal = QtWidgets.QPushButton("Kalendereintrag neu"); self.k_kal.clicked.connect(self.kalender)
-      self.k_ab = QtWidgets.QPushButton("Prüfung abbrechen …"); self.k_ab.clicked.connect(self.abbrechen)
+      self.k_weiter = QtWidgets.QPushButton(_tx("vorbelegen_knopf")); self.k_weiter.clicked.connect(self.weiter)
+      self.k_warte = QtWidgets.QPushButton(_tx("wartezeit_knopf")); self.k_warte.clicked.connect(self.warte)
+      self.k_kal = QtWidgets.QPushButton(_tx("kalender_knopf")); self.k_kal.clicked.connect(self.kalender)
+      self.k_ab = QtWidgets.QPushButton(_tx("abbrechen_knopf")); self.k_ab.clicked.connect(self.abbrechen)
       for b in (self.k_weiter, self.k_warte, self.k_kal, self.k_ab):
          kn.addWidget(b)
       kn.addStretch(1)
-      kn.addWidget(hilfeknopf(self, "lsd", "Hilfe"))
-      zu = QtWidgets.QPushButton("Schließen"); zu.clicked.connect(self.reject); kn.addWidget(zu)
+      kn.addWidget(hilfeknopf(self, "lsd", _T.t("nav.hilfe")))
+      zu = QtWidgets.QPushButton(_T.t("knopf.schliessen")); zu.clicked.connect(self.reject); kn.addWidget(zu)
       lay.addLayout(kn)
       self.tab.itemSelectionChanged.connect(self._knoepfe)
       try:
          auswerten()
       except Exception:
-         pass
+         _plog.exception("LsdDialog.__init__: Auswertung beim Öffnen fällt still aus")
       self.laden()
 
    def laden(self, *a):
@@ -1041,10 +1022,12 @@ class LsdDialog(QtWidgets.QDialog):
       self.rows = rows
       self.tab.setRowCount(len(rows))
       for i, r in enumerate(rows):
-         kal = {"kalender": "eingetragen", "ics": "als Datei übergeben"}.get(r["kalender_art"], "") if r["kalender"] else "nein"
-         werte = (r["nummer"], r["bezeichnung"] or "", PHASEN.get(r["phase"], r["phase"]),
+         kal = {"kalender": _tx("kal_eingetragen"), "ics": _tx("kal_als_datei")}.get(r["kalender_art"], "") \
+            if r["kalender"] else _tx("kal_nein")
+         phase = _T.t(PHASEN[r["phase"]]) if r["phase"] in PHASEN else r["phase"]
+         werte = (r["nummer"], r["bezeichnung"] or "", phase,
                   ("%s Ah" % _z(r["referenz_ah"])) if r["referenz_ah"] else "", _tag(r["geladen_am"]),
-                  _tag(r["faellig_am"]), kal, r["ergebnis"] or "")
+                  _tag(r["faellig_am"]), kal, _T.uebersetzen(r["ergebnis"] or ""))
          for j, w in enumerate(werte):
             it = _NrItem(w) if j == 0 else QtWidgets.QTableWidgetItem(w)
             it.setData(QtCore.Qt.UserRole, r["id"])
@@ -1059,8 +1042,8 @@ class LsdDialog(QtWidgets.QDialog):
       if rows:
          self.tab.selectRow(0)
       n = sum(1 for r in rows if r["phase"] == "messen")
-      self.anzahl.setText(("%d fällig – Restkapazität messen" % n) if n else
-                          ("%d laufend" % sum(1 for r in rows if r["aktiv"])))
+      self.anzahl.setText((_tx("anzahl_faellig") % n) if n else
+                          (_tx("anzahl_laufend") % sum(1 for r in rows if r["aktiv"])))
       self._knoepfe()
 
    def gewaehlt(self):
@@ -1075,7 +1058,7 @@ class LsdDialog(QtWidgets.QDialog):
       r = self.gewaehlt()
       an = r is not None and bool(r["aktiv"])
       self.k_weiter.setEnabled(an and r["phase"] in ("laden", "messen"))
-      self.k_weiter.setText("Restkapazität messen" if an and r["phase"] == "messen" else "Im Schnellstart vorbelegen")
+      self.k_weiter.setText(_tx("phase_messen") if an and r["phase"] == "messen" else _tx("vorbelegen_knopf"))
       self.k_warte.setEnabled(an)
       self.k_kal.setEnabled(an and bool(r["geladen_am"]) and eingeschaltet())
       self.k_ab.setEnabled(an)
@@ -1086,11 +1069,11 @@ class LsdDialog(QtWidgets.QDialog):
       if r is None or not r["aktiv"]:
          return
       if r["phase"] == "laden":
-         prog = r["referenz_prog"] if r["referenz_prog"] in REFERENZ_PROGRAMME else "Test"
+         prog = r["referenz_prog"] if r["referenz_prog"] in REFERENZ_PROGRAMME else REFERENZ_PROGRAMME[0]
       elif r["phase"] == "messen":
-         prog = "Entladen"
+         prog = MESS_PROGRAMME[0]
       else:
-         QtWidgets.QMessageBox.information(self, "LSD-Prüfung", "Akku %s wartet bis %s – bitte nicht laden." % (
+         QtWidgets.QMessageBox.information(self, _tx("art_lsd"), _tx("wartet_nicht_laden") % (
             r["nummer"], _tag(r["faellig_am"]))); return
       if schnellstart_vorbelegen(r["nummer"], prog, self):
          self.ergebnis = "schnellstart"
@@ -1104,9 +1087,10 @@ class LsdDialog(QtWidgets.QDialog):
       # Mac-App 0.9.2: beim Selbstentladungstest dessen eigene Wartezeiten (14/28/90 Tage) anbieten, nicht die der
       # LSD-Prüfung. / for the self-discharge test offer its own waiting times (14/28/90 days), not the LSD ones.
       wz = WARTEZEITEN_SE if _art(r) == "selbstentladung" else WARTEZEITEN
-      texte = [t for _, t in wz]
+      texte = [_T.t(k) for _, k in wz]
       akt = [x for x, _ in wz].index(r["wartetage"]) if r["wartetage"] in [x for x, _ in wz] else 1
-      t, ok = QtWidgets.QInputDialog.getItem(self, "Wartezeit", "Neue Wartezeit für Akku %s:" % r["nummer"], texte, akt, False)
+      t, ok = QtWidgets.QInputDialog.getItem(self, _tx("wartezeit_titel"), _tx("neue_wartezeit") % r["nummer"], texte,
+                                             akt, False)
       if ok:
          wartezeit_aendern(r["id"], wz[texte.index(t)][0])
          self.laden()
@@ -1118,7 +1102,7 @@ class LsdDialog(QtWidgets.QDialog):
          return
       _setzen(r["id"], kalender=1)
       kalender_entfernen(r["id"], dann=lambda: kalender_anlegen(r["id"]))
-      QtWidgets.QMessageBox.information(self, "Kalender", kalender_hinweis())
+      QtWidgets.QMessageBox.information(self, _tx("kalender_titel"), kalender_hinweis())
       self.laden()
 
    def abbrechen(self):
@@ -1127,8 +1111,8 @@ class LsdDialog(QtWidgets.QDialog):
       if r is None or not r["aktiv"]:
          return
       # Mac-App 0.9.2: Name der Prüfung je Art (LSD-Prüfung bzw. Selbstentladungstest) / test name per kind
-      box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Question, _n(r),
-                                  "%s von Akku %s abbrechen?\n\nDer Kalendereintrag wird gelöscht." % (_n(r), r["nummer"]),
+      name = _T.uebersetzen(_n(r))
+      box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Question, name, _tx("abbrechen_frage") % (name, r["nummer"]),
                                   QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No, self)
       box.setDefaultButton(QtWidgets.QMessageBox.No)
       if box.exec() == QtWidgets.QMessageBox.Yes:
@@ -1139,7 +1123,7 @@ class LsdDialog(QtWidgets.QDialog):
 # --------------------------------------------------------------------------- Einbindung
 def einrichten(alc, menu):
    """Menüpunkt und Zeitgeber im Hauptprogramm. / menu item and timer in the main program."""
-   a = menu.addAction("LSD-Prüfungen …")
+   a = menu.addAction(_tx("menue"))
    a.setMenuRole(QtGui.QAction.NoRole)
    a.triggered.connect(lambda: __import__("pyalc7t.fenster", fromlist=["x"]).zeigen("lsd", lambda: LsdDialog(alc.ui), lambda: alc.schnellstart.info()))
    alc.lsd_aktion = a

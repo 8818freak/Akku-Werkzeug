@@ -12,6 +12,10 @@
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
+import sqlite3
 import datetime
 import json
 import os
@@ -77,7 +81,8 @@ def _einsatzgeraete(c):
    try:
       rows = c.execute("""SELECT e.nummer, g.name, g.standort, e.von FROM einsatz e
                           JOIN einsatzgeraete g ON g.id=e.geraet_id WHERE COALESCE(e.bis,'')=''""").fetchall()
-   except Exception:
+   except (sqlite3.Error, OSError):
+      _plog.exception("_einsatzgeraete")
       return {}
    return {r["nummer"]: (r["name"] or "", r["standort"] or "", r["von"] or "") for r in rows}
 
@@ -97,7 +102,7 @@ def _faelligkeiten(jetzt):
                art = "ueberfaellig"
             aus[f["nummer"]] = (d, art, f.get("aufgabe_name") or f.get("aufgabe") or "", f.get("text") or "")
    except Exception:
-      pass
+      _plog.exception("_faelligkeiten: Fälligkeiten fehlen still in der Liste")
    return aus
 
 
@@ -178,7 +183,7 @@ def zeilen(bild=None, jetzt=None, mit_gesundheit=True):
                                    klasse="gx" if keine else "g%d" % st)
             x["ri_mohm"] = _ri_mohm(e, r["zellen"])
          except Exception:
-            pass
+            _plog.debug("zeilen: Kurzbewertung je Akku (in Schleife, nur debug)", exc_info=True)
       erg.append(x)
    return erg
 
@@ -328,20 +333,21 @@ def einsatzorte(alle_=None):
       with db() as c:
          try:
             rows = [r[0] for r in c.execute("SELECT einsatzort FROM akkus WHERE COALESCE(einsatzort,'')<>''")]
-         except Exception:
+         except (sqlite3.Error, OSError):
+            _plog.debug("einsatzorte", exc_info=True)
             rows = []
          try:
             rows += [r[0] for r in c.execute("SELECT name FROM einsatzgeraete")]
-         except Exception:
-            pass
+         except sqlite3.Error:
+            _plog.debug("einsatzorte", exc_info=True)
    else:
       rows = [x["einsatzort"] for x in alle_ if x["einsatzort"]]
       from .akkudb import db as _db
       with _db() as c:
          try:
             rows += [r[0] for r in c.execute("SELECT name FROM einsatzgeraete")]
-         except Exception:
-            pass
+         except sqlite3.Error:
+            _plog.debug("einsatzorte", exc_info=True)
    for o in rows:
       o = str(o or "").strip()
       if o:
@@ -355,17 +361,17 @@ def einsatzort_setzen(nummer, ort, wer=""):
    ort = " ".join(str(ort or "").split())[:120]
    a = akku(nummer)
    if a is None:
-      raise ValueError("Akku unbekannt")
+      raise ValueError(T.KText("c_akkuliste.akku_unbekannt"))
    alt = (a["einsatzort"] if "einsatzort" in a.keys() else "") or ""
    if alt == ort:
       return ort
    with db() as c:
       c.execute("UPDATE akkus SET einsatzort=? WHERE nummer=?", (ort, nummer))
    try:
-      ereignis(nummer, None, "notiz", ("Einsatzort: %s" % ort if ort else "Einsatzort entfernt") +
+      ereignis(nummer, None, "notiz", (T.KText("vm093f.lb_einsatzort") % ort if ort else T.KText("vm093f.lb_einsatzort_weg")) +
                (" (%s)" % wer if wer else ""))
    except Exception:
-      pass
+      _plog.exception("einsatzort_setzen: Logbuchnotiz geht verloren")
    return ort
 
 
@@ -387,7 +393,7 @@ def wo(text, bild=None):
          if r.get("art") == "akku" and r.get("nummer"):
             nr = r["nummer"]
       except Exception:
-         pass
+         _plog.debug("wo: Scan-Auflösung optional", exc_info=True)
    treffer = None
    if nr:
       x = next((x for x in alle_ if x["nummer"] == nr), None)
@@ -427,8 +433,8 @@ def detail(nummer, bild=None, sprache="de"):
                     for r in c.execute("""SELECT e.von, e.bis, g.name, g.standort FROM einsatz e LEFT JOIN
                                            einsatzgeraete g ON g.id=e.geraet_id WHERE e.nummer=? ORDER BY e.id DESC""",
                                        (nummer,))]
-      except Exception:
-         pass
+      except (sqlite3.Error, IndexError):
+         _plog.debug("detail", exc_info=True)
    en = T.sprache_pruefen(sprache) != "de"         # 0.9.1: weitere Sprachen → Englisch
 
    def tr(s):
@@ -466,7 +472,7 @@ def detail(nummer, bild=None, sprache="de"):
             v["hinweis"] = h.text(sp_) if hasattr(h, "text") else str(h)
             v["hinweis_kurz"] = T.t("befund.vorzeitig_voll_kurz", sp_)
    except Exception:
-      pass
+      _plog.warning("detail: Gesundheitsabschnitt fehlt in der Detailansicht", exc_info=True)
    aufgaben = []
    try:
       from . import erinnerung as ERI
@@ -475,7 +481,7 @@ def detail(nummer, bild=None, sprache="de"):
                               faellig=f["faellig"].strftime("%Y-%m-%dT%H:%M") if f.get("faellig") else None,
                               art=f.get("art"), text=tr(f.get("text") or ""), grund=tr(f.get("grund") or "")))
    except Exception:
-      pass
+      _plog.warning("detail: Aufgaben fehlen in der Detailansicht", exc_info=True)
    g = lambda n: (a[n] if n in keys else None)       # noqa: E731
    from .alccore import dict_akku_spannung
    stamm = dict(nummer=nummer, bezeichnung=g("bezeichnung") or "", akkutyp=g("vname") or x.get("akkutyp", ""),
@@ -501,13 +507,19 @@ def detail(nummer, bild=None, sprache="de"):
          from . import akkukatalog as K
          kq = (K.vorlage(g("katalog_id")) or {}).get("quelle") or ""
    except Exception:
+      _plog.warning("detail: Quellenangabe", exc_info=True)
       kq = ""
    stamm.update(ARL.api_felder(kq, sprache))
    zustand = dict(kapazitaet_gemessen_ah=x.get("kapazitaet_gemessen_ah"), zustand_prozent=x.get("zustand_prozent"),
                   ri_mohm=x.get("ri_mohm"), zyklen=x.get("zyklen"), alter_jahre=x.get("alter_jahre"),
                   gesundheit=ges)
+   # DE: Mac-App 0.9.3.1 (erster Windows-Test): „faellig“ (Aufgabe, Text) in der Sprache wie in der Akkuliste der API
+   # EN: 0.9.3.1 (first Windows test): "faellig" (task, text) in the language, as in the API's battery list
+   fae = x.get("faellig")
+   if en and isinstance(fae, dict):
+      fae = dict(fae, aufgabe=tr(fae.get("aufgabe")), text=tr(fae.get("text")))
    return dict(stamm=stamm, zustand=zustand, vorgaenge=vorgaenge, erinnerungen=aufgaben,
-               faellig=x.get("faellig"), im_geraet=x.get("im_geraet"), einsatz=einsatz,
+               faellig=fae, im_geraet=x.get("im_geraet"), einsatz=einsatz,
                einsatzgeraet=x.get("einsatzgeraet", ""), letzter_vorgang=vorgaenge[0]["id"] if vorgaenge else None)
 
 
@@ -569,6 +581,7 @@ def ansicht_lesen(konto=None, benutzer="", ort="akkuliste"):
       try:
          d = (konto.einstellungen(benutzer) or {}).get(ort)
       except Exception:
+         _plog.debug("ansicht_lesen: Benutzereinstellung nicht lesbar", exc_info=True)
          d = None
    if d is None:
       with _LOCK:
@@ -588,7 +601,7 @@ def ansicht_setzen(konto=None, benutzer="", werte=None, ort="akkuliste"):
          konto.einstellungen_setzen(benutzer, {ort: neu})
          return neu
       except Exception:
-         pass
+         _plog.exception("ansicht_setzen: Rückfall auf die Ansichtsdatei")
    with _LOCK:
       d = _ansicht_datei()
       d.setdefault((benutzer or "").lower() or "_token", {})[ort] = neu

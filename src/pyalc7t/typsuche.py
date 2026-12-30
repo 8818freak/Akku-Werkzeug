@@ -9,19 +9,19 @@
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import re
+
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 
 # Merkmal → (Gewicht, Toleranz in % für 0 Punkte bei Zahlen) / property → (weight, tolerance in % for zero points)
 GEWICHTE = {"chemie": (3.0, None), "spannung": (2.0, 25.0), "zellen": (2.0, 100.0), "kapazitaet": (2.0, 50.0),
             "bauform": (3.0, None), "laenge": (1.0, 20.0), "durchmesser": (1.0, 20.0), "gewicht": (1.0, 30.0),
             "stecker": (1.0, None), "hersteller": (1.5, None), "freitext": (1.0, None)}
 MERKMALE = tuple(GEWICHTE)
-NAMEN = {"chemie": ("Chemie", "Chemistry"), "spannung": ("Nennspannung", "Nominal voltage"),
-         "zellen": ("Zellenzahl", "Number of cells"), "kapazitaet": ("Kapazität", "Capacity"),
-         "bauform": ("Bauform", "Form factor"), "laenge": ("Länge", "Length"),
-         "durchmesser": ("Durchmesser/Breite", "Diameter/width"), "gewicht": ("Gewicht", "Weight"),
-         "stecker": ("Stecker", "Connector"), "hersteller": ("Hersteller", "Manufacturer"),
-         "freitext": ("Freitext", "Free text")}
+# Mac-App 0.9.3.1: (deutsch, englisch) aus dem Katalog / (German, English) from the catalogue
+NAMEN = {m: T.beide("c_typsuche." + m) for m in MERKMALE}
 
 # Chemie-Schlüssel und Familien / chemistry keys and families
 _CHEMIE_ALIAS = {"nimh": "nimh", "ni-mh": "nimh", "nicd": "nicd", "ni-cd": "nicd", "nicd/nimh": "nicd_nimh",
@@ -136,7 +136,7 @@ def kandidaten(quelle="alle"):
                             bauform=bauform_norm(bt) if bt else bauform_norm(text), bauform_text=bt,
                             gewicht=None, text=text))
       except Exception:
-         pass
+         _plog.debug("kandidaten: Kandidaten aus eigenen Vorlagen fehlen", exc_info=True)
    if quelle in ("alle", "katalog"):
       try:
          from . import akkukatalog as K
@@ -155,7 +155,7 @@ def kandidaten(quelle="alle"):
                             bauform=_bauform_katalog(v), bauform_text=v.get("bauform") or "",
                             gewicht=_zahl(v.get("masse_g")), text=text, quelle_url=v.get("quelle") or ""))
       except Exception:
-         pass
+         _plog.debug("kandidaten: Kandidaten aus dem Katalog fehlen", exc_info=True)
    for k in aus:
       m = BAUFORMEN.get(k["bauform"])
       k["laenge"], k["durchmesser"] = (m[0], m[1]) if m else (None, None)

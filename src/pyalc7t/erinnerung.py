@@ -7,6 +7,9 @@
 # Mitteilungen je Aufgabenart.
 # Mac app: storage-charge reminder plus the overall "due" view (storage charge, care, forming, capacity
 # test) with intervals per chemistry (default), per battery type and per battery; notifications per task.
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
+from .alcconfig import AlcConfigError as _AlcConfigError
 import datetime
 import json
 # Mac-App 0.4.1: ohne Bildschirm (AKKUWERKZEUG_OHNE_QT=1 oder ohne PySide6) nur Platzhalter, die Berechnungen
@@ -20,6 +23,7 @@ else:
    except ImportError:
       from .qtersatz import QtCore, QtWidgets, QtGui
 from .alccore import *
+from . import texte as _T          # Mac-App 0.9.3.1: früh, für Kennungen unten / early, for identifiers below
 
 NAME = "pyalc7t"            # Schlüssel-Präfix in der App-Konfiguration (ALCCONFIG)
 BALD_TAGE = 14              # „bald fällig“: innerhalb dieser Tage
@@ -28,12 +32,12 @@ MONAT = 30.44               # Tage je Monat (für „alle N Monate“)
 
 # Stichwörter für NiMH mit geringer Selbstentladung (LSD); gesucht wird ohne Groß/klein
 # in Zellchemie, Typname, Typbezeichnung, Hersteller und Bezeichnung des Akkus.
-LSD_WOERTER = ("eneloop", "lsd", "ready to use", "ready 2 use", "ready2use", "ready-to-use",
+LSD_WOERTER = _T.kennung(("eneloop", "lsd", "ready to use", "ready 2 use", "ready2use", "ready-to-use",
                "precharged", "pre-charged", "vorgeladen", "sofort einsatzbereit", "geringe selbstentladung",
-               "low self", "recyko", "hybrio", "ladda", "infinium", "endless energy", "eneready", "imedion")
+               "low self", "recyko", "hybrio", "ladda", "infinium", "endless energy", "eneready", "imedion"))  # Suchwörter / search words
 
 # Ladeprogramme, nach denen der Akku voll ist (wenn nicht abgebrochen)
-LADEND = ("Laden", "Entladen/Laden", "Test", "Zyklisch", "Auffrischen")
+LADEND = _T.kennung(("Laden", "Entladen/Laden", "Test", "Zyklisch", "Auffrischen"))   # gespeicherte Programmnamen / stored
 
 # (Familie, leer?) → (Tage, Grund)
 # Mac-App 0.9.0: Gründe als Katalog-Bausteine (texte/katalog.toml [erinnerung]; str-Wert = bisheriger deutscher Text).
@@ -65,7 +69,7 @@ INTERVALLE = {
    ("nizn", False): (91, _K("erinnerung.iv_nizn_voll")),
    ("nizn", True): (14, _K("erinnerung.iv_nizn_leer")),
 }
-CHEMIE = {"nimh": "NiMH", "lsd": "NiMH (LSD)", "nicd": "NiCd", "blei": "Blei", "liion": "Li-Ion", "lipo": "LiPo",
+CHEMIE = {"nimh": "NiMH", "lsd": _T.t("c_restzeit.c_lsd", "de"), "nicd": "NiCd", "blei": _T.t("c_restzeit.c_blei", "de"), "liion": "Li-Ion", "lipo": "LiPo",
           "lifepo4": "LiFePO4", "nizn": "NiZn", "lto": "LTO"}
 LITHIUM = ("liion", "lipo", "lifepo4", "lto")
 NICKEL = ("nimh", "lsd", "nicd")
@@ -77,7 +81,7 @@ def eingeschaltet():
    from .alcconfig import ALCCONFIG
    try:
       return bool(ALCCONFIG.get(NAME, "erinnerungen", True))
-   except Exception:
+   except _AlcConfigError:
       return True
 
 
@@ -93,8 +97,8 @@ def _speichern():
    from .alcconfig import ALCCONFIG
    try:
       ALCCONFIG.save()
-   except Exception:
-      pass
+   except (_AlcConfigError, AttributeError):
+      _plog.debug("_speichern", exc_info=True)
 
 
 def einstellung_lesen(wert):
@@ -120,7 +124,7 @@ def _zeit(s):
    for f in ("%Y-%m-%d %H:%M", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
       try:
          return datetime.datetime.strptime(s, f)
-      except Exception:
+      except (ValueError, TypeError):
          pass
    return None
 
@@ -193,7 +197,7 @@ def _laufende_akkus():
    try:
       from .akkudb import _ALC
       alc = _ALC[0]
-      return {k.akku_nr for k in alc.kanaele.values() if getattr(k, "akku_nr", "") and getattr(k, "Aufz", False)}
+      return {k.akku_nr for k in alc.kanaele.values() if getattr(k, "akku_nr", "") and getattr(k, _T.kennung("Aufz"), False)}
    except Exception:
       return set()
 
@@ -222,6 +226,7 @@ def status(nummer, jetzt=None, a=None, laufend=None):
       from . import lsd as LSD
       l = LSD.erinnerung_text(nummer)
    except Exception:
+      _plog.debug("status: Zusatzzeile", exc_info=True)
       l = None
    if l:
       s.update(art="lsd", text=l[0], faellig=l[1], grund=_K("erinnerung.st_lsd_grund"))
@@ -239,12 +244,13 @@ def status(nummer, jetzt=None, a=None, laufend=None):
       from . import hinweise
       eig = hinweise.lager_tage(fam)
    except Exception:
+      _plog.debug("status: Zusatzwert", exc_info=True)
       eig = 0
    if eig:
       tage = min(eig, tage) if leer else eig
       grund = _K.verbinden([_K("erinnerung.eingestellt_chemie", chemie=_W(CHEMIE.get(fam, fam)), tage=eig),
                             _K("erinnerung.eingestellt_leer", tage=tage) if leer and tage < eig else None])
-   prog = "Entladen/Laden" if fam == "nicd" else "Laden"
+   prog = _T.kennung("Entladen/Laden") if fam == "nicd" else _T.kennung("Laden")
    empf = [_K("erinnerung.empf_sofort") if (fam == "blei" and leer) else _W(prog)]
    if fam in LITHIUM:
       empf = [_K("erinnerung.empf_lithium")]
@@ -264,6 +270,7 @@ def status(nummer, jetzt=None, a=None, laufend=None):
       try:
          st, wort, farbe, e = GES.kurzbewertung(nummer)
       except Exception:
+         _plog.debug("status: Kurzbewertung", exc_info=True)
          st, wort, e = 0, "", None
       if st >= 2:
          tage = max(1, tage // 2)
@@ -274,7 +281,7 @@ def status(nummer, jetzt=None, a=None, laufend=None):
             if p["kette"] or p["aussortieren"]:
                empf.append(_K("erinnerung.empf_pflege", titel=_W(p["titel"])))
          except Exception:
-            pass
+            _plog.debug("status: Empfehlung", exc_info=True)
    faellig = bezug + datetime.timedelta(days=tage)
    bis = _zeit(a["erinnert_bis"] if "erinnert_bis" in a.keys() else "")
    if bis and bis > faellig:
@@ -314,7 +321,7 @@ def spaeter(nummer, jetzt=None):
    bis = jetzt + datetime.timedelta(days=tage)
    with db() as c:
       c.execute("UPDATE akkus SET erinnert_bis=? WHERE nummer=?", (bis.strftime("%Y-%m-%d %H:%M"), nummer))
-   ereignis(nummer, None, "notiz", "Ladeerinnerung verschoben bis %s" % bis.strftime("%d.%m.%Y %H:%M"))
+   ereignis(nummer, None, "notiz", _T.t("c_erinnerung.lb_verschoben", "de") % bis.strftime("%d.%m.%Y %H:%M"))
    return bis
 
 
@@ -329,6 +336,7 @@ def pruefen(mitteilen=True, jetzt=None):
    try:
       faellig = sorted((r["nummer"] for r, s in alle(jetzt) if s["art"] == "faellig"), key=_nr_sort)
    except Exception:
+      _plog.exception("pruefen: Fälligkeitsprüfung liefert still „nichts fällig“")
       return []
    if faellig and mitteilen:
       from .alcconfig import ALCCONFIG
@@ -339,13 +347,12 @@ def pruefen(mitteilen=True, jetzt=None):
          # bleiben, Englisch über die Übersetzungstabelle) / notification in the program language, delivery in
          # German + English (German templates stay, English via the translation table)
          def _text(sp):
-            tr = (lambda x: x) if sp == "de" else (lambda x: _T.uebersetzen(x, sp))
             if len(faellig) == 1:
-               return tr("Akku %s sollte geladen werden.") % faellig[0]
-            return tr("%d Akkus sollten geladen werden: %s%s") % (len(faellig), ", ".join(faellig[:8]),
+               return _T.t("c_erinnerung.akku_laden", sp) % faellig[0]
+            return _T.t("c_erinnerung.akkus_laden", sp) % (len(faellig), ", ".join(faellig[:8]),
                                                                     " …" if len(faellig) > 8 else "")
          sp = _T.sprache()
-         kachel.mitteilung(_T.uebersetzen("Ladeerinnerung", sp), _text(sp), "erinnerung")
+         kachel.mitteilung(_T.t("c_erinnerung.ladeerinnerung", sp), _text(sp), "erinnerung")
          _zustellen(_text("de"), _text("en"))
          ALCCONFIG.put(NAME, "erinnerung_mitgeteilt", heute)
          _speichern()
@@ -364,6 +371,7 @@ def pruefen_aufgaben(mitteilen=True, jetzt=None):
    try:
       liste = faellige(jetzt)
    except Exception:
+      _plog.exception("pruefen_aufgaben: Aufgabenprüfung liefert still nichts")
       return {}
    erg = {}
    for f in liste:
@@ -385,9 +393,9 @@ def pruefen_aufgaben(mitteilen=True, jetzt=None):
                                              " …" if len(nrn) > 6 else ""))
             return " · ".join(teile)
          sp = _T.sprache()
-         kachel.mitteilung(_T.uebersetzen("Fällige Akku-Aufgaben", sp), _teile(sp), "erinnerung")
-         _zustellen("Fällige Akku-Aufgaben: " + _teile("de"),
-                    _T.uebersetzen("Fällige Akku-Aufgaben: ", "en") + _teile("en"))
+         kachel.mitteilung(_T.t("c_erinnerung.faellige", sp), _teile(sp), "erinnerung")
+         _zustellen(_T.t("c_erinnerung.faellige_text", "de") % _teile("de"),
+                    _T.t("c_erinnerung.faellige_text", "en") % _teile("en"))
          ALCCONFIG.put(NAME, "aufgaben_mitgeteilt", heute)
          _speichern()
    return erg
@@ -400,7 +408,7 @@ def _zustellen(text, text_en=None):
       from . import meldungen
       meldungen.melden("erinnerung", text, text_en=text_en)
    except Exception:
-      pass
+      _plog.exception("_zustellen: Erinnerung wird nicht zugestellt")
 
 
 def mitteilung_an(aufgabe):
@@ -411,7 +419,7 @@ def mitteilung_an(aufgabe):
    from .alcconfig import ALCCONFIG
    try:
       return bool(ALCCONFIG.get(NAME, "mitteilung_" + aufgabe, True))
-   except Exception:
+   except _AlcConfigError:
       return True
 
 
@@ -428,15 +436,15 @@ def einrichten(alc, menu):
    """Menüpunkte und Zeitgeber im Hauptprogramm anlegen.
    Create menu entries and the timer in the main program (check every PRUEF_STUNDEN, first after 8 s)."""
    menu.addSeparator()
-   a = menu.addAction("Fällig – wer braucht was …")
+   a = menu.addAction(_T.t("c_erinnerung.menue_faellig"))
    a.setMenuRole(QtGui.QAction.NoRole)
-   a.setToolTip("Lagerladung, Pflege, Formierung und Kapazitätstest – sortiert nach Fälligkeit")
+   a.setToolTip(_T.t("c_erinnerung.menue_faellig_tip"))
    a.triggered.connect(lambda: __import__("pyalc7t.fenster", fromlist=["x"]).zeigen("faellig", lambda: FaelligDialog(alc.ui)))
-   schalter = menu.addAction("Ladeerinnerungen")
+   schalter = menu.addAction(_T.t("c_erinnerung.menue_ladeerinnerungen"))
    schalter.setMenuRole(QtGui.QAction.NoRole)
    schalter.setCheckable(True)
    schalter.setChecked(eingeschaltet())
-   schalter.setToolTip("Gelagerte Akkus rechtzeitig nachladen: Mitteilung und Spalte „Nächste Ladung“")
+   schalter.setToolTip(_T.t("c_erinnerung.menue_ladeerinnerungen_tip"))
    def umschalten(an):
       # DE: beim Einschalten gleich prüfen. / EN: check right away when switched on.
       einschalten(an)
@@ -445,7 +453,7 @@ def einrichten(alc, menu):
    schalter.toggled.connect(umschalten)
    alc.erinnerung_schalter = schalter
    # Mitteilungen für die übrigen Aufgaben, je Art abschaltbar / notifications for the other tasks
-   um = menu.addMenu("Erinnerungen für Pflege und Tests")
+   um = menu.addMenu(_T.t("c_erinnerung.menue_pflege"))
    alc.aufgaben_schalter = {}
    for art, name in INTERVALL_ARTEN:
       if art == "lager":
@@ -494,6 +502,7 @@ def html_aufgaben(nummer, jetzt=None, sprache=None):
    try:
       liste = [f for f in aufgaben(jetzt, nummer=nummer) if f["aufgabe"] != "lager"]
    except Exception:
+      _plog.exception("html_aufgaben: Aufgabenliste verschwindet still")
       return ""
    if not liste:
       return ""
@@ -507,8 +516,8 @@ def html_aufgaben(nummer, jetzt=None, sprache=None):
 
 # --------------------------------------------------------------------------- Aufgaben und Intervalle
 # Aufgabenarten der Gesamtansicht „Fällig“ / task kinds of the overall "due" view
-INTERVALL_ARTEN = (("lager", "Lagerladung"), ("pflege", "Pflege"), ("formierung", "Formierung"),
-                   ("kaptest", "Kapazitätstest"))
+# Mac-App 0.9.3.1: Namen aus dem Katalog (deutsch, Anzeige über uebersetzen) / names from the catalogue (German)
+INTERVALL_ARTEN = tuple((k, _T.t("c_erinnerung.art_" + k, "de")) for k in ("lager", "pflege", "formierung", "kaptest"))
 ARTNAME = dict(INTERVALL_ARTEN)
 
 # Standard-Intervalle in Monaten je Zellchemie (0 = Aufgabe entfällt).
@@ -543,9 +552,9 @@ STANDARD_INTERVALLE = {
 
 # Programme, die als „ausgeführt“ zählen (Namen wie vorgaenge.programm / akkudb.PROGRAMME)
 # programs that count as "done" (names as in vorgaenge.programm)
-PFLEGE_PROG = ("Entladen/Laden", "Entladen", "Wartung", "Zyklisch", "Auffrischen", "Test", "Formieren")
-KAPTEST_PROG = ("Test", "Entladen/Laden", "Entladen", "Zyklisch", "Formieren")
-FORMIER_PROG = ("Formieren", "Auffrischen", "Zyklisch")
+PFLEGE_PROG = _T.kennung(("Entladen/Laden", "Entladen", "Wartung", "Zyklisch", "Auffrischen", "Test", "Formieren"))
+KAPTEST_PROG = _T.kennung(("Test", "Entladen/Laden", "Entladen", "Zyklisch", "Formieren"))
+FORMIER_PROG = _T.kennung(("Formieren", "Auffrischen", "Zyklisch"))
 
 
 def _json(text):
@@ -633,7 +642,7 @@ def spaeter_aufgabe(nummer, aufgabe, jetzt=None, tage=7):
       sp[aufgabe] = bis.strftime("%Y-%m-%d %H:%M")
       d["spaeter"] = sp
       c.execute("UPDATE akkus SET intervalle=? WHERE nummer=?", (json.dumps(d, ensure_ascii=False), nummer))
-   ereignis(nummer, None, "notiz", "Erinnerung „%s“ verschoben bis %s" % (ARTNAME.get(aufgabe, aufgabe),
+   ereignis(nummer, None, "notiz", _T.t("c_erinnerung.lb_aufgabe_verschoben", "de") % (ARTNAME.get(aufgabe, aufgabe),
                                                                             bis.strftime("%d.%m.%Y %H:%M")))
    return bis
 
@@ -683,7 +692,7 @@ def _akku_aufgaben(r, vorgaenge, jetzt, laufend, mit_lager=True):
       if s["art"] in ("faellig", "bald", "ok") and s["faellig"]:
          f = dict(nummer=nr, bezeichnung=bez, familie=fam, chemie=CHEMIE.get(fam, ""), aufgabe="lager",
                   aufgabe_name=ARTNAME["lager"], faellig=s["faellig"], zuletzt=s["zuletzt"], grund=s["grund"],
-                  programm=s.get("programm", "Laden"), empfehlung=s["empfehlung"], art=s["art"],
+                  programm=s.get("programm", _T.kennung("Laden")), empfehlung=s["empfehlung"], art=s["art"],
                   quelle=iv["lager"][1], monate=iv["lager"][0])
          f["text"] = s["text"] if s["art"] != "ok" else _K("erinnerung.am", datum=_D(s["faellig"]))
          erg.append(f)
@@ -698,22 +707,22 @@ def _akku_aufgaben(r, vorgaenge, jetzt, laufend, mit_lager=True):
    formier_offen = False
    if m_f and not vorgaenge:
       formier_offen = True
-      neu("formierung", min(basis, jetzt), None, _K("erinnerung.formierung_neu"), "Formieren")
+      neu("formierung", min(basis, jetzt), None, _K("erinnerung.formierung_neu"), _T.kennung("Formieren"))
    elif m_f and ok:
       letzt = ende(ok[-1])
       neu("formierung", _plus_monate(letzt, m_f), letzt,
-          _K("erinnerung.formierung_wieder", monate=int(m_f)), "Formieren")
+          _K("erinnerung.formierung_wieder", monate=int(m_f)), _T.kennung("Formieren"))
    # Kapazitätstest / capacity test
    m_k = iv["kaptest"][0]
    if m_k and not formier_offen:
       tests = [v for v in ok if v["programm"] in KAPTEST_PROG]
       if tests:
          letzt = ende(tests[-1])
-         neu("kaptest", _plus_monate(letzt, m_k), letzt, _K("erinnerung.kaptest_alle", monate=int(m_k)), "Test")
+         neu("kaptest", _plus_monate(letzt, m_k), letzt, _K("erinnerung.kaptest_alle", monate=int(m_k)), _T.kennung("Test"))
       elif ok:
-         neu("kaptest", ende(ok[0]), None, _K("erinnerung.kaptest_nie"), "Test")
+         neu("kaptest", ende(ok[0]), None, _K("erinnerung.kaptest_nie"), _T.kennung("Test"))
       elif not vorgaenge:
-         neu("kaptest", min(basis, jetzt), None, _K("erinnerung.kaptest_keine"), "Test")
+         neu("kaptest", min(basis, jetzt), None, _K("erinnerung.kaptest_keine"), _T.kennung("Test"))
    # Pflege / care
    m_p = iv["pflege"][0]
    if m_p and ok:
@@ -753,6 +762,7 @@ def aufgaben(jetzt=None, nummer=None, mit_lager=True):
       try:
          erg += _akku_aufgaben(r, je.get(r["nummer"], []), jetzt, laufend, mit_lager)
       except Exception:
+         _plog.exception("aufgaben: Akku fällt still aus der Fälligkeitsliste")
          continue
    rang = {"faellig": 0, "bald": 1, "ok": 2}
    erg.sort(key=lambda f: (rang[f["art"]], f["faellig"], _nr_sort(f["nummer"]), f["aufgabe"]))
@@ -785,34 +795,33 @@ class FaelligDialog(QtWidgets.QDialog):
       """Suche, Aufgabenfilter, Tabelle und Knöpfe aufbauen. / build search, task filter, table and buttons."""
       super().__init__(parent)
       from .akkudb import hilfeknopf
-      self.setWindowTitle("Fällig – wer braucht als nächstes was")
+      self.setWindowTitle(_T.t("c_erinnerung.faellig_titel"))
       self.resize(1180, 520)
       self.ergebnis = None
       lay = QtWidgets.QVBoxLayout(self)
-      self.aus_hinweis = QtWidgets.QLabel("Die Ladeerinnerungen sind ausgeschaltet (Menü Akkus → Ladeerinnerungen). "
-                                          "Die Liste zeigt trotzdem, was fällig wäre.")
+      self.aus_hinweis = QtWidgets.QLabel(_T.t("c_erinnerung.aus_hinweis"))
       self.aus_hinweis.setStyleSheet("color: #c60")
       self.aus_hinweis.setWordWrap(True)
       self.aus_hinweis.setVisible(not eingeschaltet())
       lay.addWidget(self.aus_hinweis)
       oben = QtWidgets.QHBoxLayout()
-      self.suche = QtWidgets.QLineEdit(); self.suche.setPlaceholderText("Suchen: Nummer, Bezeichnung, Typ, Chemie, Grund …")
+      self.suche = QtWidgets.QLineEdit(); self.suche.setPlaceholderText(_T.t("c_erinnerung.suchen_tip"))
       self.suche.setClearButtonEnabled(True)
       self.suche.textChanged.connect(self.laden)
       oben.addWidget(self.suche, 1)
       self.art = QtWidgets.QComboBox()
-      self.art.addItem("alle Aufgaben", None)
+      self.art.addItem(_T.t("c_erinnerung.alle_aufgaben"), None)
       for a, n in INTERVALL_ARTEN:
-         self.art.addItem(n, a)
+         self.art.addItem(_T.uebersetzen(n), a)
       self.art.currentIndexChanged.connect(self.laden)
       oben.addWidget(self.art)
-      self.alle = QtWidgets.QCheckBox("auch nicht fällige zeigen")
+      self.alle = QtWidgets.QCheckBox(_T.t("c_erinnerung.nicht_faellige"))
       self.alle.toggled.connect(self.laden)
       oben.addWidget(self.alle)
       lay.addLayout(oben)
       self.tab = QtWidgets.QTableWidget(0, 8)
-      self.tab.setHorizontalHeaderLabels(["Nummer", "Bezeichnung", "Chemie", "Aufgabe", "zuletzt", "fällig",
-                                          "Grund", "Programm"])
+      self.tab.setHorizontalHeaderLabels([_T.t("c_erinnerung.sp_" + k) for k in (
+         "nummer", "bezeichnung", "chemie", "aufgabe", "zuletzt", "faellig", "grund", "programm")])
       self.tab.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
       self.tab.setSelectionMode(QtWidgets.QAbstractItemView.SingleSelection)
       self.tab.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
@@ -823,15 +832,15 @@ class FaelligDialog(QtWidgets.QDialog):
       lay.addWidget(self.tab, 1)
       self.anzahl = QtWidgets.QLabel(); self.anzahl.setStyleSheet("color: gray"); lay.addWidget(self.anzahl)
       knopf = QtWidgets.QHBoxLayout()
-      for text, fn in (("Im Schnellstart starten", self.schnellstart), ("Akku öffnen", self.akku_oeffnen),
-                       ("Später erinnern", self.spaeter), ("Aufgabe für diesen Akku aus", self.aus),
-                       ("Intervalle …", self.intervalle)):
+      for text, fn in ((_T.t("c_erinnerung.k_schnellstart"), self.schnellstart), (_T.t("c_erinnerung.k_oeffnen"), self.akku_oeffnen),
+                       (_T.t("c_erinnerung.k_spaeter"), self.spaeter), (_T.t("c_erinnerung.k_aus"), self.aus),
+                       (_T.t("c_erinnerung.k_intervalle"), self.intervalle)):
          b = QtWidgets.QPushButton(text); b.clicked.connect(fn); knopf.addWidget(b)
       knopf.addStretch(1)
-      knopf.addWidget(hilfeknopf(self, "faellig", "Hilfe"))
-      zu = QtWidgets.QPushButton("Schließen"); zu.clicked.connect(self.reject); knopf.addWidget(zu)
+      knopf.addWidget(hilfeknopf(self, "faellig", _T.t("c_erinnerung.hilfe")))
+      zu = QtWidgets.QPushButton(_T.t("knopf.schliessen")); zu.clicked.connect(self.reject); knopf.addWidget(zu)
       lay.addLayout(knopf)
-      unten = QtWidgets.QLabel("Doppelklick öffnet den Akku. Ausgemusterte Akkus erscheinen nicht.")
+      unten = QtWidgets.QLabel(_T.t("c_erinnerung.unten"))
       unten.setStyleSheet("color: gray"); lay.addWidget(unten)
       self.laden()
 
@@ -845,6 +854,7 @@ class FaelligDialog(QtWidgets.QDialog):
       try:
          liste = aufgaben(jetzt)
       except Exception:
+         _plog.exception("FaelligDialog.laden: Dialog zeigt leere Fälligkeiten statt Fehler")
          liste = []
       daten = [f for f in liste if (self.alle.isChecked() or f["art"] in ("faellig", "bald"))
                and (art is None or f["aufgabe"] == art)
@@ -883,8 +893,8 @@ class FaelligDialog(QtWidgets.QDialog):
          self.tab.selectRow(0)
       nf = sum(1 for f in daten if f["art"] == "faellig")
       nb = sum(1 for f in daten if f["art"] == "bald")
-      self.anzahl.setText("%d fällig, %d in den nächsten %d Tagen" % (nf, nb, BALD_TAGE) if (nf or nb)
-                          else "Zur Zeit ist nichts fällig.")
+      self.anzahl.setText(_T.t("c_erinnerung.anzahl", faellig=nf, bald=nb, tage=BALD_TAGE) if (nf or nb)
+                          else _T.t("c_erinnerung.nichts_faellig"))
 
    def gewaehlt(self):
       """(Nummer, Aufgabe) der markierten Zeile oder (None, None).
@@ -900,7 +910,7 @@ class FaelligDialog(QtWidgets.QDialog):
       for f in self.daten:
          if f["nummer"] == nr and f["aufgabe"] == aufgabe:
             return f["programm"]
-      return "Laden"
+      return _T.kennung("Laden")
 
    def schnellstart(self):
       """Akku und passendes Programm in den Schnellstart übernehmen und den Dialog schließen.
@@ -912,13 +922,13 @@ class FaelligDialog(QtWidgets.QDialog):
       alc = _ALC[0]
       ss = getattr(alc, "schnellstart", None)
       if ss is None:
-         QtWidgets.QMessageBox.information(self, "Schnellstart", "Der Schnellstart ist nicht verfügbar."); return
+         QtWidgets.QMessageBox.information(self, _T.t("c_erinnerung.schnellstart"), _T.t("c_erinnerung.schnellstart_fehlt")); return
       prog = self._programm(nr, aufgabe)
       ss.kanal_auto = True
       ss.nummer.setText(nr)
       # Formieren/Wartung können nicht alle Geräte – dann Ersatzprogramm / fallback if the device lacks it
-      for p in {"Formieren": ("Formieren", "Auffrischen", "Zyklisch"),
-                "Entladen/Laden": ("Entladen/Laden", "Wartung")}.get(prog, (prog,)):
+      for p in _T.kennung({"Formieren": ("Formieren", "Auffrischen", "Zyklisch"),
+                           "Entladen/Laden": ("Entladen/Laden", "Wartung")}).get(prog, (prog,)):
          idx = ss.funktion.findText(p)
          if idx >= 0:
             break
@@ -961,23 +971,22 @@ class FaelligDialog(QtWidgets.QDialog):
       if not nr:
          return
       name = ARTNAME.get(aufgabe, aufgabe)
-      if QtWidgets.QMessageBox.question(self, name,
-            "Für Akku %s nicht mehr an „%s“ erinnern?\n\n"
-            "Wieder einschalten: Akku bearbeiten → Intervalle …" % (nr, name)) != QtWidgets.QMessageBox.Yes:
+      if QtWidgets.QMessageBox.question(self, _T.uebersetzen(name),
+            _T.t("c_erinnerung.aus_frage", nr=nr, name=_T.uebersetzen(name))) != QtWidgets.QMessageBox.Yes:
          return
       from .akkudb import ereignis
       if aufgabe == "lager":
          einstellung_setzen(nr, "aus")
       else:
          intervalle_setzen({aufgabe: 0}, nummer=nr)
-      ereignis(nr, None, "notiz", "Erinnerung „%s“ für diesen Akku ausgeschaltet" % name)
+      ereignis(nr, None, "notiz", _T.t("c_erinnerung.lb_ausgeschaltet", "de") % name)
       self.laden()
 
    def intervalle(self):
       """Intervall-Dialog für den gewählten Akku öffnen. / open the interval dialog for the selected battery."""
       nr, _ = self.gewaehlt()
       if not nr:
-         QtWidgets.QMessageBox.information(self, "Intervalle", "Bitte zuerst einen Akku in der Liste wählen."); return
+         QtWidgets.QMessageBox.information(self, _T.t("c_erinnerung.intervalle"), _T.t("c_erinnerung.akku_waehlen")); return
       IntervalleDialog(self, nummer=nr).exec()
       self.laden()
 
@@ -994,7 +1003,7 @@ class IntervalleDialog(QtWidgets.QDialog):
       self.nummer, self.vorlage_id = nummer, vorlage_id
       if nummer is not None:
          a = akku(nummer)
-         titel = "Intervalle für Akku %s" % nummer
+         titel = _T.t("c_erinnerung.intervalle_akku", nr=nummer)
          eigen = intervalle_lesen(nummer=nummer)
          # geerbt: Akkutyp bzw. Standard / inherited: type or default
          geerbt = intervalle(_OhneEigene(a)) if a is not None else {}
@@ -1002,44 +1011,37 @@ class IntervalleDialog(QtWidgets.QDialog):
       else:
          with db() as c:
             v = c.execute("SELECT * FROM vorlagen WHERE id=?", (vorlage_id,)).fetchone()
-         titel = "Intervalle für Akkutyp „%s“" % (v["name"] if v else "?")
+         titel = _T.t("c_erinnerung.intervalle_typ", name=v["name"] if v else "?")
          eigen = intervalle_lesen(vorlage_id=vorlage_id)
          fam = familie(v)
          geerbt = {art: (STANDARD_INTERVALLE.get(fam, STANDARD_INTERVALLE["nimh"])[art], "standard")
                    for art, _ in INTERVALL_ARTEN}
       self.setWindowTitle(titel)
       lay = QtWidgets.QVBoxLayout(self)
-      kopf = QtWidgets.QLabel(_T.uebersetzen("Zellchemie: <b>%s</b>. Ohne Haken gilt der vererbte Wert (%s). "
-                              "0 Monate = Aufgabe aus." % (CHEMIE.get(fam, fam),
-                              # DE: 0.9.3: Zusatz in der Programmsprache, die ganze Zeile auch schon vor dem Anzeigen
-                              # EN: 0.9.3: addition in the program language, the whole line even before showing
-                              "Akkutyp oder Standard der Zellchemie" if nummer is not None
-                              else "Standard der Zellchemie")))
+      kopf = QtWidgets.QLabel(_T.t("c_erinnerung.kopf", chemie=_T.uebersetzen(CHEMIE.get(fam, fam)),
+                              # DE: 0.9.3: Zusatz in der Programmsprache / EN: 0.9.3: addition in the program language
+                              quelle=_T.t("c_erinnerung.quelle_typ") if nummer is not None else _T.t("c_erinnerung.quelle_standard")))
       kopf.setWordWrap(True)
       lay.addWidget(kopf)
       form = QtWidgets.QFormLayout()
       self.felder = {}
       for art, name in INTERVALL_ARTEN:
-         an = QtWidgets.QCheckBox("eigener Wert")
-         sp = QtWidgets.QSpinBox(); sp.setRange(0, 120); sp.setSuffix(" Monate"); sp.setSpecialValueText("aus")
+         an = QtWidgets.QCheckBox(_T.t("c_erinnerung.eigener_wert"))
+         sp = QtWidgets.QSpinBox(); sp.setRange(0, 120); sp.setSuffix(_T.t("c_erinnerung.monate_suffix")); sp.setSpecialValueText(_T.t("c_erinnerung.aus"))
          m, quelle = geerbt.get(art, (0, "standard"))
          sp.setValue(eigen.get(art, m))
          an.setChecked(art in eigen)
          sp.setEnabled(art in eigen)
          an.toggled.connect(sp.setEnabled)
-         # DE: Mac-App 0.9.3 (B5): Teilstücke in der Programmsprache / EN: 0.9.3 (B5): pieces in the program language
-         u = _T.uebersetzen
-         info = QtWidgets.QLabel(u("vererbt: %s (%s)") % (u("alle %d Monate" % m) if m else u("aus"),
-                                                          u({"typ": "Akkutyp", "standard": "Standard"}.get(quelle, quelle))))
+         info = QtWidgets.QLabel(_T.t("c_erinnerung.vererbt", wert=_T.t("c_erinnerung.alle_monate", n=m) if m else _T.t("c_erinnerung.aus"),
+                                      quelle={"typ": _T.t("c_erinnerung.q_akkutyp"), "standard": _T.t("c_erinnerung.q_standard")}.get(quelle, quelle)))
          info.setStyleSheet("color: gray")
          w = QtWidgets.QWidget(); h = QtWidgets.QHBoxLayout(w); h.setContentsMargins(0, 0, 0, 0)
          h.addWidget(an); h.addWidget(sp); h.addWidget(info); h.addStretch(1)
          form.addRow(_T.uebersetzen(name) + ":", w)
          self.felder[art] = (an, sp)
       lay.addLayout(form)
-      hinweis = QtWidgets.QLabel(_T.uebersetzen("Lagerladung: Die Einstellung „Ladeerinnerung“ beim Akku (alle … Monate / aus) hat Vorrang; "
-                                 "der Standard richtet sich zusätzlich nach Ladezustand und Gesundheit. "
-                                 "Formierung: Neu-Akkus ohne Vorgänge sofort, sonst nach so vielen Monaten ohne Benutzung."))
+      hinweis = QtWidgets.QLabel(_T.t("c_erinnerung.intervall_hinweis"))
       hinweis.setWordWrap(True); hinweis.setStyleSheet("color: gray")
       lay.addWidget(hinweis)
       bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Save | QtWidgets.QDialogButtonBox.Cancel)

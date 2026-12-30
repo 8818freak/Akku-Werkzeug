@@ -19,6 +19,9 @@ pre code { background: none; padding: 0; }
 .tip { background: #e8f3ff; border-left: 4px solid #3a7bd5; padding: 4pt 8pt; margin: 6pt 0; }
 .ungeprueft { background: #f1ecff; border-left: 4px solid #7a5bc7; padding: 4pt 8pt; margin: 6pt 0; }
 img { max-width: 100%; height: auto; }
+.bild { margin: 8pt 0 2pt 0; }
+.bild img { border: 1px solid #ccc; }
+.bu { color: #555; font-size: 9.5pt; margin-bottom: 10pt; }
 .inhalt a { text-decoration: none; }
 .inhalt ol { list-style: none; counter-reset: nr; padding-left: 1.6em; }
 .inhalt li { counter-increment: nr; }
@@ -26,8 +29,9 @@ img { max-width: 100%; height: auto; }
 @media print {
   h2 { page-break-before: always; }
   h2.erste { page-break-before: avoid; }
-  table.t, pre, .hinweis, .warnung, .ungeprueft { page-break-inside: avoid; }
+  .bild, table.t, pre, .hinweis, .warnung, .ungeprueft { page-break-inside: avoid; }
   h2, h3 { page-break-after: avoid; break-after: avoid; }
+  .bu { page-break-before: avoid; break-before: avoid; }
   a { color: #1f4f8f; }
 }
 </style>
@@ -37,7 +41,7 @@ img { max-width: 100%; height: auto; }
 <p class="kopf"><img src="../gemeinsam/kopf.png" alt="" style="height:22mm;width:auto"></p>
 <h1>Mathias Akku-Werkzeug</h1>
 <p style="margin-top:-8px;color:#555">Handbuch „Einrichtung und Verwaltung“ · für macOS, Windows, Linux, Raspberry Pi und Android</p>
-<p>Fassung <span class="fassung">0.9.3</span> · Stand: 27.12.2026<br>
+<p>Fassung <span class="fassung">0.9.3.1</span> · Stand: 29.12.2026<br>
 Lizenz: GNU General Public License, Version 2 oder später (GPL v2+), wie das Original. Das Programm ist aus pyALC7T von Joachim Siebold hervorgegangen, das auf ALC7t von Frank Steinberg beruht (<a href="#dank">Dank und Ursprung</a>). Es gibt keine Gewährleistung.</p>
 <p class="download" style="font-size:12pt;margin:6pt 0;padding:4pt 8pt;background:#eef5ec;border-left:4px solid #3a8a3a"><b>Herunterladen:</b> <a href="https://github.com/8818freak/Akku-Werkzeug/releases">github.com/8818freak/Akku-Werkzeug/releases</a></p>
 
@@ -62,7 +66,7 @@ Lizenz: GNU General Public License, Version 2 oder später (GPL v2+), wie das Or
   </ol></li>
 <li><a href="#pi">Raspberry Pi</a>
   <ol>
-  <li><a href="#pi-karte">Karte schreiben</a></li>
+  <li><a href="#pi-karte">Karte vorbereiten</a></li>
   <li><a href="#pi-erststart">Erster Start ohne Internet</a></li>
   <li><a href="#pi-assistent">Einrichtungsassistent im Browser</a></li>
   <li><a href="#pi-netzdienste">Abgeschaltete Netzdienste</a></li>
@@ -170,14 +174,14 @@ geprüft ist, steht in der <a href="../bedienung/bedienung.de.html#pruefstand">�
 <tr><td><b>Dienst ohne Bildschirm</b></td><td>Dasselbe ohne Fenster und ohne Qt: Ladegeräte abfragen, Meßdateien schreiben, Schnittstellen bedienen. Aufruf mit <code>--dienst</code>.</td><td>Wer das Ladegerät an einem Raspberry Pi, in einer VM oder als Hintergrunddienst betreiben will (<a href="#dienst">Kapitel 6</a>).</td></tr>
 <tr><td><b>Webseite</b></td><td>Wird vom Programm oder vom Dienst selbst angeboten (Port 8657). Übersicht, Ladelotse, Akkus, Auswertung, Meldungen, Einstellungen/Konto.</td><td>Wer im Heimnetz mit Browser, Tablet oder Bedienfeld zusehen oder bedienen will.</td></tr>
 <tr><td><b>Android-App</b></td><td>Begleit-App: Übersicht, Ladelotse, Akkus, Etikett scannen, Meldungen als Benachrichtigung.</td><td>Wer am Handy Meldungen bekommen und Etiketten scannen möchte (<a href="#android">Kapitel 4</a>).</td></tr>
-<tr><td><b>Raspberry Pi</b> (Abbild bzw. Debian-Paket)</td><td>Fertig eingerichteter Dienst mit Einrichtungsassistent im Browser.</td><td>Wer einen kleinen, ständig laufenden Rechner am Ladegerät möchte (<a href="#pi">Kapitel 3</a>).</td></tr>
+<tr><td><b>Raspberry Pi</b> (Raspberry Pi OS Lite mit Ordner „Akku-Werkzeug-Pi“ bzw. Debian-Paket)</td><td>Fertig eingerichteter Dienst mit Einrichtungsassistent im Browser.</td><td>Wer einen kleinen, ständig laufenden Rechner am Ladegerät möchte (<a href="#pi">Kapitel 3</a>).</td></tr>
 </table>
 <p>Die Gliederung ist in Webseite und App gleich: <b>Übersicht – Ladelotse – Akkus – Auswertung – Meldungen – Einstellungen/Konto</b>. Das Programm behält seine Menüleiste.</p>
 <p>Typische Aufbauten:</p>
 <ul>
 <li><b>Nur Programm:</b> Ladegerät am Mac oder PC, Programm starten, fertig. Keine Schnittstelle nötig.</li>
 <li><b>Programm plus Handy:</b> Im Programm die Webseite für das Heimnetz einschalten und das Handy per Code koppeln (<a href="#kopplung">Kapitel 8</a>).</li>
-<li><b>Raspberry Pi am Ladegerät:</b> Pi mit Abbild, Ladegeräte per USB, Bedienung über Browser und App. Das Programm am Rechner ist dann nicht nötig.</li>
+<li><b>Raspberry Pi am Ladegerät:</b> Pi mit Raspberry Pi OS Lite und Akku-Werkzeug, Ladegeräte per USB, Bedienung über Browser und App. Das Programm am Rechner ist dann nicht nötig.</li>
 <li><b>Mit Hausautomation:</b> zusätzlich MQTT zu Home Assistant, IP-Symcon oder einer AGFEO-Anlage (<a href="#schnittstellen">Kapitel 10</a>).</li>
 </ul>
 <div class="hinweis">Ein Ladegerät kann immer nur von <b>einem</b> Programm geöffnet werden. Programmfenster und Dienst dürfen also nicht gleichzeitig dasselbe Gerät bedienen.</div>
@@ -185,7 +189,7 @@ geprüft ist, steht in der <a href="../bedienung/bedienung.de.html#pruefstand">�
 <h3 id="hardware">1.2 Hardware-Empfehlung</h3>
 <table class="t">
 <tr><th>Teil</th><th>Empfehlung</th></tr>
-<tr><td>Raspberry Pi</td><td><b>Mindestens Raspberry Pi 3 Model B V1.2</b> (1 GB RAM, 100-MBit-LAN). Darauf ist der Dienst ausgelegt; er braucht ohne Qt nur rund 32 MB Arbeitsspeicher. Pi 3 B+, Zero 2 W, 4 und 5 gehen ebenso (ein Abbild für alle, 64 Bit). Für viele Ladegeräte hat ein Pi 4 mehr Reserve.</td></tr>
+<tr><td>Raspberry Pi</td><td><b>Mindestens Raspberry Pi 3 Model B V1.2</b> (1 GB RAM, 100-MBit-LAN). Darauf ist der Dienst ausgelegt; er braucht ohne Qt nur rund 32 MB Arbeitsspeicher. Pi 3 B+, Zero 2 W, 4 und 5 gehen ebenso (ein System für alle, 64 Bit). Für viele Ladegeräte hat ein Pi 4 mehr Reserve.</td></tr>
 <tr><td>Netzteil</td><td>Ein gutes Netzteil, für den Pi 3 B 5 V / 2,5 A (Micro-USB) oder PoE-Splitter. Schwache Netzteile verursachen Abstürze und beschädigte Karten.</td></tr>
 <tr><td>SD-Karte</td><td>Markenkarte ab 16 GB. Dauerbetrieb schont man mit den Schaltern aus <a href="#pi-schalter">Abschnitt 3.5</a>.</td></tr>
 <tr><td>USB-Seriell-Adapter</td><td><b>Prolific PL2303 oder FTDI mit echtem Chip.</b> CH340 und CP210x gehen auch. Ein gefälschter PL2303 läuft unter Linux und unter neuen Windows-Treibern oft nicht (Windows: „Code 10“). Das ALC 8500-2 hat seinen Adapter (CP2102) schon eingebaut.</td></tr>
@@ -204,12 +208,12 @@ geprüft ist, steht in der <a href="../bedienung/bedienung.de.html#pruefstand">�
 </ul>
 
 <h3 id="pruefstand">1.4 Was auf echter Hardware geprüft ist</h3>
-<p>Fassung <span class="fassung">0.9.3</span> ist eine Beta. Viele Teile sind nur nachgestellt geprüft (Emulator, Attrappen, VM). Ehrlich aufgelistet (der Prüfstand je Ladegerät steht in der <a href="../bedienung/bedienung.de.html#pruefstand">Bedienungsanleitung</a> und ausführlich in <a href="../schnittstellen/schnittstellen.de.html#geraete">Schnittstellen und Treiber</a>):</p>
+<p>Fassung <span class="fassung">0.9.3.1</span> ist eine Beta. Viele Teile sind nur nachgestellt geprüft (Emulator, Attrappen, VM). Ehrlich aufgelistet (der Prüfstand je Ladegerät steht in der <a href="../bedienung/bedienung.de.html#pruefstand">Bedienungsanleitung</a> und ausführlich in <a href="../schnittstellen/schnittstellen.de.html#geraete">Schnittstellen und Treiber</a>):</p>
 <table class="t">
 <tr><th>Teil</th><th>Stand</th></tr>
 <tr><td>Programm am Mac mit ALC 7000 Expert</td><td>im Alltag benutzt</td></tr>
 <tr><td>Etikettendruck Dymo LabelWriter 320 mit Rolle 11353</td><td>von Mathias geprüft (einzige geprüfte Kombination)</td></tr>
-<tr><td>Raspberry-Pi-Abbild</td><td><b>auf echter Pi-Hardware ungetestet.</b> Paket, Dienst und Erststart sind am Mac mit Attrappen geprüft.</td></tr>
+<tr><td>Raspberry Pi (Imager + Ordner „Akku-Werkzeug-Pi“)</td><td><b>auf echter Pi-Hardware ungetestet.</b> Paket, Dienst, Erststart und Mac-Starter sind am Mac mit Attrappen geprüft, der Windows-Starter in einer Windows-VM.</td></tr>
 <tr><td>Schalter des Pi (SD schonen, Netzablage, Hotspot, Drucker, USV)</td><td>nur auf Syntax geprüft</td></tr>
 <tr><td>Windows-Programm</td><td>in einer Windows-VM gebaut und kurz bedient; <b>Etikettendruck unter Windows ungeprüft</b></td></tr>
 <tr><td>Linux-Programm</td><td>nur nachgestellt geprüft</td></tr>
@@ -279,30 +283,98 @@ cd ALC7000-Mac
 
 <!-- ================================================================== -->
 <h2 id="pi">3. Raspberry Pi</h2>
-<p>Für den Pi gibt es ein fertiges Abbild auf Grundlage von Raspberry Pi OS Lite (Debian 13 „trixie“, 64 Bit, Python 3.13). Darauf läuft der Dienst ohne Bildschirm mit Einrichtungsassistent im Browser.</p>
-<div class="ungeprueft"><b>Ungeprüft:</b> Das Abbild ist auf echter Pi-Hardware noch nicht getestet. Paketaufbau, Dienst ohne Qt, Einrichtung, Kopplung und der Erststart (mit Attrappen) sind am Mac geprüft. Rückmeldungen sind besonders willkommen.</div>
+<p>Auf dem Pi läuft der Dienst ohne Bildschirm mit Einrichtungsassistent im Browser. Grundlage ist das offizielle <b>Raspberry Pi OS Lite</b> (64 Bit, Debian 13 „trixie“, Python 3.13). Ein eigenes Abbild gibt es seit 0.9.3.1 nicht mehr: Man schreibt die Karte mit dem offiziellen <b>Raspberry Pi Imager</b> und legt danach den Ordner „Akku-Werkzeug-Pi“ auf die Karte. Python braucht man dafür nicht, Verwalterrechte nur für den Imager.</p>
+<div class="ungeprueft"><b>Ungeprüft:</b> Dieser Weg ist auf echter Pi-Hardware noch nicht getestet. Paketaufbau, Dienst ohne Qt, Einrichtung, Kopplung, der Erststart (mit Attrappen) und der Mac-Starter (mit Probe-Ordnern und einem FAT-Laufwerk) sind am Mac geprüft; der Windows-Starter wird in einer Windows-VM geprüft. Rückmeldungen sind besonders willkommen.</div>
 
-<h3 id="pi-karte">3.1 Karte schreiben</h3>
-<p><b>Die SD-Karte schreibt der Nutzer selbst.</b> Dafür braucht man Verwalterrechte am eigenen Rechner. Vorher die Prüfsumme kontrollieren:</p>
-<pre><code>shasum -a 256 -c akkuwerkzeug-0.9-test.img.sha256     # muß „OK“ melden</code></pre>
-<p><b>Weg 1, Raspberry Pi Imager:</b> „Eigenes Abbild“ (Use custom) wählen, die Karte wählen, schreiben. Die Frage nach eigenen Einstellungen (Benutzer, WLAN, SSH) mit <b>Nein</b> beantworten: Das Abbild bringt seine Ersteinrichtung selbst mit, eigene Einstellungen würden sie überschreiben.</p>
-<p><b>Weg 2, Terminal am Mac – ein Befehl mit Sicherheitsprüfung:</b> Zuerst mit <code>diskutil list</code> die Kartennummer
-bestimmen (im Beispiel <code>disk4</code>) und mit <code>diskutil info /dev/disk4 | grep "Disk Size"</code> die genaue Größe in
-Byte ablesen (Zahl in Klammern, im Beispiel 31637635072). Beides vorne in die Zeile eintragen und die Zeile im Ordner des Abbilds
-ausführen. Sie schreibt <b>nur</b>, wenn die Nummer zu einem <b>Wechseldatenträger</b> (SD-Karte, USB-Stick) mit <b>genau dieser Größe</b> gehört; sonst
-meldet sie „ABBRUCH“ und tut nichts. Eine falsche Nummer kann so kein anderes Laufwerk überschreiben.</p>
-<pre><code>D=disk4; G=31637635072; [ "$(diskutil info -plist /dev/$D | plutil -extract TotalSize raw -)" = "$G" ] &amp;&amp; [ "$(diskutil info -plist /dev/$D | plutil -extract RemovableMedia raw -)" = true ] &amp;&amp; diskutil unmountDisk /dev/$D &amp;&amp; sudo dd if=akkuwerkzeug-0.9-test.img of=/dev/r$D bs=4m status=progress &amp;&amp; sync &amp;&amp; diskutil eject /dev/$D &amp;&amp; echo "FERTIG – Karte kann raus" || echo "ABBRUCH oder Fehler – nichts weiter tun"</code></pre>
-<p><code>sudo</code> fragt nach dem Anmeldekennwort des Mac; die Eingabe bleibt unsichtbar. Das Schreiben dauert etwa 2–5 Minuten.</p>
-<p>Meldet macOS danach „Das eingelegte Volume kann nicht gelesen werden“: <b>Auswerfen</b> wählen, nicht „Initialisieren“.</p>
+<h3 id="pi-karte">3.1 Karte vorbereiten</h3>
+<p><b>Was man braucht:</b></p>
+<ul>
+<li>Raspberry Pi 3 B oder neuer, microSD-Karte ab 8 GB, LAN-Kabel, gutes Netzteil (<a href="#hardware">Abschnitt 1.2</a>).</li>
+<li>Den <b>Raspberry Pi Imager</b> für Mac oder Windows, nur von der Herstellerseite: <a href="https://www.raspberrypi.com/software/">https://www.raspberrypi.com/software/</a>. Das Betriebssystem lädt der Imager selbst. Beschreibung von Raspberry Pi OS: <a href="https://www.raspberrypi.com/software/operating-systems/">https://www.raspberrypi.com/software/operating-systems/</a>.</li>
+<li>Das Zip <code>Akku-Werkzeug-&lt;Fassung&gt;-Pi-Karte.zip</code> von der Seite des Akku-Werkzeugs, <b>ganz ausgepackt</b>. Darin liegt der Ordner „Akku-Werkzeug-Pi“ mit den Startern, einer Kurzanleitung (<code>LIESMICH.txt</code>) und dem Ordner <code>akkuwerkzeug</code> (Paket, Zusatzpakete für den Start ohne Internet, Ersteinrichtung, Prüfsummen).</li>
+</ul>
+
+<p><b>Schritt 1 – Imager: Gerät, Betriebssystem, Karte.</b> Den Imager starten. Unter „Gerät“ das Pi-Modell wählen. Unter „Betriebssystem“ <i>Raspberry Pi OS (other)</i> → <b>Raspberry Pi OS Lite (64-bit)</b> wählen. Unter „Speicher“ die SD-Karte wählen. Vorsicht: Alles auf der Karte wird gelöscht.</p>
+<div class="bild"><img src="bilder/pi_imager_geraet_os_karte.png" alt="Imager: Modell wählen" style="width:60%"></div>
+<p class="bu">Raspberry Pi Imager (Mac): Der Imager führt Schritt für Schritt durch Modell, Betriebssystem, Speicher und Anpassung.</p>
+<div class="bild"><img src="bilder/pi_imager_os_lite.png" alt="Imager: Raspberry Pi OS Lite (64-bit)" style="width:60%"></div>
+<p class="bu">Betriebssystem: <b>Raspberry Pi OS Lite (64-bit)</b> markiert.</p>
+
+<p><b>Schritt 2 – Anpassungen setzen.</b> Der Imager bietet vor dem Schreiben Anpassungen an. <b>Bitte setzen</b>, mindestens Benutzer und Kennwort:</p>
+<table class="t">
+<tr><th>Anpassung</th><th>Empfehlung</th></tr>
+<tr><td>Rechnername (Hostname)</td><td><code>akkuwerkzeug</code> – dann heißt die Webseite <code>http://akkuwerkzeug.local:8657/</code>. Ein anderer Name geht auch; die Adresse heißt dann entsprechend.</td></tr>
+<tr><td>Benutzername und Kennwort</td><td>Frei wählen und aufschreiben. Sie gelten für SSH und Notfälle am Pi, <b>nicht</b> für die Webseite (deren Paßwort legt man später im Browser fest).</td></tr>
+<tr><td>Lokalisierung</td><td>Zeitzone und Tastatur nach Wunsch.</td></tr>
+<tr><td>WLAN</td><td>Nur, wenn kein LAN-Kabel geht.</td></tr>
+<tr><td>SSH</td><td>Nur einschalten, wenn man es braucht. Das Akku-Werkzeug ändert diese Einstellung nicht.</td></tr>
+<tr><td>Raspberry Pi Connect</td><td>Aus lassen (Fernzugang über Server von Raspberry Pi Ltd.; das Akku-Werkzeug entfernt <code>rpi-connect-lite</code> beim ersten Start, <a href="#pi-netzdienste">Abschnitt 3.4</a>).</td></tr>
+</table>
+<div class="bild"><img src="bilder/pi_imager_anpassung_allgemein.png" alt="Imager: Hostname akkuwerkzeug" style="width:60%"></div>
+<p class="bu">Anpassung: Rechnername „akkuwerkzeug“. Danach folgen Lokalisierung, Benutzer, WLAN, Fernzugriff und Raspberry Pi Connect.</p>
+<div class="bild"><img src="bilder/pi_imager_anpassung_ssh.png" alt="Imager: SSH aus" style="width:60%"></div>
+<p class="bu">Anpassung, Fernzugriff: SSH bleibt aus, solange man es nicht braucht. Raspberry Pi Connect ebenso ausgeschaltet lassen.</p>
+<div class="hinweis"><b>Warum Anpassungen?</b> Der Imager schreibt sie als Datei <code>user-data</code> (cloud-init) auf die Karte. Ohne Anpassung legt der Pi keinen Benutzer an und fragt beim ersten Start am Bildschirm danach; für den Betrieb ohne Bildschirm sind die Anpassungen laut Raspberry Pi nötig. Der Starter (Schritt 5) behält die Imager-Datei und fügt nur eine Zeile hinzu, die die Ersteinrichtung des Akku-Werkzeugs aufruft. Die ursprüngliche Datei bleibt als <code>user-data.vor-akkuwerkzeug</code> auf der Karte.</div>
+
+<p><b>Schritt 3 – Schreiben.</b> Schreiben starten und die Rückfrage bestätigen. Der Mac fragt nach dem Anmeldekennwort, Windows nach der Erlaubnis für Änderungen. Das Schreiben dauert einige Minuten; danach wirft der Imager die Karte aus.</p>
+<div class="bild"><img src="bilder/pi_imager_schreiben_fertig.png" alt="Imager: Schreibvorgang beendet" style="width:60%"></div>
+<p class="bu">Der Imager meldet „Schreibvorgang beendet!“ und hat die Karte ausgeworfen.</p>
+
+<p><b>Schritt 4 – Karte wieder einstecken.</b> Die Karte aus dem Rechner ziehen und wieder einstecken. Es erscheint das Laufwerk <b>„bootfs“</b> (Mac: in der Finder-Seitenleiste; Windows: im Explorer mit eigenem Laufwerksbuchstaben).</p>
+<ul>
+<li><b>Mac:</b> Meldet macOS „Das eingelegte Volume kann nicht gelesen werden“, <b>Ignorieren</b> wählen (nicht „Initialisieren“; „Auswerfen“ würfe auch „bootfs“ aus). Der zweite Teil der Karte ist ein Linux-Dateisystem.</li>
+<li><b>Windows:</b> Fragt Windows, ob ein Laufwerk formatiert werden soll, <b>Abbrechen</b> wählen – nie formatieren.</li>
+</ul>
+<div class="bild"><img src="bilder/pi_bootfs_finder.png" alt="Finder: Laufwerk bootfs" style="width:75%"></div>
+<p class="bu">Mac: Finder-Fenster des Laufwerks „bootfs“ mit seinen Dateien (Ausschnitt ohne Seitenleiste).</p>
+<div class="bild"><img src="bilder/pi_bootfs_explorer.png" alt="Explorer: Laufwerk bootfs" style="width:75%"></div>
+<p class="bu">Windows: Explorer mit dem Laufwerk „bootfs“ (hier D:).</p>
+
+<p><b>Schritt 5 – Starter doppelklicken.</b> Im Ordner „Akku-Werkzeug-Pi“:</p>
+<ul>
+<li><b>Mac:</b> <code>Auf Pi-Karte kopieren.command</code> doppelklicken; ein Terminal-Fenster öffnet sich. Normalerweise startet er ohne Rückfrage. Falls macOS doch nachfragt oder das Öffnen verweigert (Programm aus dem Internet, nicht beglaubigt): <i>Systemeinstellungen → Datenschutz &amp; Sicherheit</i>, unten „Dennoch öffnen“ wählen und noch einmal doppelklicken. Am Ende wirft der Starter die Karte selbst aus.</li>
+<li><b>Windows:</b> <code>Auf Pi-Karte kopieren.bat</code> doppelklicken; ein schwarzes Fenster öffnet sich. Je nach System erscheint zuerst „Datei öffnen – Sicherheitswarnung“ (Herausgeber unbekannt): „Ausführen“ wählen. Meldet zusätzlich SmartScreen „Der Computer wurde durch Windows geschützt“: „Weitere Informationen“ → „Trotzdem ausführen“. Am Ende eine Taste drücken und die Karte über „Hardware sicher entfernen“ auswerfen.</li>
+</ul>
+<div class="bild"><img src="bilder/pi_mac_dennoch_oeffnen.png" alt="Systemeinstellungen: Dennoch öffnen" style="width:70%"></div>
+<p class="bu">Mac, <i>Systemeinstellungen → Datenschutz &amp; Sicherheit</i>, Abschnitt Sicherheit: „Dennoch öffnen“ (hier am Beispiel der App; beim Starter sieht es ebenso aus).</p>
+<div class="bild"><img src="bilder/pi_starter_mac_fertig.png" alt="Mac-Starter: FERTIG"></div>
+<p class="bu">Mac: Terminal-Fenster des Starters mit „FERTIG“; die Karte ist schon ausgeworfen.</p>
+<div class="bild"><img src="bilder/pi_windows_sicherheitswarnung.png" alt="Windows: Sicherheitswarnung" style="width:55%"></div>
+<p class="bu">Windows: „Datei öffnen – Sicherheitswarnung“, Herausgeber unbekannt. „Ausführen“ wählen.</p>
+<div class="bild"><img src="bilder/pi_starter_windows_fertig.png" alt="Windows-Starter: FERTIG"></div>
+<p class="bu">Windows: Fenster des Starters mit „FERTIG“. Danach eine Taste drücken und die Karte auswerfen.</p>
+<p>Der Starter sucht die Karte („bootfs“) selbst, prüft den Platz, kopiert den Ordner <code>akkuwerkzeug</code> auf die Karte, prüft danach alle Prüfsummen (SHA-256) und trägt den Aufruf der Ersteinrichtung in <code>user-data</code> ein. Ein zweiter Lauf trägt nichts doppelt ein. Er meldet:</p>
+<table class="t">
+<tr><th>Meldung</th><th>Bedeutung, was tun</th></tr>
+<tr><td><b>FERTIG</b></td><td>Karte ist vorbereitet. Weiter mit <a href="#pi-erststart">Abschnitt 3.2</a>.</td></tr>
+<tr><td>FERTIG mit <b>WARNUNG</b> (keine Imager-Anpassung)</td><td>Der Starter hat eine eigene <code>user-data</code> eingesetzt; der Pi hat dann keinen Benutzer. Besser: Karte mit Anpassungen neu schreiben (Schritt 2) und den Starter noch einmal ausführen.</td></tr>
+<tr><td>Keine Pi-Karte gefunden / mehrere Pi-Karten</td><td>Karte wieder einstecken (Schritt 4) bzw. nur eine Karte einstecken.</td></tr>
+<tr><td>Ältere Fassung von Raspberry Pi OS</td><td>Im Imager das aktuelle „Raspberry Pi OS Lite (64-bit)“ wählen und neu schreiben.</td></tr>
+<tr><td>Prüfsummen auf der Karte falsch</td><td>Karte neu schreiben oder eine andere Karte nehmen.</td></tr>
+<tr><td>„runcmd“ läßt sich nicht zusammenführen</td><td>Von Hand ergänzen (unten).</td></tr>
+</table>
+
+<p><b>Von Hand (ohne Starter).</b> Wer den Starter nicht nutzen will oder kann:</p>
+<ol>
+<li>Den Ordner <code>akkuwerkzeug</code> aus „Akku-Werkzeug-Pi“ auf das Laufwerk „bootfs“ kopieren (Mac: Finder; Windows: Explorer).</li>
+<li>Die Datei <code>user-data</code> auf „bootfs“ mit einem Texteditor öffnen (Mac: TextEdit, <i>Format → In reinen Text umwandeln</i>; Windows: Editor). Gibt es eine Zeile <code>runcmd:</code>, die folgende Zeile am Ende dieser Liste mit derselben Einrückung wie die anderen Einträge anfügen; sonst beide Zeilen am Ende der Datei anfügen. Nur Leerzeichen, keine Tabulatoren:
+<pre><code>runcmd:
+  - [ bash, /boot/firmware/akkuwerkzeug/erststart.sh ]</code></pre></li>
+<li>Wurde im Imager nichts angepaßt (die Datei enthält nur Kommentare): statt dessen <code>akkuwerkzeug/user-data.akkuwerkzeug</code> nach „bootfs“ kopieren und in <code>user-data</code> umbenennen.</li>
+<li>Optional die Prüfsummen kontrollieren. Mac, im Terminal: <code>cd /Volumes/bootfs/akkuwerkzeug &amp;&amp; shasum -a 256 -c SHA256SUMS</code> (jede Zeile muß „OK“ melden). Windows: der Starter prüft sie; von Hand <code>certutil -hashfile Datei SHA256</code> mit der Liste <code>SHA256SUMS</code> vergleichen. Der Pi prüft sie beim ersten Start ohnehin und bricht bei Fehlern ab.</li>
+</ol>
+<div class="bild"><img src="bilder/pi_user_data_editor.png" alt="user-data mit runcmd" style="width:75%"></div>
+<p class="bu">Ausschnitt aus <code>user-data</code> in TextEdit mit der ergänzten <code>runcmd</code>-Zeile (der verschlüsselte Kennwort-Eintrag ist im Bild ersetzt).</p>
+<p>Platz: Der Ordner <code>akkuwerkzeug</code> ist rund 23 MB groß; auf „bootfs“ (512 MB) sind nach dem Schreiben rund 430 MB frei.</p>
 
 <h3 id="pi-erststart">3.2 Erster Start ohne Internet</h3>
 <ol>
-<li>Karte in den Pi stecken, <b>LAN-Kabel</b> anschließen. Internet ist nicht nötig; Mac und Handy müssen den Pi nur im Heimnetz finden.</li>
-<li>Strom anschließen und <b>fünf bis zehn Minuten warten</b>. Der Pi vergrößert das Dateisystem, setzt Name <code>akkuwerkzeug</code>, Zeitzone und Tastatur, legt den Benutzer an, schaltet ungefragte Netzdienste ab (<a href="#pi-netzdienste">Abschnitt 3.4</a>), installiert das Akku-Werkzeug von der Karte (ohne Internet) und startet den Dienst.</li>
+<li>Karte in den Pi stecken, <b>LAN-Kabel</b> anschließen (oder das im Imager eingestellte WLAN). Internet ist nicht nötig; Rechner und Handy müssen den Pi nur im Heimnetz finden.</li>
+<li>Strom anschließen und <b>fünf bis zehn Minuten warten</b>. Der Pi vergrößert das Dateisystem, übernimmt die Angaben aus dem Imager (Rechnername, Benutzer, Zeitzone, Tastatur, WLAN, SSH), schaltet ungefragte Netzdienste ab (<a href="#pi-netzdienste">Abschnitt 3.4</a>), installiert das Akku-Werkzeug von der Karte (ohne Internet) und startet den Dienst.</li>
 <li>Nur wenn die Installation von der Karte scheitert, versucht der Pi es über das Internet.</li>
 </ol>
 <p>Das Ergebnis läßt sich auch ohne Netz ansehen: Pi ausschalten, Karte in den Rechner stecken, auf der Partition „bootfs“ im Ordner <code>akkuwerkzeug/</code> stehen <code>ERGEBNIS.txt</code> (OK oder FEHLER, IP-Adresse, Installationsweg) und <code>erststart.log</code>.</p>
-<div class="hinweis"><b>Testabbild:</b> Im Testabbild ist SSH eingeschaltet. Der Benutzer <code>akku</code> hat ein zufälliges Kennwort (steht in einer eigenen Zugangsdatei neben dem Abbild) und darf <code>sudo</code>. <b>Vor dem richtigen Betrieb das Kennwort ändern</b> (<code>passwd</code>) und SSH bei Bedarf abschalten (<code>sudo systemctl disable --now ssh</code>).</div>
+<div class="hinweis"><b>Benutzer und SSH:</b> Benutzer und Kennwort sind die aus dem Imager; sie dürfen <code>sudo</code>. SSH ist nur an, wenn es im Imager eingeschaltet wurde – das Akku-Werkzeug schaltet es nicht ein. Mit SSH ein gutes Kennwort wählen; abschalten mit <code>sudo systemctl disable --now ssh</code>.</div>
 
 <h3 id="pi-assistent">3.3 Einrichtungsassistent im Browser</h3>
 <ol>
@@ -318,14 +390,15 @@ meldet sie „ABBRUCH“ und tut nichts. Eine falsche Nummer kann so kein andere
 <p>Start und Stopp über die Webseite sind ab Werk aus. Ohne Freigabe des Treibers im Programmfenster gilt auf dem Pi: Lesen und Aufzeichnen immer, Steuern nur mit Freigabe.</p>
 
 <h3 id="pi-netzdienste">3.4 Abgeschaltete Netzdienste</h3>
-<p>Raspberry Pi OS bringt Dienste mit, die ungefragt ins Internet gehen. Beim ersten Start schaltet das Abbild sie ab:</p>
+<p>Raspberry Pi OS bringt Dienste mit, die ungefragt ins Internet gehen. Beim ersten Start schaltet die Ersteinrichtung des Akku-Werkzeugs (<code>erststart.sh</code>) sie ab:</p>
 <table class="t">
-<tr><th>Dienst</th><th>Was er tut</th><th>Im Abbild</th></tr>
+<tr><th>Dienst</th><th>Was er tut</th><th>Nach dem ersten Start</th></tr>
 <tr><td><code>rpi-connect-lite</code></td><td>Fernzugang über Server von Raspberry Pi Ltd.</td><td><b>entfernt</b> und gesperrt</td></tr>
 <tr><td><code>apt-daily</code>, <code>apt-daily-upgrade</code></td><td>holen zweimal täglich Paketlisten (Updateprüfung)</td><td><b>gesperrt</b>; Updates nur von Hand</td></tr>
 <tr><td><code>systemd-timesyncd</code></td><td>Zeitabgleich (NTP)</td><td>bleibt an; Protokolle brauchen die richtige Uhrzeit</td></tr>
 <tr><td><code>avahi-daemon</code></td><td>Name <code>akkuwerkzeug.local</code>, nur Heimnetz</td><td>bleibt an</td></tr>
 </table>
+<p><b>Vom Imager:</b> Mit gesetztem Rechnernamen bittet die Imager-Anpassung beim ersten Start darum, <code>avahi-daemon</code> zu installieren (ist in Raspberry Pi OS Lite schon vorhanden). Hat der Pi dabei Internet, holt er dafür einmal die Paketlisten; ohne Internet unterbleibt das. Das kommt vom Imager, nicht vom Akku-Werkzeug.</p>
 <p>Updates des Systems von Hand: <code>sudo apt update &amp;&amp; sudo apt upgrade</code>. Wer automatische Sicherheitsupdates möchte, schaltet die Zeitgeber bewußt wieder ein:</p>
 <pre><code>sudo systemctl unmask apt-daily.timer apt-daily-upgrade.timer
 sudo systemctl enable --now apt-daily.timer apt-daily-upgrade.timer</code></pre>
@@ -336,12 +409,13 @@ sudo systemctl enable --now apt-daily.timer apt-daily-upgrade.timer</code></pre>
 <tr><th>Befehl</th><th>Wirkung</th></tr>
 <tr><td><code>akkuwerkzeug-sd-schonen an</code></td><td>Wurzeldateisystem schreibgeschützt (Overlay), Systemprotokoll nur im RAM, RAM-Puffer. Wird verweigert, solange die Daten auf der SD-Karte liegen (sie wären sonst nach jedem Neustart weg), außer mit <code>--trotzdem</code>.</td></tr>
 <tr><td><code>akkuwerkzeug-sd-schonen ram-an</code></td><td>nur RAM-Puffer: Daten in <code>/run/akkuwerkzeug</code>, Abgleich alle 5 Minuten (<code>RAM_INTERVALL_MIN</code>) und beim Beenden; die Datenbank wird über die SQLite-Sicherungsschnittstelle kopiert.</td></tr>
-<tr><td><code>akkuwerkzeug-netzablage smb //nas/akkus BENUTZER</code></td><td>Daten auf eine SMB-Freigabe (Zugangsdaten in <code>/etc/akkuwerkzeug/ablage-zugang</code>, nur für root lesbar). Schaltet den RAM-Puffer ein; die Datenbank liegt nie direkt auf dem Netzlaufwerk. Ist das Netz weg, weicht der Dienst einmalig auf <code>/var/lib/akkuwerkzeug/notablage</code> aus und warnt.</td></tr>
-<tr><td><code>akkuwerkzeug-netzablage nfs nas:/pfad</code> · <code>usb LABEL=…</code> · <code>sd</code> · <code>pruefen</code></td><td>NFS, USB-Stick/SSD, zurück auf die SD-Karte, Ablage prüfen</td></tr>
+<tr><td><code>akkuwerkzeug-netzablage smb //nas/akkus BENUTZER</code></td><td>Daten auf eine SMB-Freigabe (Zugangsdaten in <code>/etc/akkuwerkzeug/ablage-zugang</code>, nur für root lesbar). Schaltet den RAM-Puffer ein. Sind die Daten größer als 25&nbsp;% des Arbeitsspeichers, bleibt der RAM-Puffer aus und der Dienst arbeitet direkt auf dem Netzlaufwerk – mit deutlicher Warnung, denn ein hängendes Netzlaufwerk kann den Dienst ausbremsen (Abhilfe: Daten verkleinern oder USB-Ablage). Beim ersten Start nach dem Update und beim Einrichten werden SD-Karte und Netzlaufwerk wie bei USB abgeglichen (neuerer Stand gewinnt, älterer wird weggelegt). Ist das Netz weg, weicht der Dienst auf <code>/var/lib/akkuwerkzeug/notablage</code> aus und warnt.</td></tr>
+<tr><td><code>akkuwerkzeug-netzablage nfs nas:/pfad</code> · <code>usb LABEL=…</code> · <code>sd</code> · <code>pruefen</code></td><td>NFS, USB-Stick/SSD, zurück auf die SD-Karte, Ablage prüfen (<code>pruefen</code> nennt auch die Betriebsart: RAM-Puffer, direkt, Notablage). Bei USB arbeitet der Dienst direkt auf dem Laufwerk. Treffen Daten der SD-Karte und des Laufwerks aufeinander (erster Start nach dem Update auf 0.9.3.1, Einrichten, Rückweg), gewinnt der neuere Stand; der ältere wird mit Zeitstempel weggelegt, nie gelöscht (<code>/var/lib/akkuwerkzeug-ablagesicherung</code> bzw. <code>ablagesicherung</code> auf dem Laufwerk). Fehlt das Laufwerk, arbeitet der Dienst mit Warnung in der Notablage; danach Dienst neu starten. <code>sd</code> kopiert nur zurück, wenn die Daten der Ablage neuer sind – sonst Rückfrage bzw. Abbruch, bewußt mit <code>sd --trotzdem</code>.</td></tr>
 <tr><td><code>akkuwerkzeug-hotspot an</code></td><td>Einrichtungs-Hotspot: Ist 90 Sekunden nach dem Start weder LAN noch WLAN verbunden, öffnet der Pi das WLAN „Akkuwerkzeug-Einrichtung“ (Kennwort zufällig). Dann <code>http://10.42.0.1:8657/</code> → Einrichtung → Netzwerk → WLAN.</td></tr>
 <tr><td><code>akkuwerkzeug-drucker an</code></td><td>CUPS und <code>printer-driver-dymo</code> installieren (<b>braucht einmal Internet</b>); der Dienst darf dann Drucker einrichten. <code>freigabe-an</code> gibt die Drucker im Heimnetz frei (<a href="#drucker-freigabe">Abschnitt 9.5</a>).</td></tr>
 <tr><td><code>akkuwerkzeug-usv an</code></td><td>USV-Aufsatz: Meldet der GPIO-Eingang „Akku schwach“ (<code>USV_GPIO_PIN</code>, <code>USV_AKTIV</code> in <code>pi.conf</code>), sichert der Pi die Daten und fährt sauber herunter.</td></tr>
 </table>
+<p>Das Fehlerprotokoll des Dienstes folgt den Daten: bei USB-Ablage auf das Laufwerk (<code>/var/lib/akkuwerkzeug/ablage/protokoll</code>), bei SD-Schonung, RAM-Puffer oder Netzablage ins RAM (<code>/run/akkuwerkzeug/protokoll</code>; bei SMB/NFS beim Abgleich mit auf das Netzlaufwerk gesichert, sonst nach einem Neustart weg; arbeitet der Dienst bei SMB/NFS ohne RAM-Puffer direkt auf dem Netzlaufwerk, liegt es dort unter <code>protokoll</code>). <code>akkuwerkzeug-dienst --orte</code> zeigt den Ort.</p>
 <p><b>Stromausfall:</b> Die Ladegeräte laufen selbständig weiter. Ohne USV geht mit RAM-Puffer höchstens das letzte Schreibintervall verloren (Vorgabe 5 Minuten). Nach dem Neustart setzt der Dienst laufende Aufzeichnungen fort. Für den Dauerbetrieb empfohlen: Daten auf Netzablage oder USB-SSD, SD-Karte schonen, USV-Aufsatz.</p>
 <div class="ungeprueft"><b>Ungeprüft:</b> Diese Schalter sind nur auf Syntax geprüft, nicht auf echter Hardware.</div>
 
@@ -930,6 +1004,6 @@ selbst; der Pi nur nach eigener Einwilligung auf der Einrichtungsseite (seit 0.9
 </table>
 <p>Hilfreiche Protokolle: Programm in <code>~/Library/Logs</code> bzw. den Ordnern aus <a href="#datenorte">Abschnitt 12.1</a>; Windows-Fehlermeldungen mit <code>Akku-Werkzeug-Konsole.exe</code>; Dienst unter Linux mit <code>journalctl -u akkuwerkzeug -n 100 --no-pager</code>; Pi-Erststart in <code>/var/log/akkuwerkzeug-erststart.log</code>. Die Gerätekommunikation zeigt der Datenmonitor (<i>Akkus → Datenmonitor (Gerätekommunikation) …</i>).</p>
 
-<p style="margin-top:24pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Einrichtung und Verwaltung · Fassung <span class="fassung">0.9.3</span> · Dezember 2026 · GPL v2 oder später</p>
+<p style="margin-top:24pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Einrichtung und Verwaltung · Fassung <span class="fassung">0.9.3.1</span> · Dezember 2026 · GPL v2 oder später</p>
 </body>
 </html>

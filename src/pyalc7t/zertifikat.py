@@ -32,6 +32,7 @@
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 
+from . import texte as T
 import base64
 import datetime
 import hashlib
@@ -67,8 +68,7 @@ def _krypto():
       from cryptography.hazmat.primitives.asymmetric import ec
       from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
    except ImportError as x:
-      raise RuntimeError("Für HTTPS fehlt das Paket „cryptography“ (Pi: sudo apt install python3-cryptography) / "
-                         "HTTPS needs the package \"cryptography\": %s" % x)
+      raise RuntimeError("%s / %s: %s" % (T.beide("c_zertifikat.paket_fehlt") + (x,)))
    return x509, hashes, serialization, ec, ExtendedKeyUsageOID, NameOID
 
 
@@ -334,7 +334,7 @@ def sicherstellen(extra=(), namen_ips=None, erzwingen=False):
       erzeugt = False
       if not ca_ok:
          ca_key = schluessel_neu()
-         kennung = "%s %s" % (socket.gethostname().split(".")[0][:30] or "Rechner", secrets.token_hex(2).upper())
+         kennung = "%s %s" % (socket.gethostname().split(".")[0][:30] or T.kennung("Rechner"), secrets.token_hex(2).upper())
          name_ca = _name("Akku-Werkzeug CA %s" % kennung, "Mathias Akku-Werkzeug")
          ca_zert, ca_bis = _zertifikat(ca_key, name_ca, ca_key.public_key(), name_ca, CA_TAGE, True)
          _schreiben("ca.key", _schluessel_pem(ca_key), geheim=True)

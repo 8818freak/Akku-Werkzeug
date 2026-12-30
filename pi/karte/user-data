@@ -1,0 +1,20 @@
+#cloud-config
+# Mathias Akku-Werkzeug – user-data für „Weg A“ (Karte mit dem offiziellen Raspberry Pi Imager, Raspberry Pi OS Lite)
+# Mathias Akku-Werkzeug – user-data for "way A" (card written with the official Raspberry Pi Imager)
+#
+# Diese Datei nimmt der Starter „Auf Pi-Karte kopieren“ NUR, wenn auf der Karte keine Imager-Anpassung steht
+# (Anpassung übersprungen). Mit Imager-Anpassung bleibt deren user-data erhalten; der Starter fügt nur den Aufruf von
+# erststart.sh in „runcmd“ ein (und „hostname: akkuwerkzeug“, falls kein Rechnername gesetzt ist).
+# Ohne Anpassung legt cloud-init keinen Benutzer an; Raspberry Pi OS fragt dann beim ersten Start am Bildschirm danach.
+#
+# The starter uses this file ONLY if the card has no Imager customisation (customisation skipped). With customisation
+# its user-data is kept; the starter only adds the erststart.sh call to "runcmd" (and "hostname: akkuwerkzeug" if no
+# host name is set). Without customisation cloud-init creates no user; Raspberry Pi OS then asks on screen at first boot.
+
+# Rechnername → im Heimnetz als akkuwerkzeug.local / host name → akkuwerkzeug.local in the home network
+hostname: akkuwerkzeug
+manage_etc_hosts: true
+
+# Akku-Werkzeug ohne Internet von der Boot-Partition installieren (einmalig) / install offline from bootfs (once)
+runcmd:
+  - [ bash, /boot/firmware/akkuwerkzeug/erststart.sh ]

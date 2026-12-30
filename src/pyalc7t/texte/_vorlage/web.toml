@@ -96,6 +96,18 @@ starten_frage = "Start – channel {kanal}?"
 stoppen_frage = "Stop – channel {kanal}?"
 
 [w_einr]
+# DE: Modell wählen …
+modell_waehlen = "Choose model …"
+# DE: Bitte bei jeder Zeile mit Anschluß ein Modell wählen (oder die Zeile mit ✕ entfernen).
+modell_fehlt = "Please choose a model for every row with a port (or remove the row with ✕)."
+# DE: Anzeigen
+token_anzeigen = "Show"
+# DE: Verbergen
+token_verbergen = "Hide"
+# DE: Kopieren
+token_kopieren = "Copy"
+# DE: Kopiert.
+token_kopiert = "Copied."
 # DE: Einrichtung
 titel = "Setup"
 # DE: Willkommen
@@ -380,8 +392,8 @@ warteschlange = "Label queue"
 jetzt_drucken = "Print now"
 # DE: Leeren
 leeren = "Empty"
-# DE: Am besten wäre {titel} ({programm}, etwa {dauer}), aber das Gerät ist nicht verbunden.
-nv_besser = "Best would be {titel} ({programm}, about {dauer}), but the device is not connected."
+# DE: Am besten wäre {titel} ({programm}, etwa {dauer}), aber das Gerät ist aus (nicht verbunden).
+nv_besser = "Best would be {titel} ({programm}, about {dauer}), but the device is off (not connected)."
 # DE: Am besten wäre {titel}, aber belegt.
 belegt_besser = "Best would be {titel}, but it is busy."
 # DE: Am besten wäre {titel}, aber belegt – frei in etwa {dauer}.

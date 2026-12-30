@@ -10,12 +10,15 @@
 # Rates per battery: measured capacity (and its history), estimated internal resistance (voltage step when
 # switching charge/discharge or when the current is switched on), whether the discharge current was held,
 # early "full" detections, voltage drop under load, aborts and charge factor.
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import os
 import re
 import datetime
 
 # Mac-App 0.9.0: Befund-/Empfehlungstexte als Katalog-Bausteine (str-Wert = bisheriger deutscher Wortlaut,
 # englisch über texte.uebersetzen/en). / finding/recommendation texts as catalogue blocks (str value = German).
+from . import texte as T
 from .texte import KText as _K, Zahl as _Z
 
 # Mac-App 0.9.1: Ri-Trend über die Vorgänge und Hinweis „vorzeitig voll – Innenwiderstand hoch“ (Schwellen bewußt
@@ -33,7 +36,8 @@ VORZEITIG_VOLL_ANTEIL = 0.6         # „voll“ unter 60 % der Nennkapazität /
 RI_HOCH_NICKEL = 0.15               # Ω je Zelle, wie „Innenwiderstand erhöht“ / per cell, as "raised"
 RI_HOCH_ANDERE = 0.30               # Ω je Zelle für Blei/Lithium (vorsichtig hoch) / for lead/lithium (cautiously high)
 
-STUFEN = {0: ("gut", "#2a4"), 1: ("gut, mit Hinweisen", "#2a4"), 2: ("beobachten", "#c90"), 3: ("auffällig", "#d22")}
+STUFEN = {0: ("gesundheit.g0", "#2a4"), 1: ("gesundheit.g1", "#2a4"), 2: ("gesundheit.g2", "#c90"),
+          3: ("gesundheit.g3", "#d22")}    # 0.9.3.1: Katalogschlüssel / catalogue keys
 
 _RE_KOPF_STROM = re.compile(r"Ladestrom:\s+([\d.]+) A")
 _RE_KOPF_ENTL = re.compile(r"Entladestrom:\s+([\d.]+) A")
@@ -202,12 +206,12 @@ def bewerten(nummer):
    a = akku(nummer)
    erg = dict(stufe=0, befunde=[], kapazitaeten=[], widerstaende=[], vorgaenge=0, empfehlung=[])
    if a is None:
-      erg.update(stufe=0, wort="unbekannt", farbe="gray"); return erg
+      erg.update(stufe=0, wort=_K("gesundheit.unbekannt"), farbe="gray"); return erg
    with db() as c:
       rows = c.execute("SELECT * FROM vorgaenge WHERE nummer=? ORDER BY id", (nummer,)).fetchall()
    erg["vorgaenge"] = len(rows)
    if not rows:
-      erg.update(stufe=0, wort="noch keine Daten", farbe="gray",
+      erg.update(stufe=0, wort=_K("gesundheit.keine_daten"), farbe="gray",
                  befunde=[(1, _K("befund.keine_vorgaenge"))])
       return erg
    zellen = max(a["zellen"] or 1, 1)
@@ -220,11 +224,13 @@ def bewerten(nummer):
    bef = erg["befunde"]
 
    flags = erg.setdefault("flags", set())
-   _merk = (("nicht gehalten", "strom"), ("bricht unter Last", "einbruch"), ("Ladespannung schon", "spannung_schnell"),
-            ("als „voll“ erkannt", "frueh_voll"), ("Ladefaktor", "ladefaktor"), ("gesunken", "kap_sinkt"),
-            ("Noch keine vollständige", "nie_gemessen"), ("Innenwiderstand sehr hoch", "r_hoch"),
-            ("Innenwiderstand erhöht", "r_erhoeht"), ("abgebrochen", "abbruch"), ("Memory", "memory"),
-            ("Innenwiderstand steigt", "r_steigt"))
+   # 0.9.3.1: Suchwörter im deutschen Befundtext (Kennungen) / search words in the German finding text (identifiers)
+   _merk = ((T.kennung("nicht gehalten"), "strom"), (T.kennung("bricht unter Last"), "einbruch"),
+            (T.kennung("Ladespannung schon"), "spannung_schnell"), (T.kennung("als „voll“ erkannt"), "frueh_voll"),
+            (T.kennung("Ladefaktor"), "ladefaktor"), (T.kennung("gesunken"), "kap_sinkt"),
+            (T.kennung("Noch keine vollständige"), "nie_gemessen"), (T.kennung("Innenwiderstand sehr hoch"), "r_hoch"),
+            (T.kennung("Innenwiderstand erhöht"), "r_erhoeht"), (T.kennung("abgebrochen"), "abbruch"),
+            (T.kennung("Memory"), "memory"), (T.kennung("Innenwiderstand steigt"), "r_steigt"))
 
    def befund(stufe, text):
       # DE: Befund merken und Kennzeichen (flags) aus dem deutschen Wortlaut ableiten – KText-Wert ist Deutsch.
@@ -339,7 +345,7 @@ def bewerten(nummer):
       if voll:
          try:
             tage = (datetime.datetime.now() - datetime.datetime.strptime(voll[-1]["ende"], "%Y-%m-%d %H:%M")).days
-         except Exception:
+         except (ValueError, TypeError, KeyError, IndexError):
             pass
       if not voll or ladungen >= 10 or (tage is not None and tage > 60):
          seit = _K("befund.memory_ladungen", anzahl=ladungen) if voll and ladungen >= 10 else (
@@ -358,7 +364,7 @@ def bewerten(nummer):
    stufe = max([s for s, _ in bef] or [0])
    erg["stufe"] = stufe
    _letzte[nummer] = erg               # Mac-App 0.9.1: für die Vorgangsliste am Desktop / for the desktop list
-   erg["wort"], erg["farbe"] = STUFEN[stufe]
+   erg["wort"], erg["farbe"] = _K(STUFEN[stufe][0]), STUFEN[stufe][1]
    if any("Innenwiderstand" in t or "nicht gehalten" in t or "bricht" in t for s, t in bef if s >= 2):
       erg["empfehlung"] = [_K("empfehlung.kontakte"), _K("empfehlung.auffrischen"), _K("empfehlung.verbraucht")]
    elif stufe >= 2:
@@ -440,6 +446,7 @@ def kurzbewertung(nummer):
       e = bewerten(nummer)
       w = (e["stufe"], e["wort"], e["farbe"], e)
    except Exception:
+      _plog.exception("kurzbewertung: Bewertung liefert still „keine“")
       w = (0, "", "gray", None)
    _cache[nummer] = (schl, w)
    return w
@@ -448,7 +455,6 @@ def kurzbewertung(nummer):
 def html(nummer, einschub=None, sprache=None):
    """Gesundheitsseite als HTML; einschub (z. B. Pflegeempfehlung) ersetzt die eigene Empfehlung.
    Mac-App 0.9.0: in der Programmsprache (bzw. sprache). / in the program language (or sprache)."""
-   from . import texte as T
    sp = T.sprache_pruefen(sprache) if sprache else T.sprache()
    tr = lambda x: T.uebersetzen(x, sp)          # noqa: E731
    zahl = lambda x, st=3: _Z(x, st).text(sp)    # noqa: E731

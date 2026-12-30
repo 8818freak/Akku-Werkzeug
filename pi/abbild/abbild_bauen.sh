@@ -1,4 +1,11 @@
 #!/bin/bash
+# INTERN, NICHT FÜR NUTZER. / INTERNAL, NOT FOR USERS.
+# Seit 0.9.3.1 („Weg A“) schreiben Nutzer die Karte mit dem offiziellen Raspberry Pi Imager und kopieren den Ordner
+# „Akku-Werkzeug-Pi“ (pi/karte/ordner_bauen.py) auf „bootfs“. Dieses Skript baut nur noch das interne Testabbild
+# (SSH an, Zufallskennwort); fertige Abbilder werden nicht veröffentlicht.
+# Since 0.9.3.1 ("way A") users write the card with the official Raspberry Pi Imager and copy the folder
+# "Akku-Werkzeug-Pi" to "bootfs". This script only builds the internal test image; images are never published.
+#
 # Baut auf dem Mac das Testabbild „akkuwerkzeug-0.9-test.img“ für den Raspberry Pi (Stufe 0.9) – ohne root.
 # Builds the test image for the Raspberry Pi on the Mac – without root.
 #
@@ -15,7 +22,7 @@
 # Die SD-Karte wird hier NIE beschrieben (das macht Mathias mit sudo dd, siehe pi/KARTE_SCHREIBEN.md).
 # The SD card is NEVER written here.
 #
-# Aufruf / usage:  bash pi/abbild/abbild_bauen.sh [ARBEITSORDNER]   (Vorgabe ~/Downloads/Arbeit/Pi-Abbild)
+# Aufruf / usage:  bash pi/abbild/abbild_bauen.sh [ARBEITSORDNER]   (Vorgabe pi/abbild/arbeit im Projekt / default pi/abbild/arbeit in the project)
 #   ABBILD_NAME=… (Vorgabe akkuwerkzeug-0.9-test), ZUGANG_DATEI=… (Vorgabe pi/ZUGANG_TEST_0.9.txt).
 #   Ältere Abbilder und ihre Zugangsdateien werden nie überschrieben, solange der Name anders ist.
 #   Older images and their access files are never overwritten as long as the name differs.
@@ -24,7 +31,7 @@ set -euo pipefail
 HIER=$(cd "$(dirname "$0")" && pwd)
 PI=$(dirname "$HIER")
 PROJEKT=$(dirname "$PI")
-ARBEIT=${1:-$HOME/Downloads/Arbeit/Pi-Abbild}
+ARBEIT=${1:-$HIER/arbeit}
 XZ=$(ls "$ARBEIT"/download/*-raspios-trixie-arm64-lite.img.xz | tail -n1)
 NAME=${ABBILD_NAME:-akkuwerkzeug-0.9-test}
 ZIEL=$ARBEIT/$NAME.img
@@ -74,6 +81,8 @@ printf 'akku:%s\n' "$HASH" > "$MP/userconf.txt"
 : > "$MP/ssh"
 mkdir -p "$MP/akkuwerkzeug"
 cp -X "$DEB" "$HIER/boot/erststart.sh" "$MP/akkuwerkzeug/"
+# 0.9.3.1: Testabbild schaltet SSH über die Schalterdatei ein (Weg A läßt SSH dem Imager) / test image enables SSH
+: > "$MP/akkuwerkzeug/ssh-einschalten"
 mkdir -p "$MP/akkuwerkzeug/pakete"
 cp -X "$PAKETE"/*.deb "$PAKETE/HERKUNFT.txt" "$MP/akkuwerkzeug/pakete/"
 # Prüfsummen für sha256sum -c auf dem Pi (Pfade relativ zu akkuwerkzeug/) / checksums for the Pi

@@ -11,6 +11,9 @@
 # The QR code comes from qrcode_mini and is drawn as vector rectangles (quiet zone 4 modules).
 # The error correction is chosen per label as high as the module size permits.
 #
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import re
 import urllib.parse
 
@@ -24,7 +27,7 @@ NAME = "pyalc7t"
 PRAEFIX_NEU = "akkuwerkzeug://akku/"
 PRAEFIX = "alc://akku/"                    # bis 3.3 / up to 3.3
 PRAEFIX_APP = "de.mathias.alc7000://akku/"  # 3.3
-SCHEMATA = (("akkuwerkzeug", "akkuwerkzeug://akku/<Nr>"),)
+SCHEMATA = (("akkuwerkzeug", T.kennung("akkuwerkzeug://akku/<Nr>")),)
 URL_SCHEMATA = ("akkuwerkzeug", "alc", "de.mathias.alc7000")
 RUHEZONE = 4               # Module / modules
 MIN_MODUL_MM = 0.5         # ab dieser Modulgröße höhere Fehlerkorrektur / from this module size higher ECC
@@ -41,7 +44,7 @@ def _fmt(fmt):
       return fmt
    if fmt in FORMATE:
       return FORMATE[fmt]
-   raise ValueError("Unbekanntes Etikettenformat / unknown label format: %r" % (fmt,))
+   raise ValueError("%s / %s: %%r" % T.beide("c_etiketten.format_unbekannt") % (fmt,))
 
 
 def je_seite(fmt):
@@ -118,7 +121,7 @@ def qr_waehlen(text, seite_mm):
       if bestes is None or modul > bestes[2] + 1e-9:
          bestes = (m, ecc, modul)
    if bestes is None:
-      raise ValueError("Kennung zu lang für einen QR-Code / identifier too long for a QR code")
+      raise ValueError("%s / %s" % T.beide("c_etiketten.kennung_zu_lang"))
    return bestes
 
 
@@ -278,7 +281,7 @@ def etiketten_pdf(eintraege, ziel, fmt=STD_FORMAT, start=0, kopien=1, rahmen=Fal
       nr, bez = (e, "") if isinstance(e, str) or not isinstance(e, (tuple, list)) else (e[0], e[1] if len(e) > 1 else "")
       liste += [(str(nr), bez or "")] * max(1, int(kopien))
    if not liste:
-      raise ValueError("Keine Etiketten / no labels")
+      raise ValueError("%s / %s" % T.beide("c_etiketten_pdf.keine_etiketten"))
    if isinstance(ziel, str):
       w = QtGui.QPdfWriter(ziel)
       w.setResolution(1200)
@@ -287,7 +290,7 @@ def etiketten_pdf(eintraege, ziel, fmt=STD_FORMAT, start=0, kopien=1, rahmen=Fal
    else:
       w = ziel                       # Mac-App 3.3: QPrinter aus dem Druckdialog / QPrinter from the print dialog
    seite = f["papier"] or (f["b"], f["h"])
-   w.setPageSize(QtGui.QPageSize(QtCore.QSizeF(seite[0], seite[1]), QtGui.QPageSize.Millimeter, "Etiketten",
+   w.setPageSize(QtGui.QPageSize(QtCore.QSizeF(seite[0], seite[1]), QtGui.QPageSize.Millimeter, T.KText("c_etiketten.titel"),
                                  QtGui.QPageSize.ExactMatch))
    w.setPageOrientation(QtGui.QPageLayout.Portrait)
    w.setPageMargins(QtCore.QMarginsF(0, 0, 0, 0), QtGui.QPageLayout.Millimeter)
@@ -333,7 +336,8 @@ def daten_text(nr):
    kd = (a["kaufdatum"] if "kaufdatum" in a.keys() else "") or ""
    if kd:
       iso = len(kd) >= 7 and kd[4] == "-"
-      teile.append(_wort("Kauf") + " " + ((kd[:7] if en else "%s.%s" % (kd[5:7], kd[:4])) if iso else kd))
+      teile.append(_wort(T.KText("vm093e.et_kauf")) + " " + ((kd[:7] if en else "%s.%s" % (kd[5:7],
+                                                                                           kd[:4])) if iso else kd))
    try:
       g, am = gemessene_kapazitaet(nr)
       if g:
@@ -343,7 +347,7 @@ def daten_text(nr):
             tag = am[:10] if en else "%s.%s.%s" % (am[8:10], am[5:7], am[2:4])
          teile.append("%s Ah (%s)" % (zahl if en else zahl.replace(".", ","), tag))
    except Exception:
-      pass
+      _plog.debug("daten_text: Meßwert fehlt still auf dem Etikett", exc_info=True)
    return " · ".join(teile)
 
 
@@ -388,16 +392,16 @@ class EtikettenDialog(QtWidgets.QDialog):
       form = QtWidgets.QFormLayout()
       zeile = QtWidgets.QHBoxLayout()
       self.nummern = QtWidgets.QLineEdit(", ".join(nummern or []))
-      self.nummern.setPlaceholderText("Akkunummern, durch Komma oder Leerzeichen getrennt")
+      self.nummern.setPlaceholderText(T.t("c_etiketten.akkunummern_durch_komma_leerzeichen"))
       self.nummern.textChanged.connect(self._vorschau)
       zeile.addWidget(self.nummern, 1)
-      b = QtWidgets.QPushButton("Hinzufügen …"); b.clicked.connect(self._hinzu); zeile.addWidget(b)
-      b = QtWidgets.QPushButton("Alle in Gebrauch"); b.clicked.connect(self._alle); zeile.addWidget(b)
-      form.addRow("Akkus:", zeile)
+      b = QtWidgets.QPushButton(T.t("c_etiketten.hinzufuegen")); b.clicked.connect(self._hinzu); zeile.addWidget(b)
+      b = QtWidgets.QPushButton(T.t("c_etiketten.alle_gebrauch")); b.clicked.connect(self._alle); zeile.addWidget(b)
+      form.addRow(T.t("c_etiketten.akkus"), zeile)
       self.format = QtWidgets.QComboBox()
       for schl, f in FORMATE.items():
          self.format.addItem(f["name"], schl)
-      self.format.addItem("frei (Größe und Bogenraster selbst angeben)", "frei")
+      self.format.addItem(T.t("c_etiketten.frei_format"), "frei")
       try:
          from .alcconfig import ALCCONFIG
          i = self.format.findData(ALCCONFIG.get(NAME, "etikett_format", STD_FORMAT))
@@ -405,15 +409,15 @@ class EtikettenDialog(QtWidgets.QDialog):
       except Exception:
          self.format.setCurrentIndex(self.format.findData(STD_FORMAT))
       self.format.currentIndexChanged.connect(self._format_gewechselt)
-      form.addRow("Format:", self.format)
+      form.addRow(T.t("c_etiketten.format"), self.format)
       # freies Format / free format
-      self.frei = QtWidgets.QGroupBox("Freies Format (mm)")
+      self.frei = QtWidgets.QGroupBox(T.t("c_etiketten.freies_format_mm"))
       fl = QtWidgets.QGridLayout(self.frei)
       def zahl(lo, hi, wert, st=1):
          s = QtWidgets.QDoubleSpinBox(); s.setRange(lo, hi); s.setDecimals(st); s.setValue(wert)
          s.valueChanged.connect(self._vorschau); return s
       self.fb, self.fh = zahl(5, 300, 50), zahl(5, 300, 20)
-      self.fbogen = QtWidgets.QCheckBox("auf A4-Bogen"); self.fbogen.setChecked(True)
+      self.fbogen = QtWidgets.QCheckBox(T.t("c_etiketten.a4_bogen")); self.fbogen.setChecked(True)
       self.fbogen.toggled.connect(self._vorschau)
       self.fsp = QtWidgets.QSpinBox(); self.fsp.setRange(1, 30); self.fsp.setValue(4)
       self.fze = QtWidgets.QSpinBox(); self.fze.setRange(1, 60); self.fze.setValue(13)
@@ -421,34 +425,36 @@ class EtikettenDialog(QtWidgets.QDialog):
          s.valueChanged.connect(self._vorschau)
       self.fl, self.fo = zahl(0, 100, 5), zahl(0, 100, 10)
       self.fax, self.fay = zahl(0, 50, 0), zahl(0, 50, 0)
-      for r, (t1, w1, t2, w2) in enumerate((("Breite", self.fb, "Höhe", self.fh),
-                                             ("Spalten", self.fsp, "Zeilen", self.fze),
-                                             ("Rand links", self.fl, "Rand oben", self.fo),
-                                             ("Abstand waagerecht", self.fax, "Abstand senkrecht", self.fay))):
+      for r, (t1, w1, t2, w2) in enumerate(((T.KText("vm093c.et_breite"), self.fb, T.KText("vm093c.et_hoehe"), self.fh),
+                                             (T.KText("vm093c.et_spalten"), self.fsp, T.KText("vm093c.et_zeilen"),
+                                              self.fze),
+                                             (T.KText("vm093c.et_rand_links"), self.fl, T.KText("vm093c.et_rand_oben"),
+                                              self.fo),
+                                             (T.KText("vm093c.et_abstand_w"), self.fax, T.KText("vm093c.et_abstand_s"),
+                                              self.fay))):
          fl.addWidget(QtWidgets.QLabel(t1), r, 0); fl.addWidget(w1, r, 1)
          fl.addWidget(QtWidgets.QLabel(t2), r, 2); fl.addWidget(w2, r, 3)
       fl.addWidget(self.fbogen, 4, 0, 1, 4)
       form.addRow(self.frei)
       self.start = QtWidgets.QSpinBox(); self.start.setRange(1, 1000)
-      self.start.setToolTip("Bei einem angebrochenen Bogen: Nummer des ersten freien Etiketts (zeilenweise von oben links gezählt)")
-      form.addRow("Beginnen bei Etikett:", self.start)
+      self.start.setToolTip(T.t("c_etiketten.start_tip"))
+      form.addRow(T.t("c_etiketten.beginnen_etikett"), self.start)
       self.kopien = QtWidgets.QSpinBox(); self.kopien.setRange(1, 50)
-      form.addRow("Etiketten je Akku:", self.kopien)
-      self.mit_bez = QtWidgets.QCheckBox("Bezeichnung mit aufdrucken (wenn Platz ist)"); self.mit_bez.setChecked(True)
+      form.addRow(T.t("c_etiketten.etiketten_je_akku"), self.kopien)
+      self.mit_bez = QtWidgets.QCheckBox(T.t("c_etiketten.bezeichnung_aufdrucken_wenn_platz")); self.mit_bez.setChecked(True)
       self.mit_bez.toggled.connect(self._vorschau)
       form.addRow(self.mit_bez)
-      self.mit_daten = QtWidgets.QCheckBox("Akkudaten mit aufdrucken: Modell, Kaufdatum, letzte gemessene Kapazität")
+      self.mit_daten = QtWidgets.QCheckBox(T.t("c_etiketten.akkudaten_aufdrucken_modell_kaufdatum"))
       self.mit_daten.toggled.connect(self._vorschau)
       form.addRow(self.mit_daten)
       self.schema = QtWidgets.QComboBox()
       for k_, t_ in SCHEMATA:
          self.schema.addItem(t_, k_)
       self.schema.setCurrentIndex(max(0, self.schema.findData(schema())))
-      self.schema.setToolTip("Der QR-Code enthält nur die lokale Akkunummer und öffnet beim Scannen (Kamera, Handscanner "
-                             "oder Datei) den Akku in diesem Programm. Ältere Etiketten (alc://…) gehen weiter.")
+      self.schema.setToolTip(T.t("c_etiketten.qr_tip"))
       self.schema.currentIndexChanged.connect(self._schema_gewechselt)
       form.addRow("QR-Inhalt:", self.schema)
-      self.rahmen = QtWidgets.QCheckBox("Umriß der Etiketten drucken (zum Ausrichten auf Normalpapier)")
+      self.rahmen = QtWidgets.QCheckBox(T.t("c_etiketten.umriss_etiketten_drucken_ausrichten"))
       form.addRow(self.rahmen)
       lay.addLayout(form)
       self.bild = QtWidgets.QLabel(); self.bild.setAlignment(QtCore.Qt.AlignCenter); self.bild.setMinimumHeight(140)
@@ -457,13 +463,12 @@ class EtikettenDialog(QtWidgets.QDialog):
       self.info = QtWidgets.QLabel(); self.info.setStyleSheet("color: gray"); self.info.setWordWrap(True)
       lay.addWidget(self.info)
       bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Cancel)
-      self.los = bb.addButton("Als PDF sichern …", QtWidgets.QDialogButtonBox.AcceptRole)
-      dr = bb.addButton("Drucken …", QtWidgets.QDialogButtonBox.ActionRole)
+      self.los = bb.addButton(T.t("c_etiketten.als_pdf_sichern"), QtWidgets.QDialogButtonBox.AcceptRole)
+      dr = bb.addButton(T.t("c_etiketten.drucken"), QtWidgets.QDialogButtonBox.ActionRole)
       dr.clicked.connect(self.drucken)
       # Mac-App 0.4.1: Vorlagen je Bauform (Wickel/Fahne, DataMatrix, Etikettendrucker) / templates per cell size
-      jb = bb.addButton("Je Bauform …", QtWidgets.QDialogButtonBox.ActionRole)
-      jb.setToolTip("Wickeletikett oder Fahne passend zu AAA … D, 9 V, 18650/21700, Sub-C oder Pack; für P-touch, "
-                    "QL, Dymo, A4-Bögen oder freie Größe")
+      jb = bb.addButton(T.t("c_etiketten.je_bauform"), QtWidgets.QDialogButtonBox.ActionRole)
+      jb.setToolTip(T.t("c_etiketten.bauform_tip"))
       jb.clicked.connect(self._je_bauform)
       bb.accepted.connect(self.speichern); bb.rejected.connect(self.reject)
       lay.addWidget(bb)
@@ -491,10 +496,11 @@ class EtikettenDialog(QtWidgets.QDialog):
       from .akkudb import nummer_belegt
       liste = _nummern_text(self.nummern.text())
       if not liste:
-         QtWidgets.QMessageBox.information(self, "Etiketten", "Bitte mindestens eine Akkunummer angeben."); return None
+         QtWidgets.QMessageBox.information(self, T.t("c_etiketten.titel"),
+                                           T.t("c_etiketten.mindestens_akkunummer_angeben")); return None
       fehlt = [n for n in liste if not nummer_belegt(n)]
       if fehlt and QtWidgets.QMessageBox.question(
-            self, "Etiketten", "Nicht erfaßt: %s\n\nTrotzdem Etiketten drucken?" % ", ".join(fehlt)) != QtWidgets.QMessageBox.Yes:
+            self, T.t("c_etiketten.titel"), T.t("c_etiketten.erfasst_trotzdem_etiketten_drucken") % ", ".join(fehlt)) != QtWidgets.QMessageBox.Yes:
          return None
       return [nummer_belegt(n) or n for n in liste]
 
@@ -514,7 +520,8 @@ class EtikettenDialog(QtWidgets.QDialog):
          erzeugen(liste, pr, self.fmt(), self.start.value() - 1, self.kopien.value(),
                   self.mit_bez.isChecked(), self.rahmen.isChecked(), self.mit_daten.isChecked())
       except Exception as e:
-         QtWidgets.QMessageBox.warning(self, "Etiketten", "Drucken fehlgeschlagen:\n%s" % e); return
+         QtWidgets.QMessageBox.warning(self, T.t("c_etiketten.titel"),
+                                       T.t("c_etiketten.drucken_fehlgeschlagen") % e); return
       self.accept()
 
    def fmt(self):
@@ -533,7 +540,7 @@ class EtikettenDialog(QtWidgets.QDialog):
    def _hinzu(self):
       """Akku aus der Liste wählen und an die Nummern anhängen. / pick a battery and append it to the numbers."""
       from .akkudb import akku_waehlen
-      nr = akku_waehlen(self, "Etikett", "Etikett für welchen Akku?")
+      nr = akku_waehlen(self, T.t("c_etiketten.etikett"), T.t("c_etiketten.welcher_akku"))
       if nr:
          liste = _nummern_text(self.nummern.text())
          if nr not in liste:
@@ -556,11 +563,10 @@ class EtikettenDialog(QtWidgets.QDialog):
                  f["oben"] + f["zeilen"] * f["h"] + (f["zeilen"] - 1) * f["abstand_y"] > f["papier"][1] + 0.01
          # DE: Mac-App 0.9.3: Teilstücke in der Programmsprache / EN: 0.9.3: pieces in the program language
          from . import texte as _T
-         t = _T.uebersetzen("%d Etiketten je Bogen." % n) + (
-            " " + _T.uebersetzen("Achtung: das Raster ist größer als der Bogen.") if ueber else "")
+         t = _T.uebersetzen(T.KText("vm093b.je_bogen") % n) + (
+            " " + _T.uebersetzen(T.KText("vm093b.raster_gross")) if ueber else "")
       else:
-         t = _T.uebersetzen("Ein Etikett je Seite – im Druckdialog den Etikettendrucker und die passende Etikettengröße "
-                            "wählen, Skalierung 100 %.")
+         t = _T.uebersetzen(T.KText("vm093c.et_ein_je_seite"))
       liste = _nummern_text(self.nummern.text())
       nr = liste[0] if liste else "123"
       bez = ""
@@ -574,14 +580,14 @@ class EtikettenDialog(QtWidgets.QDialog):
       elif self.mit_bez.isChecked():
          bez = _T.uebersetzen("Beispiel-Akku")             # Mac-App 0.9.3: Programmsprache / program language
       if self.mit_daten.isChecked():
-         d = daten_text(nr) if liste else _T.uebersetzen("eneloop BK-3MCCE · Kauf 03.2024 · 1,92 Ah (05.12.26)")
+         d = daten_text(nr) if liste else _T.uebersetzen(T.KText("vm093e.et_beispiel_daten"))
          if d:
             bez = (bez + " · " + d) if bez else d
       img = etikett_bild(nr, bez, f, dpi=300, rahmen=True)
       from . import etiketten_bauform as EB
       if EB.code_art() == "qr":
          m, ecc, modul = qr_waehlen(kennung(nr), min(f["b"], f["h"]))
-         t += _T.uebersetzen(" QR-Inhalt „%s“, Fehlerkorrektur %s.") % (kennung(nr), ecc)
+         t += _T.uebersetzen(T.KText("vm093c.et_qr_inhalt")) % (kennung(nr), ecc)
       else:
          t += _T.uebersetzen(" DataMatrix-Inhalt „%s“.") % EB.kennung_kurz(nr)   # 0.9.3: übersetzt / translated
       self.info.setText(t)
@@ -608,7 +614,7 @@ class EtikettenDialog(QtWidgets.QDialog):
                                               akkus="-".join(liste[:3]) + ("…" if len(liste) > 3 else "")))
       # Mac-App 0.8.8: „Speichern“ / „Speichern und öffnen“ statt automatisch öffnen / two buttons instead of auto-open
       from .speichern import speichern_unter, oeffnen_falls
-      pfad, oeffnen = speichern_unter(self, "Etiketten sichern", vorschlag, "PDF (*.pdf)", "pdf")
+      pfad, oeffnen = speichern_unter(self, T.KText("vm093g.dlg_etiketten_sichern"), vorschlag, "PDF (*.pdf)", "pdf")
       if not pfad:
          return
       if not pfad.lower().endswith(".pdf"):
@@ -617,7 +623,8 @@ class EtikettenDialog(QtWidgets.QDialog):
          _, seiten = erzeugen(liste, pfad, self.fmt(), self.start.value() - 1, self.kopien.value(),
                               self.mit_bez.isChecked(), self.rahmen.isChecked(), self.mit_daten.isChecked())
       except Exception as e:
-         QtWidgets.QMessageBox.warning(self, "Etiketten", "Das PDF konnte nicht erzeugt werden:\n%s" % e); return
+         QtWidgets.QMessageBox.warning(self, T.t("c_etiketten.titel"),
+                                       T.t("c_etiketten.pdf_konnte_erzeugt") % e); return
       try:
          from .alcconfig import ALCCONFIG
          ALCCONFIG.put(NAME, "etikett_format", self.format.currentData())
@@ -646,16 +653,17 @@ def oeffne_kennung(alc, text, parent=None):
       parent = getattr(alc, "ui", None) if alc is not None else None
    nr = kennung_parsen(text)
    if not nr:
-      QtWidgets.QMessageBox.information(parent, "Akku-Kennung", "„%s“ ist keine Akku-Kennung." % (text or "").strip())
+      QtWidgets.QMessageBox.information(parent, "Akku-Kennung",
+                                        T.t("c_etiketten.keine_akku_kennung") % (text or "").strip())
       return None
    gefunden = akkudb.nummer_belegt(nr)
    if not gefunden:
       if QtWidgets.QMessageBox.question(parent, "Akku-Kennung",
-            "Akku %s ist nicht erfaßt.\n\nJetzt neu anlegen?" % nr) == QtWidgets.QMessageBox.Yes:
+            T.t("c_etiketten.akku_erfasst_jetzt_neu") % nr) == QtWidgets.QMessageBox.Yes:
          d = akkudb.AkkuBearbeiten(parent)
          try:
             d.nummer.setText(nr)       # Feldname laut akkudb.AkkuBearbeiten, falls vorhanden
-         except Exception:
+         except (AttributeError, RuntimeError, TypeError):
             pass
          d.exec()
       return None
@@ -667,12 +675,12 @@ def oeffne_kennung(alc, text, parent=None):
          return gefunden
    except Exception as e:
       import sys
-      print("Ladelotse nach dem Scannen: %s" % e, file=sys.stderr)
+      print(T.t("c_etiketten.lotse_nach_scan_fehler") % e, file=sys.stderr)
    akkudb.AkkusDialog(parent, auswahl=gefunden).exec()
    try:
       alc.schnellstart.info()
    except Exception:
-      pass
+      _plog.debug("oeffne_kennung: Anzeige nach Scan", exc_info=True)
    return gefunden
 
 
@@ -683,13 +691,12 @@ class KennungDialog(QtWidgets.QDialog):
    def __init__(self, parent=None):
       """Ein Eingabefeld mit Erklärung; Enter (vom Handscanner) bestätigt. / one input field; Enter (from the scanner) confirms."""
       super().__init__(parent)
-      self.setWindowTitle("Akku-Kennung öffnen")
+      self.setWindowTitle(T.t("c_etiketten.kennung_oeffnen_titel"))
       lay = QtWidgets.QVBoxLayout(self)
-      t = QtWidgets.QLabel("Etikett mit dem Handscanner einlesen oder Kennung bzw. Akkunummer eintippen und "
-                           "die Eingabetaste drücken.")
+      t = QtWidgets.QLabel(T.t("c_etiketten.scanner_erklaerung"))
       t.setWordWrap(True)
       lay.addWidget(t)
-      self.feld = QtWidgets.QLineEdit(); self.feld.setPlaceholderText("akkuwerkzeug://akku/12 oder 12")
+      self.feld = QtWidgets.QLineEdit(); self.feld.setPlaceholderText(T.t("c_etiketten.akkuwerkzeug_akku_2"))
       self.feld.setClearButtonEnabled(True)
       self.feld.returnPressed.connect(self.accept)
       lay.addWidget(self.feld)
@@ -714,10 +721,10 @@ def kennung_dialog(alc, parent=None):
 def einrichten(alc, menu):
    """Menüpunkte „Akku-Etiketten drucken …“ und „Akku-Kennung öffnen …“ einhängen.
       Adds the menu items "print battery labels" and "open battery identifier"."""
-   a = menu.addAction("Akku-Etiketten drucken …")
+   a = menu.addAction(T.t("c_etiketten.akku_etiketten_drucken"))
    a.setMenuRole(QtGui.QAction.NoRole)
    a.triggered.connect(lambda: etiketten_drucken(alc.ui))
-   b = menu.addAction("Akku-Kennung öffnen …")
+   b = menu.addAction(T.t("c_etiketten.kennung_oeffnen_menue"))
    b.setMenuRole(QtGui.QAction.NoRole)
    b.setShortcut(QtGui.QKeySequence("Ctrl+Shift+K"))
    b.triggered.connect(lambda: kennung_dialog(alc))

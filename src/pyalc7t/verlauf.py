@@ -11,6 +11,10 @@
 # the measurement files).  warnung()/daten() need no Qt window; bild()/temperaturbild() need a QApplication
 # (created on demand).
 #
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
+from .alcconfig import AlcConfigError as _AlcConfigError
 import datetime
 
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -47,8 +51,8 @@ def schwellen_setzen(kap, ri):
    ALCCONFIG.put(NAME, "alterung_ri", int(round(ri)))
    try:
       ALCCONFIG.save()
-   except Exception:
-      pass
+   except (_AlcConfigError, AttributeError):
+      _plog.debug("schwellen_setzen", exc_info=True)
 
 
 # --------------------------------------------------------------------------- Daten / data
@@ -149,15 +153,15 @@ def warnung(nummer, schwelle_kap=None, schwelle_ri=None, d=None, sprache="de"):
    teile = []
    if d["kap"] and d["kap"][-1][2] is not None and d["kap"][-1][2] < sk:
       t, ah, p = d["kap"][-1]
-      teile.append(u("Kapazität nur noch %s Ah = %d %% der Nennkapazität (Schwelle %d %%, gemessen %s).") % (
+      teile.append(u(T.KText("c_verlauf.kapazitaet_ah_nennkapazitaet_schwelle")) % (
          zahl(ah), round(p), round(sk), tag(t)))
    anstieg, anf, jetzt = _ri_anstieg(d["ri"])
    if anstieg is not None and anstieg > sr:
-      teile.append(u("Innenwiderstand von %s auf %s mΩ je Zelle gestiegen (+%d %%, Schwelle %d %%).") % (
+      teile.append(u(T.KText("c_verlauf.innenwiderstand_m_je_zelle")) % (
          zahl(anf * 1000, 0), zahl(jetzt * 1000, 0), round(anstieg), round(sr)))
    if not teile:
       return None
-   return u("Alterung: ") + " ".join(teile)
+   return u(T.KText("c_verlauf.alterung")) + " ".join(teile)
 
 
 def html(nummer, d=None, ueberschrift=True, mit_warnung=True, sprache=None):
@@ -168,7 +172,7 @@ def html(nummer, d=None, ueberschrift=True, mit_warnung=True, sprache=None):
    if d is None:
       return ""
    sp, u, zahl, tag = _sp_werkzeuge(sprache)
-   z = ["<p style='margin:6px 0 2px 0'><b>%s</b></p>" % u("Verlauf")] if ueberschrift else []
+   z = ["<p style='margin:6px 0 2px 0'><b>%s</b></p>" % u(T.KText("c_verlauf.verlauf"))] if ueberschrift else []
    w = warnung(nummer, d=d, sprache=sp) if mit_warnung else None
    if w:
       z.append("<p style='color:#d22;margin:2px 0'>▲ %s</p>" % w)
@@ -176,20 +180,20 @@ def html(nummer, d=None, ueberschrift=True, mit_warnung=True, sprache=None):
       t0, a0, p0 = d["kap"][0]
       t1, a1, p1 = d["kap"][-1]
       if len(d["kap"]) == 1:
-         z.append("<p style='margin:2px 0'>%s</p>" % (u("Kapazität: eine Messung (%s: %s Ah%s).") % (
+         z.append("<p style='margin:2px 0'>%s</p>" % (u(T.KText("c_verlauf.kapazitaet_messung_ah")) % (
             tag(t1), zahl(a1), (" = %d %%" % round(p1)) if p1 is not None else "")))
       else:
-         z.append("<p style='margin:2px 0'>%s</p>" % (u("Kapazität: %d Messungen, von %s Ah%s (%s) auf %s Ah%s (%s).") % (
+         z.append("<p style='margin:2px 0'>%s</p>" % (u(T.KText("c_verlauf.kapazitaet_messungen_ah_ah")) % (
             len(d["kap"]), zahl(a0), (" = %d %%" % round(p0)) if p0 is not None else "", tag(t0),
             zahl(a1), (" = %d %%" % round(p1)) if p1 is not None else "", tag(t1))))
    else:
-      z.append("<p style='margin:2px 0;color:gray'>%s</p>" % u("Noch keine vollständige Kapazitätsmessung."))
+      z.append("<p style='margin:2px 0;color:gray'>%s</p>" % u(T.KText("c_verlauf.keine_vollstaendige_kapazitaetsmessung")))
    anstieg, anf, jetzt = _ri_anstieg(d["ri"])
    if anstieg is not None:
-      z.append("<p style='margin:2px 0'>%s</p>" % (u("Innenwiderstand: %d Schätzungen, %s → %s mΩ je Zelle (%+d %%).") % (
+      z.append("<p style='margin:2px 0'>%s</p>" % (u(T.KText("c_verlauf.innenwiderstand_schaetzungen_m_je")) % (
          len(d["ri"]), zahl(anf * 1000, 0), zahl(jetzt * 1000, 0), round(anstieg))))
    elif d["ri"]:
-      z.append("<p style='margin:2px 0'>%s</p>" % (u("Innenwiderstand: ≈ %s mΩ je Zelle (eine Schätzung).") %
+      z.append("<p style='margin:2px 0'>%s</p>" % (u(T.KText("c_verlauf.innenwiderstand_m_je_zelle_2")) %
                                                     zahl(d["ri"][-1][1] * 1000, 0)))
    return "".join(z)
 
@@ -216,7 +220,7 @@ def diagramm(d, schwelle_kap=None, sprache=None):
    from PySide6 import QtCharts
    sp, u, _zahl, _tag = _sp_werkzeuge(sprache)
    chart = QtCharts.QChart()
-   chart.setTitle(u("Akku %s: Kapazität und Innenwiderstand") % d["nummer"])
+   chart.setTitle(u(T.KText("c_verlauf.akku_kapazitaet_innenwiderstand")) % d["nummer"])
    chart.legend().setAlignment(QtCore.Qt.AlignBottom)
    chart.setBackgroundRoundness(0)
    if schwelle_kap is None:
@@ -225,7 +229,7 @@ def diagramm(d, schwelle_kap=None, sprache=None):
    zeiten = [t for t, *_ in d["kap"]] + [t for t, _ in d["ri"]]
    ax = QtCharts.QDateTimeAxis()
    ax.setFormat("dd.MM.yy" if sp == "de" else "yyyy-MM-dd")
-   ax.setTitleText(u("Datum"))
+   ax.setTitleText(u(T.KText("c_verlauf.datum")))
    if zeiten:
       t0, t1 = min(zeiten), max(zeiten)
       if (t1 - t0).total_seconds() < 86400:
@@ -239,7 +243,7 @@ def diagramm(d, schwelle_kap=None, sprache=None):
    chart.addAxis(ax, QtCore.Qt.AlignBottom)
 
    ay = QtCharts.QValueAxis()
-   ay.setTitleText(u("Kapazität (%)") if prozent else u("Kapazität (Ah)"))
+   ay.setTitleText(u(T.KText("c_verlauf.kapazitaet")) if prozent else u(T.KText("w_neu.kapazitaet_ah")))
    ay.setLabelFormat("%.0f" if prozent else "%.2f")
    ay.setTitleBrush(QtGui.QBrush(QtGui.QColor(FARBE_KAP)))
    chart.addAxis(ay, QtCore.Qt.AlignLeft)
@@ -255,7 +259,7 @@ def diagramm(d, schwelle_kap=None, sprache=None):
    ay.applyNiceNumbers()
 
    if d["kap"]:
-      linie = QtCharts.QLineSeries(); linie.setName(u("Kapazität"))
+      linie = QtCharts.QLineSeries(); linie.setName(u(T.KText("c_verlauf.kapazitaet_2")))
       pen = QtGui.QPen(QtGui.QColor(FARBE_KAP)); pen.setWidthF(2.2); linie.setPen(pen)
       punkte = QtCharts.QScatterSeries(); punkte.setMarkerSize(8)
       punkte.setColor(QtGui.QColor(FARBE_KAP)); punkte.setBorderColor(QtGui.QColor(FARBE_KAP))
@@ -265,7 +269,7 @@ def diagramm(d, schwelle_kap=None, sprache=None):
          chart.addSeries(s); s.attachAxis(ax); s.attachAxis(ay)
       chart.legend().markers(punkte)[0].setVisible(False)
       if prozent:
-         sw = QtCharts.QLineSeries(); sw.setName(u("Schwelle %d %%") % round(schwelle_kap))
+         sw = QtCharts.QLineSeries(); sw.setName(u(T.KText("c_verlauf.schwelle")) % round(schwelle_kap))
          pen = QtGui.QPen(QtGui.QColor(FARBE_SCHWELLE)); pen.setStyle(QtCore.Qt.DashLine); pen.setWidthF(1.4)
          sw.setPen(pen)
          a, b = ax.min(), ax.max()
@@ -274,14 +278,14 @@ def diagramm(d, schwelle_kap=None, sprache=None):
 
    if d["ri"]:
       ar = QtCharts.QValueAxis()
-      ar.setTitleText(u("Ri (mΩ/Zelle)"))
+      ar.setTitleText(u(T.KText("c_verlauf.ri_m_zelle")))
       ar.setLabelFormat("%.0f")
       ar.setTitleBrush(QtGui.QBrush(QtGui.QColor(FARBE_RI)))
       chart.addAxis(ar, QtCore.Qt.AlignRight)
       rw = [r * 1000 for _, r in d["ri"]]
       ar.setRange(0, max(rw) * 1.25)
       ar.applyNiceNumbers()
-      linie = QtCharts.QLineSeries(); linie.setName(u("Innenwiderstand")[:1].upper() + u("Innenwiderstand")[1:])
+      linie = QtCharts.QLineSeries(); linie.setName(u(T.KText("c_verlauf.innenwiderstand"))[:1].upper() + u(T.KText("c_verlauf.innenwiderstand"))[1:])
       pen = QtGui.QPen(QtGui.QColor(FARBE_RI)); pen.setWidthF(2.0); pen.setStyle(QtCore.Qt.DotLine); linie.setPen(pen)
       punkte = QtCharts.QScatterSeries(); punkte.setMarkerSize(7)
       punkte.setMarkerShape(QtCharts.QScatterSeries.MarkerShapeRectangle)
@@ -336,9 +340,9 @@ def bild(nummer, breite=640, hoehe=320, skala=2.0, d=None, sprache=None):
    _sp, u, _zahl, _tag = _sp_werkzeuge(sprache)
    d = d or daten(nummer)
    if d is None:
-      return _leerbild(breite, hoehe, u("Akku %s ist nicht erfaßt.") % nummer, skala)
+      return _leerbild(breite, hoehe, u(T.KText("c_verlauf.akku_erfasst")) % nummer, skala)
    if not d["kap"] and not d["ri"]:
-      return _leerbild(breite, hoehe, u("Akku %s: noch keine Kapazitätsmessung und keine Innenwiderstands-Schätzung.") % nummer, skala)
+      return _leerbild(breite, hoehe, u(T.KText("c_verlauf.akku_keine_kapazitaetsmessung_keine")) % nummer, skala)
    _app()
    return _rendern(diagramm(d, sprache=_sp), breite, hoehe, skala)
 
@@ -353,6 +357,7 @@ def temperaturen(pfad):
    except (ImportError, AttributeError):
       return []
    except Exception:
+      _plog.debug("temperaturen: Temperaturen fehlen", exc_info=True)
       return []
    return [w for w in werte if w and len(w) >= 2 and w[0] is not None]
 
@@ -368,15 +373,16 @@ def temperaturbild(pfad, breite=640, hoehe=260, skala=2.0, sprache=None):
    from PySide6 import QtCharts
    _sp, u, _zahl, _tag = _sp_werkzeuge(sprache)
    chart = QtCharts.QChart()
-   chart.setTitle(u("Temperaturverlauf"))
+   chart.setTitle(u(T.KText("c_verlauf.temperaturverlauf")))
    chart.legend().setAlignment(QtCore.Qt.AlignBottom)
    chart.setBackgroundRoundness(0)
-   ax = QtCharts.QValueAxis(); ax.setTitleText(u("Minuten")); ax.setLabelFormat("%.0f")
+   ax = QtCharts.QValueAxis(); ax.setTitleText(u(T.KText("c_verlauf.minuten"))); ax.setLabelFormat("%.0f")
    ay = QtCharts.QValueAxis(); ay.setTitleText("°C"); ay.setLabelFormat("%.0f")
    chart.addAxis(ax, QtCore.Qt.AlignBottom); chart.addAxis(ay, QtCore.Qt.AlignLeft)
    alle = []
-   for spalte, name, farbe in ((1, "Akku", "#c0392b"), (2, "Trafo", "#8e44ad"), (3, "Kühler", "#16a085"),
-                               (4, "Fühler", "#d35400")):            # 0.9.0: externer Fühler / external sensor
+   for spalte, name, farbe in ((1, T.KText("c_verlauf.akku"), "#c0392b"), (2, T.KText("c_verlauf.trafo"), "#8e44ad"), (3, T.KText("c_verlauf.kuehler"), "#16a085"),
+                               (4, T.KText("c_verlauf.fuehler"),
+                                "#d35400")):            # 0.9.0: externer Fühler / external sensor
       pts = [(w[0] / 60.0, w[spalte]) for w in werte if len(w) > spalte and w[spalte] is not None]
       if not pts:
          continue
@@ -406,13 +412,13 @@ class VerlaufDialog(QtWidgets.QDialog):
       super().__init__(parent)
       from PySide6 import QtCharts
       self.nummer = nummer
-      self.setWindowTitle("Verlauf – Akku %s" % nummer)
+      self.setWindowTitle(T.t("c_verlauf.verlauf_akku") % nummer)
       self.resize(860, 640)
       lay = QtWidgets.QVBoxLayout(self)
       self.tabs = QtWidgets.QTabWidget()
       self.view = QtCharts.QChartView()
       self.view.setRenderHint(QtGui.QPainter.Antialiasing)
-      self.tabs.addTab(self.view, "Kapazität und Innenwiderstand")
+      self.tabs.addTab(self.view, T.t("c_verlauf.kapazitaet_innenwiderstand"))
       # Temperatur je Vorgang (nur wenn energie.temperaturen Daten liefert)
       # temperature per run (only if energie.temperaturen delivers data)
       tseite = QtWidgets.QWidget(); tl = QtWidgets.QVBoxLayout(tseite); tl.setContentsMargins(0, 6, 0, 0)
@@ -421,26 +427,26 @@ class VerlaufDialog(QtWidgets.QDialog):
       self.tbild = QtWidgets.QLabel(); self.tbild.setAlignment(QtCore.Qt.AlignCenter)
       self.tbild.setMinimumHeight(260)
       tl.addWidget(self.tbild, 1)
-      self.ttab = self.tabs.addTab(tseite, "Temperatur")
+      self.ttab = self.tabs.addTab(tseite, T.t("c_verlauf.temperatur"))
       lay.addWidget(self.tabs, 1)
       self.info = QtWidgets.QTextBrowser(); self.info.setMaximumHeight(140)
       lay.addWidget(self.info)
       unten = QtWidgets.QHBoxLayout()
-      unten.addWidget(QtWidgets.QLabel("Warnen bei Kapazität unter"))
+      unten.addWidget(QtWidgets.QLabel(T.t("c_verlauf.warnen_kapazitaet_unter")))
       sk, sr = schwellen()
       self.sk = QtWidgets.QSpinBox(); self.sk.setRange(10, 100); self.sk.setSuffix(" %"); self.sk.setValue(int(sk))
       unten.addWidget(self.sk)
-      unten.addWidget(QtWidgets.QLabel("der Nennkapazität oder Innenwiderstand-Anstieg über"))
+      unten.addWidget(QtWidgets.QLabel(T.t("c_verlauf.nennkapazitaet_innenwiderstand_anstieg_u")))
       self.sr = QtWidgets.QSpinBox(); self.sr.setRange(5, 500); self.sr.setSuffix(" %"); self.sr.setValue(int(sr))
       unten.addWidget(self.sr)
-      b = QtWidgets.QPushButton("Übernehmen"); b.clicked.connect(self._schwellen)
+      b = QtWidgets.QPushButton(T.t("knopf.uebernehmen")); b.clicked.connect(self._schwellen)
       unten.addWidget(b); unten.addStretch(1)
       try:
          from .akkudb import hilfeknopf
          unten.addWidget(hilfeknopf(self, "verlauf"))
       except Exception:
-         pass
-      zu = QtWidgets.QPushButton("Schließen"); zu.clicked.connect(self.accept)
+         _plog.debug("VerlaufDialog.__init__: nur Hilfeknopf", exc_info=True)
+      zu = QtWidgets.QPushButton(T.t("knopf.schliessen")); zu.clicked.connect(self.accept)
       unten.addWidget(zu)
       lay.addLayout(unten)
       self._laden()
@@ -449,7 +455,7 @@ class VerlaufDialog(QtWidgets.QDialog):
       """Daten des Akkus neu holen und Diagramm sowie Kennwerte zeigen. / reloads the data and shows chart and figures."""
       self.d = daten(self.nummer)
       if self.d is None:
-         self.info.setHtml("Akku %s ist nicht erfaßt." % self.nummer); return
+         self.info.setHtml(T.t("c_verlauf.akku_erfasst") % self.nummer); return
       self.view.setChart(diagramm(self.d, self.sk.value()))
       self.info.setHtml(html(self.nummer, d=self.d))
       from .akkudb import db
@@ -469,7 +475,7 @@ class VerlaufDialog(QtWidgets.QDialog):
       img = temperaturbild(pfad, 760, 300, 1.0) if pfad else None
       if img is None:
          self.tbild.setPixmap(QtGui.QPixmap())
-         self.tbild.setText("Für diesen Vorgang liegen keine Temperaturwerte vor.")
+         self.tbild.setText(T.t("c_verlauf.diesen_vorgang_liegen_keine"))
       else:
          self.tbild.setPixmap(QtGui.QPixmap.fromImage(img))
 
@@ -483,7 +489,7 @@ def verlauf_zeigen(parent, nummer=None):
    Show history of a battery; without number let the user pick one first."""
    if not nummer:
       from .akkudb import akku_waehlen
-      nummer = akku_waehlen(parent, "Verlauf", "Verlauf welches Akkus?")
+      nummer = akku_waehlen(parent, T.t("c_verlauf.verlauf"), T.t("c_verlauf.welcher_akku"))
       if not nummer:
          return
    VerlaufDialog(parent, nummer).exec()
@@ -491,7 +497,7 @@ def verlauf_zeigen(parent, nummer=None):
 
 def einrichten(alc, menu):
    """Menüpunkt „Verlauf und Alterung …“ im Akkus-Menü / menu item in the batteries menu."""
-   a = menu.addAction("Verlauf und Alterung …")
+   a = menu.addAction(T.t("c_verlauf.verlauf_alterung"))
    a.setMenuRole(QtGui.QAction.NoRole)
    a.triggered.connect(lambda: verlauf_zeigen(alc.ui))
    alc.verlauf_aktion = a

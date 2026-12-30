@@ -14,6 +14,8 @@
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 #
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import base64
 import datetime
 import json
@@ -21,9 +23,10 @@ import os
 import threading
 import urllib.request
 
-ARTEN = (("fertig", "Vorgang fertig"), ("fehler", "Vorgang fehlgeschlagen / Fehler"),
-         ("warnung", "Warnungen (Temperatur, Abweichung)"), ("lotse", "Ladelotse: Umstecken, nächster Schritt"),
-         ("erinnerung", "Ladeerinnerungen"), ("system", "Systemmeldungen (Speicher, Netzlaufwerk, Aktualisierung)"))
+from . import texte as T
+
+# Mac-App 0.9.3.1: Namen aus dem Katalog [meldungsart] (deutsch wie bisher) / names from the catalogue (German as before)
+ARTEN = tuple((k, T.t("meldungsart." + k, "de")) for k in ("fertig", "fehler", "warnung", "lotse", "erinnerung", "system"))
 ART_NAMEN = dict(ARTEN)
 IMMER_VERWALTER = ("fehler", "system")
 STARTER_ARTEN = ("fertig", "fehler", "lotse")
@@ -102,11 +105,11 @@ def ruhe_pruefen(ruhe):
    if not ruhe:
       return ""
    if "-" not in ruhe:
-      return "Ruhezeit bitte als „22:00-07:00“"
+      return T.t("c_meldungen.ruhezeit_format", "de")
    try:
       [datetime.datetime.strptime(x.strip(), "%H:%M") for x in ruhe.split("-", 1)]
    except ValueError:
-      return "Ruhezeit bitte als „22:00-07:00“"
+      return T.t("c_meldungen.ruhezeit_format", "de")
    return ""
 
 
@@ -284,7 +287,7 @@ def geraet_setzen(benutzer, gid, name="", arten=None, ruhe=""):
    settings of one phone for a user: kinds shown and quiet time."""
    gid = str(gid or "").strip()[:64]
    if not gid or not benutzer:
-      raise ValueError("Geräte-ID und Anmeldung nötig")
+      raise ValueError(T.t("c_meldungen.geraet_anmeldung", "de"))
    f = ruhe_pruefen(str(ruhe or ""))
    if f:
       raise ValueError(f)
@@ -292,9 +295,9 @@ def geraet_setzen(benutzer, gid, name="", arten=None, ruhe=""):
       d = _json_lesen(_geraete_pfad(), {})
       je = d.setdefault(benutzer.lower(), {})
       if gid not in je and len(je) >= 8:
-         raise ValueError("Höchstens 8 Handys je Benutzer")
+         raise ValueError(T.t("c_meldungen.hoechstens_handys", "de"))
       alt = je.get(gid) or {}
-      je[gid] = dict(id=gid, name=str(name or alt.get("name") or "Handy")[:60],
+      je[gid] = dict(id=gid, name=str(name or alt.get("name") or T.t("w_konto.handy", "de"))[:60],
                      arten={k: bool((arten or alt.get("arten") or {}).get(k, True)) for k, _ in ARTEN},
                      ruhe=str(ruhe or ""), zuletzt=datetime.datetime.now().replace(microsecond=0).isoformat())
       _json_schreiben(_geraete_pfad(), d)
@@ -321,7 +324,7 @@ def melden(art, text, akku="", geraet="", kanal=None, gast=None, starter=None, t
       from . import ereignisse
       ereignisse.aufnehmen(art, text, text_en, akku, geraet, kanal, "melden")
    except Exception:
-      pass
+      _plog.warning("melden: Ereignisaufnahme", exc_info=True)
    for z in list(_AKTIV):
       try:
          m = dict(art=art, text=text, akku=akku, geraet=geraet, kanal=kanal, gast=gast, starter=starter)
@@ -340,6 +343,7 @@ def _gast(akku):
       from . import gast
       return bool(gast.ist_gast(akku))
    except Exception:
+      _plog.debug("_gast: Rückfall über Nummernpräfix", exc_info=True)
       return str(akku).upper().startswith("G")
 
 
@@ -369,7 +373,7 @@ class Zustellung(object):
          from . import lotse
          lotse.BEOBACHTER.append(self._lotse)
       except Exception:
-         pass
+         _plog.warning("Zustellung.starten: Beobachter-Anmeldung", exc_info=True)
 
    def stoppen(self):
       """Beobachter abmelden, Zeitgeber beenden. / unregisters the observer and stops the timers."""
@@ -414,14 +418,13 @@ class Zustellung(object):
                # Mac app 0.9.2: own name in short form and channel name, otherwise as before
                gname = g.get("anzeige") or g.get("name") or g.get("modell") or g["id"]
                kname = (" – %s" % k["kanalname"]) if k.get("kanalname") else ""
-               titel = "%s · Kanal %d%s" % (gname, k["nr"], kname)
-               titel_en = "%s · channel %d%s" % (gname, k["nr"], kname)
+               titel = T.t("c_ereignisse.titel", "de") % (gname, k["nr"], kname)
+               titel_en = T.t("c_ereignisse.titel", "en") % (gname, k["nr"], kname)
                akku = k.get("akku") or ""
-               text = "%s: %s%s" % (titel, "fertig" if neu == 5 else "fehlgeschlagen",
-                                    (" – Akku %s" % akku) if akku else "")
+               k_ = "c_meldungen.fertig" if neu == 5 else "c_meldungen.fehlgeschlagen"
+               text = T.t(k_, "de") % (titel, (T.t("c_ereignisse.mit_akku", "de") % akku) if akku else "")
                # Mac-App 0.8.5: englischer Text für die API (lang=en) / English text for the API
-               text_en = "%s: %s%s" % (titel_en, "finished" if neu == 5 else "failed",
-                                       (" – battery %s" % akku) if akku else "")
+               text_en = T.t(k_, "en") % (titel_en, (T.t("c_ereignisse.mit_akku", "en") % akku) if akku else "")
                if neu == 5 and k.get("kapazitaet_mah"):
                   text += ", %d mAh" % round(k["kapazitaet_mah"])
                   text_en += ", %d mAh" % round(k["kapazitaet_mah"])
@@ -434,6 +437,7 @@ class Zustellung(object):
       try:
          st = self.zustand.starter_von(*sch)
       except Exception:
+         _plog.debug("Zustellung._frischer_starter: Starter unbekannt", exc_info=True)
          return None
       if not st:
          return None
@@ -463,6 +467,7 @@ class Zustellung(object):
             from . import api_texte as AT
             m["text_en"] = AT.en(m.get("text", "")) or m.get("text", "")
          except Exception:
+            _plog.debug("Zustellung.zustellen: Übersetzung", exc_info=True)
             m["text_en"] = m.get("text", "")
       m["text_de"] = m.get("text", "")
       sp_ziel = str(self.cfg.get("sprache") or "de")
@@ -472,9 +477,9 @@ class Zustellung(object):
          text_ziel = m["text_en"]
       else:                                     # Mac-App 0.9.1: weitere Sprache, Rückfall Englisch / further language
          try:
-            from . import texte as T
             text_ziel = T.ueber(m["text_de"], sp_ziel) or m["text_en"]
          except Exception:
+            _plog.debug("Zustellung.zustellen: Übersetzung", exc_info=True)
             text_ziel = m["text_en"]
       wege = []
       # global / global
@@ -484,7 +489,7 @@ class Zustellung(object):
                  geraet=m.get("geraet") or "", kanal=m.get("kanal"), zeit=m["zeit"]), ensure_ascii=False)))
       s = int((self.cfg.get("agfeo_sensoren") or {}).get(art) or 0)
       if s and self.agfeo_cfg.get("anlage"):
-         self._agfeo_puls(s, "Sensor %d" % s)
+         self._agfeo_puls(s, T.t("c_meldungen.sensor_n", n=s))
          wege.append("agfeo:%d" % s)
       if str(self.cfg.get("webhook") or "").startswith(("http://", "https://")):
          self._webhook(dict(m, text=text_ziel))
@@ -520,6 +525,7 @@ class Zustellung(object):
       try:
          return k.benutzer_liste()
       except Exception:
+         _plog.warning("Zustellung._benutzer: Benutzerliste leer", exc_info=True)
          return []
 
    def _praefix(self):
@@ -572,9 +578,9 @@ class Zustellung(object):
       elif weg == "agfeo" and self.agfeo_cfg.get("anlage"):
          s = int((self.cfg.get("nebenstellen_sensoren") or {}).get(nst) or 0)
          if s:
-            self._agfeo_puls(s, "Nebenstelle %s (Sensor %d)" % (nst, s))
+            self._agfeo_puls(s, T.t("c_meldungen.nebenstelle_sensor", nst=nst, n=s))
          else:
-            self._log("agfeo", "Nebenstelle %s" % nst, False, "kein Sensor eingetragen")
+            self._log("agfeo", T.t("c_meldungen.nebenstelle", nst=nst), False, T.t("c_meldungen.kein_sensor"))
 
    def _webhook(self, m):
       """Meldung als JSON per POST an den Webhook (Hintergrund, 5 s Zeitlimit).
@@ -600,17 +606,16 @@ def pruefen(cfg):
    m = dict(STANDARD, **(cfg.get("meldungen") or {}))
    if not m.get("an"):
       return f
-   from . import texte as T                                     # Mac-App 0.9.1: jede vorhandene Sprache
-   if str(m.get("sprache") or "de") not in T.sprachen():        # Mac-App 0.8.10
-      f.append("Meldungen: sprache muß eine dieser sein: " + ", ".join(T.sprachen()))
+   if str(m.get("sprache") or "de") not in T.sprachen():        # Mac-App 0.8.10, 0.9.1: jede vorhandene Sprache
+      f.append(T.t("c_meldungen.pruef_sprache", "de") % ", ".join(T.sprachen()))
    if m.get("telefon_weg") not in ("mqtt", "agfeo", "aus"):
-      f.append("Meldungen: telefon_weg muß mqtt, agfeo oder aus sein")
+      f.append(T.t("c_meldungen.pruef_telefon_weg", "de"))
    w = str(m.get("webhook") or "")
    if w and not w.startswith(("http://", "https://")):
-      f.append("Meldungen: Webhook muß mit http:// oder https:// beginnen")
+      f.append(T.t("c_meldungen.pruef_webhook", "de"))
    for k, v in (m.get("nebenstellen_sensoren") or {}).items():
       try:
          int(v)
       except (TypeError, ValueError):
-         f.append("Meldungen: Sensor für Nebenstelle %s ist keine Zahl" % k)
+         f.append(T.t("c_meldungen.pruef_sensor", "de") % k)
    return f

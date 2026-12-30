@@ -195,4 +195,5 @@ def matrix(text, mindestgroesse=10):
                      v = bool(inhalt[rr * region + y - 1][rc * region + x - 1])
                   sym[y0 + y][x0 + x] = v
       return sym
-   raise ValueError("Text zu lang für DataMatrix bis 48×48 / text too long for DataMatrix up to 48×48")
+   from . import texte as _T   # Mac-App 0.9.3.1: Text aus dem Katalog / text from the catalogue
+   raise ValueError(_T.KText("c_datamatrix_mini.zu_lang"))

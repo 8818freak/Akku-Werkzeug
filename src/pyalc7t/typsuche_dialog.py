@@ -6,6 +6,8 @@
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from . import texte as T
@@ -190,7 +192,7 @@ def wo_steckt(parent, vorbelegt=""):
       alc = _ALC[0]
       bild = alc.schnittstellen.zustand.bild() if getattr(alc, "schnittstellen", None) else None
    except Exception:
-      pass
+      _plog.debug("wo_steckt: Zustandsbild optional", exc_info=True)
    r = AL.wo(text.strip(), bild)
    zeilen = []
    nr = ""

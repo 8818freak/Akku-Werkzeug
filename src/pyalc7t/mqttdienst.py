@@ -17,6 +17,8 @@
 # Status-Topics sind retained, QoS 0. Zahlen mit Dezimalpunkt, ohne Einheit; Spannung/Strom in V/A oder (einheiten =
 # "milli") in mV/mA; Kapazität in mAh.
 
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import json
 import socket
 import ssl
@@ -24,7 +26,7 @@ import struct
 import threading
 import time
 
-from . import zustand as Z
+from . import texte as T, zustand as Z
 from .alccore import MAC_VERSION, APP_NAME
 
 FELDER = ("spannung", "strom", "kapazitaet", "temperatur", "dauer", "restzeit", "statuscode", "status", "laeuft",
@@ -113,7 +115,7 @@ def lese_paket(sock):
             return None
          rumpf += t
    except socket.timeout:
-      raise OSError("Zeitüberschreitung mitten im MQTT-Paket")
+      raise OSError(T.t("c_mqttdienst.zeitueberschreitung_mitten_im_mqtt_paket", "de"))
    finally:
       if alt is not None and alt < 10:
          try:
@@ -216,8 +218,9 @@ class Client(object):
       if not p or p[0] != 2 or len(p[2]) < 2 or p[2][1] != 0:
          code = p[2][1] if p and len(p[2]) > 1 else -1
          s.close()
-         raise OSError("Broker lehnt ab (CONNACK %s)" % {1: "Protokoll", 2: "Client-Kennung", 3: "Server nicht verfügbar",
-                                                          4: "Benutzer/Paßwort", 5: "nicht berechtigt"}.get(code, code))
+         raise OSError(T.t("c_mqttdienst.broker_lehnt_ab_connack", "de") % {
+            1: T.t("piupd.protokoll", "de"), 2: "Client-Kennung", 3: T.t("c_mqttdienst.server_nicht_verfuegbar", "de"),
+            4: T.t("c_mqttdienst.benutzer_passwort", "de"), 5: T.t("c_mqttdienst.nicht_berechtigt", "de")}.get(code, code))
       # DE: Kurzer Lese-Timeout, damit die Schleife Keepalive und Stoppen regelmäßig prüfen kann.
       # EN: short read timeout so the loop can check keepalive and stop requests regularly.
       s.settimeout(1.0)
@@ -243,7 +246,7 @@ class Client(object):
                except socket.timeout:
                   p = False
                if p is None:
-                  raise OSError("Verbindung vom Broker getrennt")
+                  raise OSError(T.t("c_mqttdienst.verbindung_vom_broker_getrennt", "de"))
                if p:
                   typ, flags, rumpf = p
                   if typ == 3:
@@ -276,7 +279,7 @@ def befehl_deuten(nutzlast, json_schluessel="value"):
    tolerant command parsing incl. AGFEO JSON."""
    try:
       t = nutzlast.decode("utf-8", "replace").strip() if isinstance(nutzlast, (bytes, bytearray)) else str(nutzlast).strip()
-   except Exception:
+   except AttributeError:
       return None
    if t.startswith("{"):
       try:
@@ -351,15 +354,16 @@ def ha_discovery(bild, praefix, ha_praefix="homeassistant", steuern=False, milli
    Home Assistant discovery configs; empty payload removes an entity."""
    erg = {}
    einheit_u, einheit_i = ("mV", "mA") if milli else ("V", "A")
-   sensoren = [("spannung", "Spannung", "voltage", einheit_u, "measurement"),
-               ("strom", "Strom", "current", einheit_i, "measurement"),
-               ("kapazitaet", "Kapazität", None, "mAh", "measurement"),
-               ("temperatur", "Temperatur", "temperature", "°C", "measurement"),
-               ("restzeit", "Restzeit", "duration", "s", None),
-               ("dauer", "Dauer", "duration", "s", None),
-               ("statuscode", "Statuscode", None, None, None),
-               ("status", "Status", None, None, None)]
-   binaer = [("laeuft", "Läuft", "running"), ("fertig", "Fertig", None), ("fehler", "Fehler", "problem")]
+   sensoren = [("spannung", T.t("detail.spannung", "de"), "voltage", einheit_u, "measurement"),
+               ("strom", T.t("detail.strom", "de"), "current", einheit_i, "measurement"),
+               ("kapazitaet", T.t("c_mqttdienst.kapazitaet", "de"), None, "mAh", "measurement"),
+               ("temperatur", T.t("c_mqttdienst.temperatur", "de"), "temperature", "°C", "measurement"),
+               ("restzeit", T.t("c_mqttdienst.restzeit", "de"), "duration", "s", None),
+               ("dauer", T.t("w_ausw.dauer", "de"), "duration", "s", None),
+               ("statuscode", T.t("c_mqttdienst.statuscode", "de"), None, None, None),
+               ("status", T.t("c_mqttdienst.status", "de"), None, None, None)]
+   binaer = [("laeuft", T.t("einfach.ampel_laeuft", "de"), "running"), ("fertig", T.t("w_einr.r_fertig", "de"), None),
+             ("fehler", T.t("zustand.s6", "de"), "problem")]
    for g in bild["geraete"]:
       gid = Z.kennung_teil(g["id"])
       # Mac-App 0.9.2: eigener Name (kurz) und Hersteller aus der Treiberdatei, sonst wie bisher
@@ -375,7 +379,8 @@ def ha_discovery(bild, praefix, ha_praefix="homeassistant", steuern=False, milli
          basis = "%s/%s/k%d" % (praefix, gid, k["nr"])
          for f, name, klasse, einheit, art in sensoren:
             uid = "akkuwerkzeug_%s_k%d_%s" % (gid, k["nr"], f)
-            c = {"name": "Kanal %d %s" % (k["nr"], name), "unique_id": uid, "object_id": uid, "state_topic": "%s/%s" % (basis, f),
+            c = {"name": T.t("c_mqttdienst.kanal", "de") % (k["nr"], name), "unique_id": uid, "object_id": uid,
+                 "state_topic": "%s/%s" % (basis, f),
                  "availability": verf, "availability_mode": "all", "device": geraet}
             if klasse:
                c["device_class"] = klasse
@@ -386,14 +391,15 @@ def ha_discovery(bild, praefix, ha_praefix="homeassistant", steuern=False, milli
             erg["%s/sensor/%s/config" % (ha_praefix, uid)] = json.dumps(c, ensure_ascii=False)
          for f, name, klasse in binaer:
             uid = "akkuwerkzeug_%s_k%d_%s" % (gid, k["nr"], f)
-            c = {"name": "Kanal %d %s" % (k["nr"], name), "unique_id": uid, "object_id": uid, "state_topic": "%s/%s" % (basis, f),
+            c = {"name": T.t("c_mqttdienst.kanal", "de") % (k["nr"], name), "unique_id": uid, "object_id": uid,
+                 "state_topic": "%s/%s" % (basis, f),
                  "payload_on": "1", "payload_off": "0", "availability": verf, "availability_mode": "all", "device": geraet}
             if klasse:
                c["device_class"] = klasse
             erg["%s/binary_sensor/%s/config" % (ha_praefix, uid)] = json.dumps(c, ensure_ascii=False)
-         uid = "akkuwerkzeug_%s_k%d_schalter" % (gid, k["nr"])
+         uid = T.kennung("akkuwerkzeug_%s_k%d_schalter") % (gid, k["nr"])   # unique_id
          if steuern and g.get("schreiben_freigegeben"):
-            c = {"name": "Kanal %d Start/Stopp" % k["nr"], "unique_id": uid, "object_id": uid,
+            c = {"name": T.t("c_mqttdienst.kanal_start_stopp", "de") % k["nr"], "unique_id": uid, "object_id": uid,
                  "command_topic": basis + "/set", "state_topic": basis + "/laeuft", "payload_on": "1", "payload_off": "0",
                  "state_on": "1", "state_off": "0", "retain": False, "availability": verf, "availability_mode": "all",
                  "device": geraet}
@@ -506,14 +512,14 @@ class Bruecke(object):
       basis = "%s/%s/%s" % (self.praefix, gid, kn)
       aktion = befehl_deuten(nutzlast, self.cfg.get("json_schluessel") or "value")
       if aktion is None:
-         self.client.senden(basis + "/meldung", "Befehl nicht verstanden")
+         self.client.senden(basis + "/meldung", T.t("c_mqttdienst.befehl_nicht_verstanden", "de"))
          return
       try:
          nr = int(kn[1:])
       except ValueError:
          return
       ok, text = self.zustand.ausfuehren(gid, nr, aktion, erlaubt=bool(self.cfg.get("steuern")))
-      self.client.senden(basis + "/meldung", ("OK: " if ok else "Abgelehnt: ") + text)
+      self.client.senden(basis + "/meldung", ("OK: " if ok else T.t("c_mqttdienst.abgelehnt", "de")) + text)
       # Zustand sofort zurückmelden (AGFEO „Status Rückmeldung“) / report the state at once
       g = self.zustand.geraet(gid)
       k = next((x for x in (g or {}).get("kanaele", []) if x["nr"] == nr), None)
@@ -523,15 +529,25 @@ class Bruecke(object):
 
 
 # ------------------------------------------------------------------------------ AGFEO-Einrichtungshilfe
-def agfeo_tabelle(bild, praefix="akkuwerkzeug", broker="localhost", milli=False, steuern=False):
+# Feldwerte der AGFEO-Weboberfläche (dort deutsch auszuwählen) / AGFEO web interface field values (German there)
+_EINGANG = T.kennung("Eingang")
+
+
+def agfeo_tabelle(bild, praefix="akkuwerkzeug", broker="localhost", milli=False, steuern=False, sprache_="de"):
    """Zeilen für die AGFEO-Weboberfläche: dict(name, richtung, adresse, dpt, format, json_key, on, off, status_adresse).
-   rows for the AGFEO web interface."""
+   Mac-App 0.9.3.1 (erster Windows-Test): sprache_ für die Namen (Vorgabe Deutsch wie bisher); „richtung“ bleibt das
+   Wort der AGFEO-Oberfläche.
+   rows for the AGFEO web interface. 0.9.3.1: sprache_ for the names (default German as before); "richtung" stays
+   the word of the AGFEO interface."""
    p = Z.kennung_teil(praefix)
    z = []
-   z.append(dict(name="Akku-Werkzeug Verbindung", richtung="Eingang (Status Verbindung)", adresse="%s/%s/status" % (broker, p),
+   z.append(dict(name=T.t("c_mqttdienst.akku_werkzeug_verbindung", sprache_), richtung=T.kennung("Eingang (Status Verbindung)"),
+                 adresse="%s/%s/status" % (broker, p),
                  dpt="1.001", format="native", json_key="", on="online", off="offline", status_adresse=""))
-   for f, n in (("fertig", "Akku fertig (alle Kanäle)"), ("fehler", "Fehler (alle Kanäle)"), ("laeuft", "Ladung läuft (alle Kanäle)")):
-      z.append(dict(name=n, richtung="Eingang", adresse="%s/%s/alle/%s" % (broker, p, f), dpt="1.001", format="native",
+   for f, n in (("fertig", T.t("c_mqttdienst.akku_fertig_alle_kanaele", sprache_)),
+                ("fehler", T.t("c_mqttdienst.fehler_alle_kanaele", sprache_)),
+                ("laeuft", T.t("c_mqttdienst.ladung_laeuft_alle_kanaele", sprache_))):
+      z.append(dict(name=n, richtung=_EINGANG, adresse="%s/%s/alle/%s" % (broker, p, f), dpt="1.001", format="native",
                     json_key="", on="1", off="0", status_adresse=""))
    for g in bild["geraete"]:
       gid = Z.kennung_teil(g["id"])
@@ -540,35 +556,43 @@ def agfeo_tabelle(bild, praefix="akkuwerkzeug", broker="localhost", milli=False,
          # Mac-App 0.9.2: eigener Name (kurz) und Kanalname / own name (short) and channel name
          nm = "%s K%d%s" % (g.get("anzeige") or g["name"] or g["modell"], k["nr"],
                             (" " + k["kanalname"]) if k.get("kanalname") else "")
-         z.append(dict(name=nm + " Spannung", richtung="Eingang", adresse=b + "/spannung", dpt="9.020" if milli else "14.027",
+         z.append(dict(name=nm + T.t("c_mqttdienst.spannung", sprache_), richtung=_EINGANG,
+                       adresse=b + "/spannung", dpt="9.020" if milli else "14.027",
                        format="native", json_key="", on="", off="", status_adresse=""))
-         z.append(dict(name=nm + " Strom", richtung="Eingang", adresse=b + "/strom", dpt="9.021" if milli else "14.019",
+         z.append(dict(name=nm + T.t("c_mqttdienst.strom", sprache_), richtung=_EINGANG,
+                       adresse=b + "/strom", dpt="9.021" if milli else "14.019",
                        format="native", json_key="", on="", off="", status_adresse=""))
-         z.append(dict(name=nm + " Kapazität (mAh)", richtung="Eingang", adresse=b + "/kapazitaet", dpt="12.001",
+         z.append(dict(name=nm + T.t("c_mqttdienst.kapazitaet_mah", sprache_), richtung=_EINGANG,
+                       adresse=b + "/kapazitaet", dpt="12.001",
                        format="native", json_key="", on="", off="", status_adresse=""))
-         z.append(dict(name=nm + " Statuscode", richtung="Eingang", adresse=b + "/statuscode", dpt="5.010",
+         z.append(dict(name=nm + T.t("c_mqttdienst.statuscode_2", sprache_), richtung=_EINGANG,
+                       adresse=b + "/statuscode", dpt="5.010",
                        format="native", json_key="", on="", off="", status_adresse=""))
-         z.append(dict(name=nm + " Temperatur", richtung="Eingang", adresse=b + "/temperatur", dpt="9.001",
+         z.append(dict(name=nm + T.t("c_mqttdienst.temperatur_2", sprache_), richtung=_EINGANG,
+                       adresse=b + "/temperatur", dpt="9.001",
                        format="native", json_key="", on="", off="", status_adresse=""))
-         z.append(dict(name=nm + " Spannung (JSON)", richtung="Eingang", adresse=b + "/json", dpt="9.020" if milli else "14.027",
+         z.append(dict(name=nm + T.t("c_mqttdienst.spannung_json", sprache_), richtung=_EINGANG,
+                       adresse=b + "/json", dpt="9.020" if milli else "14.027",
                        format="JSON", json_key="spannung_v", on="", off="", status_adresse=""))
          for f in ("fertig", "fehler", "laeuft"):
-            z.append(dict(name="%s %s" % (nm, f), richtung="Eingang", adresse="%s/%s" % (b, f), dpt="1.001", format="native",
+            z.append(dict(name="%s %s" % (nm, f), richtung=_EINGANG, adresse="%s/%s" % (b, f), dpt="1.001", format="native",
                           json_key="", on="1", off="0", status_adresse=""))
          if steuern and g.get("schreiben_freigegeben"):
-            z.append(dict(name=nm + " Start/Stopp", richtung="Ausgang", adresse=b + "/set", dpt="1.001", format="native",
+            z.append(dict(name=nm + " Start/Stopp", richtung=T.kennung("Ausgang"), adresse=b + "/set", dpt="1.001", format="native",
                           json_key="value", on="1", off="0", status_adresse=b + "/laeuft"))
    return z
 
 
-def agfeo_text(zeilen, praefix="akkuwerkzeug"):
-   """Liefert die Tabelle als Tabulator-getrennten Text zum Kopieren. / returns the table as tab-separated text."""
-   kopf = ["Name", "Richtung", "Adresse", "Datenpunkttyp", "Format", "JSON-Schlüssel", "On-Value", "Off-Value", "Status-Adresse"]
-   z = ["Abo-Topic des MQTT-Clients in AGFEO: %s/#" % Z.kennung_teil(praefix), "\t".join(kopf)]
+def agfeo_text(zeilen, praefix="akkuwerkzeug", sprache_="de"):
+   """Liefert die Tabelle als Tabulator-getrennten Text zum Kopieren; Mac-App 0.9.3.1: Kopf und Hinweise in sprache_.
+   returns the table as tab-separated text; 0.9.3.1: header and notes in sprache_."""
+   kopf = [T.t("web.name", sprache_), T.t("c_mqttdienst.richtung", sprache_), T.t("zugang.sp_adresse", sprache_),
+           T.t("c_mqttdienst.datenpunkttyp", sprache_), T.t("c_mqttdienst.format", sprache_), T.t("c_mqttdienst.json_schluessel", sprache_),
+           "On-Value", "Off-Value", "Status-Adresse"]
+   z = [T.t("c_mqttdienst.abo_topic_des_mqtt_clients", sprache_) % Z.kennung_teil(praefix), "\t".join(kopf)]
    for r in zeilen:
       z.append("\t".join([r["name"], r["richtung"], r["adresse"], r["dpt"], r["format"], r["json_key"], r["on"], r["off"],
                           r["status_adresse"]]))
    z.append("")
-   z.append("Hinweis: Ohne Zusatzlizenz sind in AGFEO SmartHome 3 Eingänge und 3 Ausgänge kostenlos – zuerst die "
-            "Sammelmeldungen (alle/…) und die Verbindung anlegen. mAh als Zähler 12.001; Text gibt es nicht (Statuscode 5.010).")
+   z.append(T.t("c_mqttdienst.hinweis_ohne_zusatzlizenz_sind_in", sprache_))
    return "\n".join(z)

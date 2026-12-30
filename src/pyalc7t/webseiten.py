@@ -20,10 +20,15 @@
 # gestaltung.toml; same navigation on every page; new pages /akkus, /akku?nr=, /meldungen.
 
 import json
+import re
+
+from . import texte as T
 
 # Platzhalter, die beim Ausliefern ersetzt werden (ausliefern()) / placeholders replaced on delivery
 STIL_LINK = '<link rel="stylesheet" href="/stil.css">'
 SYMBOLE_PLATZ = "/*SYMBOLE*/null"
+# Mac-App 0.9.3.1: Sprachliste [[Code, Eigenname]] aus texte.sprachen_liste() / language list from the catalogue
+SPRACHEN_PLATZ = "/*SPRACHEN*/null"
 
 # Seitenspezifische Ergänzungen zu /stil.css (Farben nur über die Variablen aus gestaltung.toml)
 # page additions to /stil.css (colours only through the variables from gestaltung.toml)
@@ -47,63 +52,126 @@ textarea{width:100%;min-height:88px}
 
 # Gliederung (verbindlich, gleiche Reihenfolge überall; Katalogschlüssel nav.*)
 # structure (binding, same order everywhere; catalogue keys nav.*)
-NAV = (("/", "nav.uebersicht", "Übersicht", "uebersicht"),
-       ("/lotse", "nav.ladelotse", "Ladelotse", "lotse"),
-       ("/akkus", "nav.akkus", "Akkus", "akkus"),
-       ("/auswertung", "nav.auswertung", "Auswertung", "auswertung"),
-       ("/meldungen", "nav.meldungen", "Meldungen", "meldungen"),
-       ("/konto", "nav.einstellungen_konto", "Einstellungen/Konto", "konto"))
+NAV = (("/", "nav.uebersicht", "uebersicht"),
+       ("/lotse", "nav.ladelotse", "lotse"),
+       ("/akkus", "nav.akkus", "akkus"),
+       ("/auswertung", "nav.auswertung", "auswertung"),
+       ("/meldungen", "nav.meldungen", "meldungen"),
+       ("/konto", "nav.einstellungen_konto", "konto"))
 
 
-def _kopf_anfang(titel_k, titel_de, stand=True):
-   return ('<header class="kopf"><h1><img src="/favicon.png" alt=""><span data-t="%s">%s</span>%s</h1>'
-           % (titel_k, titel_de, ' <span id="stand" class="stand"></span>' if stand else ""))
+def _kopf_anfang(titel_k, stand=True):
+   return ('<header class="kopf"><h1><img src="/favicon.png" alt=""><span data-t="%s"></span>%s</h1>'
+           % (titel_k, ' <span id="stand" class="stand"></span>' if stand else ""))
 
 
-def kopf(aktiv, titel_k, titel_de, hilfe="/hilfe", extra=""):
-   """Kopfleiste mit Programmsymbol, voller Navigation, Hilfe „?“ und Sprachumschalter.
-   header with program icon, full navigation, help "?" and language switch."""
-   links = "".join('<a href="%s"%s data-t="%s">%s</a>' % (h, ' class="aktiv"' if n == aktiv else "", k, de)
-                   for h, k, de, n in NAV)
+def kopf(aktiv, titel_k, hilfe="/hilfe", extra=""):
+   """Kopfleiste mit Programmsymbol, voller Navigation, Hilfe „?“ und Sprachumschalter. Die Beschriftungen setzt
+   ausliefern() aus dem Katalog (Mac-App 0.9.3.1: keine Texte mehr im Code).
+   header with program icon, full navigation, help "?" and language switch. ausliefern() fills the labels from the
+   catalogue (0.9.3.1: no more texts in the code)."""
+   links = "".join('<a href="%s"%s data-t="%s"></a>' % (h, _AKTIV if n == aktiv else "", k)
+                   for h, k, n in NAV)
    # Mac-App 0.9.3: Menüpunkt „Einrichtung“ – im Dienst zur Einrichtungsseite (Recht einstellungen oder
    # aktualisieren), im Desktop-Betrieb zum Hinweis auf /konto, wo das im Programm geht (navEinrichtung())
    # 0.9.3: menu item "setup" – in the service to the setup page (right einstellungen or aktualisieren), in desktop
    # mode to the hint on /konto where it is done in the program (navEinrichtung())
-   einr = ('<a id="nav_einr" href="/einrichtung" hidden%s data-t="webg.nav_einrichtung">Einrichtung</a>'
-           % (' class="aktiv"' if aktiv == "einrichtung" else ""))
-   return (_kopf_anfang(titel_k, titel_de) + '<nav class="haupt">' + links + einr + LEXIKON_LINK +
-           '<a href="%s" target="_blank" title="Hilfe" data-tt="nav.hilfe">?</a>%s' % (hilfe, extra) +
-           '<button id="sprachknopf" onclick="spracheUmschalten()" title="Sprache / Language">EN</button></nav></header>')
+   einr = ('<a id="nav_einr" href="/einrichtung" hidden%s data-t="webg.nav_einrichtung"></a>'
+           % (_AKTIV if aktiv == "einrichtung" else ""))
+   return (_kopf_anfang(titel_k) + '<nav class="haupt">' + links + einr + LEXIKON_LINK +
+           '<a href="%s" target="_blank" title="" data-tt="nav.hilfe">?</a>%s' % (hilfe, extra) + SPRACHKNOPF)
 
+
+# Fehltreffer des Prüftests (HTML-Attribut, kein Text) / false hit of the check test (HTML attribute, no text)
+_AKTIV = T.kennung(' class="aktiv"')
+# Sprachknopf: Beschriftung „Sprache / Language“ ist in allen Sprachen gleich (Regel) / same in all languages (rule)
+SPRACHKNOPF = ('<button id="sprachknopf" onclick="spracheUmschalten()" title="%s">EN</button></nav></header>'
+               % "Sprache / Language")
 
 # Mac-App 0.9.3: Link „Ladelexikon“ neben dem Hilfe-„?“ (alle Seiten außer der Einfach-Seite)
 # 0.9.3: link "charging lexicon" next to the help "?" (all pages except the simple page)
-LEXIKON_LINK = '<a href="/hilfe/lexikon" target="_blank" data-t="lexikon093.link">Ladelexikon</a>'
+LEXIKON_LINK = '<a href="/hilfe/lexikon" target="_blank" data-t="lexikon093.link"></a>'
 
 
-def kopf_schlank(titel_k, titel_de, links, extra="", lexikon=True):
-   """Schlanke Kopfleiste (Bedienfeld, Einrichtung): nur wenige Ziele und der Sprachknopf.
-   slim header (kiosk, setup): only a few links and the language button."""
-   a = "".join('<a href="%s" data-t="%s">%s</a>' % (h, k, de) for h, k, de in links)
-   return (_kopf_anfang(titel_k, titel_de) + '<nav class="haupt">' + a + (LEXIKON_LINK if lexikon else "") + extra +
-           '<button id="sprachknopf" onclick="spracheUmschalten()" title="Sprache / Language">EN</button></nav></header>')
+def kopf_schlank(titel_k, links, extra="", lexikon=True):
+   """Schlanke Kopfleiste (Bedienfeld, Einrichtung): nur wenige Ziele (href, Schlüssel) und der Sprachknopf.
+   slim header (kiosk, setup): only a few links (href, key) and the language button."""
+   a = "".join('<a href="%s" data-t="%s"></a>' % (h, k) for h, k in links)
+   return (_kopf_anfang(titel_k) + '<nav class="haupt">' + a + (LEXIKON_LINK if lexikon else "") + extra +
+           SPRACHKNOPF)
 
 
-def seitenkopf(titel_de, mehr_stil=""):
-   """<head> mit Favicon, gemeinsamem Stil und Seitenstil. / <head> with favicon, shared and page style."""
-   return ('<!DOCTYPE html>\n<html lang="de"><head><meta charset="utf-8"><meta name="viewport" '
-           'content="width=device-width, initial-scale=1">\n<title>' + titel_de +
-           ' – Mathias Akku-Werkzeug</title><link rel="icon" href="/favicon.png">' + STIL_LINK +
-           '<style>' + GRUNDSTIL + mehr_stil + '</style></head>')
+# Fehltreffer des Prüftests (Meta-Angabe, kein Text) / false hit of the check test (meta data, no text)
+_VIEWPORT = T.kennung('<meta name="viewport" content="width=device-width, initial-scale=1">')
 
 
-def ausliefern(html):
-   """Seite zum Senden fertig machen: gemeinsames CSS aus gestaltung.toml und Zustandssymbole einsetzen (eine Quelle).
+def seitenkopf(titel_k, mehr_stil=""):
+   """<head> mit Favicon, gemeinsamem Stil und Seitenstil; den Titel setzt ausliefern() aus dem Katalog.
+   <head> with favicon, shared and page style; ausliefern() sets the title from the catalogue."""
+   return ('<!DOCTYPE html>\n<html lang="de"><head><meta charset="utf-8">' + _VIEWPORT +
+           '\n<title data-t="' + titel_k + '"></title>'
+           '<link rel="icon" href="/favicon.png">' + STIL_LINK + '<style>' + GRUNDSTIL + mehr_stil + '</style></head>')
+
+
+# Mac-App 0.9.3.1: Elemente mit Katalogschlüssel (data-t = Text, data-tp = placeholder, data-tt = title) füllt der
+# Dienst beim Ausliefern in der Sprache der Anfrage; die Seite setzt sie nach /texte.json noch einmal (texteSetzen).
+# 0.9.3.1: elements with a catalogue key are filled by the service on delivery in the language of the request; the page
+# sets them once more after /texte.json (texteSetzen).
+_RE_SKRIPTTEIL = re.compile(r"(<script\b.*?</script>)", re.S | re.I)
+_RE_DT_ELEMENT = re.compile(r'(<([a-zA-Z][a-zA-Z0-9]*)\b[^<>]*?\sdata-t="([^"]+)"[^<>]*>)[^<]*(?=</\2>)')
+_RE_TAG_ATTR = re.compile(r'<[a-zA-Z][^<>]*\sdata-t[pt]="[^"]+"[^<>]*>')
+
+
+def _attr_setzen(tag, name, wert):
+   """Attribut name="wert" in einem Start-Tag setzen (ersetzen oder anhängen). / set an attribute in a start tag."""
+   import html as _html
+   w = _html.escape(wert, quote=True)
+   rx = re.compile(r'(\s%s=)"[^"]*"' % name)
+   if rx.search(tag):
+      return rx.sub(lambda m: m.group(1) + '"' + w + '"', tag, count=1)
+   ende = -2 if tag.endswith("/>") else -1
+   return tag[:ende] + ' %s="%s"' % (name, w) + tag[ende:]
+
+
+def texte_fuellen(html, sprache="de"):
+   """data-t/data-tp/data-tt-Elemente (außerhalb von <script>) aus dem Katalog füllen, dazu <title> und lang.
+   fills data-t/data-tp/data-tt elements (outside <script>) from the catalogue, plus <title> and lang."""
+   import html as _html
+   sp = T.sprache_pruefen(sprache or "de")
+
+   def text(m):
+      k = m.group(3)
+      w = T.t(k, sp)
+      if m.group(2).lower() == "title":
+         w = w + " – " + T.PROGRAMMNAME if w != T.PROGRAMMNAME else w
+      return m.group(1) + _html.escape(w, quote=False)
+
+   def attr(m):
+      tag = m.group(0)
+      for a, name in (("data-tp", "placeholder"), ("data-tt", "title")):
+         mk = re.search(r'\s%s="([^"]+)"' % a, tag)
+         if mk:
+            tag = _attr_setzen(tag, name, T.t(mk.group(1), sp))
+      return tag
+
+   teile = _RE_SKRIPTTEIL.split(html)
+   for i in range(0, len(teile), 2):
+      teile[i] = _RE_TAG_ATTR.sub(attr, _RE_DT_ELEMENT.sub(text, teile[i]))
+   html = "".join(teile)
+   return html.replace('<html lang="de">', '<html lang="%s">' % sp, 1)
+
+
+def ausliefern(html, sprache="de"):
+   """Seite zum Senden fertig machen: gemeinsames CSS aus gestaltung.toml und Zustandssymbole einsetzen (eine Quelle),
+   seit 0.9.3.1 dazu alle Texte mit Katalogschlüssel in der Sprache der Anfrage (texte_fuellen).
    Das CSS wird eingebettet, weil die Content-Security-Policy des Dienstes nur eingebettete Stile erlaubt.
-   prepare a page for sending: insert the shared CSS and the state symbols from gestaltung.toml (one source). The CSS
+   prepare a page for sending: insert the shared CSS and the state symbols from gestaltung.toml (one source), since
+   0.9.3.1 also all texts with a catalogue key in the language of the request (texte_fuellen). The CSS
    is embedded because the service's content security policy allows inline styles only."""
    from . import gestaltung
+   html = texte_fuellen(html, sprache)
    html = html.replace(SYMBOLE_PLATZ, json.dumps(gestaltung.android_symbole(), ensure_ascii=False))
+   html = html.replace(SPRACHEN_PLATZ, json.dumps([list(x) for x in T.sprachen_liste()], ensure_ascii=False))
    html = html.replace(STIL_LINK, '<style id="stil">' + gestaltung.css() + "</style>")
    return html.encode("utf-8")
 
@@ -115,7 +183,7 @@ function merken(s, dauerhaft){ sessionStorage.removeItem("akkuschluessel"); loca
 function vergessen(){ localStorage.removeItem("akkuschluessel"); sessionStorage.removeItem("akkuschluessel"); sessionStorage.removeItem("akkutoken"); }
 // Mac-App 0.8.10: jeder API-Aufruf mit lang=<Sprache> / every API call with lang=<language>
 function mitSprache(p){ return p + (p.indexOf("?") >= 0 ? "&" : "?") + "lang=" + SPRACHE; }
-async function api(pfad, obj, roh){ const o = {headers: {"Authorization": "Bearer " + schluessel()}, cache: "no-store"};
+async function api(pfad, obj, roh){ const o = {headers: {"authorization": "Bearer " + schluessel()}, cache: "no-store"};
   if (obj !== undefined) { o.method = "POST"; if (roh) { o.body = obj; o.headers["Content-Type"] = "application/octet-stream"; } else { o.body = JSON.stringify(obj); o.headers["Content-Type"] = "application/json"; } }
   const r = await fetch("/api/v1/" + mitSprache(pfad), o); let d = {}; try { d = await r.json(); } catch(e) {}
   if (r.status === 401) { const x = new Error(d.meldung || t("web.bitte_anmelden")); x.anmelden = true; x.status = 401; throw x; }
@@ -144,7 +212,7 @@ async function anmeldenMit(p, b, name, ben){ let st = {}; try { st = await (awai
 # Mac-App 0.8.10: Sprache, Textkatalog, Zahlen, Symbole – in jede Seite eingesetzt
 # 0.8.10: language, text catalogue, numbers, symbols – inserted into every page
 GEMEINSAM_JS = r"""
-let SPRACHE = "de", TX = {}, MIT_KONTO = false, KONTO_SPRACHE = "", EINFACH = false, SPRACHEN = [["de", "Deutsch"], ["en", "English"]], DEZ = ",";
+let SPRACHE = "de", TX = {}, MIT_KONTO = false, KONTO_SPRACHE = "", EINFACH = false, SPRACHEN = """ + SPRACHEN_PLATZ + r""", DEZ = ",";
 const SYM = """ + SYMBOLE_PLATZ + r""" || {};
 (function(){ const q = new URLSearchParams(location.hash.slice(1)); const tk = q.get("token");
   if (tk) { sessionStorage.setItem("akkutoken", tk); history.replaceState(null, "", location.pathname + location.search); } })();
@@ -159,7 +227,7 @@ function texteSetzen(w){ w = w || document;
 // Sprache: Benutzerkonto (GET /api/v1/ich/sprache) > im Browser gemerkt > Browsersprache
 // language: user account > remembered in this browser > browser language
 async function spracheLaden(){ let s = ""; MIT_KONTO = false; KONTO_SPRACHE = "";
-  if (schluessel()) { try { const r = await fetch("/api/v1/ich/sprache", {headers: {"Authorization": "Bearer " + schluessel()}, cache: "no-store"});
+  if (schluessel()) { try { const r = await fetch("/api/v1/ich/sprache", {headers: {"authorization": "Bearer " + schluessel()}, cache: "no-store"});
       if (r.ok) { MIT_KONTO = true; const j = await r.json(); KONTO_SPRACHE = j.sprache || ""; s = KONTO_SPRACHE; EINFACH = !!j.einfach; } } catch(e) {} }
   // Mac-App 0.9.3: Rolle „Einfach“ → immer die einfache Startseite (der Dienst lehnt alles andere ohnehin ab)
   // 0.9.3: role "Simple" → always the simple start page (the service refuses everything else anyway)
@@ -188,7 +256,7 @@ async function navEinrichtung(){ const a = document.getElementById("nav_einr"); 
   try { st = await (await fetch("/api/v1/" + mitSprache("einrichtung/stand"), {cache: "no-store"})).json(); } catch(e) { return; }
   DESKTOP = !!st.desktop; if (!a || !schluessel()) return;
   if (DESKTOP) { a.href = "/konto#einrichtung"; a.title = t("webg.desktop_tt"); a.hidden = false; return; }
-  try { const r = await fetch("/api/v1/ich", {headers: {"Authorization": "Bearer " + schluessel()}, cache: "no-store"});
+  try { const r = await fetch("/api/v1/ich", {headers: {"authorization": "Bearer " + schluessel()}, cache: "no-store"});
     if (r.status === 403) { a.hidden = false; return; }
     if (!r.ok) return; const re = (await r.json()).rechte || [];
     a.hidden = !(re.includes("einstellungen") || re.includes("aktualisieren")); } catch(e) {} }
@@ -210,16 +278,16 @@ async function gesperrt(knopf, f){ if (knopf && knopf.disabled) return; if (knop
 """
 
 # Gemeinsame Anmeldekarte (Benutzer + Paßwort bzw. nur Token) / shared sign-in card (user + password or token only)
-ANMELDEKARTE = r"""<div id="anmeldung" class="karte" hidden><h2 data-t="knopf.anmelden">Anmelden</h2>
-<p class="klein" data-t="web.anmelden_hinweis">Bitte Benutzername und Paßwort (Dienst mit Benutzerverwaltung) bzw. nur den Zugangsschlüssel (Token) aus den Schnittstellen-Einstellungen eingeben.</p>
-<label for="ben" data-t="web.benutzername_token">Benutzername (leer bei Token)</label><input id="ben" autocomplete="username" style="width:100%">
-<label for="pw" data-t="web.passwort_token">Paßwort bzw. Token</label><input id="pw" type="password" style="width:100%" onkeydown="if(event.key==='Enter')anmelden()">
-<label><input id="bleiben" type="checkbox" checked style="width:28px"> <span data-t="web.angemeldet_bleiben">auf diesem Gerät angemeldet bleiben</span></label>
-<p><button class="primaer" onclick="anmelden()" data-t="knopf.anmelden">Anmelden</button></p><p id="am" class="fehler"></p></div>
+ANMELDEKARTE = r"""<div id="anmeldung" class="karte" hidden><h2 data-t="knopf.anmelden"></h2>
+<p class="klein" data-t="web.anmelden_hinweis"></p>
+<label for="ben" data-t="web.benutzername_token"></label><input id="ben" autocomplete="username" style="width:100%">
+<label for="pw" data-t="web.passwort_token"></label><input id="pw" type="password" style="width:100%" onkeydown="if(event.key==='Enter')anmelden()">
+<label><input id="bleiben" type="checkbox" checked style="width:28px"> <span data-t="web.angemeldet_bleiben"></span></label>
+<p><button class="primaer" onclick="anmelden()" data-t="knopf.anmelden"></button></p><p id="am" class="fehler"></p></div>
 """
 
 ANMELDEKARTE_JS = r"""
-async function anmelden(){ try { await anmeldenMit(document.getElementById("pw").value, document.getElementById("bleiben").checked, SEITENNAME + " " + navigator.platform, document.getElementById("ben").value.trim());
+async function anmelden(){ try { await anmeldenMit(document.getElementById("pw").value, document.getElementById("bleiben").checked, t(SEITENNAME) + " " + navigator.platform, document.getElementById("ben").value.trim());
     zeige("anmeldung", false); await spracheLaden(); start(); } catch(e) { document.getElementById("am").textContent = e.message; } }
 function anmeldungZeigen(){ zeige("anmeldung", true); }
 """
@@ -295,11 +363,11 @@ GEMEINSAM_JS = GEMEINSAM_JS + MITTEILUNGEN_JS
 
 # Karten „Mitteilungen im Browser“ und „HTTPS“ (Seite /konto; die HTTPS-Karte auch in der Pi-Einrichtung)
 # cards "notifications in the browser" and "HTTPS" (page /konto; the HTTPS card also in the Pi setup)
-B10_KARTEN = r"""<div class="karte" id="k_mitt" hidden><h2 data-t="mitt.titel">Mitteilungen im Browser</h2>
+B10_KARTEN = r"""<div class="karte" id="k_mitt" hidden><h2 data-t="mitt.titel"></h2>
 <p class="klein" data-t="mitt.einleitung"></p><p id="mitt_zustand" class="klein"></p>
-<p class="zeile"><button class="primaer" id="mitt_erlauben" onclick="mittErlauben()" data-t="mitt.erlauben">Mitteilungen erlauben</button><button onclick="mittProbe()" data-t="mitt.probe">Probe-Mitteilung</button><button onclick="mittAus()" data-t="mitt.ausschalten">In diesem Browser ausschalten</button></p>
-<h3 data-t="mitt.arten">Welche Meldungen im Browser?</h3><div id="mitt_arten" class="rechte"></div><p id="mitt_lokal" class="klein" hidden data-t="mitt.arten_lokal"></p><p id="mitt_m"></p></div>
-<div class="karte" id="k_https" hidden><h2 id="https" data-t="https.titel">HTTPS</h2><div id="https_inhalt"></div><p id="https_m"></p></div>
+<p class="zeile"><button class="primaer" id="mitt_erlauben" onclick="mittErlauben()" data-t="mitt.erlauben"></button><button onclick="mittProbe()" data-t="mitt.probe"></button><button onclick="mittAus()" data-t="mitt.ausschalten"></button></p>
+<h3 data-t="mitt.arten"></h3><div id="mitt_arten" class="rechte"></div><p id="mitt_lokal" class="klein" hidden data-t="mitt.arten_lokal"></p><p id="mitt_m"></p></div>
+<div class="karte" id="k_https" hidden><h2 id="https" data-t="https.titel"></h2><div id="https_inhalt"></div><p id="https_m"></p></div>
 """
 
 B10_JS = r"""
@@ -350,81 +418,86 @@ async function httpsNeu(k, alles){ if (alles && !confirm(t("https.ca_neu_frage")
 """
 
 
+# Fehltreffer des Prüftests (JavaScript-Anweisung, kein Text) / false hit of the check test (JS directive, no text)
+_STRENG = T.kennung('"use strict";\n')
+
+
 def _skript(*teile):
-   return ("<script>\n\"use strict\";\n" + ANMELDEN_JS + GEMEINSAM_JS + PASSWORT_JS + B10_JS + "".join(teile) +
+   return ("<script>\n" + _STRENG + ANMELDEN_JS + GEMEINSAM_JS + PASSWORT_JS + B10_JS + "".join(teile) +
            "</script></body></html>\n")
 
 
 # --------------------------------------------------------------------------- Einrichtung / setup (0.6.0)
 # Schlanke Kopfleiste: Die Einrichtung läuft vor dem ersten Benutzer bzw. vor dem Ende der Einrichtung; die übrigen
 # Seiten gehen dann noch nicht. / slim header: setup runs before the first user exists; other pages do not work yet.
-EINRICHTUNG = seitenkopf("Einrichtung", r"""
+EINRICHTUNG = seitenkopf("w_einr.titel", r"""
 /* Mac-App 0.9.3: Schritte als Reiterleiste wie die Reiter im Programm / steps as a tab bar like the program's tabs */
 .schritte{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin:16px 0 0}
 .schritte button.an{background:var(--primaer);border-color:var(--primaer);color:var(--primaer-text)}
 """) + r"""<body data-titel="w_einr.titel">
-""" + kopf_schlank("w_einr.titel", "Einrichtung", (("/", "nav.uebersicht", "Übersicht"), ("/kiosk", "nav.bedienfeld", "Bedienfeld"),
-                                                   ("/konto", "nav.einstellungen_konto", "Einstellungen/Konto")),
-                   '<a href="/hilfe" target="_blank" title="Hilfe" data-tt="nav.hilfe">?</a><button onclick="vollbild()" title="Vollbild" data-tt="web.vollbild">⛶</button>') + r"""
+""" + kopf_schlank("w_einr.titel", (("/", "nav.uebersicht"), ("/kiosk", "nav.bedienfeld"),
+                                                   ("/konto", "nav.einstellungen_konto")),
+                   '<a href="/hilfe" target="_blank" title="" data-tt="nav.hilfe">?</a><button onclick="vollbild()" title="" data-tt="web.vollbild">⛶</button>') + r"""
 <main>
-<div class="karte" id="k_pw" hidden><h2 data-t="w_einr.willkommen">Willkommen</h2>
-<p data-t="w_einr.willkommen_text">Bitte zuerst den ersten Benutzer (Verwalter) anlegen. Vorher läßt sich nichts anderes einstellen. Die Einrichtung ist nur aus dem Heimnetz erreichbar; der Dienst geht dabei nicht ins Internet. Weitere Benutzer mit eigenen Rechten lassen sich danach unter „Benutzer“ anlegen.</p>
-<label for="pw0" data-t="web.benutzername">Benutzername</label><input id="pw0" value="admin" autocomplete="username" style="width:100%">
+<div class="karte" id="k_pw" hidden><h2 data-t="w_einr.willkommen"></h2>
+<p data-t="w_einr.willkommen_text"></p>
+<label for="pw0" data-t="web.benutzername"></label><input id="pw0" value="admin" autocomplete="username" style="width:100%">
 <p id="pw_regeln" class="klein"></p>
-<label for="pw1" data-t="pw.neues">Neues Paßwort</label><input id="pw1" type="password" autocomplete="new-password" style="width:100%"><p id="pw_live" class="klein"></p>
-<label for="pw2" data-t="w_einr.passwort_wiederholen">Paßwort wiederholen</label><input id="pw2" type="password" autocomplete="new-password" style="width:100%">
-<p><button class="primaer" onclick="pwSetzen()" data-t="w_einr.passwort_festlegen">Paßwort festlegen</button></p><p id="pw_m" class="fehler"></p></div>
+<label for="pw1" data-t="pw.neues"></label><input id="pw1" type="password" autocomplete="new-password" style="width:100%"><p id="pw_live" class="klein"></p>
+<label for="pw2" data-t="w_einr.passwort_wiederholen"></label><input id="pw2" type="password" autocomplete="new-password" style="width:100%">
+<p><button class="primaer" onclick="pwSetzen()" data-t="w_einr.passwort_festlegen"></button></p><p id="pw_m" class="fehler"></p></div>
 
-<div class="karte" id="k_an" hidden><h2 data-t="knopf.anmelden">Anmelden</h2>
-<label for="an_ben" data-t="web.benutzername">Benutzername</label><input id="an_ben" autocomplete="username" style="width:100%">
-<label for="an_pw" data-t="konto.passwort">Paßwort</label><input id="an_pw" type="password" autocomplete="current-password" style="width:100%" onkeydown="if(event.key==='Enter')anmelden()">
-<label><input id="an_bleiben" type="checkbox"> <span data-t="w_einr.bleiben_bedienfeld">auf diesem Gerät angemeldet bleiben (z. B. Bedienfeld; jederzeit widerrufbar)</span></label>
-<p><button class="primaer" onclick="anmelden()" data-t="knopf.anmelden">Anmelden</button></p><p id="an_m" class="fehler"></p></div>
+<div class="karte" id="k_an" hidden><h2 data-t="knopf.anmelden"></h2>
+<label for="an_ben" data-t="web.benutzername"></label><input id="an_ben" autocomplete="username" style="width:100%">
+<label for="an_pw" data-t="konto.passwort"></label><input id="an_pw" type="password" autocomplete="current-password" style="width:100%" onkeydown="if(event.key==='Enter')anmelden()">
+<label><input id="an_bleiben" type="checkbox"> <span data-t="w_einr.bleiben_bedienfeld"></span></label>
+<p><button class="primaer" onclick="anmelden()" data-t="knopf.anmelden"></button></p><p id="an_m" class="fehler"></p></div>
 
 <div id="assistent" hidden>
 <div class="schritte" id="schritte"></div>
-<div class="karte" id="s_geraete" hidden><h2><span data-t="w_einr.s1">1. Ladegeräte</span> <a class="hilfe" href="/hilfe/einrichtung#anschluss" target="_blank" title="Hilfe" data-tt="nav.hilfe">?</a></h2>
-<p class="klein" data-t="w_einr.anschluesse">Gefundene Anschlüsse (nur aufgezählt, nichts wird geöffnet). Passende Modelle sind vorgewählt.</p>
-<table id="g_tab"><tr><th data-t="web.name">Name</th><th data-t="w_einr.modell">Modell</th><th data-t="w_einr.anschluss">Anschluß</th><th></th></tr></table>
-<p class="zeile"><button onclick="gZeile()" data-t="w_einr.geraet_dazu">Gerät hinzufügen</button><button onclick="suchen().then(gTabelle)" data-t="w_einr.neu_suchen">Neu suchen</button><button class="primaer" onclick="gSpeichern()" data-t="knopf.speichern">Speichern</button></p><p id="g_m"></p></div>
+<div class="karte" id="s_geraete" hidden><h2><span data-t="w_einr.s1"></span> <a class="hilfe" href="/hilfe/einrichtung#anschluss" target="_blank" title="" data-tt="nav.hilfe">?</a></h2>
+<p class="klein" data-t="w_einr.anschluesse"></p>
+<table id="g_tab"><tr><th data-t="web.name"></th><th data-t="w_einr.modell"></th><th data-t="w_einr.anschluss"></th><th></th></tr></table>
+<p class="zeile"><button onclick="gZeile()" data-t="w_einr.geraet_dazu"></button><button onclick="suchen().then(gTabelle)" data-t="w_einr.neu_suchen"></button><button class="primaer" onclick="gSpeichern()" data-t="knopf.speichern"></button></p><p id="g_m"></p></div>
 
-<div class="karte" id="s_drucker" hidden><h2><span data-t="w_einr.s2">2. Drucker</span> <a class="hilfe" href="/hilfe/einrichtung#drucker" target="_blank" title="Hilfe" data-tt="nav.hilfe">?</a></h2><div id="d_liste"></div><p id="d_m"></p></div>
+<div class="karte" id="s_drucker" hidden><h2><span data-t="w_einr.s2"></span> <a class="hilfe" href="/hilfe/einrichtung#drucker" target="_blank" title="" data-tt="nav.hilfe">?</a></h2><div id="d_liste"></div><p id="d_m"></p></div>
 
-<div class="karte" id="s_netz" hidden><h2 data-t="w_einr.s3">3. Netzwerk</h2><div id="n_info"></div>
+<div class="karte" id="s_netz" hidden><h2 data-t="w_einr.s3"></h2><div id="n_info"></div>
 <div id="n_form" hidden>
-<p class="klein" data-t="w_einr.netz_hinweis">LAN mit Adresse vom Router (DHCP) braucht keine Einstellung. WLAN und feste Adresse sind freiwillig.</p>
-<h3 data-t="w_einr.wlan">WLAN</h3><div class="zeile"><input id="w_ssid" placeholder="WLAN-Name" data-tp="w_einr.wlan_name"><input id="w_pw" type="password" placeholder="WLAN-Paßwort" data-tp="w_einr.wlan_passwort"><button onclick="netz({art:'wlan',ssid:v('w_ssid'),passwort:document.getElementById('w_pw').value})" data-t="knopf.verbinden">Verbinden</button></div>
-<h3 data-t="w_einr.feste_adresse">Feste Adresse (LAN)</h3><div class="zeile"><input id="f_adr" placeholder="192.168.1.50/24"><input id="f_gw" placeholder="Gateway 192.168.1.1"><input id="f_dns" placeholder="DNS (leer = Gateway)" data-tp="w_einr.dns">
-<button onclick="netz({art:'fest',adresse:v('f_adr'),gateway:v('f_gw'),dns:v('f_dns')})" data-t="w_einr.setzen">Setzen</button><button onclick="netz({art:'dhcp'})" data-t="w_einr.wieder_dhcp">Wieder DHCP</button>
-<button onclick="api('einrichtung/netz/bestaetigen',{}).then(r=>meld('n_m',r.meldung,1))" data-t="w_einr.adresse_bestaetigen">Feste Adresse bestätigen</button></div>
-<p class="klein" data-t="w_einr.adresse_frist">Eine feste Adresse muß innerhalb von 2 Minuten unter der neuen Adresse bestätigt werden, sonst stellt der Dienst auf DHCP zurück.</p></div><p id="n_m"></p></div>
+<p class="klein" data-t="w_einr.netz_hinweis"></p>
+<h3 data-t="w_einr.wlan"></h3><div class="zeile"><input id="w_ssid" placeholder="" data-tp="w_einr.wlan_name"><input id="w_pw" type="password" placeholder="" data-tp="w_einr.wlan_passwort"><button onclick="netz({art:'wlan',ssid:v('w_ssid'),passwort:document.getElementById('w_pw').value})" data-t="knopf.verbinden"></button></div>
+<h3 data-t="w_einr.feste_adresse"></h3><div class="zeile"><input id="f_adr" placeholder="192.168.1.50/24"><input id="f_gw" placeholder="" data-tp="c_webseiten.gateway_tp"><input id="f_dns" placeholder="" data-tp="w_einr.dns">
+<button onclick="netz({art:'fest',adresse:v('f_adr'),gateway:v('f_gw'),dns:v('f_dns')})" data-t="w_einr.setzen"></button><button onclick="netz({art:'dhcp'})" data-t="w_einr.wieder_dhcp"></button>
+<button onclick="api('einrichtung/netz/bestaetigen',{}).then(r=>meld('n_m',r.meldung,1))" data-t="w_einr.adresse_bestaetigen"></button></div>
+<p class="klein" data-t="w_einr.adresse_frist"></p></div><p id="n_m"></p></div>
 
-<div class="karte" id="s_schnitt" hidden><h2><span data-t="w_einr.s4">4. Schnittstellen</span> <a class="hilfe" href="/hilfe/einrichtung#schnittstellen" target="_blank" title="Hilfe" data-tt="nav.hilfe">?</a></h2>
-<h3 data-t="w_einr.mqtt">MQTT (z. B. Home Assistant, AGFEO, IP-Symcon)</h3>
-<label><input type="checkbox" id="m_an"> <span data-t="w_einr.mqtt_an">MQTT einschalten</span></label>
-<div class="zeile"><input id="m_host" placeholder="Broker-Adresse" data-tp="w_einr.broker"><input id="m_port" type="number" placeholder="1883" style="width:110px"><input id="m_ben" placeholder="Benutzer" data-tp="konto.benutzer"><input id="m_pw" type="password" placeholder="Paßwort" data-tp="konto.passwort"></div>
-<label><input type="checkbox" id="m_ha"> <span data-t="w_einr.discovery">Home-Assistant-Erkennung (Discovery)</span></label><label><input type="checkbox" id="m_st"> <span data-t="w_einr.mqtt_steuern">Start/Stopp über MQTT erlauben</span></label>
-<h3 data-t="w_einr.agfeo">AGFEO SmartHome (HTTP)</h3><label><input type="checkbox" id="a_an"> <span data-t="w_einr.agfeo_an">AGFEO-HTTP einschalten</span></label>
-<div class="zeile"><input id="a_anl" placeholder="Adresse der Anlage" data-tp="w_einr.anlage"><input id="a_ben" placeholder="Benutzer" data-tp="konto.benutzer"><input id="a_pw" type="password" placeholder="Paßwort" data-tp="konto.passwort"></div>
-<h3 data-t="w_einr.rechte_web">Rechte der Webseite</h3><label><input type="checkbox" id="h_st"> <span data-t="w_einr.web_steuern">Start/Stopp über Webseite/HTTP erlauben</span></label><label><input type="checkbox" id="h_dr"> <span data-t="w_einr.web_drucken">Etiketten drucken erlauben</span></label>
-<p><button class="primaer" onclick="sSpeichern()" data-t="knopf.speichern">Speichern</button></p><p id="s_m"></p><h3 data-t="https.titel">HTTPS</h3><div id="https_einr"></div><p id="https_m"></p></div>
+<div class="karte" id="s_schnitt" hidden><h2><span data-t="w_einr.s4"></span> <a class="hilfe" href="/hilfe/einrichtung#schnittstellen" target="_blank" title="" data-tt="nav.hilfe">?</a></h2>
+<h3 data-t="w_einr.mqtt"></h3>
+<label><input type="checkbox" id="m_an"> <span data-t="w_einr.mqtt_an"></span></label>
+<div class="zeile"><input id="m_host" placeholder="" data-tp="w_einr.broker"><input id="m_port" type="number" placeholder="1883" style="width:110px"><input id="m_ben" placeholder="" data-tp="konto.benutzer"><input id="m_pw" type="password" placeholder="" data-tp="konto.passwort"></div>
+<label><input type="checkbox" id="m_ha"> <span data-t="w_einr.discovery"></span></label><label><input type="checkbox" id="m_st"> <span data-t="w_einr.mqtt_steuern"></span></label>
+<h3 data-t="w_einr.agfeo"></h3><label><input type="checkbox" id="a_an"> <span data-t="w_einr.agfeo_an"></span></label>
+<div class="zeile"><input id="a_anl" placeholder="" data-tp="w_einr.anlage"><input id="a_ben" placeholder="" data-tp="konto.benutzer"><input id="a_pw" type="password" placeholder="" data-tp="konto.passwort"></div>
+<h3 data-t="w_einr.rechte_web"></h3><label><input type="checkbox" id="h_st"> <span data-t="w_einr.web_steuern"></span></label><label><input type="checkbox" id="h_dr"> <span data-t="w_einr.web_drucken"></span></label>
+<p><button class="primaer" onclick="sSpeichern()" data-t="knopf.speichern"></button></p><p id="s_m"></p><h3 data-t="https.titel"></h3><div id="https_einr"></div><p id="https_m"></p></div>
 
-<div class="karte" id="s_fertig" hidden><h2 data-t="w_einr.s5">5. Fertig</h2><p data-t="w_einr.fertig_text">Die Einstellungen werden übernommen; der Dienst lädt sie neu und fragt dann die Ladegeräte ab.</p>
-<p><button class="primaer" onclick="fertig()" data-t="w_einr.abschliessen">Einrichtung abschließen</button></p><p id="f_m"></p></div>
+<div class="karte" id="s_fertig" hidden><h2 data-t="w_einr.s5"></h2><p data-t="w_einr.fertig_text"></p>
+<p><button class="primaer" onclick="fertig()" data-t="w_einr.abschliessen"></button></p><p id="f_m"></p></div>
 
-<div class="karte" id="s_konto" hidden><h2><span data-t="w_einr.sicherheit_titel">Anmeldungen und Sicherheit</span> <a class="hilfe" href="/hilfe/einrichtung#benutzer" target="_blank" title="Hilfe" data-tt="nav.hilfe">?</a></h2>
-<p><a href="/konto" data-t="w_einr.zum_konto">Benutzer, Rechte, eigenes Profil und Paßwort →</a></p><div id="sitz"></div>
-<h3 data-t="w_einr.token_titel">Zugangsschlüssel für Programme (API-Token)</h3><p class="klein"><span data-t="w_einr.token_text">Für Home Assistant, Skripte und die Handy-App:</span> <code id="tok">–</code></p>
-<p><button onclick="api('abmelden',{}).then(()=>{vergessen();location.reload()})" data-t="web.hier_abmelden">Auf diesem Gerät abmelden</button></p><p id="k_m"></p></div>
+<div class="karte" id="s_konto" hidden><h2><span data-t="w_einr.sicherheit_titel"></span> <a class="hilfe" href="/hilfe/einrichtung#benutzer" target="_blank" title="" data-tt="nav.hilfe">?</a></h2>
+<p><a href="/konto" data-t="w_einr.zum_konto"></a></p><div id="sitz"></div>
+<h3 data-t="w_einr.token_titel"></h3><p class="klein"><span data-t="w_einr.token_text"></span> <input id="tok" type="password" readonly value="" style="width:22em;font-family:monospace">
+<button onclick="tokZeigen()" id="tok_z" data-t="w_einr.token_anzeigen"></button> <button onclick="tokKopieren()" data-t="w_einr.token_kopieren"></button> <span id="tok_m" class="klein"></span></p>
+<p><button onclick="api('abmelden',{}).then(()=>{vergessen();location.reload()})" data-t="web.hier_abmelden"></button></p><p id="k_m"></p></div>
 
-<div class="karte" id="s_akt" hidden><h2 data-t="w_einr.akt_titel">Aktualisierung ohne Internet</h2>
-<p class="klein" data-t="w_einr.akt_text">Eine signierte Datei .akkuupdate hochladen. Sie wird geprüft (Signatur des Herausgebers, Prüfsumme, neuere Fassung) und bereitgelegt.</p>
-<div class="zeile"><input type="file" id="akt_datei" accept=".akkuupdate"><button onclick="hochladen()" data-t="w_einr.pruefen_bereitlegen">Prüfen und bereitlegen</button></div><p id="akt_m"></p>
+<div class="karte" id="s_akt" hidden><h2 data-t="w_einr.akt_titel"></h2>
+<p class="klein" data-t="w_einr.akt_text"></p>
+<div class="zeile"><input type="file" id="akt_datei" accept=".akkuupdate"><button onclick="hochladen()" data-t="w_einr.pruefen_bereitlegen"></button></div><p id="akt_m"></p>
 <div id="akt_stand"></div>
-<h3 data-t="piupd.suche_titel">Nach Updates suchen</h3><p class="klein" data-t="piupd.suche_text"></p>
-<label><input type="checkbox" id="akt_such_an" onchange="aEinwilligung(this)"> <span data-t="piupd.suche_schalter">Nach Updates suchen erlauben (ab Werk aus)</span></label>
+<h3 data-t="piupd.suche_titel"></h3><p class="klein" data-t="piupd.suche_text"></p>
+<label><input type="checkbox" id="akt_such_an" onchange="aEinwilligung(this)"> <span data-t="piupd.suche_schalter"></span></label>
 <label><input type="checkbox" id="akt_such_auto" onchange="aSuche({automatisch: this.checked})"> <span data-t="piupd.automatisch"></span></label>
-<p><button id="akt_such_knopf" onclick="aSuchen()" data-t="piupd.jetzt_suchen">Jetzt suchen</button></p><div id="akt_such_erg"></div><p id="akt_such_m"></p></div>
+<p><button id="akt_such_knopf" onclick="aSuchen()" data-t="piupd.jetzt_suchen"></button></p><div id="akt_such_erg"></div><p id="akt_such_m"></p></div>
 </div></main>
 """ + _skript(r"""
 const SCHRITTE = [["s_geraete","w_einr.r_geraete"],["s_drucker","w_einr.r_drucker"],["s_netz","w_einr.r_netz"],["s_schnitt","w_einr.r_schnitt"],["s_fertig","w_einr.r_fertig"],["s_konto","w_einr.r_sicherheit"],["s_akt","w_einr.r_akt"]];
@@ -452,7 +525,7 @@ async function pwSetzen(){ const a = document.getElementById("pw1").value, b = d
   if (a !== b) return meld("pw_m", t("w_einr.verschieden"));
   try { const r = await pwSenden("einrichtung/passwort", {benutzer: v("pw0"), passwort: a}); merken(r.schluessel, false); location.reload(); } catch(e) { meld("pw_m", e.message); } }
 async function anmelden(){ const b = document.getElementById("an_bleiben").checked;
-  try { await anmeldenMit(document.getElementById("an_pw").value, b, "Einrichtung " + navigator.platform, v("an_ben")); location.reload(); } catch(e) { meld("an_m", e.message); } }
+  try { await anmeldenMit(document.getElementById("an_pw").value, b, t("w_einr.titel") + " " + navigator.platform, v("an_ben")); location.reload(); } catch(e) { meld("an_m", e.message); } }
 async function suchen(){ suche = await api("einrichtung/suche"); return suche; }
 async function laden(s){ try {
   if (s === "s_geraete") { if (!suche) await suchen(); gTabelle(); }
@@ -462,17 +535,28 @@ async function laden(s){ try {
   if (s === "s_konto") await kLaden();
   if (s === "s_akt") await aLaden();
   } catch(e) { if (e.anmelden) { vergessen(); location.reload(); } } }
-function modellAuswahl(w, vorschlag){ return '<select>' + suche.modelle.map(m => '<option value="' + esc(m.schluessel) + '"' + ((m.schluessel === w || (!w && vorschlag && vorschlag[0] === m.schluessel)) ? ' selected' : '') + '>' + esc(m.name) + '</option>').join("") + '</select>'; }
+// Mac-App 0.9.3.1 (Pi-Test): ohne passenden Vorschlag (z. B. Bluetooth-Suchzeile) „Modell wählen …“ statt erstem Modell
+// 0.9.3.1: without a matching suggestion (e.g. Bluetooth search row) "choose model …" instead of the first model
+function modellAuswahl(w, vorschlag){ const leer = !w && !(vorschlag && vorschlag.length);
+  return '<select>' + (leer ? '<option value="" selected>' + esc(t("w_einr.modell_waehlen")) + '</option>' : '') + suche.modelle.map(m => '<option value="' + esc(m.schluessel) + '"' + ((m.schluessel === w || (!w && vorschlag && vorschlag[0] === m.schluessel)) ? ' selected' : '') + '>' + esc(m.name) + '</option>').join("") + '</select>'; }
+// Mac-App 0.9.3.1 (Pi-Test): API-Token verdeckt; Kopieren auch ohne HTTPS (execCommand) / token masked; copy without HTTPS
+function tokZeigen(){ const e = document.getElementById("tok"), z = e.type === "password"; e.type = z ? "text" : "password";
+  document.getElementById("tok_z").textContent = t(z ? "w_einr.token_verbergen" : "w_einr.token_anzeigen"); }
+function tokKopieren(){ const e = document.getElementById("tok"), alt = e.type; let ok = false; e.type = "text"; e.select();
+  try { ok = document.execCommand("copy"); } catch(x) {} e.type = alt; e.setSelectionRange(0, 0); e.blur();
+  if (!ok && navigator.clipboard) { navigator.clipboard.writeText(e.value).then(() => tokMeld()); return; } if (ok) tokMeld(); }
+function tokMeld(){ const m = document.getElementById("tok_m"); m.textContent = t("w_einr.token_kopiert"); setTimeout(() => m.textContent = "", 3000); }
 function portAuswahl(w){ const l = suche.schnittstellen.map(p => p.port).filter(Boolean); if (w && !l.includes(w)) l.unshift(w);
   return '<input list="ports" value="' + esc(w || "") + '" style="width:100%"><datalist id="ports">' + l.map(p => '<option value="' + esc(p) + '">').join("") + '</datalist>'; }
 function gZeile(g){ g = g || {}; const tb = document.getElementById("g_tab"); const r = tb.insertRow(-1);
   r.innerHTML = '<td><input value="' + esc(g.name || "") + '" placeholder="' + esc(t("web.name")) + '"></td><td>' + modellAuswahl(g.modell, g.vorschlag) + '</td><td>' + portAuswahl(g.port) + '</td><td><button title="' + esc(t("knopf.loeschen")) + '" onclick="this.closest(\'tr\').remove()">✕</button></td>'; }
 function gTabelle(){ const tb = document.getElementById("g_tab"); while (tb.rows.length > 1) tb.deleteRow(1);
   if (konfig.geraete.length) for (const g of konfig.geraete) gZeile(g);
-  else for (const p of suche.schnittstellen.filter(p => p.vorschlag && p.vorschlag.length)) gZeile({port: p.port, vorschlag: p.vorschlag, name: p.beschreibung});
+  else for (const p of suche.schnittstellen.filter(p => p.vorschlag && p.vorschlag.length)) gZeile({port: p.port, vorschlag: p.port.startsWith("ble:") ? [] : p.vorschlag, name: p.beschreibung});
   if (tb.rows.length === 1) gZeile(); }
 async function gSpeichern(){ const l = []; for (const r of [...document.getElementById("g_tab").rows].slice(1)) { const i = r.querySelectorAll("input,select");
-    if (i[2].value.trim()) l.push({name: i[0].value, modell: i[1].value, port: i[2].value.trim()}); }
+    if (i[2].value.trim()) { if (!i[1].value) { meld("g_m", t("w_einr.modell_fehlt")); return; }
+      l.push({name: i[0].value, modell: i[1].value, port: i[2].value.trim()}); } }
   try { const r = await api("einrichtung/geraete", {geraete: l}); meld("g_m", r.meldung, 1); konfig = await api("einrichtung/konfig"); } catch(e) { meld("g_m", e.message); } }
 function dListe(){ let h = suche.drucker.length ? "<p>" + esc(t("w_einr.eingerichtet")) + " " + suche.drucker.map(d => esc(d.name) + (d.dymo ? " (Dymo)" : "") + (d.standard ? " – " + esc(t("w_einr.standard")) : "")).join(", ") + "</p>" : "<p>" + esc(t("w_einr.kein_drucker")) + "</p>";
   for (const a of suche.druckeranschluesse) h += '<p class="zeile">' + esc(a.name) + ' <button class="primaer" onclick="dEinrichten(\'' + encodeURIComponent(a.uri) + '\')">' + esc(t("w_einr.einrichten")) + '</button></p>';
@@ -493,7 +577,7 @@ async function sSpeichern(){ const c = id => document.getElementById(id).checked
   try { const r = await api("einrichtung/schnittstellen", d); meld("s_m", r.meldung, 1); konfig = await api("einrichtung/konfig"); } catch(e) { meld("s_m", e.message); } }
 async function fertig(){ try { const r = await api("einrichtung/fertig", {}); meld("f_m", r.meldung + " – " + t("w_einr.uebersicht_gleich"), 1); setTimeout(() => location.href = "/", 4000); } catch(e) { meld("f_m", e.message); } }
 function sitzTabelle(s, mitKopplung){ return "<table><tr><th>" + esc(t("web.geraet")) + "</th><th>" + esc(t("web.angemeldet")) + "</th><th>" + esc(t("web.zuletzt")) + "</th><th></th></tr>" + s.sitzungen.map(x => "<tr><td>" + esc(x.name) + (x.id === s.eigene ? " <b>(" + esc(t("web.dieses")) + ")</b>" : "") + (x.dauerhaft ? " · " + esc(t("web.bleibt_angemeldet")) : "") + "</td><td>" + esc(zeit(x.angelegt)) + "</td><td>" + esc(zeit(x.zuletzt)) + '</td><td><button class="gefahr" onclick="widerrufen(\'' + esc(x.id) + '\')">' + esc(t("knopf.abmelden")) + '</button></td></tr>').join("") + "</table>"; }
-async function kLaden(){ const s = await api("ich/sitzungen"); document.getElementById("tok").textContent = konfig.token;
+async function kLaden(){ const s = await api("ich/sitzungen"); document.getElementById("tok").value = konfig.token;
   document.getElementById("sitz").innerHTML = sitzTabelle(s); }
 async function widerrufen(id){ try { const r = await api("ich/widerrufen", {id: id}); meld("k_m", r.meldung, 1); await kLaden(); } catch(e) { if (e.anmelden) { vergessen(); location.reload(); } else meld("k_m", e.message); } }
 async function hochladen(){ const f = document.getElementById("akt_datei").files[0]; if (!f) return meld("akt_m", t("w_einr.datei_waehlen"));
@@ -552,9 +636,9 @@ spracheLaden().then(start);
 # --------------------------------------------------------------------------- Bedienfeld / kiosk (0.6.0)
 # Schlanke Kopfleiste: Das Bedienfeld läuft als feste Anzeige im Vollbild (Wand-/Tischgerät); volle Navigation würde
 # dort nur vom Überblick wegführen. / slim header: the kiosk is a fixed full-screen display.
-KIOSK = seitenkopf("Bedienfeld", r"""
-/* Mac-App 0.9.3: Kacheln wie im Programm (Rand und Kopfband in der Zustandsfarbe), groß für das Bedienfeld
-   0.9.3: tiles as in the program (border and header band in the state colour), large for the kiosk */
+# Mac-App 0.9.3: Kacheln wie im Programm (Rand und Kopfband in der Zustandsfarbe), groß für das Bedienfeld
+# 0.9.3: tiles as in the program (border and header band in the state colour), large for the kiosk
+KIOSK = seitenkopf("nav.bedienfeld", r"""
 #raster{padding:14px;--kachel-breite:320px}
 .kachel .band .titel{font-size:21px}.kachel .band .zst{font-size:17px}
 .gross{font-size:44px;font-variant-numeric:tabular-nums;font-weight:600}
@@ -562,16 +646,16 @@ KIOSK = seitenkopf("Bedienfeld", r"""
 .kachel button{min-height:56px;font-size:20px;padding:6px 22px}
 #anmeldung{max-width:520px;margin:40px auto}
 """) + r"""<body data-titel="nav.bedienfeld">
-""" + kopf_schlank("nav.bedienfeld", "Bedienfeld", (("/", "nav.uebersicht", "Übersicht"), ("/lotse", "nav.ladelotse", "Ladelotse")),
-                   '<button onclick="vollbild()" title="Vollbild" data-tt="web.vollbild">⛶</button>') + r"""
-<div id="anmeldung" class="karte" hidden><h2 data-t="knopf.anmelden">Anmelden</h2><p class="klein" data-t="w_kiosk.einmalig">Einmalig auf diesem Gerät. Mit „angemeldet bleiben“ braucht das Bedienfeld danach keine Tastatur mehr.</p>
-<label for="ben" data-t="web.benutzername_token">Benutzername (leer bei Token)</label><input id="ben" autocomplete="username" style="width:100%">
-<label for="pw" data-t="web.passwort_token">Paßwort bzw. Token</label><input id="pw" type="password" style="width:100%" onkeydown="if(event.key==='Enter')anmelden()">
-<label><input id="bleiben" type="checkbox" checked> <span data-t="w_kiosk.bleiben">auf diesem Gerät angemeldet bleiben (widerrufbar unter Einstellungen/Konto)</span></label>
-<p><button class="primaer" onclick="anmelden()" data-t="knopf.anmelden">Anmelden</button></p><p id="am" class="fehler"></p></div>
+""" + kopf_schlank("nav.bedienfeld", (("/", "nav.uebersicht"), ("/lotse", "nav.ladelotse")),
+                   '<button onclick="vollbild()" title="" data-tt="web.vollbild">⛶</button>') + r"""
+<div id="anmeldung" class="karte" hidden><h2 data-t="knopf.anmelden"></h2><p class="klein" data-t="w_kiosk.einmalig"></p>
+<label for="ben" data-t="web.benutzername_token"></label><input id="ben" autocomplete="username" style="width:100%">
+<label for="pw" data-t="web.passwort_token"></label><input id="pw" type="password" style="width:100%" onkeydown="if(event.key==='Enter')anmelden()">
+<label><input id="bleiben" type="checkbox" checked> <span data-t="w_kiosk.bleiben"></span></label>
+<p><button class="primaer" onclick="anmelden()" data-t="knopf.anmelden"></button></p><p id="am" class="fehler"></p></div>
 <div id="raster" class="raster"></div>
 """ + _skript(r"""
-const SEITENNAME = "Bedienfeld";
+const SEITENNAME = "nav.bedienfeld";
 """, ANMELDEKARTE_JS, r"""
 async function steuern(g, k, a){ if (!confirm(t(a === "start" ? "w_kiosk.starten_frage" : "w_kiosk.stoppen_frage", {kanal: k}))) return;
   try { const r = await api(g + "/k" + k + "/" + a, {}); alert(r.meldung); } catch(e) { alert(e.message); } laden(); }
@@ -597,7 +681,7 @@ spracheLaden().then(() => { laden(); setInterval(laden, 5000); });
 
 # --------------------------------------------------------------------------- Konto / account (Mac-App 0.6.0)
 # Mac-App 0.8.10: Sprache je Benutzerkonto (beim Token nur in diesem Browser) / language per account (token: browser)
-KONTO = seitenkopf("Konto", r"""
+KONTO = seitenkopf("nav.einstellungen_konto", r"""
 /* Mac-App 0.9.3: Gruppen wie im Programm, Rechte-Matrix; schmal (Handy) Karten statt Tabelle, Rechte zweispaltig
    0.9.3: groups as in the program, rights matrix; narrow (phone) cards instead of a table, rights in two columns */
 table.matrix .rn{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -623,52 +707,52 @@ table.matrix td.name{white-space:nowrap}
  table.matrix .aktionen button{width:100%}
  table.matrix label.schalterzeile{display:flex;align-items:center;gap:8px;margin:0}}
 """) + r"""<body data-titel="nav.einstellungen_konto">
-""" + kopf("konto", "nav.einstellungen_konto", "Einstellungen/Konto", "/hilfe/einrichtung#benutzer") + r"""
+""" + kopf("konto", "nav.einstellungen_konto", "/hilfe/einrichtung#benutzer") + r"""
 <main>
-<div class="karte" id="k_sprache"><h2 data-t="konto.sprache">Sprache / Language</h2>
-<div class="zeile"><select id="sp_wahl"><option value="" data-t="w_konto.sprache_browser">wie der Browser</option></select>
-<button class="primaer" onclick="spracheSpeichern(this)" data-t="knopf.speichern">Speichern</button></div>
-<p class="klein" data-t="konto.sprache_hinweis">Gilt für diese Oberfläche und für Meldungen an Dich (MQTT, Telefonanlage, Handy).</p>
-<p class="klein" id="sp_lokal" hidden data-t="w_konto.sprache_lokal">Zugang mit Zugangsschlüssel ohne Benutzerkonto: Die Sprache wird nur in diesem Browser gemerkt.</p><p id="sp_m"></p></div>
-<div class="karte" id="einrichtung" hidden><h2 id="einr_titel" data-t="webg.desktop_titel">Einrichtung im Programm</h2><div id="einr_inhalt"></div></div>
+<div class="karte" id="k_sprache"><h2 data-t="konto.sprache"></h2>
+<div class="zeile"><select id="sp_wahl"><option value="" data-t="w_konto.sprache_browser"></option></select>
+<button class="primaer" onclick="spracheSpeichern(this)" data-t="knopf.speichern"></button></div>
+<p class="klein" data-t="konto.sprache_hinweis"></p>
+<p class="klein" id="sp_lokal" hidden data-t="w_konto.sprache_lokal"></p><p id="sp_m"></p></div>
+<div class="karte" id="einrichtung" hidden><h2 id="einr_titel" data-t="webg.desktop_titel"></h2><div id="einr_inhalt"></div></div>
 """ + B10_KARTEN + r"""
-<div class="karte" id="k_an" hidden><h2 data-t="knopf.anmelden">Anmelden</h2>
-<label for="an_ben" data-t="web.benutzername">Benutzername</label><input id="an_ben" autocomplete="username" style="width:100%">
-<label for="an_pw" data-t="konto.passwort">Paßwort</label><input id="an_pw" type="password" autocomplete="current-password" style="width:100%" onkeydown="if(event.key==='Enter')anmelden()">
-<label><input id="an_bleiben" type="checkbox"> <span data-t="web.angemeldet_bleiben">auf diesem Gerät angemeldet bleiben</span></label>
-<p><button class="primaer" onclick="anmelden()" data-t="knopf.anmelden">Anmelden</button></p><p id="an_m" class="fehler"></p></div>
+<div class="karte" id="k_an" hidden><h2 data-t="knopf.anmelden"></h2>
+<label for="an_ben" data-t="web.benutzername"></label><input id="an_ben" autocomplete="username" style="width:100%">
+<label for="an_pw" data-t="konto.passwort"></label><input id="an_pw" type="password" autocomplete="current-password" style="width:100%" onkeydown="if(event.key==='Enter')anmelden()">
+<label><input id="an_bleiben" type="checkbox"> <span data-t="web.angemeldet_bleiben"></span></label>
+<p><button class="primaer" onclick="anmelden()" data-t="knopf.anmelden"></button></p><p id="an_m" class="fehler"></p></div>
 
 <div id="inhalt" hidden>
-<div class="karte"><h2><span data-t="w_konto.profil">Mein Profil</span> <a class="hilfe" href="/hilfe#konto" target="_blank" title="Hilfe" data-tt="nav.hilfe">?</a></h2><p id="p_rolle" class="klein"></p>
+<div class="karte"><h2><span data-t="w_konto.profil"></span> <a class="hilfe" href="/hilfe#konto" target="_blank" title="" data-tt="nav.hilfe">?</a></h2><p id="p_rolle" class="klein"></p>
 <div class="formular">
-<label for="p_tel" data-t="w_konto.systemtelefon">Mein Systemtelefon (Nebenstelle der Telefonanlage, mehrere mit Komma)</label><input id="p_tel" placeholder="z. B. 21, 22" data-tp="w_konto.bsp_tel">
-<label for="p_nur" data-t="w_konto.nur_zu">Nur Meldungen zu</label><select id="p_nur"></select>
-<label for="p_ger" data-t="w_konto.nur_geraete">nur diese Geräte (IDs mit Komma, leer = alle)</label><input id="p_ger" placeholder="z. B. g1, g2" data-tp="w_konto.bsp_geraete">
-<label for="p_ruhe" data-t="w_konto.ruhezeit">Ruhezeit (dann klingelt das Systemtelefon nicht, Handys melden still)</label><input id="p_ruhe" placeholder="22:00-07:00">
+<label for="p_tel" data-t="w_konto.systemtelefon"></label><input id="p_tel" placeholder="" data-tp="w_konto.bsp_tel">
+<label for="p_nur" data-t="w_konto.nur_zu"></label><select id="p_nur"></select>
+<label for="p_ger" data-t="w_konto.nur_geraete"></label><input id="p_ger" placeholder="" data-tp="w_konto.bsp_geraete">
+<label for="p_ruhe" data-t="w_konto.ruhezeit"></label><input id="p_ruhe" placeholder="22:00-07:00">
 </div>
-<p class="klein" data-t="w_konto.systemtelefon_text">Dorthin gehen die Meldungen der Vorgänge, die Du startest (Zustellung über AGFEO bzw. MQTT, ab Werk aus). Beim Start kannst Du je Vorgang „Meldung an“ ändern.</p>
-<h3 data-t="w_konto.welche_meldungen">Welche Meldungen möchtest Du bekommen?</h3><div id="p_meld" class="rechte"></div>
-<p class="klein" data-t="w_konto.verwalter_immer">Verwalter bekommen Fehler- und Systemmeldungen immer.</p>
-<p class="knoepfe"><button class="primaer" onclick="profil()" data-t="w_konto.profil_speichern">Profil speichern</button></p><p id="p_m"></p></div>
-<div class="karte"><h2 data-t="w_konto.meine_handys">Meine Handys</h2><div id="p_handys" class="klein"></div><p id="h_m"></p>
-<p class="knoepfe"><button onclick="koppeln('ich/kopplung', {})" data-t="w_konto.handy_code">Handy per Code verbinden</button> <span class="klein" data-t="w_konto.handy_code_text">Android-App → Verbindung → „Mit Code verbinden“; der Code gilt 10 Minuten und nur einmal.</span></p>
-<div id="kopplung" hidden style="text-align:center"><div id="k_bild"></div><p id="k_text" class="klein"></p><p><button onclick="kZu()" data-t="knopf.schliessen">Schließen</button></p></div></div>
-<div class="karte"><h2 data-t="w_konto.passwort_aendern">Paßwort ändern</h2><p id="pn_regeln" class="klein"></p><div class="zeile"><input id="pa" type="password" placeholder="bisheriges" data-tp="w_konto.bisheriges" autocomplete="current-password"><input id="pn" type="password" placeholder="Neues Paßwort" data-tp="pw.neues" autocomplete="new-password"><button class="primaer" onclick="pwAendern()" data-t="w_konto.aendern">Ändern</button></div><p id="pn_live" class="klein"></p></div>
-<div class="karte"><h2 data-t="w_konto.meine_anmeldungen">Meine Anmeldungen</h2><div id="sitz"></div>
-<p class="knoepfe"><button onclick="api('abmelden',{}).then(()=>{vergessen();location.reload()})" data-t="web.hier_abmelden">Auf diesem Gerät abmelden</button><button class="gefahr rechts" onclick="ueberall()" data-t="w_konto.ueberall_abmelden">Überall abmelden</button></p><p id="s_m"></p></div>
+<p class="klein" data-t="w_konto.systemtelefon_text"></p>
+<h3 data-t="w_konto.welche_meldungen"></h3><div id="p_meld" class="rechte"></div>
+<p class="klein" data-t="w_konto.verwalter_immer"></p>
+<p class="knoepfe"><button class="primaer" onclick="profil()" data-t="w_konto.profil_speichern"></button></p><p id="p_m"></p></div>
+<div class="karte"><h2 data-t="w_konto.meine_handys"></h2><div id="p_handys" class="klein"></div><p id="h_m"></p>
+<p class="knoepfe"><button onclick="koppeln('ich/kopplung', {})" data-t="w_konto.handy_code"></button> <span class="klein" data-t="w_konto.handy_code_text"></span></p>
+<div id="kopplung" hidden style="text-align:center"><div id="k_bild"></div><p id="k_text" class="klein"></p><p><button onclick="kZu()" data-t="knopf.schliessen"></button></p></div></div>
+<div class="karte"><h2 data-t="w_konto.passwort_aendern"></h2><p id="pn_regeln" class="klein"></p><div class="zeile"><input id="pa" type="password" placeholder="" data-tp="w_konto.bisheriges" autocomplete="current-password"><input id="pn" type="password" placeholder="" data-tp="pw.neues" autocomplete="new-password"><button class="primaer" onclick="pwAendern()" data-t="w_konto.aendern"></button></div><p id="pn_live" class="klein"></p></div>
+<div class="karte"><h2 data-t="w_konto.meine_anmeldungen"></h2><div id="sitz"></div>
+<p class="knoepfe"><button onclick="api('abmelden',{}).then(()=>{vergessen();location.reload()})" data-t="web.hier_abmelden"></button><button class="gefahr rechts" onclick="ueberall()" data-t="w_konto.ueberall_abmelden"></button></p><p id="s_m"></p></div>
 
-<div class="karte" id="verw" hidden><h2><span data-t="w_konto.verwalten">Benutzer verwalten</span> <a class="hilfe" href="/hilfe/einrichtung#benutzer" target="_blank" title="Hilfe" data-tt="nav.hilfe">?</a></h2><div id="b_liste"></div>
+<div class="karte" id="verw" hidden><h2><span data-t="w_konto.verwalten"></span> <a class="hilfe" href="/hilfe/einrichtung#benutzer" target="_blank" title="" data-tt="nav.hilfe">?</a></h2><div id="b_liste"></div>
 <p class="klein" id="b_legende"></p><p id="b_m"></p>
-<h3 data-t="w_konto.neuer_benutzer">Neuer Benutzer</h3><p id="n_regeln" class="klein"></p><div class="zeile"><input id="n_name" placeholder="Name" data-tp="web.name"><input id="n_pw" type="password" placeholder="Neues Paßwort" data-tp="pw.neues" autocomplete="new-password"><select id="n_rolle"></select><button class="primaer" onclick="anlegen()" data-t="w_konto.anlegen">Anlegen</button></div><p id="n_live" class="klein"></p>
-<p class="klein" data-t="einfach.rollen_text">Rollen: Betrachter (nur ansehen), Einfach (vereinfachte Oberfläche: Akku scannen, einlegen, Start mit dem Vorschlag des Ladelotsen, herausnehmen, Etikett), Bediener (starten, stoppen, drucken, Akkus pflegen), Verwalter (alles). Einzelrechte lassen sich je Benutzer zusätzlich geben oder entziehen (bei „Einfach“ nur entziehen).</p><p class="klein" id="n_rolle_erkl"></p>
-<p class="knoepfe"><a href="/zugaenge" data-t="zugang.zur_seite">Alle Zugänge und Handys (Code, Anmeldungen, Token) →</a><button class="gefahr rechts" onclick="alleAbmelden()" data-t="w_konto.alle_abmelden">Alle Benutzer überall abmelden</button></p></div>
-<div class="karte" id="verw_regeln" hidden><h2 data-t="pw.regeln_titel">Paßwortregeln</h2><p class="klein" data-t="pw.regeln_erklaerung">Gilt für neue Paßwörter (Benutzer, Programmsperre). Bestehende Paßwörter funktionieren weiter. Ab Werk ist alles nur eine Empfehlung: Wer davon abweicht, wird gefragt, aber nicht gehindert. Nur mit „hart durchsetzen“ wird abgelehnt.</p>
-<div class="formular"><label for="r_laenge" data-t="pw.mindestlaenge">Mindestlänge</label><input id="r_laenge" type="number" min="1" max="128" style="width:110px"></div>
-<div class="rechte"><label><input type="checkbox" id="r_ziffer"> <span data-t="pw.verlangt_ziffer">Ziffer verlangen</span></label><label><input type="checkbox" id="r_sonder"> <span data-t="pw.verlangt_sonderzeichen">Sonderzeichen verlangen</span></label><label><input type="checkbox" id="r_gk"> <span data-t="pw.verlangt_gross_klein">Groß- und Kleinbuchstaben verlangen</span></label><label><input type="checkbox" id="r_hart"> <span data-t="pw.hart">hart durchsetzen (sonst nur Empfehlung mit Rückfrage)</span></label></div>
-<p class="knoepfe"><button class="primaer" onclick="regelnSpeichern(this)" data-t="knopf.speichern">Speichern</button></p><p id="r_m"></p></div>
+<h3 data-t="w_konto.neuer_benutzer"></h3><p id="n_regeln" class="klein"></p><div class="zeile"><input id="n_name" placeholder="" data-tp="web.name"><input id="n_pw" type="password" placeholder="" data-tp="pw.neues" autocomplete="new-password"><select id="n_rolle"></select><button class="primaer" onclick="anlegen()" data-t="w_konto.anlegen"></button></div><p id="n_live" class="klein"></p>
+<p class="klein" data-t="einfach.rollen_text"></p><p class="klein" id="n_rolle_erkl"></p>
+<p class="knoepfe"><a href="/zugaenge" data-t="zugang.zur_seite"></a><button class="gefahr rechts" onclick="alleAbmelden()" data-t="w_konto.alle_abmelden"></button></p></div>
+<div class="karte" id="verw_regeln" hidden><h2 data-t="pw.regeln_titel"></h2><p class="klein" data-t="pw.regeln_erklaerung"></p>
+<div class="formular"><label for="r_laenge" data-t="pw.mindestlaenge"></label><input id="r_laenge" type="number" min="1" max="128" style="width:110px"></div>
+<div class="rechte"><label><input type="checkbox" id="r_ziffer"> <span data-t="pw.verlangt_ziffer"></span></label><label><input type="checkbox" id="r_sonder"> <span data-t="pw.verlangt_sonderzeichen"></span></label><label><input type="checkbox" id="r_gk"> <span data-t="pw.verlangt_gross_klein"></span></label><label><input type="checkbox" id="r_hart"> <span data-t="pw.hart"></span></label></div>
+<p class="knoepfe"><button class="primaer" onclick="regelnSpeichern(this)" data-t="knopf.speichern"></button></p><p id="r_m"></p></div>
 </div>
-<div class="karte" id="ueber_karte"><h2 data-t="allgemein.ueber">Über Mathias Akku-Werkzeug</h2><div id="ueber"></div>
-<p class="klein"><span data-t="allgemein.lizenz_text">Dieses Programm ist freie Software unter der GNU General Public License, Version 2 oder später.</span> <a href="/lizenz" target="_blank" data-t="allgemein.lizenz">Lizenz (GNU GPL)</a> · <a href="/kiosk" data-t="nav.bedienfeld">Bedienfeld</a></p></div>
+<div class="karte" id="ueber_karte"><h2 data-t="allgemein.ueber"></h2><div id="ueber"></div>
+<p class="klein"><span data-t="allgemein.lizenz_text"></span> <a href="/lizenz" target="_blank" data-t="allgemein.lizenz"></a> · <a href="/kiosk" data-t="nav.bedienfeld"></a></p></div>
 </main>
 """ + _skript(r"""
 // Mac-App 0.9.2: Über-Inhalt (Dank und Ursprung mit Links, Beta, Prüfstand) aus GET /api/v1/ueber – gleicher
@@ -680,7 +764,7 @@ async function ueberLaden(){ let d; try { d = await api("ueber"); } catch(e) { r
   document.getElementById("ueber").innerHTML = "<p>" + esc(d.name) + " " + esc(d.version) + " – " + esc(d.kurz) + "</p>"
     + "<h3>" + esc(d.dank_titel) + "</h3><p>" + esc(d.dank) + "</p><p>"
     + (d.links || []).map(l => '<a href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">' + esc(l.text) + "</a>"
-        + (l.archiv ? ' (<a href="' + esc(l.archiv) + '" target="_blank" rel="noopener noreferrer">' + esc(d.archiv_text || "Archiv") + "</a>)" : "")).join(" · ")
+        + (l.archiv ? ' (<a href="' + esc(l.archiv) + '" target="_blank" rel="noopener noreferrer">' + esc(d.archiv_text || t("c_webseiten.archiv")) + "</a>)" : "")).join(" · ")
     + "</p><p class=\"klein\">" + esc(d.lizenz) + "</p>"
     + "<h3>" + esc(d.beta_titel) + "</h3><p>" + esc(d.beta) + "</p>"
     + "<h3>" + esc(d.pruefstand_titel) + "</h3><p class=\"klein\"><b>" + esc(pr.length ? (pr.find(p => p.stufe === "echt") || {}).text || "" : "") + ":</b> " + echt
@@ -722,7 +806,7 @@ async function start(){ spracheZeigen(); if (!schluessel()) { zeige("k_an", true
   await hLaden();
   await sLaden();
   if (ich.rechte.includes("benutzer")) { zeige("verw", true); zeige("verw_regeln", true); await bLaden(); } }
-async function anmelden(){ try { await anmeldenMit(document.getElementById("an_pw").value, document.getElementById("an_bleiben").checked, "Konto " + navigator.platform, v("an_ben")); location.reload(); } catch(e) { meld("an_m", e.message); } }
+async function anmelden(){ try { await anmeldenMit(document.getElementById("an_pw").value, document.getElementById("an_bleiben").checked, t("nav.konto") + " " + navigator.platform, v("an_ben")); location.reload(); } catch(e) { meld("an_m", e.message); } }
 async function profil(){ const m = {}; for (const c of document.querySelectorAll("#p_meld input")) m[c.dataset.m] = c.checked;
   try { await api("ich/profil", {telefone: v("p_tel").split(/[,;]/).map(x => x.trim()).filter(x => x), meldungen: m,
     filter: {nur: v("p_nur") || "alle", geraete: v("p_ger").split(/[,;]/).map(x => x.trim()).filter(x => x)}, ruhe: v("p_ruhe")}); meld("p_m", t("detail.gespeichert"), 1); } catch(e) { meld("p_m", e.message); } }
@@ -805,7 +889,7 @@ spracheLaden().then(start).then(b10Start);      // Mac-App 0.9.3: Mitteilungen +
 # Begründung, warten oder nächstbester, Ströme überstimmen, „Liegt drin – prüfen“, „Leg los“ nur mit Bestätigung,
 # Meldungen; dazu Gastakkus (Liste, anlegen) und die Etikett-Warteschlange. Gestartet wird NIE von selbst.
 # 0.7.0: touch-friendly page /lotse; nothing ever starts by itself.
-LOTSE = seitenkopf("Ladelotse", r"""
+LOTSE = seitenkopf("nav.ladelotse", r"""
 
 .gross{font-size:24px;min-height:72px;padding:10px 26px;font-weight:600;flex:1}
 .vorschlag{display:block;width:100%;text-align:left;margin:6px 0}
@@ -813,38 +897,38 @@ LOTSE = seitenkopf("Ladelotse", r"""
 .warnbox{border:2px solid var(--fehler);background:#fdecea;color:#222;padding:8px;border-radius:8px}
 #video{width:100%;max-width:420px;display:none;border-radius:6px}
 """) + r"""<body data-titel="nav.ladelotse">
-""" + kopf("lotse", "nav.ladelotse", "Ladelotse", "/hilfe#lotse", '<button onclick="vollbild()" title="Vollbild" data-tt="web.vollbild">⛶</button>') + r"""
+""" + kopf("lotse", "nav.ladelotse", "/hilfe#lotse", '<button onclick="vollbild()" title="" data-tt="web.vollbild">⛶</button>') + r"""
 <main>
 """ + ANMELDEKARTE + r"""
-<div id="aus" class="karte" hidden><p class="fehler" data-t="w_lotse.aus">Der Ladelotse ist ausgeschaltet (im Programm unter Akkus → Ladelotse einschaltbar).</p></div>
-<div class="karte" id="k_akku"><div class="zeile"><input id="akku" placeholder="Akkunummer oder Scan (z. B. AW:12)" data-tp="w_lotse.akku_eingabe" autocomplete="off" onkeydown="if(event.key==='Enter')akkuLaden()">
-<button class="primaer" onclick="akkuLaden()" data-t="knopf.uebernehmen">Übernehmen</button><button id="kamera" hidden onclick="kameraStart()" data-t="web.kamera">Kamera</button></div>
+<div id="aus" class="karte" hidden><p class="fehler" data-t="w_lotse.aus"></p></div>
+<div class="karte" id="k_akku"><div class="zeile"><input id="akku" placeholder="" data-tp="w_lotse.akku_eingabe" autocomplete="off" onkeydown="if(event.key==='Enter')akkuLaden()">
+<button class="primaer" onclick="akkuLaden()" data-t="knopf.uebernehmen"></button><button id="kamera" hidden onclick="kameraStart()" data-t="web.kamera"></button></div>
 <video id="video" playsinline muted></video><p id="akkutext"></p>
-<div class="zeile" id="schnell" hidden><button class="gross primaer" onclick="zweck('voll')" data-t="w_lotse.voll">Voll machen</button><button class="gross" onclick="zweck('leer_voll')" data-t="w_lotse.leer_voll">Leer und voll</button></div>
+<div class="zeile" id="schnell" hidden><button class="gross primaer" onclick="zweck('voll')" data-t="w_lotse.voll"></button><button class="gross" onclick="zweck('leer_voll')" data-t="w_lotse.leer_voll"></button></div>
 <div id="vorschlaege"></div></div>
 <div class="karte" id="k_kanal" hidden><h2 id="zweckname"></h2><p id="kanaltext"></p>
-<div class="zeile" id="belegtknoepfe" hidden><button id="k_warten" onclick="warten(this)" data-t="w_lotse.warten_frei">Warten, Meldung wenn frei</button><button onclick="naechster()" data-t="w_lotse.naechstbester">Nächstbesten nehmen</button></div>
-<div class="zeile" id="verbknoepfe" hidden><button id="k_wartenv" onclick="wartenVerbunden(this)" data-t="w_lotse.warten_verbunden">Warten, Meldung wenn verbunden</button><button id="naechst2" onclick="naechster()" data-t="w_lotse.naechstbester_verbunden">Nächstbesten verbundenen nehmen</button></div>
-<label for="andere" data-t="w_lotse.anderer_kanal">Anderer Kanal</label><select id="andere" onchange="andererKanal()" style="width:100%"></select>
-<div class="zeile"><label><span data-t="w_lotse.laden_a">Laden (A)</span> <input id="ilad" type="number" step="0.01" min="0" style="width:120px" oninput="geaendert()"></label>
-<label><span data-t="w_lotse.entladen_a">Entladen (A)</span> <input id="ientl" type="number" step="0.01" min="0" style="width:120px" oninput="geaendert()"></label></div>
-<p><button id="liegt" class="primaer" onclick="pruefen()" data-t="w_lotse.liegt_drin">Liegt drin – Spannung prüfen</button></p><p id="prueftext"></p>
-<p><button id="los" class="gross gefahr" disabled onclick="legLos()" data-t="w_lotse.leg_los">Leg los</button></p></div>
-<div class="karte"><h2 data-t="w_lotse.plaene">Laufende und wartende Pläne</h2><div id="plaene" class="klein"></div></div>
-<div class="karte"><h2 data-t="w_lotse.letzte_meldungen">Letzte Meldungen</h2><div id="meldungen" class="klein"></div></div>
-<div class="karte" id="k_gast"><h2 data-t="w_lotse.gastakkus">Gastakkus</h2><div id="gaeste" class="klein"></div>
-<details><summary style="min-height:44px;line-height:44px" data-t="w_lotse.gast_anlegen">Gastakku anlegen</summary>
-<label for="g_vorlage" data-t="w_lotse.akkutyp_vorlage">Akkutyp (Vorlage)</label><select id="g_vorlage" style="width:100%"></select>
-<p class="klein" data-t="w_lotse.ohne_vorlage">oder ohne Vorlage:</p><div class="zeile"><select id="g_typ"></select>
-<label><span data-t="detail.zellen">Zellen</span> <input id="g_zellen" type="number" min="1" max="40" value="1" style="width:90px"></label>
+<div class="zeile" id="belegtknoepfe" hidden><button id="k_warten" onclick="warten(this)" data-t="w_lotse.warten_frei"></button><button onclick="naechster()" data-t="w_lotse.naechstbester"></button></div>
+<div class="zeile" id="verbknoepfe" hidden><button id="k_wartenv" onclick="wartenVerbunden(this)" data-t="w_lotse.warten_verbunden"></button><button id="naechst2" onclick="naechster()" data-t="w_lotse.naechstbester_verbunden"></button></div>
+<label for="andere" data-t="w_lotse.anderer_kanal"></label><select id="andere" onchange="andererKanal()" style="width:100%"></select>
+<div class="zeile"><label><span data-t="w_lotse.laden_a"></span> <input id="ilad" type="number" step="0.01" min="0" style="width:120px" oninput="geaendert()"></label>
+<label><span data-t="w_lotse.entladen_a"></span> <input id="ientl" type="number" step="0.01" min="0" style="width:120px" oninput="geaendert()"></label></div>
+<p><button id="liegt" class="primaer" onclick="pruefen()" data-t="w_lotse.liegt_drin"></button></p><p id="prueftext"></p>
+<p><button id="los" class="gross gefahr" disabled onclick="legLos()" data-t="w_lotse.leg_los"></button></p></div>
+<div class="karte"><h2 data-t="w_lotse.plaene"></h2><div id="plaene" class="klein"></div></div>
+<div class="karte"><h2 data-t="w_lotse.letzte_meldungen"></h2><div id="meldungen" class="klein"></div></div>
+<div class="karte" id="k_gast"><h2 data-t="w_lotse.gastakkus"></h2><div id="gaeste" class="klein"></div>
+<details><summary style="min-height:44px;line-height:44px" data-t="w_lotse.gast_anlegen"></summary>
+<label for="g_vorlage" data-t="w_lotse.akkutyp_vorlage"></label><select id="g_vorlage" style="width:100%"></select>
+<p class="klein" data-t="w_lotse.ohne_vorlage"></p><div class="zeile"><select id="g_typ"></select>
+<label><span data-t="detail.zellen"></span> <input id="g_zellen" type="number" min="1" max="40" value="1" style="width:90px"></label>
 <label>Ah <input id="g_cnenn" type="number" min="0.01" step="0.01" value="2" style="width:110px"></label></div>
-<label for="g_besitzer" data-t="w_lotse.besitzer_optional">Besitzer (optional)</label><input id="g_besitzer" style="width:100%">
-<p><button class="primaer" onclick="gastAnlegen()" data-t="w_konto.anlegen">Anlegen</button></p><p id="g_m"></p></details></div>
-<div class="karte" id="k_ws" hidden><h2 data-t="w_lotse.warteschlange">Etikett-Warteschlange</h2><p id="ws_text"></p>
-<div class="zeile"><select id="ws_drucker" onchange="etDruckerMerken(this)"></select><button class="primaer" onclick="wsDrucken()" data-t="w_lotse.jetzt_drucken">Jetzt drucken</button><button onclick="wsLeeren()" data-t="w_lotse.leeren">Leeren</button></div></div>
+<label for="g_besitzer" data-t="w_lotse.besitzer_optional"></label><input id="g_besitzer" style="width:100%">
+<p><button class="primaer" onclick="gastAnlegen()" data-t="w_konto.anlegen"></button></p><p id="g_m"></p></details></div>
+<div class="karte" id="k_ws" hidden><h2 data-t="w_lotse.warteschlange"></h2><p id="ws_text"></p>
+<div class="zeile"><select id="ws_drucker" onchange="etDruckerMerken(this)"></select><button class="primaer" onclick="wsDrucken()" data-t="w_lotse.jetzt_drucken"></button><button onclick="wsLeeren()" data-t="w_lotse.leeren"></button></div></div>
 </main>
 """ + _skript(r"""
-const SEITENNAME = "Ladelotse";
+const SEITENNAME = "nav.ladelotse";
 """, ANMELDEKARTE_JS, r"""
 let A = null, Z = null, E = null, W = null, X = null, U = null, ZWECKE = {};
 async function start(){ if (!schluessel()) { zeige("anmeldung", true); return; }
@@ -863,7 +947,7 @@ async function akkuLaden(){ const tx = document.getElementById("akku").value.tri
 async function zweck(zw){ if (!A) return;
   try { const v = await api("lotse/vorschlag?akku=" + encodeURIComponent(A) + "&zweck=" + zw);
     if (v.bestaetigen && !confirm(v.hinweis)) return;
-    Z = zw; E = v; W = v.vorschlag; kanalZeigen();
+    Z = zw; E = v; W = v.vorschlag; besserWeg = false; vorschlagSig = null; kanalZeigen();
   } catch(x) { alert(x.message); } }
 function kanalZeigen(){ zeige("k_kanal", true); document.getElementById("zweckname").textContent = ZWECKE[Z] || Z;
   const h = [], nv = E.nicht_verbunden_besser;
@@ -881,14 +965,14 @@ function kanalZeigen(){ zeige("k_kanal", true); document.getElementById("zweckna
   document.getElementById("kanaltext").innerHTML = h.join("<br>");
   zeige("belegtknoepfe", !!E.belegt_besser); zeige("liegt", !!W); zeige("verbknoepfe", !!nv); zeige("naechst2", !!(nv && W));
   document.getElementById("andere").innerHTML = '<option value="">' + esc(t("w_lotse.waehlen")) + '</option>' + (E.alle || []).map((x, i) => '<option value="' + i + '">' + esc(x.titel) + ' – ' + esc(x.programm_name) + (x.belegt ? ' (' + esc(t("w_lotse.belegt")) + ')' : '') + '</option>').join("");
-  X = null; document.getElementById("los").disabled = true; document.getElementById("prueftext").textContent = ""; }
-function geaendert(){ X = null; document.getElementById("los").disabled = true; document.getElementById("prueftext").textContent = t("w_lotse.stroeme_geaendert"); }
-function naechster(){ E = Object.assign({}, E, {belegt_besser: null, nicht_verbunden_besser: null}); kanalZeigen(); }
+  X = null; stromGeaendert = false; document.getElementById("los").disabled = true; document.getElementById("prueftext").textContent = ""; }
+function geaendert(){ stromGeaendert = true; X = null; document.getElementById("los").disabled = true; document.getElementById("prueftext").textContent = t("w_lotse.stroeme_geaendert"); }
+function naechster(){ besserWeg = true; E = Object.assign({}, E, {belegt_besser: null, nicht_verbunden_besser: null}); kanalZeigen(); }
 // Mac-App 0.8.7: Doppeltipp-Schutz (gesperrt()) – Knopf bis zur Antwort gesperrt; 409 (Plan gibt es schon) als Hinweis
 // 0.8.7: double-tap guard – button disabled until the answer; 409 (plan exists) shown as a note
 async function wartenVerbunden(knopf){ const b = E.nicht_verbunden_besser; await gesperrt(knopf, async () => { try { await api("lotse/warten", {akku: A, zweck: Z, geraet: b.gid, kanal: b.kanal, verbindung: true}); alert(t("w_lotse.meldung_verbunden", {titel: b.geraet_name || b.titel})); } catch(x) { alert(x.message); } meldungen(); plaene(); }); }
 function andererKanal(){ const i = document.getElementById("andere").value; if (i === "") return; const x = E.alle[Number(i)];
-  if (x.belegt) { alert(t("w_lotse.ist_belegt", {titel: x.titel})); return; } W = x; E = Object.assign({}, E, {belegt_besser: null, nicht_verbunden_besser: null}); kanalZeigen(); }
+  if (x.belegt) { alert(t("w_lotse.ist_belegt", {titel: x.titel})); return; } W = x; besserWeg = true; E = Object.assign({}, E, {belegt_besser: null, nicht_verbunden_besser: null}); kanalZeigen(); }
 async function warten(knopf){ const b = E.belegt_besser; await gesperrt(knopf, async () => { try { await api("lotse/warten", {akku: A, zweck: Z, geraet: b.gid, kanal: b.kanal}); alert(t("w_lotse.meldung_frei", {titel: b.titel})); } catch(x) { alert(x.message); } meldungen(); plaene(); }); }
 async function pruefen(){ if (!W) return; const p = document.getElementById("prueftext");
   try { const r = await api("lotse/pruefen", {akku: A, zweck: Z, geraet: W.gid, kanal: W.kanal, ilad: document.getElementById("ilad").value, ientl: document.getElementById("ientl").value});
@@ -900,7 +984,13 @@ let startLaeuft = false;
 async function legLos(){ if (!X || startLaeuft) return;
   if (!confirm(t("w_lotse.jetzt_starten", {akku: A, zweck: ZWECKE[Z] || Z, titel: X.titel, programm: X.programm_name, ilad: z(X.ilad, 3), ientl: z(X.ientl, 3)}))) return;
   document.getElementById("los").disabled = true; startLaeuft = true;
-  try { const r = await api("lotse/start", {akku: A, zweck: Z, geraet: X.gid, kanal: X.kanal, ilad: X.ilad, ientl: X.ientl, bestaetigt: true});
+  const auftrag = {akku: A, zweck: Z, geraet: X.gid, kanal: X.kanal, ilad: X.ilad, ientl: X.ientl, bestaetigt: true};
+  try { let r;
+    // Mac-App 0.9.3.1: Plan-Konflikt (409, code "plan_konflikt") → Rückfrage wie im Programm, dann bestätigt erneut
+    // 0.9.3.1: plan conflict (409, code "plan_konflikt") → question as in the program, then again confirmed
+    try { r = await api("lotse/start", auftrag); }
+    catch(x) { if (!(x.daten && x.daten.code === "plan_konflikt" && confirm(x.daten.rueckfrage || x.message))) throw x;
+      r = await api("lotse/start", Object.assign({}, auftrag, {plan_konflikt_bestaetigt: true})); }
     document.getElementById("prueftext").textContent = r.meldung; } catch(x) { document.getElementById("prueftext").textContent = x.message; }
   finally { startLaeuft = false; }
   X = null; meldungen(); plaene(); }
@@ -948,7 +1038,31 @@ async function abbrechen(knopf, nr, zustand){ if (knopf.disabled) return;
   knopf.disabled = true;
   try { const r = await api("lotse/abbrechen", {akku: nr, stoppen: stoppen}); alert(r.meldung); } catch(x) { alert(x.message); }
   plaene(); meldungen(); }
-spracheLaden().then(() => { start(); setInterval(() => { if (schluessel()) { meldungen(); plaene(); } }, 5000); });
+// DE: Mac-App 0.9.3.1: im 5-s-Takt auch den Vorschlag erneuern – aber nur, wenn sich die Kanalzustände (status, billig)
+//     geändert haben, keine Eingabe läuft (Ströme nicht überstimmt, kein Feld im Fokus), keine Prüfung bestanden und
+//     kein Start im Gang ist. Auswahl bleibt (Gerät + Kanal); wird sie belegt, neuer Vorschlag mit Hinweis.
+// EN: 0.9.3.1: every 5 s also renew the suggestion – but only if the channel states (status, cheap) changed, no input
+//     is in progress (currents not overridden, no field focused), no check passed and no start running. The choice
+//     stays (device + channel); if it becomes busy, a new suggestion with a note.
+let stromGeaendert = false, besserWeg = false, vorschlagSig = null, vorschlagLaeuft = false;
+async function vorschlagNeu(){ if (!A || !Z || !E || X || startLaeuft || stromGeaendert || vorschlagLaeuft) return;
+  const fokus = document.activeElement; if (fokus && ["ilad", "ientl", "andere", "akku"].includes(fokus.id)) return;
+  vorschlagLaeuft = true;
+  try { const s = await api("status");
+    const sig = (s.geraete || []).map(g => g.id + (g.verbunden === false ? "-" : "+") + (g.kanaele || []).map(k => k.nr + "/" + k.statuscode).join(",")).join(";");
+    if (vorschlagSig === null || sig === vorschlagSig) { vorschlagSig = sig; return; }
+    const a = A, zw = Z;
+    let v = await api("lotse/vorschlag?akku=" + encodeURIComponent(a) + "&zweck=" + zw);
+    if (a !== A || zw !== Z || X || startLaeuft || stromGeaendert) return;
+    vorschlagSig = sig;
+    if (besserWeg) v = Object.assign({}, v, {belegt_besser: null, nicht_verbunden_besser: null});
+    let w = W ? (v.alle || []).find(x => x.gid === W.gid && x.kanal === W.kanal) : null, hinweis = "";
+    if (W && (!w || w.belegt)) { hinweis = t("w_lotse.wahl_belegt", {titel: W.titel}); w = v.vorschlag; }
+    else if (!W) w = v.vorschlag;
+    E = v; W = w; kanalZeigen();
+    if (hinweis) document.getElementById("kanaltext").innerHTML = '<span class="warnbox" style="display:block">' + esc(hinweis) + "</span>" + document.getElementById("kanaltext").innerHTML;
+  } catch(x) {} finally { vorschlagLaeuft = false; } }
+spracheLaden().then(() => { start(); setInterval(() => { if (schluessel()) { meldungen(); plaene(); vorschlagNeu(); } }, 5000); });
 """)
 
 
@@ -957,25 +1071,25 @@ spracheLaden().then(() => { start(); setInterval(() => { if (schluessel()) { mel
 # 0.8.0: analysis in the browser – overlay runs (SVG), statistics with limits, CSV per run, capacity trend, sensors.
 # Mac-App 0.8.9: berechnete Kurven (Leistung, Energie, Ri) und CSV mit berechneten Spalten.
 # 0.8.9: computed curves (power, energy, Ri) and CSV with computed columns.
-AUSWERTUNG = seitenkopf("Auswertung", r"""
+AUSWERTUNG = seitenkopf("nav.auswertung", r"""
 svg{width:100%;height:auto;background:var(--karte);border:1px solid var(--rand);border-radius:6px}
 svg text{fill:var(--text)}.lauf{display:block;margin:3px 0}.stat td{padding:2px 8px}
 """) + r"""<body data-titel="nav.auswertung">
-""" + kopf("auswertung", "nav.auswertung", "Auswertung", "/hilfe#auswertung") + r"""
+""" + kopf("auswertung", "nav.auswertung", "/hilfe#auswertung") + r"""
 <main>
 """ + ANMELDEKARTE + r"""
-<div class="karte" id="k_wahl"><div class="zeile"><input id="akku" placeholder="Akkunummer" data-tp="w_ausw.akkunummer" onkeydown="if(event.key==='Enter')laeufe()">
-<label><input id="gleiche" type="checkbox"> <span data-t="w_ausw.gleiche">auch gleiche Akkus</span></label><button class="primaer" onclick="laeufe()" data-t="w_ausw.laeufe_zeigen">Läufe zeigen</button></div>
-<div class="zeile"><select id="x"><option value="zeit" data-t="w_ausw.x_zeit">x: Zeit (Minuten)</option><option value="ladung" data-t="w_ausw.x_ladung">x: Ladung (mAh)</option></select>
-<select id="y"><option value="u" data-t="w_ausw.y_u">Spannung (V)</option><option value="i" data-t="w_ausw.y_i">Strom (A)</option><option value="c" data-t="w_ausw.y_c">Ladung (mAh)</option><option value="t" data-t="w_ausw.y_t">Temperatur (°C)</option><option value="p" data-t="w_ausw.y_p">Leistung (W, berechnet)</option><option value="e" data-t="w_ausw.y_e">Energie (Wh, berechnet)</option><option value="ri" data-t="w_ausw.y_ri">Innenwiderstand (mΩ, geschätzt)</option></select>
-<label><input id="jz" type="checkbox"> <span data-t="w_ausw.je_zelle">je Zelle</span></label><button onclick="zeichnen()" data-t="w_ausw.zeichnen">Zeichnen</button></div>
+<div class="karte" id="k_wahl"><div class="zeile"><input id="akku" placeholder="" data-tp="w_ausw.akkunummer" onkeydown="if(event.key==='Enter')laeufe()">
+<label><input id="gleiche" type="checkbox"> <span data-t="w_ausw.gleiche"></span></label><button class="primaer" onclick="laeufe()" data-t="w_ausw.laeufe_zeigen"></button></div>
+<div class="zeile"><select id="x"><option value="zeit" data-t="w_ausw.x_zeit"></option><option value="ladung" data-t="w_ausw.x_ladung"></option></select>
+<select id="y"><option value="u" data-t="w_ausw.y_u"></option><option value="i" data-t="w_ausw.y_i"></option><option value="c" data-t="w_ausw.y_c"></option><option value="t" data-t="w_ausw.y_t"></option><option value="p" data-t="w_ausw.y_p"></option><option value="e" data-t="w_ausw.y_e"></option><option value="ri" data-t="w_ausw.y_ri"></option></select>
+<label><input id="jz" type="checkbox"> <span data-t="w_ausw.je_zelle"></span></label><button onclick="zeichnen()" data-t="w_ausw.zeichnen"></button></div>
 <div id="liste"></div><p id="w_m" class="fehler"></p></div>
-<div class="karte"><h2 data-t="w_ausw.diagramm">Diagramm</h2><div id="bild"></div><div id="stat"></div></div>
-<div class="karte"><h2 data-t="w_ausw.trend_titel">Kapazitätsverlauf und Trend</h2><div id="trend"></div></div>
-<div class="karte" id="k_fu" hidden><h2 data-t="w_ausw.fuehler">Temperaturfühler</h2><div id="fuehler"></div></div>
+<div class="karte"><h2 data-t="w_ausw.diagramm"></h2><div id="bild"></div><div id="stat"></div></div>
+<div class="karte"><h2 data-t="w_ausw.trend_titel"></h2><div id="trend"></div></div>
+<div class="karte" id="k_fu" hidden><h2 data-t="w_ausw.fuehler"></h2><div id="fuehler"></div></div>
 </main>
 """ + _skript(r"""
-const SEITENNAME = "Auswertung";
+const SEITENNAME = "nav.auswertung";
 """, ANMELDEKARTE_JS, r"""
 const FARBEN = ["#1f5fbf", "#d2691e", "#2e8b3d", "#8b1fbf", "#c0392b", "#008b8b", "#b8860b", "#555555"];
 async function start(){ if (!schluessel()) { zeige("anmeldung", true); return; }
@@ -1019,49 +1133,49 @@ spracheLaden().then(start);
 
 # Mac-App 0.8.8: Akkutyp und Akku anlegen – touchfreundlich, danach „Etikett drucken?“ (auch Sammeln bei 11353)
 # 0.8.8: create battery type and battery – touch-friendly, then "print label?" (also collecting on 11353)
-AKKU_NEU = seitenkopf("Akku anlegen", r"""
+AKKU_NEU = seitenkopf("nav.akku_anlegen", r"""
 main{max-width:760px;margin:0 auto}main input,main select{width:100%}.gross{font-size:21px;min-height:64px;flex:1}
 .halb{flex:1;min-width:140px}main input[type=checkbox]{width:28px}
 """) + r"""<body data-titel="nav.akku_anlegen">
-""" + kopf("akkus", "nav.akku_anlegen", "Akku anlegen", "/hilfe#akkuneu") + r"""
+""" + kopf("akkus", "nav.akku_anlegen", "/hilfe#akkuneu") + r"""
 <main>
 """ + ANMELDEKARTE + r"""
 <div id="kein_recht" class="karte" hidden><p class="fehler" id="kr_text"></p></div>
-<div class="karte" id="k_typ" hidden><h2 data-t="w_neu.s1">1. Akkutyp</h2>
-<label for="typ" data-t="w_neu.typ_waehlen">Vorhandenen Akkutyp wählen</label><select id="typ"></select>
-<details id="neu_typ"><summary style="min-height:44px;line-height:44px" data-t="w_neu.typ_neu">… oder neuen Akkutyp anlegen</summary>
-<fieldset id="sv_feld"><legend data-t="schnellvorlage.titel">Akkutyp schnell anlegen</legend>
-<div class="zeile"><div class="halb"><label for="sv_suche" data-t="schnellvorlage.suchen">Suchen</label><input id="sv_suche" oninput="svListe()" autocomplete="off"></div>
-<div class="halb"><label for="sv_gruppe" data-t="schnellvorlage.alle_gruppen">alle Gruppen</label><select id="sv_gruppe" onchange="svListe()"></select></div></div>
-<label for="sv_wahl" data-t="schnellvorlage.waehlen">Vorlage wählen</label><select id="sv_wahl" onchange="svWahl()"></select>
-<p class="klein" id="sv_info" data-t="schnellvorlage.hinweis_allgemein">Vorsichtige Richtwerte.</p></fieldset>
-<label for="t_name" data-t="web.name">Name</label><input id="t_name" placeholder="z. B. eneloop pro AA" data-tp="w_neu.bsp_name">
-<label for="t_akkutyp" data-t="detail.chemie">Chemie</label><select id="t_akkutyp"></select>
-<div class="zeile"><div class="halb"><label for="t_zellen" data-t="detail.zellen">Zellen</label><input id="t_zellen" type="number" min="1" max="40" value="1" inputmode="numeric"></div>
-<div class="halb"><label for="t_cnenn" data-t="w_neu.kapazitaet_ah">Kapazität (Ah)</label><input id="t_cnenn" type="number" min="0.01" step="0.01" value="2" inputmode="decimal"></div></div>
-<div class="zeile"><div class="halb"><label for="t_hersteller" data-t="detail.hersteller">Hersteller</label><input id="t_hersteller"></div>
-<div class="halb"><label for="t_typbez" data-t="w_neu.typbez">Typbezeichnung</label><input id="t_typbez"></div></div>
-<label for="t_bauform" data-t="detail.bauform">Bauform</label><input id="t_bauform" list="bauformen"><datalist id="bauformen"></datalist>
-<p><label><input type="checkbox" id="t_flachkopf"> <span data-t="flachkopf.merkmal">Flachkopf (ohne Pluspol-Nippel)</span></label><br><span class="klein" data-t="flachkopf.typ_tip"></span></p>
-<label for="t_profil" data-t="w_neu.ladeprofil">Ladeprofil</label><select id="t_profil"></select>
-<div class="zeile"><div class="halb"><label for="t_ilad" data-t="schnellvorlage.ilad">Ladestrom (A)</label><input id="t_ilad" type="number" min="0.001" step="0.001" inputmode="decimal"></div>
-<div class="halb"><label for="t_ientl" data-t="schnellvorlage.ientl">Entladestrom (A)</label><input id="t_ientl" type="number" min="0.001" step="0.001" inputmode="decimal"></div></div>
-<p><button class="primaer" id="t_knopf" onclick="typAnlegen(this)" data-t="w_neu.typ_anlegen">Akkutyp anlegen</button></p><p id="t_m"></p></details></div>
-<div class="karte" id="k_akku" hidden><h2 data-t="w_neu.s2">2. Akku</h2>
-<label for="nummer" data-t="w_neu.nummer">Nummer (leer = niedrigste freie)</label><input id="nummer" autocomplete="off">
-<label for="bez" data-t="w_neu.bez">Bezeichnung (optional)</label><input id="bez">
-<label for="a_flachkopf" data-t="flachkopf.feld">Flachkopf</label><select id="a_flachkopf"></select>
-<div class="zeile"><div class="halb"><label for="herkunft" data-t="w_neu.herkunft">Herkunft/Händler (optional)</label><input id="herkunft"></div>
-<div class="halb"><label for="kauf" data-t="w_neu.kauf">Kaufdatum (optional)</label><input id="kauf" type="date"></div></div>
-<p><button class="gross primaer" id="a_knopf" onclick="akkuAnlegen(this)" data-t="nav.akku_anlegen">Akku anlegen</button></p><p id="a_m"></p></div>
-<div class="karte" id="k_etikett" hidden><h2 data-t="w_neu.s3">3. Etikett drucken?</h2><p id="e_text"></p>
-<label for="drucker" data-t="web.drucker">Drucker</label><select id="drucker"></select>
-<label for="ungerade" data-t="w_neu.ungerade">Bei 2 Etiketten je Seite (Dymo 11353) und nur einem Akku</label>
-<select id="ungerade"><option value="doppelt" data-t="w_neu.u_doppelt">zweites Etikett mit derselben Nummer</option><option value="sammeln" data-t="w_neu.u_sammeln">sammeln, bis die Seite voll ist</option><option value="leer" data-t="w_neu.u_leer">freie Hälfte leer lassen</option></select>
-<div class="zeile"><button class="gross primaer" id="e_knopf" onclick="drucken(this)" data-t="knopf.etikett_drucken">Etikett drucken</button><button class="gross" onclick="fertig()" data-t="w_neu.nicht_drucken">Nicht drucken</button></div><p id="e_m"></p></div>
+<div class="karte" id="k_typ" hidden><h2 data-t="w_neu.s1"></h2>
+<label for="typ" data-t="w_neu.typ_waehlen"></label><select id="typ"></select>
+<details id="neu_typ"><summary style="min-height:44px;line-height:44px" data-t="w_neu.typ_neu"></summary>
+<fieldset id="sv_feld"><legend data-t="schnellvorlage.titel"></legend>
+<div class="zeile"><div class="halb"><label for="sv_suche" data-t="schnellvorlage.suchen"></label><input id="sv_suche" oninput="svListe()" autocomplete="off"></div>
+<div class="halb"><label for="sv_gruppe" data-t="schnellvorlage.alle_gruppen"></label><select id="sv_gruppe" onchange="svListe()"></select></div></div>
+<label for="sv_wahl" data-t="schnellvorlage.waehlen"></label><select id="sv_wahl" onchange="svWahl()"></select>
+<p class="klein" id="sv_info" data-t="schnellvorlage.hinweis_allgemein"></p></fieldset>
+<label for="t_name" data-t="web.name"></label><input id="t_name" placeholder="" data-tp="w_neu.bsp_name">
+<label for="t_akkutyp" data-t="detail.chemie"></label><select id="t_akkutyp"></select>
+<div class="zeile"><div class="halb"><label for="t_zellen" data-t="detail.zellen"></label><input id="t_zellen" type="number" min="1" max="40" value="1" inputmode="numeric"></div>
+<div class="halb"><label for="t_cnenn" data-t="w_neu.kapazitaet_ah"></label><input id="t_cnenn" type="number" min="0.01" step="0.01" value="2" inputmode="decimal"></div></div>
+<div class="zeile"><div class="halb"><label for="t_hersteller" data-t="detail.hersteller"></label><input id="t_hersteller"></div>
+<div class="halb"><label for="t_typbez" data-t="w_neu.typbez"></label><input id="t_typbez"></div></div>
+<label for="t_bauform" data-t="detail.bauform"></label><input id="t_bauform" list="bauformen"><datalist id="bauformen"></datalist>
+<p><label><input type="checkbox" id="t_flachkopf"> <span data-t="flachkopf.merkmal"></span></label><br><span class="klein" data-t="flachkopf.typ_tip"></span></p>
+<label for="t_profil" data-t="w_neu.ladeprofil"></label><select id="t_profil"></select>
+<div class="zeile"><div class="halb"><label for="t_ilad" data-t="schnellvorlage.ilad"></label><input id="t_ilad" type="number" min="0.001" step="0.001" inputmode="decimal"></div>
+<div class="halb"><label for="t_ientl" data-t="schnellvorlage.ientl"></label><input id="t_ientl" type="number" min="0.001" step="0.001" inputmode="decimal"></div></div>
+<p><button class="primaer" id="t_knopf" onclick="typAnlegen(this)" data-t="w_neu.typ_anlegen"></button></p><p id="t_m"></p></details></div>
+<div class="karte" id="k_akku" hidden><h2 data-t="w_neu.s2"></h2>
+<label for="nummer" data-t="w_neu.nummer"></label><input id="nummer" autocomplete="off">
+<label for="bez" data-t="w_neu.bez"></label><input id="bez">
+<label for="a_flachkopf" data-t="flachkopf.feld"></label><select id="a_flachkopf"></select>
+<div class="zeile"><div class="halb"><label for="herkunft" data-t="w_neu.herkunft"></label><input id="herkunft"></div>
+<div class="halb"><label for="kauf" data-t="w_neu.kauf"></label><input id="kauf" type="date"></div></div>
+<p><button class="gross primaer" id="a_knopf" onclick="akkuAnlegen(this)" data-t="nav.akku_anlegen"></button></p><p id="a_m"></p></div>
+<div class="karte" id="k_etikett" hidden><h2 data-t="w_neu.s3"></h2><p id="e_text"></p>
+<label for="drucker" data-t="web.drucker"></label><select id="drucker"></select>
+<label for="ungerade" data-t="w_neu.ungerade"></label>
+<select id="ungerade"><option value="doppelt" data-t="w_neu.u_doppelt"></option><option value="sammeln" data-t="w_neu.u_sammeln"></option><option value="leer" data-t="w_neu.u_leer"></option></select>
+<div class="zeile"><button class="gross primaer" id="e_knopf" onclick="drucken(this)" data-t="knopf.etikett_drucken"></button><button class="gross" onclick="fertig()" data-t="w_neu.nicht_drucken"></button></div><p id="e_m"></p></div>
 </main>
 """ + _skript(r"""
-const SEITENNAME = "Akku anlegen";
+const SEITENNAME = "nav.akku_anlegen";
 """, ANMELDEKARTE_JS, r"""
 let AUS = null, NR = null, SV = null;
 // Mac-App 0.9.2: Vorlagen „schnell anlegen“ – Suche, Gruppe, Auswahl füllt das Formular (alles änderbar)
@@ -1138,19 +1252,19 @@ spracheLaden().then(() => start());
 # --------------------------------------------------------------------------- Meldungen / notifications (0.8.10)
 # Mac-App 0.8.10: eigene Seite für die Gliederung – Meldungseingang (in der Sprache des Aufrufers), neueste oben.
 # 0.8.10: own page for the structure – notification inbox (in the caller's language), newest first.
-MELDUNGEN = seitenkopf("Meldungen", r"""
+MELDUNGEN = seitenkopf("nav.meldungen", r"""
 .meld{border-bottom:1px solid var(--rand);padding:8px 0;min-height:32px}
 .meld .art{display:inline-block;min-width:8em}
 """) + r"""<body data-titel="nav.meldungen">
-""" + kopf("meldungen", "nav.meldungen", "Meldungen", "/hilfe#meldungen") + r"""
+""" + kopf("meldungen", "nav.meldungen", "/hilfe#meldungen") + r"""
 <main>
 """ + ANMELDEKARTE + r"""
-<div class="karte" id="k_meld" hidden><div class="zeile"><select id="art"><option value="" data-t="liste.alle">alle</option></select>
-<button onclick="laden()" data-t="knopf.aktualisieren">Aktualisieren</button></div><div id="liste"></div>
-<p class="klein" data-t="w_meld.hinweis">Hier stehen die Meldungen, die auch an Handys und Telefonanlage gehen. Welche Du bekommst, stellst Du unter Einstellungen/Konto ein.</p></div>
+<div class="karte" id="k_meld" hidden><div class="zeile"><select id="art"><option value="" data-t="liste.alle"></option></select>
+<button onclick="laden()" data-t="knopf.aktualisieren"></button></div><div id="liste"></div>
+<p class="klein" data-t="w_meld.hinweis"></p></div>
 </main>
 """ + _skript(r"""
-const SEITENNAME = "Meldungen";
+const SEITENNAME = "nav.meldungen";
 """, ANMELDEKARTE_JS, r"""
 let ALLE = [], ARTEN = {};
 async function start(){ if (!schluessel()) { zeige("anmeldung", true); return; } await laden(); }
@@ -1172,7 +1286,7 @@ spracheLaden().then(() => { start(); setInterval(() => { if (schluessel() && !do
 # letzte Ansicht je Benutzer gemerkt (merken=1/ansicht=1); dazu „Wo steckt …?“ und die Akkutyp-Suche mit Rangfolge.
 # 0.8.10: battery list – the service sorts and filters (same result everywhere), last view remembered per user;
 # plus "where is …?" and the battery type search with ranking.
-AKKUS = seitenkopf("Akkus", r"""
+AKKUS = seitenkopf("nav.akkus", r"""
 main{max-width:1300px;margin:0 auto}
 .filter{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 12px;align-items:end}
 .filter label{margin:0 0 2px;min-height:0;font-size:13px;color:var(--leise)}.filter select,.filter input{width:100%}
@@ -1193,58 +1307,58 @@ table.liste tbody tr{cursor:pointer}table.liste th.an{text-decoration:underline}
  table.liste td::before{content:attr(data-l);color:var(--leise);font-size:13px;flex:none}table.liste td>span.w{text-align:right;overflow-wrap:anywhere;min-width:0}
  table.liste td:empty,table.liste td.leer{display:none}}
 """) + r"""<body data-titel="nav.akkus">
-""" + kopf("akkus", "nav.akkus", "Akkus", "/hilfe#akkus") + r"""
+""" + kopf("akkus", "nav.akkus", "/hilfe#akkus") + r"""
 <main>
 """ + ANMELDEKARTE + r"""
 <div id="inhalt" hidden>
-<div class="karte"><div class="zeile"><input id="f_suche" type="search" style="flex:1;min-width:220px" placeholder="Suchen (Nummer, Bezeichnung, Typ, Einsatzort …)" data-tp="liste.suche" onkeydown="if(event.key==='Enter')neu()">
-<button class="primaer" onclick="neu()" data-t="knopf.suchen">Suchen</button><a href="/akku-neu"><button data-t="nav.akku_anlegen">Akku anlegen</button></a>
-<a href="#typsuche"><button data-t="nav.typsuche">Akkutyp suchen</button></a><a href="#wo"><button data-t="einsatzort.titel">Einsatzort</button></a></div>
+<div class="karte"><div class="zeile"><input id="f_suche" type="search" style="flex:1;min-width:220px" placeholder="" data-tp="liste.suche" onkeydown="if(event.key==='Enter')neu()">
+<button class="primaer" onclick="neu()" data-t="knopf.suchen"></button><a href="/akku-neu"><button data-t="nav.akku_anlegen"></button></a>
+<a href="#typsuche"><button data-t="nav.typsuche"></button></a><a href="#wo"><button data-t="einsatzort.titel"></button></a></div>
 <div class="filter" style="margin-top:10px">
-<div><label for="sort" data-t="liste.sortieren">Sortieren nach</label><select id="sort" onchange="neu()"></select></div>
-<div><label for="richtung">&nbsp;</label><select id="richtung" onchange="neu()"><option value="auf" data-t="liste.aufsteigend">aufsteigend</option><option value="ab" data-t="liste.absteigend">absteigend</option></select></div>
-<div><label for="f_chemie" data-t="liste.f_chemie">Chemie</label><select id="f_chemie" onchange="neu()"></select></div>
-<div><label for="f_akkutyp" data-t="liste.f_akkutyp">Akkutyp</label><select id="f_akkutyp" onchange="neu()"></select></div>
-<div><label for="f_zustand" data-t="liste.f_zustand">Zustand</label><select id="f_zustand" onchange="neu()"></select></div>
-<div><label for="f_faellig" data-t="liste.f_faellig">Fälligkeit</label><select id="f_faellig" onchange="neu()"></select></div>
-<div><label for="f_im_geraet" data-t="liste.f_im_geraet">Im Gerät</label><select id="f_im_geraet" onchange="neu()"></select></div>
-<div><label for="f_herkunft" data-t="liste.f_herkunft">Eigen/Gast</label><select id="f_herkunft" onchange="neu()"></select></div>
-<div><label for="f_einsatzort" data-t="liste.f_einsatzort">Einsatzort</label><input id="f_einsatzort" list="orte" onchange="neu()"><datalist id="orte"></datalist></div>
-<div><label><input id="f_ausgemustert" type="checkbox" onchange="neu()"> <span data-t="liste.f_ausgemustert">ausgemusterte zeigen</span></label></div>
-<div><button onclick="zuruecksetzen()" data-t="knopf.filter_zuruecksetzen" style="width:100%">Filter zurücksetzen</button></div>
+<div><label for="sort" data-t="liste.sortieren"></label><select id="sort" onchange="neu()"></select></div>
+<div><label for="richtung">&nbsp;</label><select id="richtung" onchange="neu()"><option value="auf" data-t="liste.aufsteigend"></option><option value="ab" data-t="liste.absteigend"></option></select></div>
+<div><label for="f_chemie" data-t="liste.f_chemie"></label><select id="f_chemie" onchange="neu()"></select></div>
+<div><label for="f_akkutyp" data-t="liste.f_akkutyp"></label><select id="f_akkutyp" onchange="neu()"></select></div>
+<div><label for="f_zustand" data-t="liste.f_zustand"></label><select id="f_zustand" onchange="neu()"></select></div>
+<div><label for="f_faellig" data-t="liste.f_faellig"></label><select id="f_faellig" onchange="neu()"></select></div>
+<div><label for="f_im_geraet" data-t="liste.f_im_geraet"></label><select id="f_im_geraet" onchange="neu()"></select></div>
+<div><label for="f_herkunft" data-t="liste.f_herkunft"></label><select id="f_herkunft" onchange="neu()"></select></div>
+<div><label for="f_einsatzort" data-t="liste.f_einsatzort"></label><input id="f_einsatzort" list="orte" onchange="neu()"><datalist id="orte"></datalist></div>
+<div><label><input id="f_ausgemustert" type="checkbox" onchange="neu()"> <span data-t="liste.f_ausgemustert"></span></label></div>
+<div><button onclick="zuruecksetzen()" data-t="knopf.filter_zuruecksetzen" style="width:100%"></button></div>
 </div>
-<p class="klein"><span id="anzahl"></span> · <span data-t="liste.gemerkt">Sortierung und Filter werden je Benutzer gemerkt.</span></p></div>
+<p class="klein"><span id="anzahl"></span> · <span data-t="liste.gemerkt"></span></p></div>
 <div class="karte"><div class="tabwrap"><table class="liste" id="tab"><thead><tr id="kopfzeile"></tr></thead><tbody id="zeilen"></tbody></table></div>
-<p id="leer" class="klein" hidden data-t="liste.leer">Keine Akkus gefunden.</p><p><button id="mehr" hidden onclick="laden(false)" data-t="knopf.mehr">Mehr laden</button></p><p id="l_m" class="fehler"></p></div>
+<p id="leer" class="klein" hidden data-t="liste.leer"></p><p><button id="mehr" hidden onclick="laden(false)" data-t="knopf.mehr"></button></p><p id="l_m" class="fehler"></p></div>
 
-<div class="karte" id="wo"><h2 data-t="einsatzort.titel">Einsatzort</h2>
-<div class="zeile"><input id="wo_text" style="flex:1;min-width:220px" list="orte" placeholder="z. B. Fernbedienung Rolladen 1 Wohnzimmer" data-tp="einsatzort.beispiel" onkeydown="if(event.key==='Enter')wo()">
-<button class="primaer" onclick="wo()" data-t="knopf.suchen">Suchen</button></div>
-<p class="klein"><span data-t="einsatzort.wo_ist">Wo steckt Akku …?</span> · <span data-t="einsatzort.was_steckt">Was steckt in …?</span></p><div id="wo_erg"></div></div>
+<div class="karte" id="wo"><h2 data-t="einsatzort.titel"></h2>
+<div class="zeile"><input id="wo_text" style="flex:1;min-width:220px" list="orte" placeholder="" data-tp="einsatzort.beispiel" onkeydown="if(event.key==='Enter')wo()">
+<button class="primaer" onclick="wo()" data-t="knopf.suchen"></button></div>
+<p class="klein"><span data-t="einsatzort.wo_ist"></span> · <span data-t="einsatzort.was_steckt"></span></p><div id="wo_erg"></div></div>
 
-<div class="karte" id="typsuche"><h2 data-t="typsuche.titel">Akkutyp nach Eigenschaften suchen</h2>
-<p class="klein" data-t="typsuche.erklaerung">Exakte Treffer stehen oben, danach absteigend nach Nähe. Leere Felder zählen nicht.</p>
+<div class="karte" id="typsuche"><h2 data-t="typsuche.titel"></h2>
+<p class="klein" data-t="typsuche.erklaerung"></p>
 <div class="ts">
-<div><label for="ts_chemie" data-t="typsuche.chemie">Chemie</label><select id="ts_chemie"></select></div>
-<div><label for="ts_spannung" data-t="typsuche.spannung">Nennspannung (V)</label><input id="ts_spannung" type="number" step="0.01" min="0" inputmode="decimal"></div>
-<div><label for="ts_zellen" data-t="typsuche.zellen">Zellenzahl</label><input id="ts_zellen" type="number" min="1" max="40" inputmode="numeric"></div>
-<div><label for="ts_kapazitaet_von" data-t="typsuche.kapazitaet_von">Kapazität von (mAh)</label><input id="ts_kapazitaet_von" type="number" min="0" inputmode="numeric"></div>
-<div><label for="ts_kapazitaet_bis" data-t="typsuche.kapazitaet_bis">Kapazität bis (mAh)</label><input id="ts_kapazitaet_bis" type="number" min="0" inputmode="numeric"></div>
-<div><label for="ts_bauform" data-t="typsuche.bauform">Bauform/Größe (AA, 18650 …)</label><input id="ts_bauform" list="bauformen"><datalist id="bauformen"><option value="AA"><option value="AAA"><option value="C"><option value="D"><option value="9V"><option value="18650"><option value="21700"><option value="14500"><option value="CR123A"></datalist></div>
-<div><label for="ts_laenge" data-t="typsuche.laenge">Länge (mm)</label><input id="ts_laenge" type="number" step="0.1" min="0" inputmode="decimal"></div>
-<div><label for="ts_durchmesser" data-t="typsuche.durchmesser">Durchmesser/Breite (mm)</label><input id="ts_durchmesser" type="number" step="0.1" min="0" inputmode="decimal"></div>
-<div><label for="ts_gewicht" data-t="typsuche.gewicht">Gewicht (g)</label><input id="ts_gewicht" type="number" step="0.1" min="0" inputmode="decimal"></div>
-<div><label for="ts_stecker" data-t="typsuche.stecker">Stecker/Anschluß</label><input id="ts_stecker"></div>
-<div><label for="ts_hersteller" data-t="typsuche.hersteller">Hersteller</label><input id="ts_hersteller"></div>
-<div><label for="ts_freitext" data-t="typsuche.freitext">Freitext</label><input id="ts_freitext" onkeydown="if(event.key==='Enter')typSuchen()"></div>
-<div><label for="ts_quelle" data-t="typsuche.quelle">Suchen in</label><select id="ts_quelle"><option value="alle" data-t="typsuche.quelle_alle">eigene Akkutypen und Katalog</option><option value="eigene" data-t="typsuche.quelle_eigene">nur eigene Akkutypen</option><option value="katalog" data-t="typsuche.quelle_katalog">nur Katalog</option></select></div>
+<div><label for="ts_chemie" data-t="typsuche.chemie"></label><select id="ts_chemie"></select></div>
+<div><label for="ts_spannung" data-t="typsuche.spannung"></label><input id="ts_spannung" type="number" step="0.01" min="0" inputmode="decimal"></div>
+<div><label for="ts_zellen" data-t="typsuche.zellen"></label><input id="ts_zellen" type="number" min="1" max="40" inputmode="numeric"></div>
+<div><label for="ts_kapazitaet_von" data-t="typsuche.kapazitaet_von"></label><input id="ts_kapazitaet_von" type="number" min="0" inputmode="numeric"></div>
+<div><label for="ts_kapazitaet_bis" data-t="typsuche.kapazitaet_bis"></label><input id="ts_kapazitaet_bis" type="number" min="0" inputmode="numeric"></div>
+<div><label for="ts_bauform" data-t="typsuche.bauform"></label><input id="ts_bauform" list="bauformen"><datalist id="bauformen"><option value="AA"><option value="AAA"><option value="C"><option value="D"><option value="9V"><option value="18650"><option value="21700"><option value="14500"><option value="CR123A"></datalist></div>
+<div><label for="ts_laenge" data-t="typsuche.laenge"></label><input id="ts_laenge" type="number" step="0.1" min="0" inputmode="decimal"></div>
+<div><label for="ts_durchmesser" data-t="typsuche.durchmesser"></label><input id="ts_durchmesser" type="number" step="0.1" min="0" inputmode="decimal"></div>
+<div><label for="ts_gewicht" data-t="typsuche.gewicht"></label><input id="ts_gewicht" type="number" step="0.1" min="0" inputmode="decimal"></div>
+<div><label for="ts_stecker" data-t="typsuche.stecker"></label><input id="ts_stecker"></div>
+<div><label for="ts_hersteller" data-t="typsuche.hersteller"></label><input id="ts_hersteller"></div>
+<div><label for="ts_freitext" data-t="typsuche.freitext"></label><input id="ts_freitext" onkeydown="if(event.key==='Enter')typSuchen()"></div>
+<div><label for="ts_quelle" data-t="typsuche.quelle"></label><select id="ts_quelle"><option value="alle" data-t="typsuche.quelle_alle"></option><option value="eigene" data-t="typsuche.quelle_eigene"></option><option value="katalog" data-t="typsuche.quelle_katalog"></option></select></div>
 </div>
-<p class="zeile"><button onclick="typLeeren()" data-t="knopf.zuruecksetzen">Zurücksetzen</button><button class="primaer" onclick="typSuchen(this)" data-t="knopf.suchen">Suchen</button></p>
+<p class="zeile"><button onclick="typLeeren()" data-t="knopf.zuruecksetzen"></button><button class="primaer" onclick="typSuchen(this)" data-t="knopf.suchen"></button></p>
 <div id="ts_erg"></div></div>
 </div>
 </main>
 """ + _skript(r"""
-const SEITENNAME = "Akkus";
+const SEITENNAME = "nav.akkus";
 const SPALTEN = [["nummer","liste.nummer"],["name","liste.name"],["akkutyp","liste.akkutyp"],["chemie","liste.chemie"],["kapazitaet","liste.kapazitaet"],["zustand","liste.zustand"],["ri","liste.ri"],["zyklen","liste.zyklen"],["alter","liste.alter"],["letzter","liste.letzter"],["faellig","liste.faellig"],["einsatzort","liste.einsatzort"]];
 const FILTER = ["chemie","akkutyp","zustand","faellig","im_geraet","herkunft","einsatzort","suche","ausgemustert"];
 let L = {sort: "nummer", richtung: "auf"}, GELADEN = 0, GESAMT = 0, AUSWAHL = null, ERST = true;
@@ -1341,7 +1455,7 @@ spracheLaden().then(start);
 # Mac-App 0.8.10: alles zu einem Akku wie in der Desktop-Akkuverwaltung: Stammdaten, Zustand mit kleinen Verläufen,
 # Vorgänge, Kurve (Spannung/Strom in den Kurvenfarben), Erinnerungen, Einsatz; Etikett, Prüfprotokoll, Bearbeiten.
 # 0.8.10: everything about one battery like the desktop battery management.
-AKKU = seitenkopf("Akku", r"""
+AKKU = seitenkopf("nav.akkus", r"""
 main{max-width:1100px;margin:0 auto}
 .raster{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:0 var(--abstand-g)}
 dl.felder{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}dl.felder dt{color:var(--leise)}dl.felder dd{margin:0}
@@ -1352,48 +1466,48 @@ svg.mini{width:100%;height:70px;background:var(--karte);border:1px solid var(--r
 .legende span{margin-right:12px}.legende i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:4px}
 #vorg td{white-space:nowrap}#vorg tr.wahl td{background:#0001}
 """) + r"""<body data-titel="nav.akkus">
-""" + kopf("akkus", "nav.akkus", "Akkus", "/hilfe#akkus") + r"""
+""" + kopf("akkus", "nav.akkus", "/hilfe#akkus") + r"""
 <main>
 """ + ANMELDEKARTE + r"""
-<div id="nicht" class="karte" hidden><p class="fehler" id="nicht_text"></p><p><a href="/akkus" data-t="w_akku.zur_liste">← zur Akkuliste</a></p></div>
+<div id="nicht" class="karte" hidden><p class="fehler" id="nicht_text"></p><p><a href="/akkus" data-t="w_akku.zur_liste"></a></p></div>
 <div id="inhalt" hidden>
-<div class="karte"><p class="klein"><a href="/akkus" data-t="w_akku.zur_liste">← zur Akkuliste</a></p>
+<div class="karte"><p class="klein"><a href="/akkus" data-t="w_akku.zur_liste"></a></p>
 <h2 id="titel" class="gross"></h2><p id="untertitel"></p>
-<div class="knoepfe"><a id="l_lotse" href="/lotse"><button class="primaer" data-t="knopf.ladelotse">Ladelotse</button></a>
-<a id="l_ausw" href="/auswertung"><button data-t="nav.auswertung">Auswertung</button></a>
-<button onclick="bericht(this)" data-t="knopf.pruefprotokoll">Prüfprotokoll (PDF)</button>
-<span id="k_druck" hidden class="knoepfe"><select id="druckerwahl" onchange="etDruckerMerken(this)"></select><button onclick="etikett(this)" data-t="knopf.etikett_nachdrucken">Etikett nachdrucken</button></span>
-<button id="k_bearb" hidden onclick="bearbeitenZeigen()" data-t="knopf.bearbeiten">Bearbeiten</button></div><p id="k_m"></p></div>
+<div class="knoepfe"><a id="l_lotse" href="/lotse"><button class="primaer" data-t="knopf.ladelotse"></button></a>
+<a id="l_ausw" href="/auswertung"><button data-t="nav.auswertung"></button></a>
+<button onclick="bericht(this)" data-t="knopf.pruefprotokoll"></button>
+<span id="k_druck" hidden class="knoepfe"><select id="druckerwahl" onchange="etDruckerMerken(this)"></select><button onclick="etikett(this)" data-t="knopf.etikett_nachdrucken"></button></span>
+<button id="k_bearb" hidden onclick="bearbeitenZeigen()" data-t="knopf.bearbeiten"></button></div><p id="k_m"></p></div>
 
 <div class="karte" id="bearb" hidden><h2 id="bearb_titel"></h2>
-<label for="e_bez" data-t="liste.name">Bezeichnung</label><input id="e_bez" style="width:100%">
-<label for="e_ort" data-t="detail.einsatzort">Einsatzort</label><input id="e_ort" list="orte" style="width:100%" placeholder="z. B. Fernbedienung Rolladen 1 Wohnzimmer" data-tp="einsatzort.beispiel">
-<div class="zeile"><div style="flex:1;min-width:160px"><label for="e_herkunft" data-t="detail.herkunft">Herkunft</label><input id="e_herkunft" style="width:100%"></div>
-<div style="flex:1;min-width:160px"><label for="e_haendler" data-t="detail.haendler">Händler</label><input id="e_haendler" style="width:100%"></div></div>
-<div class="zeile"><div style="flex:1;min-width:160px"><label for="e_kauf" data-t="detail.kaufdatum">Kaufdatum</label><input id="e_kauf" type="date" style="width:100%"></div>
-<div style="flex:1;min-width:160px"><label for="e_preis" data-t="w_akku.preis">Preis</label><input id="e_preis" inputmode="decimal" style="width:100%"></div></div>
-<label for="e_flachkopf" data-t="flachkopf.feld">Flachkopf</label><select id="e_flachkopf" style="width:100%"></select><p class="klein" data-t="flachkopf.akku_tip"></p>
-<label for="e_notiz" data-t="detail.notiz">Notiz</label><textarea id="e_notiz"></textarea>
-<p class="zeile"><button onclick="zeige('bearb', false)" data-t="knopf.abbrechen">Abbrechen</button><button class="primaer" onclick="speichern(this)" data-t="knopf.speichern">Speichern</button></p><p id="e_m"></p></div>
+<label for="e_bez" data-t="liste.name"></label><input id="e_bez" style="width:100%">
+<label for="e_ort" data-t="detail.einsatzort"></label><input id="e_ort" list="orte" style="width:100%" placeholder="" data-tp="einsatzort.beispiel">
+<div class="zeile"><div style="flex:1;min-width:160px"><label for="e_herkunft" data-t="detail.herkunft"></label><input id="e_herkunft" style="width:100%"></div>
+<div style="flex:1;min-width:160px"><label for="e_haendler" data-t="detail.haendler"></label><input id="e_haendler" style="width:100%"></div></div>
+<div class="zeile"><div style="flex:1;min-width:160px"><label for="e_kauf" data-t="detail.kaufdatum"></label><input id="e_kauf" type="date" style="width:100%"></div>
+<div style="flex:1;min-width:160px"><label for="e_preis" data-t="w_akku.preis"></label><input id="e_preis" inputmode="decimal" style="width:100%"></div></div>
+<label for="e_flachkopf" data-t="flachkopf.feld"></label><select id="e_flachkopf" style="width:100%"></select><p class="klein" data-t="flachkopf.akku_tip"></p>
+<label for="e_notiz" data-t="detail.notiz"></label><textarea id="e_notiz"></textarea>
+<p class="zeile"><button onclick="zeige('bearb', false)" data-t="knopf.abbrechen"></button><button class="primaer" onclick="speichern(this)" data-t="knopf.speichern"></button></p><p id="e_m"></p></div>
 
 <div class="raster">
-<div class="karte"><h2 data-t="detail.zustand">Zustand</h2><div id="zustand"></div></div>
-<div class="karte"><h2 data-t="detail.stammdaten">Stammdaten</h2><dl class="felder" id="stamm"></dl></div>
+<div class="karte"><h2 data-t="detail.zustand"></h2><div id="zustand"></div></div>
+<div class="karte"><h2 data-t="detail.stammdaten"></h2><dl class="felder" id="stamm"></dl></div>
 </div>
-<div class="karte"><h2 data-t="detail.kurve">Kurve des letzten Vorgangs</h2><div id="kurve"></div></div>
+<div class="karte"><h2 data-t="detail.kurve"></h2><div id="kurve"></div></div>
 <div class="raster">
-<div class="karte"><h2 data-t="detail.erinnerungen">Erinnerungen und Fälligkeiten</h2><div id="erinn"></div></div>
-<div class="karte"><h2 data-t="detail.einsatz">Einsatz</h2><div id="einsatz"></div>
-<div id="ort_form" hidden><label for="ort_neu" data-t="einsatzort.aendern">Einsatzort ändern</label>
-<div class="zeile"><input id="ort_neu" list="orte" style="flex:1;min-width:200px" placeholder="z. B. Fernbedienung Rolladen 1 Wohnzimmer" data-tp="einsatzort.beispiel"><datalist id="orte"></datalist>
-<button onclick="ortSetzen(this, '')" data-t="einsatzort.entfernen">Einsatzort entfernen</button><button class="primaer" onclick="ortSetzen(this)" data-t="knopf.speichern">Speichern</button></div>
-<p class="klein" data-t="einsatzort.vorschlaege">Bisherige Einsatzorte</p><p id="o_m"></p></div></div>
+<div class="karte"><h2 data-t="detail.erinnerungen"></h2><div id="erinn"></div></div>
+<div class="karte"><h2 data-t="detail.einsatz"></h2><div id="einsatz"></div>
+<div id="ort_form" hidden><label for="ort_neu" data-t="einsatzort.aendern"></label>
+<div class="zeile"><input id="ort_neu" list="orte" style="flex:1;min-width:200px" placeholder="" data-tp="einsatzort.beispiel"><datalist id="orte"></datalist>
+<button onclick="ortSetzen(this, '')" data-t="einsatzort.entfernen"></button><button class="primaer" onclick="ortSetzen(this)" data-t="knopf.speichern"></button></div>
+<p class="klein" data-t="einsatzort.vorschlaege"></p><p id="o_m"></p></div></div>
 </div>
-<div class="karte"><h2 data-t="detail.vorgaenge">Vorgänge</h2><div class="tabwrap" style="overflow-x:auto"><table id="vorg"></table></div></div>
+<div class="karte"><h2 data-t="detail.vorgaenge"></h2><div class="tabwrap" style="overflow-x:auto"><table id="vorg"></table></div></div>
 </div>
 </main>
 """ + _skript(r"""
-const SEITENNAME = "Akku";
+const SEITENNAME = "begriffe.akku";
 let NR = new URLSearchParams(location.search).get("nr") || "", D = null, KV = null;
 """, ANMELDEKARTE_JS, r"""
 function feld(k, w){ return (w === null || w === undefined || w === "") ? "" : "<dt>" + esc(t(k)) + "</dt><dd>" + w + "</dd>"; }
@@ -1469,9 +1583,9 @@ async function kurve(vid){ const e = document.getElementById("kurve");
   for (let k = 0; k <= 6; k++) { const sx = t1 * k / 6; s += '<text x="' + fx(sx) + '" y="' + (H - 8) + '" font-size="11" text-anchor="middle">' + (inMin ? Math.round(sx / 60) + " min" : z(sx / 3600, 1) + " h") + "</text>"; }
   s += '<polyline fill="none" stroke-width="2" style="stroke:var(--k-i)" points="' + p.map(x => fx(x[0]).toFixed(1) + "," + fi(x[2]).toFixed(1)).join(" ") + '"/>';
   s += '<polyline fill="none" stroke-width="2" style="stroke:var(--k-u)" points="' + p.map(x => fx(x[0]).toFixed(1) + "," + fu(x[1]).toFixed(1)).join(" ") + '"/></svg>';
-  e.innerHTML = s + '<p class="legende klein"><span><i style="background:var(--k-u)"></i>' + esc(t("detail.spannung")) + " (V)</span><span><i style=\"background:var(--k-i)\"></i>" + esc(t("detail.strom")) + " (A)</span><span>" + esc(t("detail.zeit")) + (inMin ? " (min)" : " (h)") + "</span>" + (v ? " · " + esc(zeit(v.ende || v.start)) + " · " + esc(v.programm) : "") + (A && A.n_last ? " · Umax " + esc(z(A.umax, 3)) + " V" : "") + "</p>"; }
+  e.innerHTML = s + '<p class="legende klein"><span><i style="background:var(--k-u)"></i>' + esc(t("detail.spannung")) + " (V)</span><span><i style=\"background:var(--k-i)\"></i>" + esc(t("detail.strom")) + " (A)</span><span>" + esc(t("detail.zeit")) + (inMin ? " (min)" : " (h)") + "</span>" + (v ? " · " + esc(zeit(v.ende || v.start)) + " · " + esc(v.programm) : "") + (A && A.n_last ? " · " + esc(t("c_webseiten.umax")) + " " + esc(z(A.umax, 3)) + " V" : "") + "</p>"; }
 async function bericht(k){ await gesperrt(k, async () => { const m = document.getElementById("k_m"); m.className = "klein"; m.textContent = t("allgemein.laden");
-  try { const r = await fetch("/api/v1/" + mitSprache("akkus/" + nrPfad(NR) + "/bericht"), {headers: {"Authorization": "Bearer " + schluessel()}, cache: "no-store"});
+  try { const r = await fetch("/api/v1/" + mitSprache("akkus/" + nrPfad(NR) + "/bericht"), {headers: {"authorization": "Bearer " + schluessel()}, cache: "no-store"});
     if (!r.ok) { let d = {}; try { d = await r.json(); } catch(e) {} throw new Error(d.meldung || d.fehler || ("HTTP " + r.status)); }
     const b = await r.blob(); const u = URL.createObjectURL(b); m.textContent = "";
     const w = window.open(u, "_blank"); if (!w) { m.innerHTML = '<a href="' + u + '" download="' + esc(t("w_akku.bericht_datei", {nummer: NR})) + '.pdf">' + esc(t("knopf.pruefprotokoll")) + "</a>"; }
@@ -1512,21 +1626,21 @@ spracheLaden().then(start);
 # Aufstellort mit Vorschlägen aus den bisherigen Orten (wie der Einsatzort der Akkus).
 # Mac app 0.9.2: chargers with own name, location and channel names; renaming with the right "steuern" via
 # POST /api/v1/geraete/<g>/name, location with suggestions from previous locations (like the batteries' place of use).
-GERAETE = seitenkopf("Ladegeräte", r"""
+GERAETE = seitenkopf("geraetename.seite_titel", r"""
 .gz2{color:var(--grau,#777)}
 """) + r"""<body data-titel="geraetename.seite_titel">
-""" + kopf("uebersicht", "geraetename.seite_titel", "Ladegeräte", "/hilfe") + r"""
+""" + kopf("uebersicht", "geraetename.seite_titel", "/hilfe") + r"""
 <main>
 """ + ANMELDEKARTE + r"""
-<div class="karte" id="k_ger" hidden><p class="klein" data-t="geraetename.seite_text">Eigene Namen und Aufstellorte der Ladegeräte. Ändern braucht das Recht „Kanäle steuern“.</p><div id="liste"></div></div>
-<div class="karte" id="k_bearb" hidden><h2 data-t="geraetename.titel">Ladegerät umbenennen</h2><p class="klein" id="b_kopf"></p>
-<label for="b_name" data-t="geraetename.eigener_name">Eigener Name</label><input id="b_name" maxlength="40" style="width:100%" data-tp="geraetename.eigener_name_bsp">
-<label for="b_ort" data-t="geraetename.aufstellort">Aufstellort</label><input id="b_ort" maxlength="40" list="orte" style="width:100%" data-tp="geraetename.aufstellort_bsp"><datalist id="orte"></datalist>
+<div class="karte" id="k_ger" hidden><p class="klein" data-t="geraetename.seite_text"></p><div id="liste"></div></div>
+<div class="karte" id="k_bearb" hidden><h2 data-t="geraetename.titel"></h2><p class="klein" id="b_kopf"></p>
+<label for="b_name" data-t="geraetename.eigener_name"></label><input id="b_name" maxlength="40" style="width:100%" data-tp="geraetename.eigener_name_bsp">
+<label for="b_ort" data-t="geraetename.aufstellort"></label><input id="b_ort" maxlength="40" list="orte" style="width:100%" data-tp="geraetename.aufstellort_bsp"><datalist id="orte"></datalist>
 <div id="b_kanaele"></div><p class="klein" id="b_hinweis"></p>
-<p><button class="primaer" id="b_ok" onclick="speichern(this)" data-t="knopf.speichern">Speichern</button> <button onclick="zeige('k_bearb', false)" data-t="knopf.abbrechen">Abbrechen</button></p><p id="b_m"></p></div>
+<p><button class="primaer" id="b_ok" onclick="speichern(this)" data-t="knopf.speichern"></button> <button onclick="zeige('k_bearb', false)" data-t="knopf.abbrechen"></button></p><p id="b_m"></p></div>
 </main>
 """ + _skript(r"""
-const SEITENNAME = "Ladegeräte";
+const SEITENNAME = "geraetename.seite_titel";
 """, ANMELDEKARTE_JS, r"""
 let D = null, G = null;
 // Mac-App 0.9.2: Firmware-Hinweis (nur Hinweis + Herstellerlinks, nie ein Update) / firmware notice (never an update)
@@ -1586,19 +1700,19 @@ spracheLaden().then(start);
 # sieht seine eigenen Sitzungen weiter auf /konto.
 # 0.9.3: all accesses for administrators: code pairings, user sessions, token accesses – revoke / sign out per entry
 # or "create new token" (with a question). Every user still sees his own sessions on /konto.
-ZUGAENGE = seitenkopf("Zugänge und Handys", r"""
+ZUGAENGE = seitenkopf("zugang.titel", r"""
 td.knopf{text-align:right;white-space:nowrap}
 """) + r"""<body data-titel="zugang.titel">
-""" + kopf("konto", "zugang.titel", "Zugänge und Handys", "/hilfe/einrichtung#benutzer") + r"""
+""" + kopf("konto", "zugang.titel", "/hilfe/einrichtung#benutzer") + r"""
 <main>
 """ + ANMELDEKARTE + r"""
-<div class="karte" id="k_zug" hidden><h2 data-t="zugang.titel">Zugänge und Handys</h2>
-<p class="klein" data-t="zugang.einleitung">Alle Zugänge zu Webseite und Schnittstelle (früher „Gekoppelte Handys“): per Code gekoppelte Handys, angemeldete Benutzer-Sitzungen und Zugriffe mit dem Zugangsschlüssel (Token).</p>
+<div class="karte" id="k_zug" hidden><h2 data-t="zugang.titel"></h2>
+<p class="klein" data-t="zugang.einleitung"></p>
 <div id="liste"></div><p id="z_hinweis" class="klein"></p>
-<p class="knoepfe"><a href="/konto" data-t="nav.einstellungen_konto">Einstellungen/Konto</a><button class="gefahr rechts" onclick="tokenNeu(this)" data-t="zugang.token_neu_knopf">Token neu erzeugen …</button></p><p id="z_m"></p></div>
+<p class="knoepfe"><a href="/konto" data-t="nav.einstellungen_konto"></a><button class="gefahr rechts" onclick="tokenNeu(this)" data-t="zugang.token_neu_knopf"></button></p><p id="z_m"></p></div>
 </main>
 """ + _skript(ANMELDEKARTE_JS, r"""
-const SEITENNAME = "Zugänge";
+const SEITENNAME = "c_webseiten.seite_zugaenge";
 let Z = null;
 function meld(tx, gut){ const e = document.getElementById("z_m"); e.textContent = tx; e.className = gut ? "gut" : "fehler"; }
 function artText(x){ if (x.art === "kopplung") return t("zugang.art_kopplung");
@@ -1628,7 +1742,7 @@ spracheLaden().then(start);
 # 0.9.3: start page for simple users (all other pages redirect them here, see spracheLaden): big pilot in three steps,
 # channel tiles with a traffic light (colour AND symbol AND text), "battery removed", print label, own account.
 # Refreshes every five seconds. Texts and traffic light come from the service – the same as in the app.
-EINFACH = seitenkopf("Akkus laden", r"""
+EINFACH = seitenkopf("w_einfach.titel", r"""
 /* Mac-App 0.9.3: Kacheln im Rahmenstil des Programms (3-px-Rand in der Ampelfarbe, leicht getönt), Gruppen wie überall
    (Titel im Mac-Stil über dem Kasten, hier größer) / 0.9.3: tiles in the program's frame style (3 px border in the
    traffic-light colour, lightly tinted), groups as everywhere (Mac-style title above the box, larger here) */
@@ -1655,32 +1769,32 @@ EINFACH = seitenkopf("Akkus laden", r"""
 #steuern_aus{border:2px solid var(--fehler)}
 details.karte>summary:first-child{cursor:pointer;font-size:19px}
 """) + r"""<body data-titel="w_einfach.titel">
-""" + kopf_schlank("w_einfach.titel", "Akkus laden", (),
-                   '<button onclick="vollbild()" title="Vollbild" data-tt="web.vollbild">⛶</button>', lexikon=False) + r"""
+""" + kopf_schlank("w_einfach.titel", (),
+                   '<button onclick="vollbild()" title="" data-tt="web.vollbild">⛶</button>', lexikon=False) + r"""
 <main>
 """ + ANMELDEKARTE + r"""
 <div id="inhalt" hidden>
 <p id="steuern_aus" class="karte fehler" hidden></p>
-<section class="karte" id="k_lotse"><h2 data-t="w_einfach.schritt1">1. Akku scannen</h2>
-<div class="zeile"><input id="akku" placeholder="Akkunummer oder Scan" data-tp="w_einfach.scan_platzhalter" autocomplete="off" onkeydown="if(event.key==='Enter')suchen()">
-<button class="riesig primaer" onclick="suchen()" data-t="w_einfach.weiter">Weiter</button><button id="kamera" class="riesig" hidden onclick="kameraStart()" data-t="w_einfach.kamera" title="Kamera liest nur Akkus, die schon im Bestand sind." data-tt="w_einfach.kamera_hinweis">Kamera</button></div>
+<section class="karte" id="k_lotse"><h2 data-t="w_einfach.schritt1"></h2>
+<div class="zeile"><input id="akku" placeholder="" data-tp="w_einfach.scan_platzhalter" autocomplete="off" onkeydown="if(event.key==='Enter')suchen()">
+<button class="riesig primaer" onclick="suchen()" data-t="w_einfach.weiter"></button><button id="kamera" class="riesig" hidden onclick="kameraStart()" data-t="w_einfach.kamera" title="" data-tt="w_einfach.kamera_hinweis"></button></div>
 <video id="video" playsinline muted></video><p id="a_text" class="satz"></p>
-<div id="s2" hidden><h2 data-t="w_einfach.schritt2">2. Akku einlegen</h2><p id="k_text" class="satz"></p><p id="k_fk" class="satz hinweis" hidden></p><p id="k_info" class="klein"></p>
-<h2 id="s3titel" data-t="w_einfach.schritt3">3. Start</h2>
-<button id="startknopf" class="riesig primaer" onclick="starten(this)">▶ <span data-t="w_einfach.start">Start</span></button><button id="wartenknopf" class="riesig" hidden onclick="warten(this)" data-t="w_einfach.warten">Melden, wenn frei</button><button class="riesig" onclick="neu()" data-t="w_einfach.neu">Anderer Akku</button></div>
+<div id="s2" hidden><h2 data-t="w_einfach.schritt2"></h2><p id="k_text" class="satz"></p><p id="k_fk" class="satz hinweis" hidden></p><p id="k_info" class="klein"></p>
+<h2 id="s3titel" data-t="w_einfach.schritt3"></h2>
+<button id="startknopf" class="riesig primaer" onclick="starten(this)">▶ <span data-t="w_einfach.start"></span></button><button id="wartenknopf" class="riesig" hidden onclick="warten(this)" data-t="w_einfach.warten"></button><button class="riesig" onclick="neu()" data-t="w_einfach.neu"></button></div>
 <p id="ergebnis" class="satz" role="status" aria-live="polite"></p></section>
-<section class="karte"><h2 data-t="w_einfach.kanaele">Ladegeräte</h2><div id="kacheln" class="raster" aria-live="polite"></div></section>
-<section class="karte" id="k_etikett" hidden><button class="riesig" onclick="etikett(this)">🏷 <span data-t="w_einfach.etikett">Etikett drucken</span></button><p id="e_m" class="satz" role="status"></p></section>
-<section class="karte"><h2 data-t="w_einfach.meine">Meine Vorgänge</h2><div id="plaene"></div></section>
-<details class="karte" id="k_konto" hidden><summary data-t="w_einfach.konto">Mein Konto</summary>
-<label for="sp_wahl" data-t="konto.sprache">Sprache / Language</label><select id="sp_wahl" onchange="spracheSetzen(this.value)"></select>
-<h3 data-t="w_einfach.passwort">Paßwort ändern</h3><p id="pw_regeln" class="klein"></p>
-<div class="zeile"><input id="pa" type="password" placeholder="bisheriges" data-tp="w_konto.bisheriges" autocomplete="current-password"><input id="pn" type="password" placeholder="Neues Paßwort" data-tp="pw.neues" autocomplete="new-password"><button onclick="pwAendern(this)" data-t="w_einfach.passwort">Paßwort ändern</button></div><p id="pw_live" class="klein"></p><p id="pw_m"></p>
-<p><button class="riesig" onclick="abmelden()" data-t="w_einfach.abmelden">Abmelden</button></p></details>
+<section class="karte"><h2 data-t="w_einfach.kanaele"></h2><div id="kacheln" class="raster" aria-live="polite"></div></section>
+<section class="karte" id="k_etikett" hidden><button class="riesig" onclick="etikett(this)">🏷 <span data-t="w_einfach.etikett"></span></button><p id="e_m" class="satz" role="status"></p></section>
+<section class="karte"><h2 data-t="w_einfach.meine"></h2><div id="plaene"></div></section>
+<details class="karte" id="k_konto" hidden><summary data-t="w_einfach.konto"></summary>
+<label for="sp_wahl" data-t="konto.sprache"></label><select id="sp_wahl" onchange="spracheSetzen(this.value)"></select>
+<h3 data-t="w_einfach.passwort"></h3><p id="pw_regeln" class="klein"></p>
+<div class="zeile"><input id="pa" type="password" placeholder="" data-tp="w_konto.bisheriges" autocomplete="current-password"><input id="pn" type="password" placeholder="" data-tp="pw.neues" autocomplete="new-password"><button onclick="pwAendern(this)" data-t="w_einfach.passwort"></button></div><p id="pw_live" class="klein"></p><p id="pw_m"></p>
+<p><button class="riesig" onclick="abmelden()" data-t="w_einfach.abmelden"></button></p></details>
 </div>
 </main>
 """ + _skript(r"""
-const SEITENNAME = "Einfach";
+const SEITENNAME = "rollen.einfach";
 """, ANMELDEKARTE_JS, r"""
 let A = null, V = null, DRUCKEN = false;
 function attr(x){ return esc(x).replace(/"/g, "&quot;"); }
@@ -1721,7 +1835,13 @@ async function suchen(){ const tx = document.getElementById("akku").value.trim()
   const k = V.kanal; document.getElementById("k_info").textContent = k ? t("w_einfach.programm", {programm: k.programm_name || "", dauer: k.dauer_text || "–"}) + (V.einstellen_hinweis ? " · " + t("w_einfach.am_geraet", {text: V.einstellen_hinweis}) : "") : "";
   zeige("startknopf", !!k); zeige("s3titel", !!k); zeige("wartenknopf", !!V.warten); }
 async function starten(knopf){ if (!V || !V.kanal) return; await gesperrt(knopf, async () => {
-  try { await api("einfach/start", {akku: A, geraet: V.kanal.gid, kanal: V.kanal.kanal}); ergebnis(t("w_einfach.gestartet"), true); zeige("s2", false); document.getElementById("akku").value = ""; }
+  const auftrag = {akku: A, geraet: V.kanal.gid, kanal: V.kanal.kanal};
+  // Mac-App 0.9.3.1: Plan-Konflikt (409, code "plan_konflikt") → Rückfrage wie auf der normalen Seite, dann bestätigt
+  // 0.9.3.1: plan conflict (409, code "plan_konflikt") → question as on the normal page, then confirmed
+  try { try { await api("einfach/start", auftrag); }
+    catch(x) { if (!(x.daten && x.daten.code === "plan_konflikt" && confirm(x.daten.rueckfrage || x.message))) throw x;
+      await api("einfach/start", Object.assign({}, auftrag, {plan_konflikt_bestaetigt: true})); }
+    ergebnis(t("w_einfach.gestartet"), true); zeige("s2", false); document.getElementById("akku").value = ""; }
   catch(e) { ergebnis(e.message + (e.daten && e.daten.anweisung ? " – " + e.daten.anweisung : ""), false); }
   await laden(); }); }
 async function warten(knopf){ if (!V || !V.warten) return; const w = V.warten; await gesperrt(knopf, async () => {

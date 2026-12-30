@@ -55,6 +55,8 @@ fall() {   # $1 = Fall
     printf 'serial-attrappe\n' > "$ORD/pakete/python3-serial_3.5-2_all.deb"
     ( cd "$ORD" && shasum -a 256 akkuwerkzeug_9.9.9-1_all.deb pakete/*.deb > SHA256SUMS )
     [ "$1" = summe ] && printf 'verändert\n' >> "$ORD/pakete/python3-serial_3.5-2_all.deb"
+    # 0.9.3.1: Schalterdatei des internen Testabbilds / marker file of the internal test image
+    [ "$1" = sshschalter ] && : > "$ORD/ssh-einschalten"
     attrappen "$F" "$1"
     : > "$F/aufrufe"
     PATH="$F/bin:/usr/bin:/bin" FALL=$1 AUFRUFE=$F/aufrufe AKKU_ORDNER=$ORD AKKU_LOG=$F/log AKKU_CACHE=$F/cache \
@@ -80,6 +82,12 @@ pruefe "offline: apt-daily maskiert"                "grep -q '^systemctl mask ap
 pruefe "offline: python3-serial als automatisch"    "grep -q '^apt-mark auto python3-serial' $F/aufrufe"
 pruefe "offline: Abschaltung vor der Installation"  "[ \$(grep -n 'global mask' $F/aufrufe | cut -d: -f1) -lt \$(grep -n '^dpkg .* -i ' $F/aufrufe | cut -d: -f1) ]"
 pruefe "offline: Zeitabgleich nicht angefaßt"       "! grep -q timesyncd $F/aufrufe"
+pruefe "offline: SSH ohne Schalter unverändert"    "! grep -q '^systemctl enable --now ssh' $F/aufrufe"
+
+# (1b) 0.9.3.1: internes Testabbild mit Schalterdatei → SSH an / internal test image with marker → SSH on
+fall sshschalter
+F=$S/sshschalter
+pruefe "Schalterdatei: SSH eingeschaltet"           "grep -q '^systemctl enable --now ssh' $F/aufrufe && grep -q '^Ergebnis der Ersteinrichtung: OK' $F/boot/ERGEBNIS.txt"
 
 # (2) dpkg scheitert → Internet / dpkg fails → internet
 fall dpkgfehler

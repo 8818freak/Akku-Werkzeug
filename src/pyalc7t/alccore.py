@@ -43,9 +43,13 @@
 # 05.02.2024 jsi
 # - Version 1.1.1
 #
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import platform
 import sys
 import os
+
+from . import texte as _T   # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 #
 #  Plattform bestimmen
 #
@@ -82,12 +86,12 @@ def encode_version(version_string):
 #
 PRODUCION= True       # Production/Development Version
 VERSION="1.1.1"       # pyalc7t version number
-MAC_VERSION="0.9.3"
+MAC_VERSION="0.9.3.1"
 # Mac-App 3.0: Programmname (deutsch, auch in englischen Texten; beim ersten Vorkommen mit Übersetzung)
 # program name (stays German in English texts; first occurrence with translation in brackets)
 APP_NAME = "Mathias Akku-Werkzeug"
-APP_NAME_EN = "Mathias Akku-Werkzeug (Mathias' battery tool)"     # Mac-App: Version der Mac-Fassung
-MAC_STAND="Dezember 2026"
+APP_NAME_EN = _T.t("c_alccore.app_name_en", "en")     # Mac-App: Version der Mac-Fassung
+MAC_STAND=_T.KText("c_alccore.mac_stand")   # Mac-App 0.9.3.1: str-Wert deutsch / str value German
 
 
 def version_tupel(v):
@@ -122,7 +126,7 @@ PYTHON_REQUIRED_MINOR=4
 # bei Entwicklungsversionen "(Development)" an Versionsnummer und "d" an config file anfügen
 #
 if not PRODUCION:
-   VERSION=VERSION+" (Development)"
+   VERSION=VERSION+_T.kennung(" (Development)")
    CONFIG_VERSION= CONFIG_VERSION+"d"
 
 # Programme
@@ -139,8 +143,12 @@ PROG_WARTUNG = 7
 PROG_FORMIEREN = 8
 # Mac-App 0.5.0: Lagern (Storage, SkyRC MC3000, nur Li-Typen) / storage (SkyRC MC3000, Li types only)
 PROG_LAGERN = 9
-dict_programme = { PROG_LADEN : 'Laden', PROG_ENTLADEN_LADEN : 'Entl./Laden', PROG_ENTLADEN : 'Entladen', PROG_TEST : 'Test', PROG_REFRESH : 'Auffrischen', PROG_ZYKLISCH : 'Zyklisch', PROG_UNKNOWN: '----',
-                   PROG_WARTUNG: 'Wartung', PROG_FORMIEREN: 'Formieren', PROG_LAGERN: 'Lagern'}
+# Mac-App 0.9.3.1: gespeicherte Programmnamen (Kennung, Anzeige über die Übersetzung) / stored program names
+dict_programme = { PROG_LADEN : _T.kennung('Laden'), PROG_ENTLADEN_LADEN : 'Entl./Laden',
+                   PROG_ENTLADEN : _T.kennung('Entladen'), PROG_TEST : _T.kennung('Test'),
+                   PROG_REFRESH : _T.kennung('Auffrischen'), PROG_ZYKLISCH : _T.kennung('Zyklisch'), PROG_UNKNOWN: '----',
+                   PROG_WARTUNG: _T.kennung('Wartung'), PROG_FORMIEREN: _T.kennung('Formieren'),
+                   PROG_LAGERN: _T.kennung('Lagern')}
 
 # Kanäle
 KANAL1 = 1
@@ -171,10 +179,11 @@ AKKU_TYP_NAION = 11    # Natrium-Ionen: nur vorbereitet – Werte erst mit Herst
 # SkyRC MC3000 – Eneloop (NiMH with own defaults) and RAM (rechargeable alkaline)
 AKKU_TYP_ENELOOP = 12
 AKKU_TYP_RAM = 13
-dict_akku_typ = { AKKU_TYP_NICD_NIMH: 'NiCd/NiMH', AKKU_TYP_BLEI: 'Blei',
+# Mac-App 0.9.3.1: gespeicherte Kurznamen (Kennung) / stored short names (identifier)
+dict_akku_typ = { AKKU_TYP_NICD_NIMH: 'NiCd/NiMH', AKKU_TYP_BLEI: _T.kennung('Blei'),
                   AKKU_TYP_NICD: 'NiCd', AKKU_TYP_NIMH: 'NiMH', AKKU_TYP_LIION: 'Li-Ion',
                   AKKU_TYP_LIPO: 'LiPo', AKKU_TYP_LIFEPO4: 'LiFePO4',
-                  AKKU_TYP_LI435: 'Li-4,35 V', AKKU_TYP_NIZN: 'NiZn', AKKU_TYP_AGM: 'AGM/CA',
+                  AKKU_TYP_LI435: _T.kennung('Li-4,35 V'), AKKU_TYP_NIZN: 'NiZn', AKKU_TYP_AGM: 'AGM/CA',
                   AKKU_TYP_LTO: 'LTO', AKKU_TYP_NAION: 'Na-Ion',
                   AKKU_TYP_ENELOOP: 'Eneloop', AKKU_TYP_RAM: 'RAM'}
 dict_akku_spannung = { AKKU_TYP_NICD_NIMH : 1.2, AKKU_TYP_BLEI: 2, AKKU_TYP_NICD: 1.2, AKKU_TYP_NIMH: 1.2,
@@ -193,13 +202,14 @@ dict_akku_uzelle_max = { AKKU_TYP_NICD_NIMH: 1.6, AKKU_TYP_BLEI: 2.4, AKKU_TYP_N
 # Mac-App 3.3: Klarnamen für Auswahllisten – 4,20-V-Zellen sind „Li-4.2“ (LiPo), nicht Li-4.1
 # clear names for selection lists – 4.20 V cells are "Li-4.2" (LiPo), not Li-4.1
 dict_akku_typ_lang = dict(dict_akku_typ)
-dict_akku_typ_lang.update({AKKU_TYP_LIION: 'Li-Ion 4,10 V (Gerät: Li-4.1)',
-                           AKKU_TYP_LIPO: 'Li-Ion/LiPo 4,20 V (Gerät: Li-4.2) – 18650/21700',
-                           AKKU_TYP_LI435: 'LiHV 4,35 V (Gerät: Li-4.35)',
-                           AKKU_TYP_LTO: 'LTO 2,70–2,80 V (kein ALC-Gerät)',
-                           AKKU_TYP_NAION: 'Na-Ion 4,00 V (nur SkyRC MC3000 ab FW 1.25)',
-                           AKKU_TYP_ENELOOP: 'Eneloop (NiMH, SkyRC MC3000)',
-                           AKKU_TYP_RAM: 'RAM – Alkali wiederaufladbar (SkyRC MC3000)'})
+# Mac-App 0.9.3.1: Katalogtexte (str-Wert deutsch, Anzeige übersetzt) / catalogue texts (str value German)
+dict_akku_typ_lang.update({AKKU_TYP_LIION: _T.KText('c_alccore.typ_liion'),
+                           AKKU_TYP_LIPO: _T.KText('c_alccore.typ_lipo'),
+                           AKKU_TYP_LI435: _T.KText('c_alccore.typ_li435'),
+                           AKKU_TYP_LTO: _T.KText('c_alccore.typ_lto'),
+                           AKKU_TYP_NAION: _T.KText('c_alccore.typ_naion'),
+                           AKKU_TYP_ENELOOP: _T.KText('c_alccore.typ_eneloop'),
+                           AKKU_TYP_RAM: _T.KText('c_alccore.typ_ram')})
 AKKU_TYPEN_NI = (AKKU_TYP_NICD_NIMH, AKKU_TYP_NICD, AKKU_TYP_NIMH, AKKU_TYP_ENELOOP)
 AKKU_TYPEN_LI = (AKKU_TYP_LIION, AKKU_TYP_LIPO, AKKU_TYP_LIFEPO4, AKKU_TYP_LI435)
 AKKU_TYPEN_BLEI = (AKKU_TYP_BLEI, AKKU_TYP_AGM)
@@ -217,8 +227,12 @@ AKSTAT_AKKU_VOLL = 2
 AKSTAT_AKKU_LEER = 3
 # Mac-App 3.0: Notabschaltung (ALC 8xxx meldet sie als eigene Ladestufe) / emergency stop (ALC 8xxx stage)
 AKSTAT_FEHLER = 4
-dict_akku_status = { AKSTAT_KEIN_AKKU: 'kein Akku', AKSTAT_AKKU_ANG: 'Akku ang.', AKSTAT_AKKU_VOLL: 'Akku voll', AKSTAT_AKKU_LEER: 'Akku leer',
-                     AKSTAT_FEHLER: 'Notabschaltung' }
+# Mac-App 0.9.3.1: Katalogtexte, str-Wert deutsch (wird gespeichert und verglichen) / str value German (stored)
+dict_akku_status = { AKSTAT_KEIN_AKKU: _T.KText('c_alccore.status_kein_akku'),
+                     AKSTAT_AKKU_ANG: _T.KText('c_alccore.status_akku_ang'),
+                     AKSTAT_AKKU_VOLL: _T.KText('c_alccore.status_akku_voll'),
+                     AKSTAT_AKKU_LEER: _T.KText('c_alccore.status_akku_leer'),
+                     AKSTAT_FEHLER: _T.KText('c_alccore.status_notabschaltung') }
 
 # Stromrichtung
 STRR_UNDEF = 0
@@ -244,6 +258,14 @@ class KanalError(Exception):
    def __init__(self,msg,add_msg= None):
       self.msg= msg
       self.add_msg = add_msg
+
+
+# DE: Mac-App 0.9.3.1 (zweiter Windows-Test): Fehler an der Meßdatei EINES Kanals – betrifft nur diesen Kanal, die
+#     Abfrage der übrigen Kanäle läuft weiter (alcthread).
+# EN: 0.9.3.1 (second Windows test): error with ONE channel's measurement file – affects only that channel, polling of
+#     the other channels continues (alcthread).
+class KanalDateiError(KanalError):
+   pass
 
 #
 # QT Bindings bestimmen
@@ -272,7 +294,7 @@ else:
          except ImportError:
             if "PyQt5" in sys.modules:
                del sys.modules["Pyside6"]
-            raise ImportError("No Qt bindings found")
+            raise ImportError(_T.kennung("No Qt bindings found"))
          else:
             QTBINDINGS="PyQt5"
             from PyQt5 import QtPrintSupport,QtGui
@@ -281,12 +303,12 @@ else:
             try:
                from PyQt5 import QtWebKitWidgets
                HAS_WEBKIT=True
-            except:
+            except Exception:
                pass
             try:
                from PyQt5 import QtWebEngineWidgets
                HAS_WEBENGINE=True
-            except:
+            except Exception:
                pass
             if HAS_WEBKIT and HAS_WEBENGINE:
               HAS_WEBENGINE=False
@@ -298,7 +320,7 @@ else:
          try:
             from PySide6 import QtWebEngineWidgets
             HAS_WEBENGINE=True
-         except:
+         except Exception:
             pass
 
 #

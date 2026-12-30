@@ -12,6 +12,7 @@
 #  - Steuern (Start/Stopp) nur, wenn je Schnittstelle erlaubt und der Treiber freigegeben ist.
 #  - everything OFF by default; HTTP on 127.0.0.1 only unless heimnetz; token required; only user-entered hosts.
 
+from . import texte as T
 import copy
 import os
 import secrets
@@ -101,25 +102,25 @@ def pruefen(cfg):
    h, m, a = cfg["http"], cfg["mqtt"], cfg["agfeo_http"]
    if (h["an"] or m["an"] or a["an"] or cfg.get("meldungen", {}).get("an") or cfg.get("fuehler", {}).get("an")) \
          and not cfg.get("einwilligung"):
-      f.append("Ohne Einwilligung bleiben alle Schnittstellen aus")
+      f.append(T.t("c_schnittstellen.ohne_einwilligung_bleiben_alle_schnittstellen", "de"))
    if h["an"]:
       if len(str(h.get("token") or "")) < 12:
-         f.append("HTTP: Token fehlt oder ist zu kurz (mindestens 12 Zeichen)")
+         f.append(T.t("c_schnittstellen.http_token_fehlt_oder_ist", "de"))
       if not (1024 <= int(h.get("port") or 0) <= 65535 or h.get("port") == 0):     # 0 = frei (Tests) / any (tests)
-         f.append("HTTP: Port muß zwischen 1024 und 65535 liegen")
+         f.append(T.t("c_schnittstellen.http_port_muss_zwischen_1024", "de"))
       f += https_pruefen(h)
    if m["an"]:
       if not str(m.get("host") or "").strip():
-         f.append("MQTT: Broker-Adresse fehlt")
+         f.append(T.t("c_schnittstellen.mqtt_broker_adresse_fehlt", "de"))
       if not 1 <= int(m.get("port") or 0) <= 65535:
-         f.append("MQTT: Port ungültig")
+         f.append(T.t("c_schnittstellen.mqtt_port_ungueltig", "de"))
       from .zustand import kennung_teil
       if kennung_teil(m.get("praefix"), "") != str(m.get("praefix")):
-         f.append("MQTT: Präfix nur aus a–z, 0–9 und „_“ (keine Bindestriche, Umlaute oder „/“)")
+         f.append(T.t("c_schnittstellen.mqtt_praefix_nur_aus_a", "de"))
       if m.get("einheiten") not in ("si", "milli"):
-         f.append("MQTT: einheiten muß „si“ oder „milli“ sein")
+         f.append(T.t("c_schnittstellen.mqtt_einheiten_muss_si_oder", "de"))
    if a["an"] and not str(a.get("anlage") or "").strip():
-      f.append("AGFEO-HTTP: Adresse der Anlage fehlt")
+      f.append(T.t("c_schnittstellen.agfeo_http_adresse_der_anlage", "de"))
    from . import meldungen
    f += meldungen.pruefen(cfg)
    return f
@@ -133,11 +134,11 @@ def https_pruefen(h):
    try:
       sp = int(h.get("https_port") if h.get("https_port") not in (None, "") else 8658)
    except (TypeError, ValueError):
-      return ["HTTPS: Port ungültig"]
+      return [T.t("vm093k.da_034", "de")]
    if not (1024 <= sp <= 65535 or sp == 0):                                # 0 = frei (Tests) / any (tests)
-      return ["HTTPS: Port muß zwischen 1024 und 65535 liegen"]
+      return [T.t("c_schnittstellen.https_port_muss_zwischen_1024", "de")]
    if sp and not h.get("nur_https") and sp == int(h.get("port") or 0):
-      return ["HTTPS: Port muß sich vom HTTP-Port unterscheiden (oder „nur HTTPS“ wählen)"]
+      return [T.t("c_schnittstellen.https_port_muss_sich_vom", "de")]
    return []
 
 
@@ -212,32 +213,31 @@ class Verwaltung(object):
             self.http.starten()
             self.meldungen.append("HTTP: %s" % self.http.adresse())
             if self.einrichtung is None and c["http"].get("benutzer"):
-               self.meldungen.append("HTTP: Benutzeranmeldung an" if anmeldung is not None else
-                                     "HTTP: Benutzeranmeldung eingeschaltet, aber noch kein Benutzer angelegt – "
-                                     "nur Token")
+               self.meldungen.append(T.t("c_schnittstellen.http_benutzeranmeldung_an", "de") if anmeldung is not None else
+                                     T.t("c_schnittstellen.http_benutzeranmeldung_eingeschaltet_aber_noch", "de"))
          except OSError as e:
             self.http = None
-            self.meldungen.append("HTTP: kann nicht starten (%s)" % e)
+            self.meldungen.append(T.t("c_schnittstellen.http_kann_nicht_starten", "de") % e)
       if c["mqtt"]["an"] and not any(x.startswith("MQTT") for x in fehler):
          from . import mqttdienst
          self.mqtt = mqttdienst.Bruecke(self.zustand, c["mqtt"])
          self.mqtt.starten()
-         self.meldungen.append("MQTT: verbinde mit %s:%s" % (c["mqtt"]["host"], c["mqtt"]["port"]))
+         self.meldungen.append(T.t("c_schnittstellen.mqtt_verbinde_mit", "de") % (c["mqtt"]["host"], c["mqtt"]["port"]))
       if c["agfeo_http"]["an"] and not any(x.startswith("AGFEO") for x in fehler):
          from . import agfeo
          self.agfeo = agfeo.HttpMelder(self.zustand, c["agfeo_http"])
          self.agfeo.starten()
-         self.meldungen.append("AGFEO-HTTP: Meldungen an %s" % c["agfeo_http"]["anlage"])
+         self.meldungen.append(T.t("c_schnittstellen.agfeo_http_meldungen_an", "de") % c["agfeo_http"]["anlage"])
       if c["meldungen"]["an"] and not any(x.startswith("Meldungen") for x in fehler):
          from . import meldungen
          self.zustellung = meldungen.Zustellung(self.zustand, c, self.mqtt, konto_obj)
          self.zustellung.starten()
-         self.meldungen.append("Meldungen: Zustellung eingeschaltet")
+         self.meldungen.append(T.t("c_schnittstellen.meldungen_zustellung_eingeschaltet", "de"))
       if c["fuehler"]["an"]:
          from . import fuehler
          self.fuehler = fuehler.Abfrage(c["fuehler"], self.mqtt)
          self.fuehler.starten()
-         self.meldungen.append("Temperaturfühler: Abfrage eingeschaltet")
+         self.meldungen.append(T.t("c_schnittstellen.temperaturfuehler_abfrage_eingeschaltet", "de"))
       return self.meldungen
 
    def stoppen(self):
@@ -255,9 +255,10 @@ class Verwaltung(object):
       """Kurzer Zustandstext aller Schnittstellen für die Statuszeile. / short state text of all interfaces."""
       z = []
       if self.http:
-         z.append("HTTP an %s" % self.http.adresse())
+         z.append(T.t("c_schnittstellen.http_an", "de") % self.http.adresse())
       if self.mqtt:
-         z.append("MQTT %s" % ("verbunden" if self.mqtt.verbunden else "nicht verbunden (%s)" % (self.mqtt.fehler or "verbinde …")))
+         z.append(T.t("c_schnittstellen.mqtt_verbunden", "de") if self.mqtt.verbunden else
+                  T.t("c_schnittstellen.mqtt_nicht_verbunden", "de") % (self.mqtt.fehler or T.t("app_konto.verbinde", "de")))
       if self.agfeo:
-         z.append("AGFEO-HTTP an")
-      return " · ".join(z) or "alle Schnittstellen aus"
+         z.append(T.t("c_schnittstellen.agfeo_an", "de"))
+      return " · ".join(z) or T.t("c_schnittstellendialog.alle_schnittstellen_aus", "de")

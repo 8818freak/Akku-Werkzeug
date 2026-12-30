@@ -9,8 +9,9 @@
 #  gleiche USB-Kennungen (FTDI 0403:F06E und SiLabs 18EF:E030, beide „ALC 8500 Expert“ in den INF-Dateien).
 #  Mac-App 3.2: Die Datei ERBT alles von treiber/alc8500-2.toml („basiert_auf“) und setzt nur Name,
 #  Hersteller, Quellen, Hinweis und Reihenfolge neu – Änderungen am ELV-Treiber gelten so automatisch mit.
-#  Ältere Voltcraft-Geräte derselben Best.-Nr. ohne Kanal-LEDs auf der Frontplatte sind die
-#  1. Generation (Kennung „b“, FW 1.x) – dafür den Treiber „alc8500“ wählen.
+#  Ältere Voltcraft-Geräte derselben Best.-Nr. können die 1. Generation sein (Typenschild ohne „-2“,
+#  Einschaltanzeige FW 1.5, Kennung „b“) – dafür den Treiber „alc8500“ wählen. FW 2.x oder 1.05 = -2.
+#  Kanal-LEDs sind nur ein Hinweis (gab es schon an der 1. Generation).
 #  Vergleich und Belege: Doku/Voltcraft_ALC-8500.md.
 #
 #  Quellen:
@@ -37,7 +38,7 @@ getestet = false
 quelle = """Conrad: Bedienungsanleitung ALC 8500-2 Expert, Best.-Nr. 200850, Version 03/2019, Kap. 24; \
 Conrad-Download 000200850DL01 (FW 2.08, ChargeProfessional 3.0); ELV: Bedienungsanleitung ALC 8500-2 Expert Kap. 18; \
 ELVjournal 1/2006, 3/2009, 2/2017; ChargeProfessional 3.0.1 (nur gelesen)"""
-hinweis = "Voltcraft-Ausführung des ALC 8500-2 Expert. Am echten Gerät ungetestet – bitte Rückmeldung. Gerät ohne Kanal-LEDs (Kennung b): Treiber „ALC 8500 Expert“ wählen."
+hinweis = "Voltcraft-Ausführung des ALC 8500-2 Expert. Am echten Gerät ungetestet – bitte Rückmeldung. 1. Generation (Typenschild ohne „-2“, Einschaltanzeige Firmware 1.5, Kennung b): Treiber „ALC 8500 Expert“ wählen. Kanal-LEDs sind kein sicheres Merkmal."
 
 [emulator]
 seriennummer = "VC00000001"

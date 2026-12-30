@@ -195,10 +195,10 @@ class Englisch(Basis):
       d = self.hole(srv, "/api/v1/meldungen?seit=%d" % (n - 1))[1]
       self.assertEqual(d["meldungen"][0]["text"], "X: fehlgeschlagen")
       d = self.hole(srv, "/api/v1/lotse/einstellungen?lang=en")[1]
-      self.assertEqual((d["name"], d["zwecke"]["voll"]), ("Charging pilot", "Charge full"))
+      self.assertEqual((d["name"], d["zwecke"]["voll"]), ("Charging pilot", "Fill up"))
       d = self.hole(srv, "/api/v1/lotse/einstellungen")[1]
       self.assertEqual((d["name"], d["zwecke"]["voll"], d["zwecke_en"]["voll"]),
-                       ("Ladelotse", "Voll machen", "Charge full"))
+                       ("Ladelotse", "Voll machen", "Fill up"))
       d = self.hole(srv, "/api/v1/scan?text=AW:99&lang=en")[1]
       self.assertEqual(d["meldung"], "Battery 99 is not registered")
       d = self.hole(srv, "/api/v1/info?lang=en")[1]
@@ -268,7 +268,7 @@ class LotseEinstellen(Basis):
       d = self.hole(srv, "/api/v1/lotse/vorschlag?akku=A0123&zweck=voll&lang=en")[1]
       self.assertEqual(d["einstellen_hinweis"], "Please set on the device or in the program: Cells 4, "
                                                 "Nominal capacity 2.500 Ah.")
-      self.assertEqual(d["zweck_name"], "Charge full")
+      self.assertEqual(d["zweck_name"], "Fill up")
       # Gastnummer in Etikettenschreibweise / guest number in label spelling
       self.assertEqual(self.hole(srv, "/api/v1/lotse/vorschlag?akku=AW:G001&zweck=voll")[1]["akku"], "G-001")
 

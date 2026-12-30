@@ -23,6 +23,8 @@ EN: device-independent, follows the driver's capabilities. Steps: prepare; per p
     write). The start check (at most 1 C …) applies before each start. A step runs as a Lauf object; the UI (or a
     test) calls lauf.tick(co) repeatedly in the device thread until it returns True.
 """
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import time
 
 from .alccore import (KSTAT_AKTIV, PROG_LADEN, PROG_ENTLADEN, PROG_ENTLADEN_LADEN, PROG_TEST, PROG_REFRESH,
@@ -82,7 +84,7 @@ def startpruefung(co, kanal, akkutyp, zellen, kap_ah, i, u_mv=None, sprache_=Non
       if i > grenze + 0.0005:
          f.append(T.t("praxistest.sp_grenze", sprache_, grenze=_z(grenze, sprache_)))
    except Exception:
-      pass
+      _plog.warning("startpruefung: Stromgrenze im Praxistest nicht prüfbar", exc_info=True)
    smin = (b.daten.get("kanaele", {}) or {}).get("strom_min") or []
    if smin:
       lo = float(smin[min(kanal, len(smin)) - 1])
@@ -108,6 +110,7 @@ def schritte(co, sn="", mit_abziehen=False, sprache_=None):
    try:
       progs = [p for p in PROGRAMME if p in (co.b.app_programme() or [])]
    except Exception:
+      _plog.debug("schritte: Programmliste, Rückfall auf Laden", exc_info=True)
       progs = [PROG_LADEN]
    s = [dict(id="vorbereiten", art="vorbereiten", programm=None, titel=T.t("praxistest.s_vorbereiten", sprache_),
              optional=False)]
@@ -136,12 +139,12 @@ def rueckmeldung(co, kanal):
       try:
          r[k] = getattr(co, fn)(kanal)
       except Exception:
-         pass
+         _plog.debug("rueckmeldung: Rückmeldewert fehlt", exc_info=True)
    try:
       m = co.read_Mess(kanal)
       r["u_mv"], r["i_ma"] = int(m[0]), abs(int(m[1]))
    except Exception:
-      pass
+      _plog.debug("rueckmeldung: Meßwert fehlt", exc_info=True)
    return r
 
 

@@ -12,6 +12,9 @@
 # for A4 sheets, free half with an odd count on two-up rolls with a collect queue, "print label?" after creating.
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import json
 import os
 
@@ -22,9 +25,8 @@ from . import etiketten_wahl as EW
 
 # Mac-App 0.8.9: Texte des Windows-Drucks im Dialog (für eine spätere Übersetzung)
 # 0.8.9: texts of the Windows printing in the dialog (for a later translation)
-TXT_WIN_INFO = "Gedruckt wird direkt über den Windows-Druckertreiber (Seite in Etikettengröße, randlos)."
-TXT_WIN_KEIN_DRUCKER = ("Kein Drucker eingerichtet. Bitte den Etikettendrucker in den Windows-Einstellungen "
-                        "(Drucker & Scanner) hinzufügen oder „Als PDF sichern …“ benutzen.")
+TXT_WIN_INFO = T.KText("c_etiketten_bauform_dialog.win_info")
+TXT_WIN_KEIN_DRUCKER = (T.KText("c_etiketten_bauform_dialog.win_kein_drucker"))
 TXT_WIN_SYSTEMDIALOG = "Windows-Druckdialog …"
 WIN_SYSTEMDIALOG = 2      # Rückgabe von LpDruckDialog.exec() / return value of LpDruckDialog.exec()
 
@@ -45,64 +47,66 @@ class BauformDialog(QtWidgets.QDialog):
       # Akkus und Serie / batteries and series
       zeile = QtWidgets.QHBoxLayout()
       self.nummern = QtWidgets.QLineEdit(", ".join(nummern or []))
-      self.nummern.setPlaceholderText("Akkunummern, durch Komma oder Leerzeichen getrennt")
+      self.nummern.setPlaceholderText(T.t("c_etiketten_bauform_dialog.akkunummern_durch_komma_leerzeichen"))
       self.nummern.textChanged.connect(self._nummern_geaendert)
       zeile.addWidget(self.nummern, 1)
-      b = QtWidgets.QPushButton("Hinzufügen …"); b.clicked.connect(self._hinzu); zeile.addWidget(b)
+      b = QtWidgets.QPushButton(T.t("c_etiketten_bauform_dialog.hinzufuegen")); b.clicked.connect(self._hinzu); zeile.addWidget(b)
       # Mac-App 0.7.0: aus dem früheren Etikettendialog übernommen / taken over from the former label dialog
-      b = QtWidgets.QPushButton("Alle in Gebrauch"); b.clicked.connect(self._alle); zeile.addWidget(b)
-      form.addRow("Akkus:", zeile)
+      b = QtWidgets.QPushButton(T.t("c_etiketten_bauform_dialog.alle_gebrauch")); b.clicked.connect(self._alle); zeile.addWidget(b)
+      form.addRow(T.t("c_etiketten_bauform_dialog.akkus"), zeile)
       sz = QtWidgets.QHBoxLayout()
-      self.s_praefix = QtWidgets.QLineEdit(); self.s_praefix.setPlaceholderText("Präfix, z. B. E-"); self.s_praefix.setMaximumWidth(110)
+      self.s_praefix = QtWidgets.QLineEdit(); self.s_praefix.setPlaceholderText(T.t("c_etiketten_bauform_dialog.praefix_z_b_e")); self.s_praefix.setMaximumWidth(110)
       self.s_start = QtWidgets.QSpinBox(); self.s_start.setRange(0, 999999); self.s_start.setValue(1)
       self.s_anz = QtWidgets.QSpinBox(); self.s_anz.setRange(1, 1000); self.s_anz.setValue(10)
       self.s_stellen = QtWidgets.QSpinBox(); self.s_stellen.setRange(0, 8); self.s_stellen.setValue(3)
       sz.addWidget(self.s_praefix)
-      for t, w in (("ab", self.s_start), ("Anzahl", self.s_anz), ("Stellen", self.s_stellen)):
+      for t, w in (("ab", self.s_start), (T.KText("c_etiketten_bauform_dialog.anzahl"), self.s_anz),
+                   (T.KText("c_etiketten_bauform_dialog.stellen"), self.s_stellen)):
          sz.addWidget(QtWidgets.QLabel(t)); sz.addWidget(w)
-      b = QtWidgets.QPushButton("Serie eintragen"); b.clicked.connect(self._serie); sz.addWidget(b); sz.addStretch(1)
-      form.addRow("Serie (laufende Nummern):", sz)
+      b = QtWidgets.QPushButton(T.t("c_etiketten_bauform_dialog.serie_eintragen")); b.clicked.connect(self._serie); sz.addWidget(b); sz.addStretch(1)
+      form.addRow(T.t("c_etiketten_bauform_dialog.serie_laufende_nummern"), sz)
       # Bauform, Art / cell size, kind
       self.bauform = QtWidgets.QComboBox()
       for k, v in EB.BAUFORMEN.items():
          self.bauform.addItem(v["name"], k)
       self.bauform.setCurrentIndex(max(0, self.bauform.findData(cfg["bauform"])))
       self.bauform.currentIndexChanged.connect(self._bauform_gewechselt)
-      form.addRow("Bauform:", self.bauform)
+      form.addRow(T.t("c_etiketten_bauform_dialog.bauform"), self.bauform)
       self.art = QtWidgets.QComboBox()
       self.art.currentIndexChanged.connect(self._vorschau)
-      form.addRow("Art:", self.art)
+      form.addRow(T.t("c_etiketten_bauform_dialog.art"), self.art)
       fz = QtWidgets.QHBoxLayout()
       self.fahne_b = self._zahl(5, 80, cfg["fahne_b"]); self.fahne_h = self._zahl(5, 60, cfg["fahne_h"])
       self.flach_b = self._zahl(5, 200, cfg["flach_b"]); self.flach_h = self._zahl(5, 200, cfg["flach_h"])
-      for t, w in (("Fahne breit", self.fahne_b), ("hoch", self.fahne_h), ("   Flach breit", self.flach_b), ("hoch", self.flach_h)):
+      for t, w in ((T.KText("c_etiketten_bauform_dialog.fahne_breit"), self.fahne_b), ("hoch", self.fahne_h),
+                   (T.KText("c_etiketten_bauform_dialog.flach_breit"), self.flach_b), ("hoch", self.flach_h)):
          fz.addWidget(QtWidgets.QLabel(t)); fz.addWidget(w)
       fz.addStretch(1)
-      form.addRow("Maße (mm):", fz)
+      form.addRow(T.t("c_etiketten_bauform_dialog.masse_mm"), fz)
       # Drucker / printer
       self.drucker = QtWidgets.QComboBox()
-      self.drucker.addItem("keine – Etikett selbst wählen", "")
+      self.drucker.addItem(T.t("c_etiketten_bauform_dialog.keine_etikett_selbst_waehlen"), "")
       for k, v in EB.DRUCKER.items():
          self.drucker.addItem(v["name"], k)
       self.drucker.setCurrentIndex(max(0, self.drucker.findData(cfg.get("drucker", ""))))
-      self.drucker.setToolTip("Wählt je Bauform das passende Etikett und die Art; beides läßt sich danach ändern.")
+      self.drucker.setToolTip(T.t("c_etiketten_bauform_dialog.waehlt_je_bauform_passende"))
       self.drucker.currentIndexChanged.connect(self._drucker_anwenden)
       form.addRow("Drucker-Vorgabe:", self.drucker)
       self.medium = QtWidgets.QComboBox()
       mz = QtWidgets.QHBoxLayout()
       mz.addWidget(self.medium, 1)
       # Mac-App 0.7.0: nur vorhandene Etiketten anbieten / offer only labels on hand
-      self.nur_vorhandene = QtWidgets.QCheckBox("nur vorhandene")
-      self.nur_vorhandene.setToolTip("Nur die unter „Vorhandene Etiketten …“ angehakten Etiketten anbieten")
+      self.nur_vorhandene = QtWidgets.QCheckBox(T.t("c_etiketten_bauform_dialog.vorhandene"))
+      self.nur_vorhandene.setToolTip(T.t("c_etiketten_bauform_dialog.unter_vorhandene_etiketten_angehakten"))
       self.nur_vorhandene.setChecked(bool(EW.vorhandene()))
       self.nur_vorhandene.setEnabled(bool(EW.vorhandene()))
       self.nur_vorhandene.toggled.connect(lambda *_: self._medien_fuellen(self.medium.currentData()))
       mz.addWidget(self.nur_vorhandene)
-      vb = QtWidgets.QPushButton("Vorhandene Etiketten …"); vb.clicked.connect(self._vorhandene)
+      vb = QtWidgets.QPushButton(T.t("c_etiketten_bauform_dialog.vorhandene_etiketten")); vb.clicked.connect(self._vorhandene)
       mz.addWidget(vb)
       self._medien_fuellen(cfg["medium"])
       self.medium.currentIndexChanged.connect(self._medium_gewechselt)
-      form.addRow("Drucker / Etikett:", mz)
+      form.addRow(T.t("c_etiketten_bauform_dialog.drucker_etikett"), mz)
       self.frei = QtWidgets.QWidget(); gl = QtWidgets.QGridLayout(self.frei); gl.setContentsMargins(0, 0, 0, 0)
       self.frei_b = self._zahl(5, 300, cfg["frei_b"]); self.frei_h = self._zahl(5, 300, cfg["frei_h"])
       g = cfg.get("bogen") or {}
@@ -112,10 +116,13 @@ class BauformDialog(QtWidgets.QDialog):
          s.valueChanged.connect(self._vorschau)
       self.g_l, self.g_o = self._zahl(0, 100, g.get("links", 10.0)), self._zahl(0, 100, g.get("oben", 10.7))
       self.g_ax, self.g_ay = self._zahl(0, 50, g.get("abstand_x", 0.0)), self._zahl(0, 50, g.get("abstand_y", 0.0))
-      for r, (t1, w1, t2, w2) in enumerate((("Breite", self.frei_b, "Höhe", self.frei_h),
-                                             ("Spalten", self.g_sp, "Zeilen", self.g_ze),
-                                             ("Rand links", self.g_l, "Rand oben", self.g_o),
-                                             ("Abstand waagerecht", self.g_ax, "Abstand senkrecht", self.g_ay))):
+      for r, (t1, w1, t2, w2) in enumerate(((T.KText("vm093c.et_breite"), self.frei_b, T.KText("vm093c.et_hoehe"), self.frei_h),
+                                             (T.KText("vm093c.et_spalten"), self.g_sp, T.KText("vm093c.et_zeilen"),
+                                              self.g_ze),
+                                             (T.KText("vm093c.et_rand_links"), self.g_l,
+                                              T.KText("vm093c.et_rand_oben"), self.g_o),
+                                             (T.KText("vm093c.et_abstand_w"), self.g_ax,
+                                              T.KText("vm093c.et_abstand_s"), self.g_ay))):
          gl.addWidget(QtWidgets.QLabel(t1), r, 0); gl.addWidget(w1, r, 1)
          gl.addWidget(QtWidgets.QLabel(t2), r, 2); gl.addWidget(w2, r, 3)
       form.addRow(self.frei)
@@ -126,7 +133,7 @@ class BauformDialog(QtWidgets.QDialog):
          c = QtWidgets.QCheckBox(t); c.setChecked(k in cfg["felder"]); c.toggled.connect(self._vorschau)
          self.felder[k] = c; fl.addWidget(c)
       fl.addStretch(1)
-      form.addRow("Inhalt:", fl)
+      form.addRow(T.t("c_etiketten_bauform_dialog.inhalt"), fl)
       cz = QtWidgets.QHBoxLayout()
       self.code = QtWidgets.QComboBox()
       for k, t in EB.CODES:
@@ -139,23 +146,22 @@ class BauformDialog(QtWidgets.QDialog):
       for k, t in EB.INHALTE:
          self.inhalt.addItem(t, k)
       self.inhalt.setCurrentIndex(max(0, self.inhalt.findData(cfg["inhalt"])))
-      self.inhalt.setToolTip("„nur die Nummer“ ergibt den kleinsten Code; das Programm erkennt beim Scannen auch die "
-                             "nackte Nummer.")
+      self.inhalt.setToolTip(T.t("c_etiketten_bauform_dialog.nummer_ergibt_kleinsten_code"))
       for w in (self.code, self.inhalt):
          w.currentIndexChanged.connect(self._vorschau)
-      cz.addWidget(self.code); cz.addWidget(QtWidgets.QLabel("Inhalt:")); cz.addWidget(self.inhalt); cz.addStretch(1)
-      form.addRow("Code:", cz)
+      cz.addWidget(self.code); cz.addWidget(QtWidgets.QLabel(T.t("c_etiketten_bauform_dialog.inhalt"))); cz.addWidget(self.inhalt); cz.addStretch(1)
+      form.addRow(T.t("c_etiketten_bauform_dialog.code"), cz)
       oz = QtWidgets.QHBoxLayout()
       self.start = QtWidgets.QSpinBox(); self.start.setRange(1, 1000)
-      self.start.setToolTip("Bei einem angebrochenen Bogen: Nummer des ersten freien Etiketts (zeilenweise von oben links)")
+      self.start.setToolTip(T.t("c_etiketten_bauform_dialog.angebrochenen_bogen_nummer_ersten"))
       self.kopien = QtWidgets.QSpinBox(); self.kopien.setRange(1, 50)
-      self.rahmen = QtWidgets.QCheckBox("Umriß drucken")
-      self.falz = QtWidgets.QCheckBox("Falzlinien (Fahne)"); self.falz.setChecked(bool(cfg.get("falz", True)))
+      self.rahmen = QtWidgets.QCheckBox(T.t("c_etiketten_bauform_dialog.umriss_drucken"))
+      self.falz = QtWidgets.QCheckBox(T.t("c_etiketten_bauform_dialog.falzlinien_fahne")); self.falz.setChecked(bool(cfg.get("falz", True)))
       self.falz.toggled.connect(self._vorschau)
-      self.start_text = QtWidgets.QLabel("Beginnen bei Etikett")
-      self.start_text.setToolTip("Nur bei A4-Bögen: angebrochener Bogen. Rollen beginnen immer mit einer neuen Seite.")
+      self.start_text = QtWidgets.QLabel(T.t("c_etiketten_bauform_dialog.beginnen_etikett"))
+      self.start_text.setToolTip(T.t("c_etiketten_bauform_dialog.a4_boegen_angebrochener_bogen"))
       oz.addWidget(self.start_text); oz.addWidget(self.start)
-      oz.addWidget(QtWidgets.QLabel("je Akku")); oz.addWidget(self.kopien)
+      oz.addWidget(QtWidgets.QLabel(T.t("c_etiketten_bauform_dialog.je_akku"))); oz.addWidget(self.kopien)
       oz.addWidget(self.rahmen); oz.addWidget(self.falz)
       # Mac-App 0.9.3: „FT“ bei Flachkopf-Akkus (ab Werk an, nur bei markierten Akkus sichtbar)
       # 0.9.3: "FT" for flat-top batteries (on by default, visible on marked batteries only)
@@ -163,7 +169,7 @@ class BauformDialog(QtWidgets.QDialog):
       self.ft = QtWidgets.QCheckBox(_T093.t("flachkopf.etikett")); self.ft.setChecked(bool(cfg.get("ft", True)))
       self.ft.setToolTip(_T093.t("flachkopf.etikett_tip")); self.ft.toggled.connect(self._vorschau)
       oz.addWidget(self.ft); oz.addStretch(1)
-      form.addRow("Ausgabe:", oz)
+      form.addRow(T.t("c_etiketten_bauform_dialog.ausgabe"), oz)
       # Mac-App 0.7.0: freie Hälfte bei ungerader Anzahl (Rollen mit zwei Etiketten je Seite) und Warteschlange
       # 0.7.0: free half with an odd count (two-up rolls) and collect queue
       self.ungerade_zeile = QtWidgets.QWidget(); uz = QtWidgets.QHBoxLayout(self.ungerade_zeile)
@@ -175,15 +181,15 @@ class BauformDialog(QtWidgets.QDialog):
       self.ungerade.currentIndexChanged.connect(lambda *_: (EW.ungerade_setzen(self.ungerade.currentData()),
                                                             self._vorschau()))
       uz.addWidget(self.ungerade); uz.addStretch(1)
-      form.addRow("Freie Hälfte bei ungerader Anzahl:", self.ungerade_zeile)
+      form.addRow(T.t("c_etiketten_bauform_dialog.freie_haelfte_ungerader_anzahl"), self.ungerade_zeile)
       self.ws_zeile = QtWidgets.QWidget(); wz = QtWidgets.QHBoxLayout(self.ws_zeile); wz.setContentsMargins(0, 0, 0, 0)
       self.ws_text = QtWidgets.QLabel("")
       # Mac-App 0.9.3: ohne das Häkchen-Argument von clicked/triggered (sonst landet False im ersten Parameter)
       # 0.9.3: without the checked argument of clicked/triggered (otherwise False ends up in the first parameter)
-      self.ws_drucken = QtWidgets.QPushButton("Jetzt drucken …"); self.ws_drucken.clicked.connect(lambda *_: self.warteschlange_drucken())
-      self.ws_leeren = QtWidgets.QPushButton("Leeren"); self.ws_leeren.clicked.connect(self._warteschlange_leeren)
+      self.ws_drucken = QtWidgets.QPushButton(T.t("app_anlegen.jetzt_drucken")); self.ws_drucken.clicked.connect(lambda *_: self.warteschlange_drucken())
+      self.ws_leeren = QtWidgets.QPushButton(T.t("app_anlegen.leeren_2")); self.ws_leeren.clicked.connect(self._warteschlange_leeren)
       wz.addWidget(self.ws_text); wz.addWidget(self.ws_drucken); wz.addWidget(self.ws_leeren); wz.addStretch(1)
-      form.addRow("Gesammelt:", self.ws_zeile)
+      form.addRow(T.t("c_etiketten_bauform_dialog.gesammelt"), self.ws_zeile)
       lay.addLayout(form)
       self.bild = QtWidgets.QLabel(); self.bild.setAlignment(QtCore.Qt.AlignCenter); self.bild.setMinimumHeight(200)
       self.bild.setStyleSheet("background: #ddd")
@@ -191,8 +197,9 @@ class BauformDialog(QtWidgets.QDialog):
       self.info = QtWidgets.QLabel(); self.info.setWordWrap(True); self.info.setStyleSheet("color: gray")
       lay.addWidget(self.info)
       bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Cancel)
-      bb.addButton("Als PDF sichern …", QtWidgets.QDialogButtonBox.AcceptRole)
-      dr = bb.addButton("Drucken …", QtWidgets.QDialogButtonBox.ActionRole); dr.clicked.connect(self.drucken)
+      bb.addButton(T.t("c_etiketten_bauform_dialog.als_pdf_sichern"), QtWidgets.QDialogButtonBox.AcceptRole)
+      dr = bb.addButton(T.t("c_etiketten_bauform_dialog.drucken"),
+                        QtWidgets.QDialogButtonBox.ActionRole); dr.clicked.connect(self.drucken)
       bb.accepted.connect(self.speichern); bb.rejected.connect(self.reject)
       lay.addWidget(bb)
       self._art_vorgabe = cfg["art"]
@@ -261,6 +268,7 @@ class BauformDialog(QtWidgets.QDialog):
          return neu
       except Exception:
          # DE: ohne Drucker/CUPS bleibt der Standard. / EN: without printers/CUPS the default stays.
+         _plog.debug("BauformDialog._vorauswahl: Druckervorauswahl", exc_info=True)
          return cfg
 
    def _medien_fuellen(self, wahl=None):
@@ -303,11 +311,12 @@ class BauformDialog(QtWidgets.QDialog):
       """Zeile „Gesammelt“ nur zeigen, wenn etwas wartet. / show the "collected" row only if something waits."""
       n = EW.anzahl()
       self.ws_zeile.setVisible(n > 0)
-      self.ws_text.setText("%d Etikett(en) warten in der Warteschlange" % n)
+      self.ws_text.setText(T.t("c_etiketten_bauform_dialog.etikett_en_warten_warteschlange") % n)
 
    def _warteschlange_leeren(self):
       """Gesammelte Etiketten nach Rückfrage verwerfen. / discard the collected labels after asking."""
-      if QtWidgets.QMessageBox.question(self, "Etiketten", "Gesammelte Etiketten verwerfen?") == QtWidgets.QMessageBox.Yes:
+      if QtWidgets.QMessageBox.question(self, T.t("c_etiketten_bauform_dialog.etiketten"),
+                                        T.t("w_lotse.verwerfen_frage")) == QtWidgets.QMessageBox.Yes:
          EW.leeren()
       self._warteschlange_zeigen()
 
@@ -326,7 +335,8 @@ class BauformDialog(QtWidgets.QDialog):
          drucker = d.drucker.currentData()
       erg = DR.warteschlange_drucken(drucker)
       if not erg.get("ok"):
-         QtWidgets.QMessageBox.warning(self, "Etiketten", "Drucken fehlgeschlagen:\n%s" % erg.get("meldung"))
+         QtWidgets.QMessageBox.warning(self, T.t("c_etiketten_bauform_dialog.etiketten"),
+                                       T.t("c_etiketten_bauform_dialog.drucken_fehlgeschlagen") % erg.get("meldung"))
       else:
          _letzter_drucker_merken(drucker)
       self._warteschlange_zeigen()
@@ -425,7 +435,8 @@ class BauformDialog(QtWidgets.QDialog):
    def _hinzu(self):
       """Einen Akku auswählen und an die Liste hängen. / pick a battery and append it to the list."""
       from .akkudb import akku_waehlen
-      nr = akku_waehlen(self, "Etikett", "Etikett für welchen Akku?")
+      nr = akku_waehlen(self, T.t("c_etiketten_bauform_dialog.etikett"),
+                        T.t("c_etiketten_bauform_dialog.etikett_welchen_akku"))
       if nr:
          liste = self._liste()
          if nr not in liste:
@@ -446,27 +457,27 @@ class BauformDialog(QtWidgets.QDialog):
       try:
          img, lay = EB.bild(nr, cfg, dpi=300, daten=daten, rahmen=True)
       except Exception as e:
-         self.info.setText("Vorschau nicht möglich: %s" % e); return
+         self.info.setText(T.t("c_etiketten_bauform_dialog.vorschau_moeglich") % e); return
       b, h, _, art = EB.groesse(cfg)
       # DE: Mac-App 0.9.3: Infozeilen Stück für Stück in der Programmsprache (Zahlen mit deren Dezimalzeichen)
       # EN: 0.9.3: info lines piece by piece in the program language (numbers with its decimal separator)
       from . import texte as _T
       u = _T.uebersetzen
-      t = ["Etikett %s × %s mm" % (EB._z(b), EB._z(h))]
+      t = [T.KText("vm093b.etikett_mm") % (EB._z(b), EB._z(h))]
       ib, ih = EB.ideal(cfg["bauform"], cfg["art"], cfg)
       if ih:
-         t.append("ideal für %s: %s × %s mm" % (EB.BAUFORMEN[cfg["bauform"]]["name"], EB._z(ib), EB._z(ih)))
+         t.append(T.KText("vm093b.ideal_fuer") % (EB.BAUFORMEN[cfg["bauform"]]["name"], EB._z(ib), EB._z(ih)))
       c = lay["code"]
       if c:
-         t.append("%s „%s“, Modul %s mm" % ("QR-Code" if c["typ"] == "qr" else "DataMatrix", c["text"],
+         t.append(T.KText("vm093b.code_modul") % ("QR-Code" if c["typ"] == "qr" else "DataMatrix", c["text"],
                                            ("%.2f" % c["modul"]).replace(".", ",")))
       med = EB.MEDIEN[cfg["medium"]]
       if med.get("ppd"):
-         t.append(u("Seite %s × %s mm (PPD %s)" % (EB._z(med["seite"][0]), EB._z(med["seite"][1]), med["ppd"]))
-                  + (u(", zwei Etiketten je Seite") if len(med.get("plaetze", [])) == 2 else "")
-                  + (u(", Etikett um 90° gedreht") if med.get("drehen", True) else ""))
+         t.append(u(T.KText("vm093b.seite_ppd") % (EB._z(med["seite"][0]), EB._z(med["seite"][1]), med["ppd"]))
+                  + (u(T.KText("vm093b.zwei_je_seite")) if len(med.get("plaetze", [])) == 2 else "")
+                  + (u(T.KText("vm093b.gedreht")) if med.get("drehen", True) else ""))
       if art == "endlos":
-         t.append("Endlosband: im Druckdialog Bandbreite wählen, Länge = Etikettenbreite, Skalierung 100 %")
+         t.append(T.KText("vm093b.endlos"))
       self.info.setText(" · ".join(u(x) for x in t)
                         + ("\n" + " ".join(u(x) for x in lay["hinweise"]) if lay["hinweise"] else ""))
       pm = QtGui.QPixmap.fromImage(img)
@@ -485,7 +496,8 @@ class BauformDialog(QtWidgets.QDialog):
       """Akkuliste oder None mit Hinweis, wenn leer. / battery list, or None with a message if empty."""
       liste = self._liste()
       if not liste:
-         QtWidgets.QMessageBox.information(self, "Etiketten", "Bitte mindestens eine Akkunummer oder eine Serie angeben.")
+         QtWidgets.QMessageBox.information(self, T.t("c_etiketten_bauform_dialog.etiketten"),
+                                           T.t("c_etiketten_bauform_dialog.mindestens_akkunummer_serie_angeben"))
          return None
       return liste
 
@@ -556,7 +568,7 @@ class BauformDialog(QtWidgets.QDialog):
          t = self.aufteilen(liste)
          try:
             erg = self.lp_drucken(t["drucken"], d.drucker.currentData(), kopien=1) if t["drucken"] else \
-                  dict(ok=True, meldung="nur gesammelt")
+                  dict(ok=True, meldung=T.KText("c_etiketten_bauform_dialog.nur_gesammelt"))
          except Exception as e:
             erg = dict(ok=False, meldung=str(e))
          if not erg.get("ok"):
@@ -564,12 +576,12 @@ class BauformDialog(QtWidgets.QDialog):
                # schon Gesammelte, die mitgedruckt werden sollten, zurück in die Warteschlange
                # previously collected labels that were to be printed go back into the queue
                EW.einreihen(t["drucken"], self.cfg())
-            QtWidgets.QMessageBox.warning(self, "Etiketten", "Drucken fehlgeschlagen:\n%s" % erg.get("meldung"))
+            QtWidgets.QMessageBox.warning(self, T.t("c_etiketten_bauform_dialog.etiketten"),
+                                          T.t("c_etiketten_bauform_dialog.drucken_fehlgeschlagen") % erg.get("meldung"))
             return
          if t["gesammelt"]:
             QtWidgets.QMessageBox.information(
-               self, "Etiketten", "%d Etikett(en) gesammelt – sie werden mit dem nächsten gedruckt bzw. unter "
-               "„Gesammelt: Jetzt drucken …“. In der Warteschlange: %d." % (len(t["gesammelt"]), EW.anzahl()))
+               self, T.t("c_etiketten_bauform_dialog.etiketten"), T.t("c_etiketten_bauform_dialog.etikett_en_gesammelt_naechsten") % (len(t["gesammelt"]), EW.anzahl()))
          _letzter_drucker_merken(d.drucker.currentData())
          self._merken()
          self.accept()
@@ -593,7 +605,8 @@ class BauformDialog(QtWidgets.QDialog):
       try:
          EB.pdf(liste, pr, self.cfg(), self.start.value() - 1, self.kopien.value(), self.rahmen.isChecked())
       except Exception as e:
-         QtWidgets.QMessageBox.warning(self, "Etiketten", "Drucken fehlgeschlagen:\n%s" % e); return
+         QtWidgets.QMessageBox.warning(self, T.t("c_etiketten_bauform_dialog.etiketten"),
+                                       T.t("c_etiketten_bauform_dialog.drucken_fehlgeschlagen") % e); return
       self._merken()
       self.accept()
 
@@ -615,7 +628,7 @@ class BauformDialog(QtWidgets.QDialog):
                                               akkus="-".join(liste[:3]) + ("…" if len(liste) > 3 else "")))
       # Mac-App 0.8.8: „Speichern“ / „Speichern und öffnen“ statt automatisch öffnen / two buttons instead of auto-open
       from .speichern import speichern_unter, oeffnen_falls
-      pfad, oeffnen = speichern_unter(self, "Etiketten sichern", vorschlag, "PDF (*.pdf)", "pdf")
+      pfad, oeffnen = speichern_unter(self, T.KText("vm093g.dlg_etiketten_sichern"), vorschlag, "PDF (*.pdf)", "pdf")
       if not pfad:
          return
       if not pfad.lower().endswith(".pdf"):
@@ -627,7 +640,8 @@ class BauformDialog(QtWidgets.QDialog):
             EB.pdf(liste, pfad, self.cfg(), self.start.value() - 1 if EW.ist_bogen(self.cfg()) else 0,
                    self.kopien.value(), self.rahmen.isChecked())
       except Exception as e:
-         QtWidgets.QMessageBox.warning(self, "Etiketten", "Das PDF konnte nicht erzeugt werden:\n%s" % e); return
+         QtWidgets.QMessageBox.warning(self, T.t("c_etiketten_bauform_dialog.etiketten"),
+                                       T.t("c_etiketten_bauform_dialog.pdf_konnte_erzeugt") % e); return
       self._merken()
       oeffnen_falls(pfad, oeffnen)
       self.accept()
@@ -660,7 +674,7 @@ class LpDruckDialog(QtWidgets.QDialog):
       Build preview, printer choice and copies; without a printer "Drucken" stays disabled."""
       super().__init__(parent)
       from . import drucken as DR
-      self.setWindowTitle("Etiketten drucken")
+      self.setWindowTitle(T.t("recht.drucken"))
       lay = QtWidgets.QVBoxLayout(self)
       if vorschau is not None and not vorschau.isNull():
          b = QtWidgets.QLabel()
@@ -672,7 +686,8 @@ class LpDruckDialog(QtWidgets.QDialog):
       liste = DR.drucker_liste()
       med = EB.MEDIEN[cfg["medium"]]
       for d in liste:
-         self.drucker.addItem(d["name"] + ("  (Standard)" if d["standard"] else ""), d["name"])
+         self.drucker.addItem(d["name"] + (T.t("c_etiketten_bauform_dialog.standard") if d["standard"] else ""),
+                              d["name"])
       # Vorwahl: zuletzt benutzt, sonst ein Etikettendrucker passend zur Vorgabe, sonst der Standarddrucker
       # preselect: last used, else a label printer matching the preset, else the default printer
       wahl = _letzter_drucker()
@@ -682,20 +697,20 @@ class LpDruckDialog(QtWidgets.QDialog):
                 next((d["name"] for d in liste if d.get("dymo") and med.get("ppd", "").startswith("w")), "") or \
                 next((d["name"] for d in liste if d["standard"]), "")
       self.drucker.setCurrentIndex(max(0, self.drucker.findData(wahl)))
-      form.addRow("Drucker:", self.drucker)
+      form.addRow(T.t("app_allgemein.drucker"), self.drucker)
       self.kopien = QtWidgets.QSpinBox(); self.kopien.setRange(1, 50)
       self.kopien.setValue(max(1, parent.kopien.value() if hasattr(parent, "kopien") else 1))
-      form.addRow("Etiketten je Akku:", self.kopien)
+      form.addRow(T.t("c_etiketten_bauform_dialog.etiketten_je_akku"), self.kopien)
       lay.addLayout(form)
       windows = DR._ist_windows()
-      info = QtWidgets.QLabel(TXT_WIN_INFO if windows else ("Seite %s (%s × %s mm), ohne Skalierung. " % (
-         med.get("ppd") or "frei", EB._z(med["seite"][0]), EB._z(med["seite"][1]))
-                               if med.get("seite") else "Seite in Etikettengröße, ohne Skalierung. ") +
-                              "Gesendet wird ein PDF mit lp (CUPS).")
+      info = QtWidgets.QLabel(TXT_WIN_INFO if windows else (T.t("c_etiketten_bauform_dialog.seite_mm_ohne_skalierung") % (
+         med.get("ppd") or T.t("c_etiketten_bauform_dialog.seite_frei"), EB._z(med["seite"][0]), EB._z(med["seite"][1]))
+                               if med.get("seite") else T.t("c_etiketten_bauform_dialog.seite_etikettengroesse_ohne_skalierung")) +
+                              T.t("c_etiketten_bauform_dialog.gesendet_pdf_lp_cups"))
       info.setWordWrap(True); info.setStyleSheet("color: gray")
       lay.addWidget(info)
       bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Cancel)
-      self.ok = bb.addButton("Drucken", QtWidgets.QDialogButtonBox.AcceptRole)
+      self.ok = bb.addButton(T.t("app_anlegen.drucken"), QtWidgets.QDialogButtonBox.AcceptRole)
       bb.accepted.connect(self.accept); bb.rejected.connect(self.reject)
       if windows and systemdialog and getattr(parent, "_systemdialog", None) is not None:
          # Mac-App 0.8.9: der Windows-Systemdruckdialog bleibt erreichbar / the Windows system dialog stays reachable
@@ -707,8 +722,7 @@ class LpDruckDialog(QtWidgets.QDialog):
          info.setText(TXT_WIN_KEIN_DRUCKER)
       elif not liste:
          self.ok.setEnabled(False)
-         info.setText("Kein Drucker eingerichtet (lpstat meldet keinen). Bitte den Etikettendrucker in den "
-                      "Systemeinstellungen hinzufügen oder „Als PDF sichern …“ benutzen.")
+         info.setText(T.t("c_etiketten_bauform_dialog.kein_drucker_eingerichtet_lpstat"))
 
 
 class VorhandeneDialog(QtWidgets.QDialog):
@@ -721,10 +735,9 @@ class VorhandeneDialog(QtWidgets.QDialog):
       Build the tick list (without plain PPD pages) and the three choice fields."""
       super().__init__(parent)
       self.setObjectName("etiketten_vorhanden")
-      self.setWindowTitle("Vorhandene Etiketten")
+      self.setWindowTitle(T.t("c_etiketten_bauform_dialog.vorhandene_etiketten_2"))
       lay = QtWidgets.QVBoxLayout(self)
-      t = QtWidgets.QLabel("Welche Etiketten (Rollen, Bänder, Bögen) hast Du? Angeboten und vorgeschlagen werden dann "
-                           "nur diese. Nichts angehakt = alle anbieten.")
+      t = QtWidgets.QLabel(T.t("c_etiketten_bauform_dialog.welche_etiketten_rollen_baender"))
       t.setWordWrap(True)
       lay.addWidget(t)
       self.liste = QtWidgets.QListWidget()
@@ -743,21 +756,19 @@ class VorhandeneDialog(QtWidgets.QDialog):
       lay.addWidget(self.liste, 1)
       form = QtWidgets.QFormLayout()
       self.immer = QtWidgets.QComboBox()
-      form.addRow("Immer diese verwenden:", self.immer)
+      form.addRow(T.t("c_etiketten_bauform_dialog.immer_diese_verwenden"), self.immer)
       self.nach = QtWidgets.QComboBox()
       for k, t in EW.NACH_ANLEGEN:
          self.nach.addItem(t, k)
       self.nach.setCurrentIndex(max(0, self.nach.findData(EW.nach_anlegen())))
-      form.addRow("„Etikett drucken?“ nach Anlegen/Erstaufnahme:", self.nach)
+      form.addRow(T.t("c_etiketten_bauform_dialog.etikett_drucken_nach_anlegen"), self.nach)
       self.ungerade = QtWidgets.QComboBox()
       for k, t in EW.UNGERADE:
          self.ungerade.addItem(t, k)
       self.ungerade.setCurrentIndex(max(0, self.ungerade.findData(EW.ungerade_regel())))
-      form.addRow("Freie Hälfte bei ungerader Anzahl:", self.ungerade)
+      form.addRow(T.t("c_etiketten_bauform_dialog.freie_haelfte_ungerader_anzahl"), self.ungerade)
       lay.addLayout(form)
-      hinweis = QtWidgets.QLabel("„Immer diese“ gilt für alle Bauformen; auf großen Zellen wird das Etikett dann als "
-                                 "Aufkleber auf die Seite geklebt. „Freie Hälfte“ betrifft Rollen mit zwei Etiketten "
-                                 "je Seite (Dymo 11353).")
+      hinweis = QtWidgets.QLabel(T.t("c_etiketten_bauform_dialog.immer_diese_gilt_alle"))
       hinweis.setWordWrap(True); hinweis.setStyleSheet("color: gray")
       lay.addWidget(hinweis)
       bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
@@ -777,7 +788,7 @@ class VorhandeneDialog(QtWidgets.QDialog):
       alt = self.immer.currentData()
       self.immer.blockSignals(True)
       self.immer.clear()
-      self.immer.addItem("nein – je Bauform passend wählen", "")
+      self.immer.addItem(T.t("c_etiketten_bauform_dialog.nein_je_bauform_passend"), "")
       for k in self.angehakt():
          self.immer.addItem(EB.MEDIEN[k]["name"], k)
       self.immer.setCurrentIndex(max(0, self.immer.findData(alt)))
@@ -805,12 +816,12 @@ def nach_anlegen(parent, nummer):
       return False
    if w == "fragen":
       box = QtWidgets.QMessageBox(parent)
-      box.setWindowTitle("Etikett")
-      box.setText("Etikett für Akku %s drucken?" % nummer)
-      ja = box.addButton("Drucken …", QtWidgets.QMessageBox.YesRole)
-      box.addButton("Nein", QtWidgets.QMessageBox.NoRole)
-      immer = box.addButton("Immer", QtWidgets.QMessageBox.ActionRole)
-      nie = box.addButton("Nie fragen", QtWidgets.QMessageBox.ActionRole)
+      box.setWindowTitle(T.t("c_etiketten_bauform_dialog.etikett"))
+      box.setText(T.t("c_etiketten_bauform_dialog.etikett_akku_drucken") % nummer)
+      ja = box.addButton(T.t("c_etiketten_bauform_dialog.drucken"), QtWidgets.QMessageBox.YesRole)
+      box.addButton(T.t("knopf.nein"), QtWidgets.QMessageBox.NoRole)
+      immer = box.addButton(T.t("c_etiketten_bauform_dialog.immer"), QtWidgets.QMessageBox.ActionRole)
+      nie = box.addButton(T.t("c_etiketten_bauform_dialog.nie_fragen"), QtWidgets.QMessageBox.ActionRole)
       box.exec()
       k = box.clickedButton()
       if k is nie:

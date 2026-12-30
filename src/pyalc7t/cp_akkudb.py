@@ -33,67 +33,69 @@ import math
 import os
 import struct
 from dataclasses import dataclass, field
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 
 # --------------------------------------------------------------------------- Texte / texts
 # Mac-App 0.8.9: alle sichtbaren Texte an einer Stelle (für eine spätere Übersetzung).
 # all visible texts in one place (for a later translation).
 TEXTE = {
-   "fehler_gross": "Die Datei ist zu groß für eine ChargeProfessional-Akkudatenbank (%d Byte, höchstens %d).",
-   "fehler_leer": "Die Datei ist leer.",
-   "fehler_magie": "Keine ChargeProfessional-Akkudatenbank (kein Java-Serialisierungsstrom).",
-   "fehler_ende": "Die Datei endet mitten in den Daten (beschädigt oder abgeschnitten).",
-   "fehler_element": "Unerwartetes Element 0x%02X an Stelle %d – das ist keine ChargeProfessional-Akkudatenbank.",
-   "fehler_klasse": "Unerwartete Klasse „%s“ – erwartet wird Communication.AccuStatic.",
-   "fehler_flags": "Klasse „%s“ mit nicht unterstützter Serialisierung (Flags 0x%02X).",
-   "fehler_verweis": "Ungültiger Rückverweis in der Datei (beschädigt).",
-   "fehler_feldtyp": "Unbekannter Feldtyp „%s“ in der Klassenbeschreibung.",
-   "fehler_feld_fehlt": "Pflichtfeld „%s“ fehlt in der Klassenbeschreibung.",
-   "fehler_anzahl": "Unplausible Anzahl Plätze (%d).",
-   "fehler_text": "Textfeld zu lang oder beschädigt.",
-   "fehler_kein_feld": "Das Feld „%s“ hat einen unerwarteten Inhalt.",
-   "fehler_tiefe": "Die Klassenbeschreibung ist zu tief verschachtelt.",
-   "fehler_oeffnen": "Die Datei läßt sich nicht lesen: %s",
-   "hinweis_suid": "serialVersionUID %d statt 1 – andere ChargeProfessional-Fassung? Werte bitte prüfen.",
-   "hinweis_rest": "Nach den Daten folgen noch %d Byte – sie werden nicht beachtet.",
-   "hinweis_anzahl": "Die Datei enthält %d Plätze statt 40.",
-   "typ_unbekannt": "unbekannt (%d)",
-   "leer": "nicht verwendet",
+   "fehler_gross": T.KText("c_cp_akkudb.datei_gross_chargeprofessional_akkudaten"),
+   "fehler_leer": T.KText("c_cp_akkudb.datei_leer"),
+   "fehler_magie": T.KText("c_cp_akkudb.keine_chargeprofessional_akkudatenbank_k"),
+   "fehler_ende": T.KText("c_cp_akkudb.datei_endet_mitten_daten"),
+   "fehler_element": T.KText("c_cp_akkudb.unerwartetes_element_x_x"),
+   "fehler_klasse": T.KText("c_cp_akkudb.unerwartete_klasse_erwartet_communicatio"),
+   "fehler_flags": T.KText("c_cp_akkudb.klasse_unterstuetzter_serialisierung_fla"),
+   "fehler_verweis": T.KText("c_cp_akkudb.ungueltiger_rueckverweis_datei_beschaedi"),
+   "fehler_feldtyp": T.KText("c_cp_akkudb.unbekannter_feldtyp_klassenbeschreibung"),
+   "fehler_feld_fehlt": T.KText("c_cp_akkudb.pflichtfeld_fehlt_klassenbeschreibung"),
+   "fehler_anzahl": T.KText("c_cp_akkudb.unplausible_anzahl_plaetze"),
+   "fehler_text": T.KText("c_cp_akkudb.textfeld_lang_beschaedigt"),
+   "fehler_kein_feld": T.KText("c_cp_akkudb.feld_hat_unerwarteten_inhalt"),
+   "fehler_tiefe": T.KText("c_cp_akkudb.klassenbeschreibung_tief_verschachtelt"),
+   "fehler_oeffnen": T.KText("c_cp_akkudb.datei_laesst_sich_lesen"),
+   "hinweis_suid": T.KText("c_cp_akkudb.serialversionuid_statt_andere_chargeprof"),
+   "hinweis_rest": T.KText("c_cp_akkudb.nach_daten_folgen_byte"),
+   "hinweis_anzahl": T.KText("c_cp_akkudb.datei_enthaelt_plaetze_statt"),
+   "typ_unbekannt": T.KText("c_cp_akkudb.unbekannt"),
+   "leer": T.KText("c_cp_akkudb.verwendet"),
    "platzname": "CP-Platz %d",
    "status_neu": "neu",
-   "status_vorhanden": "schon vorhanden – überspringen",
-   "status_umbenannt": "Name schon vergeben – wird als „%s“ angelegt",
-   "status_doppelt": "doppelt in der Datei – überspringen",
-   "status_leer": "nicht verwendet",
-   "status_ungueltig": "nicht übernehmbar",
-   "akku_vorhanden": "Akku mit dieser Bezeichnung vorhanden (Nr. %s)",
-   "aehnlich": "gleiche Werte wie Akkutyp „%s“",
-   "h_typ_unbekannt": "Akkutyp-Code %d ist unbekannt",
-   "h_kap_klein": "Kapazität unter 10 mAh",
-   "h_kap_gross": "Kapazität über 500 Ah",
-   "h_zellen_null": "Zellenzahl 0 – wie ChargeProfessional als 1 Zelle übernommen",
-   "h_zellen_gross": "Zellenzahl %d außerhalb 1–40",
-   "h_strom_fehlt": "%s fehlt in der Datei – vorsichtige Vorgabe 0,1 C",
-   "h_strom_cp": "%s über der ChargeProfessional-Grenze 5 A – auf 5 A begrenzt",
-   "h_strom_2c": "%s über 2 C – auf 2 C begrenzt",
-   "h_aktivator_nicht_pb": "Aktivator gesetzt, obwohl kein Bleiakku – nur als Notiz",
-   "ladestrom": "Ladestrom",
-   "entladestrom": "Entladestrom",
-   "notiz": "Übernommen aus der ChargeProfessional-Akkudatenbank (%s, Platz %d).",
-   "notiz_pause": " Pause Laden/Entladen %d min.",
-   "notiz_faktor": " Ladefaktor-Abschaltung bei %d %% der Nennkapazität.",
-   "notiz_faktor_aus": " Ladefaktor-Abschaltung aus.",
-   "notiz_aktivator": " Aktivator ein.",
-   "herkunft": "ChargeProfessional-Akkudatenbank Platz %d",
+   "status_vorhanden": T.KText("c_cp_akkudb.schon_vorhanden_ueberspringen"),
+   "status_umbenannt": T.KText("c_cp_akkudb.name_schon_vergeben_als"),
+   "status_doppelt": T.KText("c_cp_akkudb.doppelt_datei_ueberspringen"),
+   "status_leer": T.KText("c_cp_akkudb.verwendet"),
+   "status_ungueltig": T.KText("c_cp_akkudb.uebernehmbar"),
+   "akku_vorhanden": T.KText("c_cp_akkudb.akku_dieser_bezeichnung_vorhanden"),
+   "aehnlich": T.KText("c_cp_akkudb.gleiche_werte_wie_akkutyp"),
+   "h_typ_unbekannt": T.KText("c_cp_akkudb.akkutyp_code_unbekannt"),
+   "h_kap_klein": T.KText("c_cp_akkudb.kapazitaet_unter_mah"),
+   "h_kap_gross": T.KText("c_cp_akkudb.kapazitaet_ueber_ah"),
+   "h_zellen_null": T.KText("c_cp_akkudb.zellenzahl_wie_chargeprofessional_als"),
+   "h_zellen_gross": T.KText("c_cp_akkudb.zellenzahl_ausserhalb"),
+   "h_strom_fehlt": T.KText("c_cp_akkudb.fehlt_datei_vorsichtige_vorgabe"),
+   "h_strom_cp": T.KText("c_cp_akkudb.ueber_chargeprofessional_grenze_begrenzt"),
+   "h_strom_2c": T.KText("c_cp_akkudb.ueber_c_c_begrenzt"),
+   "h_aktivator_nicht_pb": T.KText("c_cp_akkudb.aktivator_gesetzt_obwohl_kein"),
+   "ladestrom": T.KText("c_cp_akkudb.ladestrom"),
+   "entladestrom": T.KText("c_cp_akkudb.entladestrom"),
+   "notiz": T.KText("c_cp_akkudb.uebernommen_aus_chargeprofessional_akkud"),
+   "notiz_pause": T.KText("c_cp_akkudb.pause_laden_entladen_min"),
+   "notiz_faktor": T.KText("c_cp_akkudb.ladefaktor_abschaltung_nennkapazitaet"),
+   "notiz_faktor_aus": T.KText("c_cp_akkudb.ladefaktor_abschaltung_aus"),
+   "notiz_aktivator": T.KText("c_cp_akkudb.aktivator"),
+   "herkunft": T.KText("c_cp_akkudb.chargeprofessional_akkudatenbank_platz"),
    "wer": "ChargeProfessional-Import",
-   "sicherung_fehler": "Die Sicherung vor dem Import ist fehlgeschlagen (%s) – es wurde nichts übernommen.",
-   "fehler_zeile": "Platz %d (%s): %s",
+   "sicherung_fehler": T.KText("c_cp_akkudb.sicherung_vor_import_fehlgeschlagen"),
+   "fehler_zeile": T.KText("c_cp_akkudb.platz"),
 }
 
 # Aktionen je Zeile / actions per row
 AKTION_NICHTS = "nichts"       # überspringen / skip
 AKTION_TYP = "typ"             # als Akkutyp / as battery type
 AKTION_TYP_AKKU = "typ_akku"   # als Akkutyp + Akku / as battery type + battery
-AKTIONEN = ((AKTION_TYP, "als Akkutyp"), (AKTION_TYP_AKKU, "als Akkutyp + Akku"), (AKTION_NICHTS, "überspringen"))
+AKTIONEN = ((AKTION_TYP, T.KText("c_cp_akkudb.als_typ")), (AKTION_TYP_AKKU, T.KText("c_cp_akkudb.als_typ_akku")),
+            (AKTION_NICHTS, T.KText("c_cp_akkudb.ueberspringen")))
 
 # Zeilenzustand / row state
 ST_NEU, ST_VORHANDEN, ST_UMBENANNT, ST_DOPPELT, ST_LEER, ST_UNGUELTIG = (
@@ -122,7 +124,7 @@ MAX_TEXT = 4096
 
 _KLASSE = "Communication.AccuStatic"
 _FELD = object()   # Platzhalter-Handle für das Feld selbst / placeholder handle for the array itself
-_ARRAYKLASSE = "[LCommunication.AccuStatic;"
+_ARRAYKLASSE = T.kennung("[LCommunication.AccuStatic;")
 _PFLICHT = ("name", "type", "cells", "capacity", "chargeCurrent", "dischargeCurrent")
 _PRIM = {"B": ">b", "C": ">H", "D": ">d", "F": ">f", "I": ">i", "J": ">q", "S": ">h", "Z": ">?"}
 

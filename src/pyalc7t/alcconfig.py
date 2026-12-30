@@ -80,7 +80,8 @@ class cls_alcconfig:
          p= self.__config__[pname]
       except KeyError:
          if default is None:
-            raise AlcConfigError("Konfigurationsparameter nicht gefunden: "+pname)
+            from . import texte as T              # Mac-App 0.9.3.1: hier, sonst Kreisimport / here, else circular import
+            raise AlcConfigError(T.KText("c_alcconfig.parameter_fehlt", name=pname))
          else:
             self.__config__[pname]= default
             p=default

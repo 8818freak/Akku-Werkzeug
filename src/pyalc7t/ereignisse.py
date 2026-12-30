@@ -20,10 +20,14 @@
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import datetime
 import secrets
 import threading
 import time
+
+from . import texte as T
 
 MAX = 200
 ZUSAMMEN_S = 20
@@ -143,7 +147,7 @@ class Beobachter(object):
          from . import lotse
          lotse.BEOBACHTER.append(self._lotse)
       except Exception:
-         pass
+         _plog.warning("Beobachter.starten: Beobachter-Anmeldung", exc_info=True)
 
    def stoppen(self):
       """Abmelden. / unregister."""
@@ -163,6 +167,7 @@ class Beobachter(object):
          from . import api_texte as AT
          en = AT.en(text) or text
       except Exception:
+         _plog.debug("Beobachter._lotse: Übersetzung", exc_info=True)
          en = text
       aufnehmen("lotse", text, en, nummer, "", None, "lotse")
 
@@ -183,36 +188,37 @@ class Beobachter(object):
                continue
             gname = g.get("anzeige") or g.get("name") or g.get("modell") or g.get("id") or ""
             kname = (" – %s" % k["kanalname"]) if k.get("kanalname") else ""
-            titel = "%s · Kanal %d%s" % (gname, sch[1], kname)
-            titel_en = "%s · channel %d%s" % (gname, sch[1], kname)
+            titel = T.t("c_ereignisse.titel", "de") % (gname, sch[1], kname)
+            titel_en = T.t("c_ereignisse.titel", "en") % (gname, sch[1], kname)
             akku = k.get("akku") or ""
-            mit_akku = (" – Akku %s" % akku) if akku else ""
-            mit_akku_en = (" – battery %s" % akku) if akku else ""
+            mit_akku = (T.t("c_ereignisse.mit_akku", "de") % akku) if akku else ""
+            mit_akku_en = (T.t("c_ereignisse.mit_akku", "en") % akku) if akku else ""
             a, n = alt[0], neu[0]
             if a not in (2, 3, 4) and n in (2, 3, 4):
                _stopp_holen(sch[0], sch[1])      # neuer Lauf: alte Stopp-Marke verwerfen / new run: drop old mark
             if a in (2, 3, 4) and n == 1 and _stopp_holen(sch[0], sch[1]):
                # Mac-App 0.9.3: selbst gestoppt → „gestoppt“, keine Fehlermeldung / own stop → "stopped", no error
-               aufnehmen("fertig", "%s: gestoppt%s" % (titel, mit_akku), "%s: stopped%s" % (titel_en, mit_akku_en),
+               aufnehmen("fertig", T.t("c_ereignisse.gestoppt", "de") % (titel, mit_akku),
+                         T.t("c_ereignisse.gestoppt", "en") % (titel_en, mit_akku_en),
                          akku, sch[0], sch[1], "stopp")
             elif a in (2, 3, 4) and n == 5:
                mah = (", %d mAh" % round(k["kapazitaet_mah"])) if k.get("kapazitaet_mah") else ""
-               aufnehmen("fertig", "%s: fertig%s%s" % (titel, mit_akku, mah),
-                         "%s: finished%s%s" % (titel_en, mit_akku_en, mah), akku, sch[0], sch[1], "kanal")
+               aufnehmen("fertig", T.t("c_ereignisse.fertig", "de") % (titel, mit_akku, mah),
+                         T.t("c_ereignisse.fertig", "en") % (titel_en, mit_akku_en, mah), akku, sch[0], sch[1], "kanal")
             elif a in (2, 3, 4) and n == 6:
-               aufnehmen("fehler", "%s: Fehler%s" % (titel, mit_akku), "%s: error%s" % (titel_en, mit_akku_en),
+               aufnehmen("fehler", T.t("c_ereignisse.fehler", "de") % (titel, mit_akku),
+                         T.t("c_ereignisse.fehler", "en") % (titel_en, mit_akku_en),
                          akku, sch[0], sch[1], "kanal")
             elif a in (2, 3, 4) and n in (0, 1):
                # Abbruch ohne Fertigmeldung (von Hand gestoppt, kein Akku, Verbindung weg)
                # abort without finish (stopped by hand, no battery, connection lost)
                # Mac-App 0.9.3: eigene Stopps sind oben schon „gestoppt“; hier bleibt Stopp am Gerät oder kein Akku
                # 0.9.3: own stops are already "stopped" above; what remains is a stop at the device or no battery
-               grund = "Verbindung verloren" if n == 0 else "abgebrochen (am Gerät gestoppt oder kein Akku?)"
-               grund_en = "connection lost" if n == 0 else "aborted (stopped at the device or no battery?)"
-               aufnehmen("fehler", "%s: %s%s" % (titel, grund, mit_akku), "%s: %s%s" % (titel_en, grund_en, mit_akku_en),
+               k_ = "c_ereignisse.verbindung_verloren" if n == 0 else "c_ereignisse.abgebrochen"
+               aufnehmen("fehler", T.t(k_, "de") % (titel, mit_akku), T.t(k_, "en") % (titel_en, mit_akku_en),
                          akku, sch[0], sch[1], "kanal")
             if neu[1] and neu[1] != alt[1]:
                from . import flachkopf as FK
-               aufnehmen("fehler", "%s: kein Akku erkannt%s. %s" % (titel, mit_akku, FK.hinweis("de")),
-                         "%s: no battery detected%s. %s" % (titel_en, mit_akku_en, FK.hinweis("en")),
+               aufnehmen("fehler", T.t("c_ereignisse.kein_akku", "de") % (titel, mit_akku, FK.hinweis("de")),
+                         T.t("c_ereignisse.kein_akku", "en") % (titel_en, mit_akku_en, FK.hinweis("en")),
                          akku, sch[0], sch[1], "flachkopf")

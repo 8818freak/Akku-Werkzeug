@@ -30,13 +30,16 @@
 # 30.11.2022 jsi
 # - PySide6 Migration
 #
+import logging as _logging
+from . import texte as _T   # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 from .alccore import *
 if QTBINDINGS=="PySide6":
    from PySide6 import QtCore, QtWidgets
 if QTBINDINGS=="PyQt5":
    from PyQt5 import QtCore, QtWidgets
 
-from .alckanal import KanalError
+from .alckanal import KanalError, KanalDateiError
 
 
 import collections
@@ -63,7 +66,7 @@ class cls_AlcThread(QtCore.QThread):
       self.auftraege= collections.deque()
       self.lebenszeit= time.monotonic()     # Mac-App 0.9.3: Lebenszeichen der Schleife / sign of life of the loop
       self.ident= None                      # threading-Kennung im Lauf / threading id while running
-      self.parent.emit_message("Verbinde …")
+      self.parent.emit_message(_T.KText("c_alcthread.verbinde"))
 
    def isRunning(self):
       return(self.running)
@@ -137,6 +140,7 @@ class cls_AlcThread(QtCore.QThread):
       try:
          t= co.temperaturen()
       except Exception:
+         _plog.debug("cls_AlcThread._temperaturen: Temperaturen optional, im Takt", exc_info=True)
          t= None
       if t != getattr(alc7t, "temperatur", None):
          alc7t.temperatur= t
@@ -173,6 +177,7 @@ class cls_AlcThread(QtCore.QThread):
       try:
          p= co.aktiver_akku_lesen()
       except Exception:
+         _plog.debug("cls_AlcThread._transponder: Transponder lesen, im Takt", exc_info=True)
          return
       if p != getattr(self, "_transponder_platz", None):
          erst= not hasattr(self, "_transponder_platz")
@@ -185,6 +190,60 @@ class cls_AlcThread(QtCore.QThread):
             alc7t.transponder_platz= p
          else:
             ui_call(lambda: zusatzfunktionen.akku_erkannt(alc7t, p))
+
+   def _kanalname(self, nr, kan):
+      return _T.t("c_akkudb.kanal_n", n=getattr(kan, "kanalnummer", nr))
+
+   def _dateifehler_melden(self, nr, kan, e):
+      """Mac-App 0.9.3.1: Dateifehler eines Kanals – Protokoll immer, Statuszeile und Mitteilung je Kanal einmal.
+      0.9.3.1: file error of one channel – always logged, status line and notification once per channel."""
+      _plog.warning("Dateifehler Kanal %s: %s %s", nr, e.msg, e.add_msg or "")
+      if nr in self._dateifehler:
+         return
+      self._dateifehler.add(nr)
+      grund= "%s: %s" % (e.msg, e.add_msg) if str(e.add_msg or "").strip() else str(e.msg)
+      text= _T.t("c_alcthread.dateifehler_kanal", kanal=self._kanalname(nr, kan), grund=_T.uebersetzen(grund))
+      self._melden(kan, text)
+
+   def _kanalfehler_melden(self, nr, kan, e):
+      """Mac-App 0.9.3.1 (dritter Windows-Test): unerwartete Ausnahme in messung() eines Kanals – Traceback ins
+      Protokoll, Kanalzustand stimmig machen, je Kanal einmal melden; die Abfrage der übrigen Kanäle läuft weiter.
+      0.9.3.1 (third Windows test): unexpected exception in a channel's messung() – traceback to the log, make the
+      channel state consistent, report once per channel; polling of the other channels continues."""
+      # Traceback beim ersten Mal, danach nur kurz (kein volles Protokoll) / traceback the first time, then brief
+      if nr in self._kanalfehler:
+         _plog.debug("Kanal %s: wieder / again %s: %s", nr, type(e).__name__, e)
+      else:
+         _plog.exception("Kanal %s: unerwarteter Fehler in der Abfrage / unexpected error while polling", nr)
+      try:
+         # eine Aufzeichnung ohne offene Datei bleibt erlaubt (Meßwerte im Speicher, neuer Versuch später); eine
+         # halb geschlossene Datei aber nicht / a recording without an open file stays allowed, a half-closed one not
+         l= getattr(kan, "logfile", None)
+         if l is not None and getattr(l, "closed", False):
+            kan.logfile= None
+            if getattr(kan, "_datei_gestoert", None) is None:
+               kan._datei_gestoert= str(e) or type(e).__name__
+      except Exception:
+         _plog.debug("cls_AlcThread._kanalfehler_melden: Zustand", exc_info=True)
+      if nr in self._kanalfehler:
+         return
+      self._kanalfehler.add(nr)
+      text= _T.t("c_alcthread.kanalfehler", kanal=self._kanalname(nr, kan), grund="%s: %s" % (type(e).__name__, e))
+      self._melden(kan, text)
+
+   def _melden(self, kan, text):
+      """Statuszeile und Mitteilung (die Statuszeile allein geht unter). / status line and notification."""
+      try:
+         self.parent.emit_message(text)
+      except Exception:
+         _plog.debug("cls_AlcThread._melden: Statuszeile", exc_info=True)
+      try:
+         from .kachel import mitteilung
+         titel= _T.t("c_alckanal2.titel_fehler") % (getattr(kan, "geraetename", "") or getattr(self.parent, "name", ""),
+                                                     getattr(kan, "kanalnummer", 0))
+         mitteilung(titel, text, "fehler")
+      except Exception:
+         _plog.debug("cls_AlcThread._melden: Mitteilung", exc_info=True)
 
    def run(self):
       import threading
@@ -203,9 +262,10 @@ class cls_AlcThread(QtCore.QThread):
          # Fadens / on an intended disconnect end quietly – no clean-up of the new thread
          if not self.running:
             return
-         mitteilung("%s – keine Verbindung" % name, "Das Ladegerät antwortet nicht: " + msg, "fehler")
-         ui_call(lambda: QtWidgets.QMessageBox.critical(self.parent,'Fehler',"Keine Antwort von %s: %s" % (name, msg)))
-         self.parent.emit_message('nicht verbunden')
+         mitteilung(_T.t("vm093l.mt_005", "de") % name, _T.t("vm093l.mt_023", "de") % msg, "fehler")
+         ui_call(lambda: QtWidgets.QMessageBox.critical(self.parent, _T.t("c_alcthread.fehler_titel"),
+                                                        _T.t("c_alcthread.keine_antwort", name=name, grund=_T.uebersetzen(msg))))
+         self.parent.emit_message(_T.KText("app_uebersicht.nicht_verbunden"))
          self.parent.emit_crash()
          return
       alc7t.kennung= info.get("kennung", "")
@@ -217,12 +277,14 @@ class cls_AlcThread(QtCore.QThread):
          h= alc7t.hinweis
          ui_call(lambda: QtWidgets.QMessageBox.warning(self.parent, name, h))
       reihenfolge= sorted(self.kanaele)
+      self._dateifehler= set()     # Mac-App 0.9.3.1: Kanäle mit gemeldetem Dateifehler / channels with reported file error
+      self._kanalfehler= set()     # Mac-App 0.9.3.1: Kanäle mit gemeldetem Programmfehler / channels with reported program error
       try:
          for k in reihenfolge:
             if not self.running:
                return
             self.kanaele[k].enable()
-         self.parent.emit_message("Verbindung hergestellt")
+         self.parent.emit_message(_T.KText("c_alcthread.verbunden"))
          i= 0
          while self.running and not self.isInterruptionRequested():
             self._auftraege_abarbeiten()
@@ -234,15 +296,38 @@ class cls_AlcThread(QtCore.QThread):
                continue
             if i == 0:
                runde_start= time.monotonic()
-            self.kanaele[reihenfolge[i]].messung()
+            # Mac-App 0.9.3.1 (zweiter Windows-Test): Dateifehler eines Kanals beenden nicht mehr die Abfrage ALLER
+            # Kanäle; gemeldet wird je Kanal einmal, bis die Aufzeichnung wieder klappt.
+            # 0.9.3.1 (second Windows test): a file error of one channel no longer ends polling of ALL channels;
+            # reported once per channel until recording works again.
+            # DE: Mac-App 0.9.3.1 (dritter Windows-Test): ebenso JEDE andere unerwartete Ausnahme eines Kanals
+            #     (Programmfehler) – mit Traceback ins Protokoll, je Kanal einmal gemeldet, die übrigen Kanäle werden
+            #     weiter überwacht. Nur Schnittstellenfehler (KanalError aus Lesen/Deaktivieren, Rs232Error) gelten
+            #     weiter als Verbindungsverlust.
+            # EN: 0.9.3.1 (third Windows test): likewise ANY other unexpected exception of a channel (program error) –
+            #     logged with traceback, reported once per channel, the other channels stay monitored. Only port errors
+            #     (KanalError from reading/deactivating, Rs232Error) still count as a lost connection.
+            nr= reihenfolge[i]
+            kan= self.kanaele[nr]
+            try:
+               kan.messung()
+               self._dateifehler.discard(nr)     # Programmfehler bleiben gemeldet (keine Flut) / no flood
+            except KanalDateiError as e:
+               self._dateifehler_melden(nr, kan, e)
+            except (KanalError, Rs232Error):
+               raise
+            except Exception as e:     # noqa: BLE001 – ein Kanal darf die anderen nie mitreißen / never take the others down
+               self._kanalfehler_melden(nr, kan, e)
             i= (i + 1) % len(reihenfolge)
             if i == 0:
                self._temperaturen(alc7t)
                self._transponder(alc7t)
                self._runde_warten(runde_start)
-      except KanalError as e:
+      except (KanalError, Rs232Error) as e:
+         if isinstance(e, Rs232Error):  # Mac-App 0.9.3.1: wie KanalError behandeln / treat like KanalError
+            e= KanalError(_T.t("c_alckanal2.messwerte_fehler", "de"), e.value)
          if not self.running:          # Mac-App 0.9.3: gewolltes Trennen / intended disconnect
-            self.parent.emit_message('nicht verbunden')
+            self.parent.emit_message(_T.KText("app_uebersicht.nicht_verbunden"))
             return
          # DE: Mac-App 0.9.3 (zwölfter Windows-Test): Verbindungsverlust einheitlich über das Gerät melden (genau eine
          #     Mitteilung + Statuszeile „nicht verbunden – Grund“, übersetzt, im GUI-Faden) – derselbe Weg wie die Wache.
@@ -252,7 +337,7 @@ class cls_AlcThread(QtCore.QThread):
          if hasattr(self.parent, "emit_verloren"):
             self.parent.emit_verloren(grund)
          else:
-            self.parent.emit_message('Fehler: '+grund)
+            self.parent.emit_message(_T.t("c_alcthread.fehler_grund", "de") % grund)
             self.parent.emit_crash()
       else:
-         self.parent.emit_message('nicht verbunden')
+         self.parent.emit_message(_T.KText("app_uebersicht.nicht_verbunden"))

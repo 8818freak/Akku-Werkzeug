@@ -16,6 +16,10 @@
 # The protocol has no command returning a transponder's own ID. The device recognises a learned battery on insertion
 # and makes its database slot the active battery; the app reads that slot with "n" and maps it to one of its batteries.
 
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
+from .alcconfig import AlcConfigError as _AlcConfigError
 import datetime
 import json
 import os
@@ -44,9 +48,10 @@ def _freigabe_erfragen(parent, geraet, faehigkeit, was):
    grund = sammlungen.befehl_gesperrt(co.b, sn, faehigkeit)
    if not grund:
       return True
-   t = ("%s\n\nQuelle: %s. Ein falscher Befehl kann die Einstellung im Gerät verstellen; Ladeströme und Programme "
-        "berührt er nicht.\n\nDiesen Befehl für %s freigeben?" % (grund, co.b.quelle or "Treiberdatei", geraet.name))
-   if QtWidgets.QMessageBox.question(parent, "%s – Befehl freigeben?" % was, t) != QtWidgets.QMessageBox.Yes:
+   t = (T.t("c_zusatzfunktionen.freigabe_frage") % (grund, co.b.quelle or T.t("c_zusatzfunktionen.treiberdatei"),
+                                                    geraet.name))
+   if QtWidgets.QMessageBox.question(parent, T.t("c_zusatzfunktionen.befehl_freigeben") % was,
+                                     t) != QtWidgets.QMessageBox.Yes:
       return False
    sammlungen.befehl_freigeben(co.b, sn, faehigkeit, True)
    return True
@@ -65,11 +70,11 @@ def uhr_text(z):
 # EN: 0.9.3 (fourth Windows test): "Mac clock" on macOS only, otherwise "computer clock" (Windows/Linux). The templates
 #     are translated first and filled afterwards (more robust than the reverse lookup of the finished text).
 UHR_TEXTE = {
-   True: dict(knopf="Mit Mac-Uhr stellen …", zeile="Mac-Uhr: %s", abweichung="Mac-Uhr: %s · Abweichung %s%d s",
-              frage="Uhr des Geräts stellen?\n\nalt: %s\nneu: %s (Mac-Uhr)"),
-   False: dict(knopf="Mit Rechneruhr stellen …", zeile="Rechneruhr: %s",
-               abweichung="Rechneruhr: %s · Abweichung %s%d s",
-               frage="Uhr des Geräts stellen?\n\nalt: %s\nneu: %s (Rechneruhr)"),
+   True: dict(knopf=T.KText("c_zusatzfunktionen.mac_uhr_stellen"), zeile="Mac-Uhr: %s", abweichung=T.KText("c_zusatzfunktionen.mac_uhr_abweichung"),
+              frage=T.KText("vm093c.uhr_frage_mac")),
+   False: dict(knopf=T.KText("vm093c.uhr_knopf_pc"), zeile=T.KText("vm093c.uhr_zeile_pc"),
+               abweichung=T.KText("vm093c.uhr_abw_pc"),
+               frage=T.KText("vm093c.uhr_frage_pc")),
 }
 
 
@@ -93,9 +98,9 @@ class UhrDialog(QtWidgets.QDialog):
       self.co = geraet.commobject
       self.geraet_zeit = None
       self.gelesen_um = None
-      self.setWindowTitle("Uhr – %s" % geraet.name)
+      self.setWindowTitle(T.t("c_zusatzfunktionen.uhr") % geraet.name)
       lay = QtWidgets.QVBoxLayout(self)
-      self.anzeige = QtWidgets.QLabel("Uhrzeit im Gerät: noch nicht gelesen")
+      self.anzeige = QtWidgets.QLabel(T.t("c_zusatzfunktionen.uhrzeit_geraet_gelesen"))
       f = self.anzeige.font(); f.setPointSize(f.pointSize() + 3); self.anzeige.setFont(f)
       lay.addWidget(self.anzeige)
       self.vorschau = QtWidgets.QLabel(); self.vorschau.setWordWrap(True)
@@ -103,17 +108,17 @@ class UhrDialog(QtWidgets.QDialog):
       kn = QtWidgets.QHBoxLayout()
       # Mac-App 0.9.3: ohne das Häkchen-Argument von clicked/triggered (sonst landet False im ersten Parameter)
       # 0.9.3: without the checked argument of clicked/triggered (otherwise False ends up in the first parameter)
-      self.lesen_knopf = QtWidgets.QPushButton("Uhrzeit lesen"); self.lesen_knopf.clicked.connect(lambda *_: self.lesen())
+      self.lesen_knopf = QtWidgets.QPushButton(T.t("c_zusatzfunktionen.uhrzeit_lesen")); self.lesen_knopf.clicked.connect(lambda *_: self.lesen())
       self.stellen_knopf = QtWidgets.QPushButton(uhr_vorlage("knopf")); self.stellen_knopf.clicked.connect(self.stellen)
       kn.addWidget(self.lesen_knopf); kn.addWidget(self.stellen_knopf); kn.addStretch(1)
-      zu = QtWidgets.QPushButton("Schließen"); zu.clicked.connect(self.accept); kn.addWidget(zu)
+      zu = QtWidgets.QPushButton(T.t("knopf.schliessen")); zu.clicked.connect(self.accept); kn.addWidget(zu)
       lay.addLayout(kn)
       self.status = QtWidgets.QLabel(); self.status.setStyleSheet("color: gray"); self.status.setWordWrap(True)
       lay.addWidget(self.status)
       grund = _gesperrt(geraet, "echtzeituhr")
       from . import texte as _T
-      self.status.setText((_T.uebersetzen("Stellen: %s") % _T.uebersetzen(grund)) if grund else
-                          "Der Uhrbefehl ist durch zwei Quellen bestätigt (ChargeProfessional, ELVjournal 3/2009).")
+      self.status.setText((_T.uebersetzen(T.KText("vm093c.uhr_stellen_grund")) % _T.uebersetzen(grund)) if grund else
+                          T.t("c_zusatzfunktionen.uhrbefehl_durch_zwei_quellen"))
       self.takt = QtCore.QTimer(self); self.takt.timeout.connect(self._ticken); self.takt.start(1000)
       self.resize(520, 180)
       QtCore.QTimer.singleShot(0, self.lesen)
@@ -125,7 +130,7 @@ class UhrDialog(QtWidgets.QDialog):
          g = self.geraet_zeit + (datetime.datetime.now() - self.gelesen_um)
          g = g.replace(microsecond=0)
          ab = int(round((g - jetzt).total_seconds()))
-         self.anzeige.setText("Uhrzeit im Gerät: %s" % uhr_text(g))
+         self.anzeige.setText(T.t("c_zusatzfunktionen.uhrzeit_geraet") % uhr_text(g))
          self.vorschau.setText(uhr_vorlage("abweichung") % (uhr_text(jetzt), "+" if ab > 0 else "", ab))
       else:
          self.vorschau.setText(uhr_vorlage("zeile") % uhr_text(jetzt))
@@ -142,19 +147,19 @@ class UhrDialog(QtWidgets.QDialog):
          self._ticken()
          if fertig_danach:
             fertig_danach()
-      _job(self.geraet, "Lese Uhrzeit", self.co.uhr_lesen, fertig, self)
+      _job(self.geraet, T.KText("c_zusatzfunktionen.job_uhr_lesen"), self.co.uhr_lesen, fertig, self)
 
    def stellen(self):
       """Geräteuhr nach Freigabe und Rückfrage (alt → neu) auf die Mac-Uhr stellen.
       sets the device clock to the Mac clock after unlock and confirmation (old → new)."""
-      if not _freigabe_erfragen(self, self.geraet, "echtzeituhr", "Uhr stellen"):
+      if not _freigabe_erfragen(self, self.geraet, "echtzeituhr", T.KText("c_zusatzfunktionen.uhr_stellen")):
          return
       alt = (self.geraet_zeit + (datetime.datetime.now() - self.gelesen_um)) if self.geraet_zeit else None
       neu = datetime.datetime.now().replace(microsecond=0)
       from . import texte as _T
-      t = uhr_vorlage("frage") % (uhr_text(alt.replace(microsecond=0)) if alt else _T.uebersetzen("nicht gelesen"),
+      t = uhr_vorlage("frage") % (uhr_text(alt.replace(microsecond=0)) if alt else _T.uebersetzen(T.KText("c_zusatzfunktionen.nicht_gelesen")),
                                   uhr_text(neu))
-      if QtWidgets.QMessageBox.question(self, "Uhr stellen", t) != QtWidgets.QMessageBox.Yes:
+      if QtWidgets.QMessageBox.question(self, T.t("c_zusatzfunktionen.uhr_stellen"), t) != QtWidgets.QMessageBox.Yes:
          return
       from .geraetefunktionen import _job
 
@@ -169,8 +174,8 @@ class UhrDialog(QtWidgets.QDialog):
          self.geraet_zeit = z
          self.gelesen_um = datetime.datetime.now()
          self._ticken()
-         self.status.setText("Uhr gestellt um %s." % datetime.datetime.now().strftime("%H:%M:%S"))
-      _job(self.geraet, "Stelle Uhr", arbeit, fertig, self)
+         self.status.setText(T.t("c_zusatzfunktionen.uhr_gestellt_um") % datetime.datetime.now().strftime("%H:%M:%S"))
+      _job(self.geraet, T.KText("c_zusatzfunktionen.job_uhr_stellen"), arbeit, fertig, self)
 
 
 # ------------------------------------------------------------------------------ Transponder
@@ -222,7 +227,7 @@ def automatik_an():
    from .alcconfig import ALCCONFIG
    try:
       w = ALCCONFIG.get("pyalc7t", "transponder_automatik")
-   except Exception:
+   except _AlcConfigError:
       w = None
    return True if w is None else bool(w)
 
@@ -238,25 +243,25 @@ def akku_erkannt(geraet, platz):
    if not nr or not automatik_an():
       return False
    k = geraet.kanaele.get(1) if isinstance(geraet.kanaele, dict) else None
-   if k is None or getattr(k, "Aufz", False) or k.akku_nr == nr:
+   if k is None or getattr(k, T.kennung("Aufz"), False) or k.akku_nr == nr:
       return False
    k.akku_nr = nr
    k.akku_anzeige = nr
-   k.Beschreibung = "Akku %s" % nr
+   k.Beschreibung = T.KText("c_zusatzfunktionen.akku") % nr
    try:
       k.show_conf()
    except Exception:
       pass
    try:
       from .akkudb import ereignis
-      ereignis(nr, k.kanalnummer, "info", "Am %s erkannt (Datenbankplatz %d) und an Kanal 1 vorgewählt" % (
+      ereignis(nr, k.kanalnummer, "info", T.KText("c_zusatzfunktionen.am_erkannt_datenbankplatz_kanal") % (
          geraet.name, int(platz) + 1))
    except Exception:
-      pass
+      _plog.exception("akku_erkannt: Logbucheintrag geht verloren")
    try:
-      geraet.show_message("Akku %s erkannt (Platz %d) – an Kanal 1 vorgewählt" % (nr, int(platz) + 1))
+      geraet.show_message(T.t("c_zusatzfunktionen.akku_erkannt_platz_kanal") % (nr, int(platz) + 1))
    except Exception:
-      pass
+      _plog.debug("akku_erkannt: Statusmeldung", exc_info=True)
    return True
 
 
@@ -264,7 +269,8 @@ class TransponderDialog(QtWidgets.QDialog):
    """Dialog, der den aktiven Akku liest/setzt, Datenbankplätze eigenen Akkus zuordnet und Transponder anlernt/löscht.
    dialog that reads/sets the active battery, maps slots to own batteries and learns/deletes transponders."""
 
-   SPALTEN = ["Platz", "Name im Gerät", "Akku (App)", "Transponder"]
+   SPALTEN = [T.KText("c_zusatzfunktionen.platz"), T.KText("c_zusatzfunktionen.name_geraet"),
+              T.KText("c_zusatzfunktionen.akku_app"), T.KText("c_zusatzfunktionen.transponder")]
 
    def __init__(self, geraet):
       """Baut Tabelle der 40 Datenbankplätze und Knöpfe auf und liest gleich den aktiven Akku.
@@ -273,14 +279,12 @@ class TransponderDialog(QtWidgets.QDialog):
       self.geraet = geraet
       self.co = geraet.commobject
       self.namen = {}
-      self.setWindowTitle("Transponder und aktiver Akku – %s" % geraet.name)
+      self.setWindowTitle(T.t("c_zusatzfunktionen.transponder_aktiver_akku") % geraet.name)
       lay = QtWidgets.QVBoxLayout(self)
       hinweis = QtWidgets.QLabel(
-         "Das Gerät erkennt einen angelernten Akku beim Einlegen und macht seinen Datenbankplatz zum aktiven Akku. "
-         "Eine eigene Transponderkennung gibt das Protokoll nicht aus – die App liest den aktiven Platz und wählt den "
-         "zugeordneten Akku an Kanal 1 vor.")
+         T.t("c_zusatzfunktionen.transponder_erklaerung"))
       hinweis.setWordWrap(True); lay.addWidget(hinweis)
-      self.aktiv = QtWidgets.QLabel("Aktiver Akku: noch nicht gelesen")
+      self.aktiv = QtWidgets.QLabel(T.t("c_zusatzfunktionen.aktiver_akku_gelesen"))
       f = self.aktiv.font(); f.setBold(True); self.aktiv.setFont(f)
       lay.addWidget(self.aktiv)
       self.tab = QtWidgets.QTableWidget(40, len(self.SPALTEN))
@@ -291,27 +295,28 @@ class TransponderDialog(QtWidgets.QDialog):
       self.tab.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
       self.tab.horizontalHeader().setStretchLastSection(True)
       lay.addWidget(self.tab)
-      self.auto = QtWidgets.QCheckBox("Erkannten Akku automatisch an Kanal 1 vorwählen")
+      self.auto = QtWidgets.QCheckBox(T.t("c_zusatzfunktionen.erkannten_akku_automatisch_kanal"))
       self.auto.setChecked(automatik_an()); self.auto.toggled.connect(self._auto)
       lay.addWidget(self.auto)
       k1 = QtWidgets.QHBoxLayout()
-      for text, fn in (("Aktiven Akku lesen", self.aktiv_lesen), ("Namen aus dem Gerät lesen", self.namen_lesen),
-                       ("Akku zuordnen …", self.zuordnen), ("Zuordnung lösen", self.loesen)):
+      for text, fn in ((T.KText("c_zusatzfunktionen.aktiven_akku_lesen"), self.aktiv_lesen), (T.KText("c_zusatzfunktionen.namen_aus_geraet_lesen"), self.namen_lesen),
+                       (T.KText("c_zusatzfunktionen.akku_zuordnen_2"),
+                        self.zuordnen), (T.KText("c_zusatzfunktionen.zuordnung_loesen"), self.loesen)):
          b = QtWidgets.QPushButton(text); b.clicked.connect(fn); k1.addWidget(b)
       k1.addStretch(1)
       lay.addLayout(k1)
       k2 = QtWidgets.QHBoxLayout()
-      for text, fn in (("Als aktiven Akku setzen", self.aktiv_setzen), ("Transponder anlernen …", self.anlernen),
-                       ("Transponder im Gerät löschen …", self.loeschen)):
+      for text, fn in ((T.KText("c_zusatzfunktionen.als_aktiven_akku_setzen"), self.aktiv_setzen), (T.KText("c_zusatzfunktionen.transponder_anlernen"), self.anlernen),
+                       (T.KText("c_zusatzfunktionen.transponder_geraet_loeschen"), self.loeschen)):
          b = QtWidgets.QPushButton(text); b.clicked.connect(fn); k2.addWidget(b)
       k2.addStretch(1)
-      zu = QtWidgets.QPushButton("Schließen"); zu.clicked.connect(self.accept); k2.addWidget(zu)
+      zu = QtWidgets.QPushButton(T.t("knopf.schliessen")); zu.clicked.connect(self.accept); k2.addWidget(zu)
       lay.addLayout(k2)
       self.status = QtWidgets.QLabel(); self.status.setStyleSheet("color: gray"); self.status.setWordWrap(True)
       lay.addWidget(self.status)
       grund = _gesperrt(geraet, "transponder")
       from . import texte as _T
-      self.status.setText((_T.uebersetzen("Anlernen, Löschen und Setzen: %s Lesen und Zuordnen gehen sofort.") %
+      self.status.setText((_T.uebersetzen(T.KText("vm093c.tr_status")) %
                            _T.uebersetzen(grund))
                           if grund else "")
       self.resize(720, 640)
@@ -333,7 +338,7 @@ class TransponderDialog(QtWidgets.QDialog):
       for r in range(40):
          e = z.get(r, {})
          werte = [str(r + 1), self.namen.get(r, ""), e.get("akku", ""),
-                  ("angelernt %s" % e["angelernt"][:10]) if e.get("angelernt") else ""]
+                  (T.KText("c_zusatzfunktionen.angelernt_am") % e["angelernt"][:10]) if e.get("angelernt") else ""]
          for c, w in enumerate(werte):
             it = QtWidgets.QTableWidgetItem(w)
             if r == aktiv:
@@ -344,7 +349,8 @@ class TransponderDialog(QtWidgets.QDialog):
       """Gewählter Platz (0-basiert) oder None mit Hinweis. / selected slot (0-based) or None with a hint."""
       r = self.tab.currentRow()
       if r < 0:
-         QtWidgets.QMessageBox.information(self, "Transponder", "Bitte zuerst einen Platz in der Liste wählen.")
+         QtWidgets.QMessageBox.information(self, T.t("c_zusatzfunktionen.transponder"),
+                                           T.t("c_zusatzfunktionen.zuerst_platz_liste_waehlen"))
          return None
       return r
 
@@ -360,12 +366,12 @@ class TransponderDialog(QtWidgets.QDialog):
          # Mac-App 0.9.3: Teile einzeln übersetzen / translate the parts one by one
          from . import texte as _T
          _u = _T.uebersetzen
-         self.aktiv.setText(_u("Aktiver Akku: Platz %d%s%s") % (
+         self.aktiv.setText(_u(T.KText("c_zusatzfunktionen.aktiver_akku_platz_2")) % (
             p + 1, (" „%s“" % self.namen[p]) if self.namen.get(p) else "",
-            (" " + _u("→ Akku %s") % nr) if nr else " " + _u("(keinem Akku zugeordnet)")))
+            (" " + _u(T.KText("vm093c.tr_akku")) % nr) if nr else " " + _u(T.KText("vm093c.tr_keinem"))))
          self._fuellen()
          self.tab.selectRow(p)
-      _job(self.geraet, "Lese aktiven Akku", self.co.aktiver_akku_lesen, fertig, self)
+      _job(self.geraet, T.KText("c_zusatzfunktionen.job_aktiv_lesen"), self.co.aktiver_akku_lesen, fertig, self)
 
    def namen_lesen(self):
       """Namen aller 40 Plätze aus der Akku-Datenbank des Geräts lesen. / reads the names of all 40 slots from the device."""
@@ -374,7 +380,8 @@ class TransponderDialog(QtWidgets.QDialog):
       def fertig(liste):
          self.namen = {e.platz: e.name or "" for e in liste}
          self._fuellen()
-      _job(self.geraet, "Lese Akku-Datenbank des Geräts", lambda: [self.co.db_lesen(p) for p in range(40)], fertig, self)
+      _job(self.geraet, T.KText("c_zusatzfunktionen.job_db_lesen"), lambda: [self.co.db_lesen(p) for p in range(40)],
+           fertig, self)
 
    def zuordnen(self):
       """Gewähltem Platz einen Akku der App zuordnen; ist er gerade aktiv, gleich vorwählen.
@@ -384,7 +391,8 @@ class TransponderDialog(QtWidgets.QDialog):
          return
       from . import akkudb
       alt = zuordnungen(self.co).get(p, {}).get("akku", "")
-      nr = akkudb.akku_waehlen(self, "Akku zuordnen", "Welcher Akku gehört zu Datenbankplatz %d?" % (p + 1), alt)
+      nr = akkudb.akku_waehlen(self, T.KText("c_zusatzfunktionen.akku_zuordnen"),
+                               T.KText("c_zusatzfunktionen.welcher_akku_platz") % (p + 1), alt)
       if not nr:
          return
       zuordnung_setzen(self.co, p, akku=nr)
@@ -403,7 +411,8 @@ class TransponderDialog(QtWidgets.QDialog):
       """Gewählten Platz nach Freigabe als aktiven Akku setzen und zur Kontrolle zurücklesen.
       sets the selected slot as active battery after unlock and reads it back to verify."""
       p = self._platz()
-      if p is None or not _freigabe_erfragen(self, self.geraet, "transponder", "Aktiven Akku setzen"):
+      if p is None or not _freigabe_erfragen(self, self.geraet, "transponder",
+                                             T.KText("c_zusatzfunktionen.aktiv_setzen")):
          return
       from .geraetefunktionen import _job
 
@@ -414,22 +423,24 @@ class TransponderDialog(QtWidgets.QDialog):
       def fertig(neu):
          """Zurückgelesenen Platz übernehmen und Akku vorwählen. / takes the slot read back and preselects the battery."""
          self.geraet.transponder_platz = neu
-         self.status.setText("Aktiver Akku: Platz %d." % (neu + 1))
+         self.status.setText(T.t("c_zusatzfunktionen.aktiver_akku_platz") % (neu + 1))
          self._fuellen()
          akku_erkannt(self.geraet, neu)
-      _job(self.geraet, "Setze aktiven Akku", arbeit, fertig, self)
+      _job(self.geraet, T.KText("c_zusatzfunktionen.job_aktiv_setzen"), arbeit, fertig, self)
 
    def anlernen(self):
       """Transponder für den gewählten Platz anlernen (Freigabe, Rückfrage, Warnung beim Ersetzen).
       learns a transponder for the selected slot (unlock, confirmation, warning when replacing)."""
       p = self._platz()
-      if p is None or not _freigabe_erfragen(self, self.geraet, "transponder", "Transponder anlernen"):
+      if p is None or not _freigabe_erfragen(self, self.geraet, "transponder",
+                                             T.KText("c_zusatzfunktionen.tr_anlernen")):
          return
       e = zuordnungen(self.co).get(p, {})
-      frage = "Transponder für Datenbankplatz %d anlernen?\n\nDen Akku mit Transponder jetzt in Kanal 1 einlegen." % (p + 1)
+      frage = T.KText("c_zusatzfunktionen.anlernen_frage") % (p + 1)
       if e.get("angelernt"):
-         frage += "\n\nAchtung: Für diesen Platz wurde schon am %s ein Transponder angelernt – er wird ersetzt." % e["angelernt"][:10]
-      if QtWidgets.QMessageBox.question(self, "Transponder anlernen", frage) != QtWidgets.QMessageBox.Yes:
+         frage += T.KText("c_zusatzfunktionen.anlernen_ersetzt") % e["angelernt"][:10]
+      if QtWidgets.QMessageBox.question(self, T.t("c_zusatzfunktionen.tr_anlernen"),
+                                        frage) != QtWidgets.QMessageBox.Yes:
          return
       self._k(p, True)
 
@@ -437,10 +448,11 @@ class TransponderDialog(QtWidgets.QDialog):
       """Transponder-Zuordnung des Platzes im Gerät löschen (Freigabe und Rückfrage).
       deletes the transponder mapping of the slot in the device (unlock and confirmation)."""
       p = self._platz()
-      if p is None or not _freigabe_erfragen(self, self.geraet, "transponder", "Transponder löschen"):
+      if p is None or not _freigabe_erfragen(self, self.geraet, "transponder",
+                                             T.KText("c_zusatzfunktionen.tr_loeschen")):
          return
-      if QtWidgets.QMessageBox.question(self, "Transponder löschen",
-                                        "Transponder-Zuordnung von Datenbankplatz %d im Gerät löschen?" % (p + 1)) != QtWidgets.QMessageBox.Yes:
+      if QtWidgets.QMessageBox.question(self, T.t("c_zusatzfunktionen.tr_loeschen"),
+                                        T.t("c_zusatzfunktionen.transponder_zuordnung_datenbankplatz_ger") % (p + 1)) != QtWidgets.QMessageBox.Yes:
          return
       self._k(p, False)
 
@@ -452,10 +464,10 @@ class TransponderDialog(QtWidgets.QDialog):
          """Ergebnis vermerken; das Gerät bestätigt nicht, daher Hinweis zum Prüfen am Gerät.
          records the result; the device gives no confirmation, so the user is asked to check on the device."""
          zuordnung_setzen(self.co, p, angelernt=anlernen)
-         self.status.setText("Platz %d: Transponder %s. (Das Gerät beschreibt seine Antwort nicht – bitte am Gerät prüfen.)" % (
-            p + 1, "angelernt" if anlernen else "gelöscht"))
+         self.status.setText(T.t("c_zusatzfunktionen.tr_status_angelernt" if anlernen
+                                 else "c_zusatzfunktionen.tr_status_geloescht", platz=p + 1))
          self._fuellen()
-      _job(self.geraet, "Transponder %s" % ("anlernen" if anlernen else "löschen"),
+      _job(self.geraet, T.KText("c_zusatzfunktionen.tr_anlernen" if anlernen else "c_zusatzfunktionen.tr_loeschen"),
            lambda: self.co.transponder(p, anlernen), fertig, self)
 
 

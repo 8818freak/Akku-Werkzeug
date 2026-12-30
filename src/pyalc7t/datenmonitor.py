@@ -11,24 +11,27 @@
 import collections
 import threading
 
-# Positivliste: Name → (Beschreibung, braucht Kanal) / allow list: name → (description, needs channel)
+from . import texte as _T   # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+
+# Positivliste: Name → (Katalogschlüssel der Beschreibung, braucht Kanal) / allow list: name → (catalogue key of the
+# description, needs channel)
 LESEBEFEHLE = collections.OrderedDict((
-   ("read_ident", ("Gerätekennung lesen", False)),
-   ("read_version", ("Firmwarestand lesen", False)),
-   ("read_KanStatus", ("Kanalstatus lesen", True)),
-   ("read_AkStatus", ("Akkustatus lesen", True)),
-   ("read_Mess", ("Meßwerte lesen (U, I, C)", True)),
-   ("read_Progr", ("Programm lesen", True)),
-   ("read_AKTyp", ("Akkutyp lesen", True)),
-   ("read_AnzZellen", ("Zellenzahl lesen", True)),
-   ("read_CNenn", ("Nennkapazität lesen", True)),
-   ("read_ILad", ("Ladestrom lesen", True)),
-   ("read_IEntl", ("Entladestrom lesen", True)),
-   ("read_IRichtg", ("Stromrichtung lesen", True)),
+   ("read_ident", ("c_datenmonitor.read_ident", False)),
+   ("read_version", ("c_datenmonitor.read_version", False)),
+   ("read_KanStatus", ("c_datenmonitor.read_kanstatus", True)),
+   ("read_AkStatus", ("c_datenmonitor.read_akstatus", True)),
+   ("read_Mess", ("c_datenmonitor.read_mess", True)),
+   ("read_Progr", ("c_datenmonitor.read_progr", True)),
+   ("read_AKTyp", ("c_datenmonitor.read_aktyp", True)),
+   ("read_AnzZellen", ("c_datenmonitor.read_anzzellen", True)),
+   ("read_CNenn", ("c_datenmonitor.read_cnenn", True)),
+   ("read_ILad", ("c_datenmonitor.read_ilad", True)),
+   ("read_IEntl", ("c_datenmonitor.read_ientl", True)),
+   ("read_IRichtg", ("c_datenmonitor.read_irichtg", True)),
 ))
 # niemals – auch nicht per Freigabe / never, not even by explicit release
 GESPERRT_TEILE = ("write", "schreib", "start", "stop", "firmware", "update", "kalib", "reset", "werks", "aktivier",
-                  "loesch", "lösch", "set_", "senden", "roh")
+                  "loesch", _T.kennung("lösch"), "set_", "senden", "roh")
 
 
 def erlaubt(name):
@@ -39,16 +42,16 @@ def erlaubt(name):
 
 def befehle(treiber):
    """[(name, text, braucht_kanal)] der Lesebefehle, die dieser Treiber hat. / read commands this driver offers."""
-   return [(n, t, k) for n, (t, k) in LESEBEFEHLE.items() if erlaubt(n) and callable(getattr(treiber, n, None))]
+   return [(n, _T.t(t), k) for n, (t, k) in LESEBEFEHLE.items() if erlaubt(n) and callable(getattr(treiber, n, None))]
 
 
 def ausfuehren(treiber, name, kanal=None):
    """Einen Lesebefehl ausführen (im Gerätefaden aufrufen!). Liefert (ok, text). / run one read command."""
    if not erlaubt(name):
-      return False, "%s ist nicht freigegeben (nur Lesebefehle der Positivliste)" % name
+      return False, _T.t("c_datenmonitor.nicht_freigegeben", name=name)
    fn = getattr(treiber, name, None)
    if not callable(fn):
-      return False, "%s gibt es bei diesem Treiber nicht" % name
+      return False, _T.t("c_datenmonitor.gibt_es_nicht", name=name)
    try:
       erg = fn(int(kanal)) if LESEBEFEHLE[name][1] else fn()
    except Exception as e:

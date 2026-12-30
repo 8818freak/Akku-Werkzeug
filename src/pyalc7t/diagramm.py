@@ -3,6 +3,7 @@
 # Mac app 3.1: chart helpers – rectangle zoom (right click = back) and gradient dU/dt
 #
 from PySide6 import QtCore, QtGui, QtWidgets, QtCharts
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 
 
 def x_achse_setzen(ax, lo, hi):
@@ -23,7 +24,7 @@ class ZoomAnsicht(QtCharts.QChartView):
       self.setRubberBand(QtCharts.QChartView.RectangleRubberBand)
       self.setRenderHint(QtGui.QPainter.Antialiasing)
       self._stufen = 0
-      self.setToolTip("Bereich mit der Maus aufziehen = vergrößern (mehrfach möglich) · Rechtsklick = zurück zur Gesamtansicht")
+      self.setToolTip(T.t("c_diagramm.zoom_tip"))
 
    def gezoomt(self):
       return self._stufen > 0
@@ -61,13 +62,13 @@ def gradient(werte, fenster_s=120.0):
 def gradient_chart(werte_min):
    """werte_min: (t in min, U in V) → QChart mit dU/dt in mV/min. / chart with dU/dt."""
    g = gradient([(t * 60.0, u) for t, u in werte_min])
-   chart = QtCharts.QChart(); chart.legend().hide(); chart.setTitle("Gradient dU/dt (mV/min)")
+   chart = QtCharts.QChart(); chart.legend().hide(); chart.setTitle(T.t("c_diagramm.gradient_titel"))
    tf = QtGui.QFont(); tf.setPointSize(13); tf.setBold(True); chart.setTitleFont(tf)
    chart.setTitleBrush(QtGui.QBrush(QtGui.QColor("#b5532c")))
    s = QtCharts.QLineSeries(); pen = QtGui.QPen(QtGui.QColor("#b5532c")); pen.setWidth(2); s.setPen(pen)
    s.replace([QtCore.QPointF(t / 60.0, v) for t, v in g])
    chart.addSeries(s)
-   ax = QtCharts.QValueAxis(); ax.setTitleText("Minuten"); ax.setLabelFormat("%.0f")
+   ax = QtCharts.QValueAxis(); ax.setTitleText(T.t("c_diagramm.minuten")); ax.setLabelFormat("%.0f")
    ay = QtCharts.QValueAxis(); ay.setLabelFormat("%.1f")
    chart.addAxis(ax, QtCore.Qt.AlignBottom); chart.addAxis(ay, QtCore.Qt.AlignLeft)
    s.attachAxis(ax); s.attachAxis(ay)

@@ -1,0 +1,13 @@
+Mathias Akku-Werkzeug – Ersteinrichtung auf der Pi-Karte / first-boot setup on the Pi card
+
+Beim ersten Start ruft cloud-init (user-data, „runcmd“) erststart.sh auf. Es prüft die Prüfsummen (SHA256SUMS),
+installiert das Akku-Werkzeug OHNE Internet (fehlende Zusatzpakete liegen in pakete/), entfernt rpi-connect-lite und
+schaltet die apt-Updateprüfung ab. Nur wenn die Installation von der Karte scheitert, versucht es das Internet.
+Danach: http://akkuwerkzeug.local:8657/ (bzw. der im Imager gewählte Rechnername). Ergebnis: ERGEBNIS.txt,
+Protokoll: erststart.log (beide entstehen hier beim ersten Start).
+
+On first boot cloud-init (user-data, "runcmd") calls erststart.sh. It verifies the checksums, installs the
+Akku-Werkzeug WITHOUT internet (missing extra packages are in pakete/), removes rpi-connect-lite and switches off the
+apt update check. Only if installing from the card fails, it tries the internet.
+Then: http://akkuwerkzeug.local:8657/ (or the host name chosen in the Imager). Result: ERGEBNIS.txt, log:
+erststart.log (both are created here on first boot).

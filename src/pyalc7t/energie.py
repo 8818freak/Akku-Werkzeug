@@ -6,6 +6,10 @@
 # Mac app: energy and electricity cost per run from the measurement files (.amw): integral of U×I×dt,
 # charge and discharge phases separated (phases as gesundheit.amw_lesen); mains energy ≈ charge energy /
 # efficiency; cost = mains energy × price. Plus the temperature lines.
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
+from .alcconfig import AlcConfigError as _AlcConfigError
 import datetime
 import os
 import re
@@ -32,7 +36,7 @@ def _cfg(k, d):
    from .alcconfig import ALCCONFIG
    try:
       return ALCCONFIG.get(NAME, k, d)
-   except Exception:
+   except _AlcConfigError:
       return d
 
 
@@ -63,8 +67,8 @@ def einstellungen_setzen(preis=None, wg=None):
       ALCCONFIG.put(NAME, "lade_wirkungsgrad", float(wg))
    try:
       ALCCONFIG.save()
-   except Exception:
-      pass
+   except (_AlcConfigError, AttributeError):
+      _plog.debug("einstellungen_setzen", exc_info=True)
 
 
 def netz_wh(lade_wh, wg=None):
@@ -191,7 +195,7 @@ def summen(von=None, bis=None, gliederung="akku", preis=None, wg=None):
                           FROM vorgaenge g LEFT JOIN akkus a ON a.nummer=g.nummer %s""" %
                        (("WHERE " + " AND ".join(bed)) if bed else ""), arg).fetchall()
    gruppen = {}
-   ges = dict(schluessel="", titel="Gesamt", vorgaenge=0, lade_wh=0.0, entl_wh=0.0, ohne=0)
+   ges = dict(schluessel="", titel=T.KText("c_energie.gesamt"), vorgaenge=0, lade_wh=0.0, entl_wh=0.0, ohne=0)
    for r in rows:
       if gliederung == "monat":
          k, t = (r["ende"] or "")[:7], (r["ende"] or "")[:7]
@@ -260,20 +264,22 @@ class EnergieDialog(QtWidgets.QDialog):
       """Rechnet alte Vorgänge nach und baut Auswahl, Tabelle und Summenzeile auf.
       fills in old runs and builds the selection, the table and the totals line."""
       super().__init__(parent)
-      self.setWindowTitle("Energiekosten")
+      self.setWindowTitle(T.t("c_energie.titel"))
       self.resize(900, 560)
       lay = QtWidgets.QVBoxLayout(self)
       QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
       try:
          n = nachberechnen()
       except Exception:
+         _plog.exception("EnergieDialog.__init__: Nachberechnung fehlgeschlagen, meldet „0 Vorgänge“")
          n = 0
       finally:
          QtWidgets.QApplication.restoreOverrideCursor()
       oben = QtWidgets.QHBoxLayout()
       self.zr = QtWidgets.QComboBox()
-      for k, t in (("monat", "dieser Monat"), ("vormonat", "letzter Monat"), ("jahr", "dieses Jahr"),
-                   ("vorjahr", "letztes Jahr"), ("gesamt", "gesamte Zeit"), ("frei", "frei wählen")):
+      for k, t in (("monat", T.t("c_energie.dieser_monat")), ("vormonat", T.t("c_energie.letzter_monat")), ("jahr", T.t("c_energie.dieses_jahr")),
+                   ("vorjahr", T.t("c_energie.letztes_jahr")), ("gesamt", T.t("c_energie.gesamte_zeit")), ("frei",
+                                                                                                           T.t("c_energie.frei_waehlen"))):
          self.zr.addItem(t, k)
       self.zr.setCurrentIndex(self.zr.findData("jahr"))
       self.von = QtWidgets.QDateEdit(QtCore.QDate.currentDate().addMonths(-1)); self.von.setCalendarPopup(True)
@@ -281,35 +287,33 @@ class EnergieDialog(QtWidgets.QDialog):
       for w in (self.von, self.bis):
          w.setDisplayFormat("dd.MM.yyyy"); w.dateChanged.connect(self.laden)
       self.gl = QtWidgets.QComboBox()
-      for k, t in (("akku", "je Akku"), ("monat", "je Monat"), ("jahr", "je Jahr")):
+      for k, t in (("akku", T.t("c_energie.je_akku")), ("monat", T.t("c_energie.je_monat")), ("jahr",
+                                                                                              T.t("c_energie.je_jahr"))):
          self.gl.addItem(t, k)
-      oben.addWidget(QtWidgets.QLabel("Zeitraum:")); oben.addWidget(self.zr)
-      oben.addWidget(self.von); oben.addWidget(QtWidgets.QLabel("bis")); oben.addWidget(self.bis)
-      oben.addWidget(QtWidgets.QLabel("Gliederung:")); oben.addWidget(self.gl); oben.addStretch(1)
+      oben.addWidget(QtWidgets.QLabel(T.t("c_energie.zeitraum"))); oben.addWidget(self.zr)
+      oben.addWidget(self.von); oben.addWidget(QtWidgets.QLabel(T.t("c_energie.bis"))); oben.addWidget(self.bis)
+      oben.addWidget(QtWidgets.QLabel(T.t("c_energie.gliederung"))); oben.addWidget(self.gl); oben.addStretch(1)
       lay.addLayout(oben)
       zwei = QtWidgets.QHBoxLayout()
       self.preis = QtWidgets.QDoubleSpinBox(); self.preis.setRange(0, 500); self.preis.setDecimals(1)
       self.preis.setSuffix(" ct/kWh"); self.preis.setValue(strompreis())
       self.wg = QtWidgets.QDoubleSpinBox(); self.wg.setRange(5, 100); self.wg.setDecimals(0); self.wg.setSuffix(" %")
       self.wg.setValue(wirkungsgrad())
-      self.wg.setToolTip("Anteil der Netzenergie, der im Akku ankommt (Ladegerät, Netzteil, Ladeverluste). "
-                         "Typisch 60–85 %.")
-      zwei.addWidget(QtWidgets.QLabel("Strompreis:")); zwei.addWidget(self.preis)
-      zwei.addWidget(QtWidgets.QLabel("Wirkungsgrad Netz → Akku:")); zwei.addWidget(self.wg); zwei.addStretch(1)
+      self.wg.setToolTip(T.t("c_energie.wirkungsgrad_tip"))
+      zwei.addWidget(QtWidgets.QLabel(T.t("c_energie.strompreis"))); zwei.addWidget(self.preis)
+      zwei.addWidget(QtWidgets.QLabel(T.t("c_energie.wirkungsgrad_netz_akku"))); zwei.addWidget(self.wg); zwei.addStretch(1)
       lay.addLayout(zwei)
       self.tab = QtWidgets.QTableWidget(0, 7)
-      self.tab.setHorizontalHeaderLabels(["Akku / Zeitraum", "Vorgänge", "geladen (Wh)", "aus dem Netz (Wh)",
-                                          "entladen (Wh)", "Kosten", "ohne Meßdatei"])
+      self.tab.setHorizontalHeaderLabels([T.t("c_energie.akku_zeitraum"), T.t("detail.vorgaenge"), T.t("c_energie.geladen_wh"), T.t("c_energie.aus_netz_wh"),
+                                          T.t("c_energie.entladen_wh"), T.t("c_energie.kosten"), T.t("c_energie.ohne_messdatei")])
       self.tab.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
       self.tab.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
       self.tab.verticalHeader().setVisible(False)
       self.tab.horizontalHeader().setStretchLastSection(True)
       lay.addWidget(self.tab, 1)
       self.gesamt = QtWidgets.QLabel(); self.gesamt.setTextFormat(QtCore.Qt.RichText); lay.addWidget(self.gesamt)
-      info = QtWidgets.QLabel("Energie = Spannung × Strom × Zeit aus den Meßdateien, getrennt nach Lade- und Entladephasen. "
-                              "Netzenergie ≈ Ladeenergie ÷ Wirkungsgrad; die Entladeenergie wird im Gerät in Wärme "
-                              "umgesetzt und kostet keinen Netzstrom. Vorgänge ohne Meßdatei zählen ohne Energie."
-                              + ((" %d ältere Vorgänge wurden eben nachberechnet." % n) if n else ""))
+      info = QtWidgets.QLabel(T.t("c_energie.erklaerung")
+                              + ((T.t("c_energie.nachberechnet") % n) if n else ""))
       info.setWordWrap(True); info.setStyleSheet("color: gray"); lay.addWidget(info)
       bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close)
       bb.rejected.connect(self.reject); lay.addWidget(bb)
@@ -351,18 +355,17 @@ class EnergieDialog(QtWidgets.QDialog):
       self.tab.setSortingEnabled(True)
       self.tab.resizeColumnsToContents()
       from .texte import uebersetzen as _ue          # Mac-App 0.9.3 (B6)
-      self.gesamt.setText("<b>Gesamt:</b> %d Vorgänge · geladen %s Wh · aus dem Netz %s kWh · entladen %s Wh · "
-                          "<b>%s €</b>%s" % (ges["vorgaenge"], _z(ges["lade_wh"]), _z(ges["netz_wh"] / 1000.0, 3),
+      self.gesamt.setText(T.t("c_energie.gesamt_zeile") % (ges["vorgaenge"], _z(ges["lade_wh"]), _z(ges["netz_wh"] / 1000.0, 3),
                                              _z(ges["entl_wh"]), _z(ges["kosten"], 2),
-                                             (" <span style='color:gray'>%s</span>" % _ue("(%d ohne Meßdatei)" % ges["ohne"]))
+                                             (" <span style='color:gray'>%s</span>" % _ue(T.KText("vm093b.ohne_messdatei") % ges["ohne"]))
                                              if ges["ohne"] else ""))
 
 
 def einrichten(alc, menu):
    """Legt den Menüpunkt „Energiekosten …“ im Akkus-Menü an. / adds the menu item to the Akkus menu."""
-   a = menu.addAction("Energiekosten …")
+   a = menu.addAction(T.t("c_energie.menue"))
    a.setMenuRole(QtGui.QAction.NoRole)
-   a.setToolTip("Stromverbrauch und Kosten der Lade- und Meßvorgänge je Akku und Zeitraum")
+   a.setToolTip(T.t("c_energie.menue_tip"))
    a.triggered.connect(lambda: __import__("pyalc7t.fenster", fromlist=["x"]).zeigen("energie", lambda: EnergieDialog(getattr(alc, "ui", None))))
    alc.energie_aktion = a
    return a

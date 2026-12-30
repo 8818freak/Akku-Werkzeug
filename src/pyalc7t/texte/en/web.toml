@@ -60,6 +60,13 @@ stoppen_frage = "Stop – channel {kanal}?"
 # ---------------------------------------------------------------------------------------------------------------------
 # Einrichtung / setup
 [w_einr]
+# 0.9.3.1 (Pi-Test): Modell ohne Vorauswahl, Token verdeckt / model without preselection, token masked
+modell_waehlen = "Choose model …"
+modell_fehlt = "Please choose a model for every row with a port (or remove the row with ✕)."
+token_anzeigen = "Show"
+token_verbergen = "Hide"
+token_kopieren = "Copy"
+token_kopiert = "Copied."
 titel = "Setup"
 willkommen = "Welcome"
 willkommen_text = "Please create the first user (administrator) first. Nothing else can be set before that. The setup can only be reached from the home network; the service does not go to the internet. Further users with their own permissions can then be created under “User”."
@@ -208,7 +215,7 @@ besitzer_optional = "Owner (optional)"
 warteschlange = "Label queue"
 jetzt_drucken = "Print now"
 leeren = "Empty"
-nv_besser = "Best would be {titel} ({programm}, about {dauer}), but the device is not connected."
+nv_besser = "Best would be {titel} ({programm}, about {dauer}), but the device is off (not connected)."
 belegt_besser = "Best would be {titel}, but it is busy."
 belegt_besser_rest = "Best would be {titel}, but it is busy – free in about {dauer}."
 kein_verbundener = "At the moment no suitable connected channel is free."

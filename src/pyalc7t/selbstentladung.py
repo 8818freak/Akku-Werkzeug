@@ -9,6 +9,8 @@
 #
 from PySide6 import QtGui, QtWidgets
 
+from . import texte as T
+
 
 def akku_waehlen(parent=None):
    """Akku aus der Liste der nicht ausgemusterten Akkus mit Akkutyp wählen; Nummer oder None.
@@ -18,11 +20,10 @@ def akku_waehlen(parent=None):
       rows = c.execute("""SELECT a.nummer, a.bezeichnung, v.name AS vname FROM akkus a JOIN vorlagen v ON v.id=a.vorlage_id
                           WHERE COALESCE(a.ausgemustert,0)=0 ORDER BY a.nummer""").fetchall()
    if not rows:
-      QtWidgets.QMessageBox.information(parent, "Selbstentladung messen",
-                                        "Es gibt noch keinen Akku mit Akkutyp (Akkus → Akkus …).")
+      QtWidgets.QMessageBox.information(parent, T.t("c_selbstentladung.titel"), T.t("c_selbstentladung.kein_akku"))
       return None
    eintraege = ["%s – %s" % (r["nummer"], " · ".join(x for x in (r["bezeichnung"], r["vname"]) if x)) for r in rows]
-   t, ok = QtWidgets.QInputDialog.getItem(parent, "Selbstentladung messen", "Akku:", eintraege, 0, False)
+   t, ok = QtWidgets.QInputDialog.getItem(parent, T.t("c_selbstentladung.titel"), T.t("c_selbstentladung.akku"), eintraege, 0, False)
    if not ok:
       return None
    return rows[eintraege.index(t)]["nummer"]
@@ -41,7 +42,7 @@ def starten(parent=None, nummer=None):
 def einrichten(alc, menu):
    """Hängt den Menüpunkt ein; danach wird die Schnellstart-Anzeige aufgefrischt.
       Adds the menu item; afterwards the quick-start display is refreshed."""
-   a = menu.addAction("Selbstentladung messen …")
+   a = menu.addAction(T.t("c_selbstentladung.menue"))
    a.setMenuRole(QtGui.QAction.NoRole)
    a.triggered.connect(lambda: (starten(alc.ui), alc.schnellstart.info() if hasattr(alc, "schnellstart") else None))
    return a

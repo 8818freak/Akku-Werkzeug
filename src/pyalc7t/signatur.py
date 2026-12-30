@@ -13,6 +13,7 @@
 # of the former own pure-Python code. Signature and key format unchanged (Ed25519, RFC 8032). On the Pi the package
 # depends on python3-cryptography. Signing only happens on the publisher's machine (werkzeuge/akkuupdate_bauen.py).
 #
+from . import texte as T
 import hashlib
 import json
 import mmap
@@ -26,8 +27,7 @@ def _ed25519():
       from cryptography.exceptions import InvalidSignature
       from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
    except ImportError as x:
-      raise ValueError("Zum Prüfen der Signatur fehlt das Paket „cryptography“ (Pi: sudo apt install "
-                       "python3-cryptography) / the package \"cryptography\" is missing: %s" % x)
+      raise ValueError("%s / %s: %s" % (T.beide("c_signatur.paket_fehlt") + (x,)))
    return Ed25519PrivateKey, Ed25519PublicKey, InvalidSignature
 
 
@@ -88,19 +88,19 @@ def paket_pruefen(roh, pk=None):
    """(kopf, nutzlast) oder ValueError mit verständlicher Meldung. / (header, payload) or ValueError."""
    pk = pk or OEFFENTLICHER_SCHLUESSEL
    if pk == bytes(32):
-      raise ValueError("Diese Fassung enthält noch keinen Prüfschlüssel – Aktualisierungen sind gesperrt")
+      raise ValueError(T.t("c_signatur.diese_fassung_enthaelt_noch_keinen", "de"))
    if len(roh) < 72 or roh[:4] != MAGIE:
-      raise ValueError("Keine Aktualisierungsdatei des Akku-Werkzeugs")
+      raise ValueError(T.t("c_signatur.keine_aktualisierungsdatei_des_akku_werkzeugs", "de"))
    sig, rest = roh[4:68], roh[68:]
    if not pruefen(pk, rest, sig):
-      raise ValueError("Signatur ungültig – Datei verändert oder nicht vom Herausgeber")
+      raise ValueError(T.t("c_signatur.signatur_ungueltig_datei_veraendert_oder", "de"))
    n = struct.unpack(">I", rest[:4])[0]
    if n > 65536 or 4 + n > len(rest):
-      raise ValueError("Kopf beschädigt")
+      raise ValueError(T.t("c_signatur.kopf_beschaedigt", "de"))
    kopf = json.loads(rest[4:4 + n].decode("utf-8"))
    nutzlast = rest[4 + n:]
    if hashlib.sha256(nutzlast).hexdigest() != kopf.get("sha256") or len(nutzlast) != kopf.get("groesse"):
-      raise ValueError("Prüfsumme stimmt nicht")
+      raise ValueError(T.t("c_signatur.pruefsumme_stimmt_nicht", "de"))
    return kopf, nutzlast
 
 
@@ -111,18 +111,18 @@ def paket_datei_pruefen(pfad, pk=None, max_kopf=65536):
    (header, payload offset)."""
    pk = pk or OEFFENTLICHER_SCHLUESSEL
    if pk == bytes(32):
-      raise ValueError("Diese Fassung enthält noch keinen Prüfschlüssel – Aktualisierungen sind gesperrt")
+      raise ValueError(T.t("c_signatur.diese_fassung_enthaelt_noch_keinen", "de"))
    with open(pfad, "rb") as f:
       anfang = f.read(72)
       if len(anfang) < 72 or anfang[:4] != MAGIE:
-         raise ValueError("Keine Aktualisierungsdatei des Akku-Werkzeugs")
+         raise ValueError(T.t("c_signatur.keine_aktualisierungsdatei_des_akku_werkzeugs", "de"))
       sig = anfang[4:68]
       n = struct.unpack(">I", anfang[68:72])[0]
       if n > max_kopf:
-         raise ValueError("Kopf beschädigt")
+         raise ValueError(T.t("c_signatur.kopf_beschaedigt", "de"))
       kopf_roh = f.read(n)
       if len(kopf_roh) != n:
-         raise ValueError("Datei unvollständig")
+         raise ValueError(T.t("c_signatur.datei_unvollstaendig", "de"))
       # Alle Sichten vor dem Schließen freigeben (sonst BufferError) / release all views before closing
       with mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as m, memoryview(m) as mv:
          # Signatur über alles hinter ihr (Länge, Kopf, Nutzlast) / signature over everything after it
@@ -133,10 +133,10 @@ def paket_datei_pruefen(pfad, pk=None, max_kopf=65536):
                h256 = hashlib.sha256(nutzlast).hexdigest()
                groesse = len(nutzlast)
    if not gut:
-      raise ValueError("Signatur ungültig – Datei verändert oder nicht vom Herausgeber")
+      raise ValueError(T.t("c_signatur.signatur_ungueltig_datei_veraendert_oder", "de"))
    kopf = json.loads(kopf_roh.decode("utf-8"))
    if h256 != kopf.get("sha256") or groesse != kopf.get("groesse"):
-      raise ValueError("Prüfsumme stimmt nicht")
+      raise ValueError(T.t("c_signatur.pruefsumme_stimmt_nicht", "de"))
    return kopf, 72 + n
 
 

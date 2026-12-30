@@ -10,6 +10,9 @@
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 #
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import datetime
 import os
 import re
@@ -19,14 +22,14 @@ TEXTE = dict(
    zusatz="beschnitten",
    kopf_aus="# Beschnitten aus: %s (von %d s bis %d s, Startzeit %s)\n",
    kopf_original="# Original: %s\n",
-   fehlt="Meßdatei nicht gefunden",
-   leer="Im gewählten Bereich liegen keine Meßwerte",
-   bereich="Ungültiger Bereich: „von“ muß kleiner als „bis“ sein",
-   negativ="„von“ darf nicht negativ sein",
-   startzeit="Startzeit nicht lesbar (Format JJJJ-MM-TT HH:MM[:SS])",
-   vorgang_fehlt="Vorgang oder Meßdatei nicht gefunden",
-   kein_original="Diese Meßdatei ist nicht beschnitten",
-   original_fehlt="Das Original ist nicht mehr vorhanden: %s",
+   fehlt=T.KText("c_beschneiden.fehlt"),
+   leer=T.KText("c_beschneiden.leer"),
+   bereich=T.KText("c_beschneiden.bereich"),
+   negativ=T.KText("c_beschneiden.negativ"),
+   startzeit=T.KText("c_beschneiden.startzeit"),
+   vorgang_fehlt=T.KText("c_beschneiden.vorgang_fehlt"),
+   kein_original=T.KText("c_beschneiden.kein_original"),
+   original_fehlt=T.KText("c_beschneiden.original_fehlt"),
 )
 
 _RE_KOPF_ZEIT = re.compile(r"(angelegt )(\d\d-\d\d-\d{4}) (\d\d:\d\d:\d\d)")
@@ -34,7 +37,8 @@ _RE_DATEN = re.compile(r"^(\s*)(\d+)(\s+[\d.]+\s+[\d.]+.*)$")
 _RE_NOTIZ = re.compile(r"^#\s+(\d{6})(\s+.*)$")
 _RE_ORIGINAL = re.compile(r"^# Original: (.+)$")
 # Fußzeilen, die aus den verbleibenden Meßwerten neu berechnet werden / footer lines recomputed from the kept values
-_FUSS_NEU = ("Zuletzt geladen", "Zuletzt entladen", "Maximalspannung", "Minimalspannung", "Delta-Peak")
+_FUSS_NEU = (T.kennung("Zuletzt geladen"), T.kennung("Zuletzt entladen"), T.kennung("Maximalspannung"),
+             T.kennung("Minimalspannung"), "Delta-Peak")
 
 
 class Fehler(ValueError):
@@ -269,10 +273,10 @@ def vorgang_beschneiden(vid, von_s=0, bis_s=None, start=None):
       except OSError:
          pass
    try:
-      ereignis(r["nummer"], 0, "info", "Meßdatei beschnitten (%d–%d s), Original bleibt: %s" % (
+      ereignis(r["nummer"], 0, "info", T.KText("c_beschneiden.lb_beschnitten") % (
          erg["von_s"], erg["bis_s"], os.path.basename(erg["original"])))
    except Exception:
-      pass
+      _plog.exception("vorgang_beschneiden: Logbucheintrag zum Beschneiden geht verloren")
    erg["vorgang"] = int(vid)
    return erg
 
@@ -298,7 +302,7 @@ def vorgang_zuruecksetzen(vid):
    except OSError:
       pass
    try:
-      ereignis(r["nummer"], 0, "info", "Beschneiden zurückgesetzt, Original: %s" % os.path.basename(original))
+      ereignis(r["nummer"], 0, "info", T.KText("vm093f.lb_beschn_zurueck") % os.path.basename(original))
    except Exception:
-      pass
+      _plog.exception("vorgang_zuruecksetzen: Logbucheintrag geht verloren")
    return dict(vorgang=int(vid), pfad=original, start=v["start"])

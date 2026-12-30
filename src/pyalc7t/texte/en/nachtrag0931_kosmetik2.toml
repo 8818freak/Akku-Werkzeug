@@ -1,0 +1,12 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3.1: kosmetische Funde des zweiten Windows-Tests – Englisch
+# Mathias Akku-Werkzeug – supplement 0.9.3.1: cosmetic findings of the second Windows test – English
+#
+# [kosm0931b] Beispieltexte in leeren Eingabefeldern (Schnittstellen → AGFEO, Akkutyp anlegen).
+# [kosm0931b] example texts in empty input fields (interfaces → AGFEO, create battery type).
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[kosm0931b]
+beispiel_anlage = "e.g. 192.168.1.2"
+beispiel_hersteller = "e.g. Panasonic, Varta, Yuasa"

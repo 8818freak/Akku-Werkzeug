@@ -5,6 +5,7 @@
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 
+from . import texte as T
 import os
 import re
 import sqlite3
@@ -114,25 +115,25 @@ def aufloesen(text, dbpfad=None):
    if art == "kennung" or art == "nummer":
       a = _akku(wert, dbpfad)
       if a:
-         erg.update(art="akku", nummer=a["nummer"], akku=a, meldung="Akku %s" % a["nummer"])
+         erg.update(art="akku", nummer=a["nummer"], akku=a, meldung=T.t("c_api_texte.m_akku", "de") % a["nummer"])
          return erg
       if art == "kennung":
-         erg.update(art="neu", nummer=wert, meldung="Akku %s ist nicht erfaßt" % wert)
+         erg.update(art="neu", nummer=wert, meldung=T.t("vm093i.u_nicht_erfasst", "de") % wert)
          return erg
    if art == "ean" or (art == "nummer" and wert.isdigit()):
       a = _akku(wert, dbpfad) if art == "ean" else None
       if a:                                   # Akkunummer, die zufällig wie eine EAN aussieht / number looking like EAN
-         erg.update(art="akku", nummer=a["nummer"], akku=a, meldung="Akku %s" % a["nummer"])
+         erg.update(art="akku", nummer=a["nummer"], akku=a, meldung=T.t("c_api_texte.m_akku", "de") % a["nummer"])
          return erg
       v = _vorlagen_mit_ean(wert)
       if v:
-         erg.update(art="vorlage", vorlagen=v, meldung="%d passende Vorlage(n)" % len(v))
+         erg.update(art="vorlage", vorlagen=v, meldung=T.t("c_scan.passende_vorlage_n", "de") % len(v))
          return erg
       if art == "ean":
-         erg.update(meldung="Strichcode %s ist keiner Vorlage zugeordnet" % wert)
+         erg.update(meldung=T.t("c_api_texte.m_strichcode_ist_keiner_vorlage_zugeordnet", "de") % wert)
          return erg
    if art == "nummer":
-      erg.update(art="neu", nummer=wert, meldung="Akku %s ist nicht erfaßt" % wert)
+      erg.update(art="neu", nummer=wert, meldung=T.t("vm093i.u_nicht_erfasst", "de") % wert)
       return erg
-   erg["meldung"] = "Keine Akku-Kennung"
+   erg["meldung"] = T.t("c_api_texte.keine_akku_kennung", "de")
    return erg

@@ -52,6 +52,8 @@
 # - removed deprecation warnings
 #
 
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import datetime
 import os
 import time
@@ -67,6 +69,7 @@ from .alcconfig import ALCCONFIG
 from .alcplot import cls_PlotDialog
 from .alcrs232 import Rs232Error
 from . import plattform   # Mac-App: Datenordner je System / per-OS data folder
+from . import texte as T  # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 IUEBER_ANZAHL= 3   # Mac-App: so viele Meßwerte in Folge zu hoch, bevor abgebrochen wird
 # Mac-App 0.9.2 (Gerätebefund 27.12.2026, ALC 7000 Kanal 1): ein laufender Vorgang wird auch erkannt, wenn kaum Strom
 #   fließt (Auffrischen mit Pulsen, Kanal wartet auf die gemeinsame Endstufe): „aktiv“ + „Akku angeschlossen“ so viele
@@ -78,6 +81,12 @@ AKTIV_ABFRAGEN_START= 2
 #   PROGRAMM_IM_LAUF, derzeit ALC 7000), damit ein am Gerät umgestellter Vorgang erkannt wird.
 # 0.9.2: how often (seconds) the device program is re-read during a run (only drivers with PROGRAMM_IM_LAUF).
 PROGR_NACHLESEN_S= 60.0
+# DE: Mac-App 0.9.3.1 (Gerätetest 28.12.2026, ALC 7000 Kanal 1): das Gerät hält den Akkuzustand „voll“/„leer“ nach dem
+#     Ende fest, auch wenn der Akku entnommen wird – die Spannung fällt aber auf 0 (Rohdaten: 1,391 V → 0 V → 0,126 V
+#     beim Einlegen von Akku 64). Unter dieser Spannung gilt ein inaktiver Kanal als leer (Akku entnommen).
+# EN: 0.9.3.1 (device test): the device keeps the battery state "full"/"empty" after the end even when the battery is
+#     removed – but the voltage drops to 0. Below this voltage an inactive channel counts as empty (battery removed).
+ENTNAHME_U= 0.05
 # Mac-App 0.9.2: Meßpunkte über (Ruhespannung-Höchstwert je Zelle × 1,25) gelten als Leerlauf-/Abklemmspitze
 #   (z. B. 17,9 V Leerlauf an Kanal 3 bei einer NiMH-Zelle) und zählen nicht für Umax/Umin/Delta-Peak.
 #   Die Rohdaten in der Meßdatei bleiben unverändert.
@@ -132,59 +141,59 @@ class cls_kanal(QtCore.QObject):
       # cross-device key (device 1: = channel number) for file names and care state
       nr= getattr(alc7t, "nr", 1)
       self.schluessel= kanalnr if nr == 1 else 10*nr+kanalnr
-      self.titel= "Kanal %d" % kanalnr
+      self.titel= T.t("c_alckanal.kanal_n", "de") % kanalnr
       self.delay=0
       self.rs232=None
 #
 #     Menü erzeugen
 #
       self.kmenu= self.ui.kmenus[self.kanalnummer]
-      self.actionConfig= self.kmenu.addAction("Konfigurieren")
+      self.actionConfig= self.kmenu.addAction(T.t("c_alckanal2.konfigurieren"))
       self.actionConfig.triggered.connect(self.do_config_kanal)
 
-      self.actionStart= self.kmenu.addAction("Starten")
+      self.actionStart= self.kmenu.addAction(T.t("c_alckanal2.starten"))
       # Mac-App 0.9.3: ohne das Häkchen-Argument von clicked/triggered (sonst landet False im ersten Parameter)
       # 0.9.3: without the checked argument of clicked/triggered (otherwise False ends up in the first parameter)
       self.actionStart.triggered.connect(lambda *_: self.do_start())
 
-      self.actionStop= self.kmenu.addAction("Programm beenden")
+      self.actionStop= self.kmenu.addAction(T.t("c_alckanal2.programm_beenden"))
       # Mac-App 0.9.3: ohne das Häkchen-Argument von clicked/triggered (sonst landet False im ersten Parameter)
       # 0.9.3: without the checked argument of clicked/triggered (otherwise False ends up in the first parameter)
       self.actionStop.triggered.connect(lambda *_: self.do_stop())
       self.kmenu.addSeparator()
 
-      self.actionCharge= self.kmenu.addAction("Laden")
+      self.actionCharge= self.kmenu.addAction(T.t("c_kachel.prog_laden"))
       self.actionCharge.setCheckable(True)
       self.actionCharge.triggered.connect(lambda: self.do_config_program(PROG_LADEN))
 
-      self.actionDischargeCharge= self.kmenu.addAction("Entl./Laden")
+      self.actionDischargeCharge= self.kmenu.addAction(T.t("c_kachel.prog_entl_laden_kurz"))
       self.actionDischargeCharge.setCheckable(True)
       self.actionDischargeCharge.triggered.connect(lambda: self.do_config_program(PROG_ENTLADEN_LADEN))
 
-      self.actionDischarge= self.kmenu.addAction("Entladen")
+      self.actionDischarge= self.kmenu.addAction(T.t("c_kachel.prog_entladen"))
       self.actionDischarge.setCheckable(True)
       self.actionDischarge.triggered.connect(lambda: self.do_config_program(PROG_ENTLADEN))
 
-      self.actionTest= self.kmenu.addAction("Test")
+      self.actionTest= self.kmenu.addAction(T.t("c_kachel.prog_test"))
       self.actionTest.setCheckable(True)
       self.actionTest.triggered.connect(lambda: self.do_config_program(PROG_TEST))
   
-      self.actionRefresh= self.kmenu.addAction("Auffrischen")
+      self.actionRefresh= self.kmenu.addAction(T.t("c_kachel.prog_auffrischen"))
       self.actionRefresh.setCheckable(True)
       self.actionRefresh.triggered.connect(lambda:self.do_config_program(PROG_REFRESH))
   
-      self.actionZyklisch= self.kmenu.addAction("Zyklisch")
+      self.actionZyklisch= self.kmenu.addAction(T.t("c_kachel.prog_zyklisch"))
       self.actionZyklisch.setCheckable(True)
       self.actionZyklisch.triggered.connect(lambda: self.do_config_program(PROG_ZYKLISCH))
       # Mac-App 3.0: Wartung und Formieren (ALC-8xxx-Familie) / maintenance and forming (ALC 8xxx family)
-      self.actionWartung= self.kmenu.addAction("Wartung")
+      self.actionWartung= self.kmenu.addAction(T.t("c_alckanal2.prog_wartung"))
       self.actionWartung.setCheckable(True)
       self.actionWartung.triggered.connect(lambda: self.do_config_program(PROG_WARTUNG))
-      self.actionFormieren= self.kmenu.addAction("Formieren")
+      self.actionFormieren= self.kmenu.addAction(T.t("c_alckanal2.prog_formieren"))
       self.actionFormieren.setCheckable(True)
       self.actionFormieren.triggered.connect(lambda: self.do_config_program(PROG_FORMIEREN))
       # Mac-App 0.5.0: Lagern (SkyRC MC3000, Li-Typen) / storage (SkyRC MC3000, Li types)
-      self.actionLagern= self.kmenu.addAction("Lagern")
+      self.actionLagern= self.kmenu.addAction(T.t("c_alckanal2.prog_lagern"))
       self.actionLagern.setCheckable(True)
       self.actionLagern.triggered.connect(lambda: self.do_config_program(PROG_LAGERN))
       self._prog_actions= {PROG_LADEN: self.actionCharge, PROG_ENTLADEN_LADEN: self.actionDischargeCharge,
@@ -199,10 +208,10 @@ class cls_kanal(QtCore.QObject):
 
       # Mac-App 3.0: Ladeprofil (Akkutyp-Vorlage) mit einem Klick auf den Kanal legen
       # apply a charge profile (battery type template) to the channel with one click
-      self.menuVorlagen= self.kmenu.addMenu("Akkutyp-Vorlage anwenden")
+      self.menuVorlagen= self.kmenu.addMenu(T.t("c_alckanal2.vorlage_anwenden"))
       self.menuVorlagen.aboutToShow.connect(self._vorlagen_menue)
       self.kmenu.addSeparator()
-      self.actionMeasurement= self.kmenu.addAction("Messwerte")
+      self.actionMeasurement= self.kmenu.addAction(T.t("c_alckanal2.messwerte"))
       self.actionMeasurement.triggered.connect(self.do_messwerte)
 #
 #     Kanalwidget erzeugen
@@ -344,6 +353,7 @@ class cls_kanal(QtCore.QObject):
             try:
                erl= b.erlaubte_programme(self.AKTyp)
             except Exception:
+               _plog.warning("cls_kanal._config_menu: Programmfreigabe unbekannt (erl=None schränkt", exc_info=True)
                erl= None
             if erl:
                for prog, act in self._prog_actions.items():
@@ -357,13 +367,14 @@ class cls_kanal(QtCore.QObject):
       self.reset_vars()
       self._fortsetzung_geprueft= False
       self.von_app= False
+      self._entnommen= False          # Mac-App 0.9.3.1: siehe _entnahme_pruefen / see _entnahme_pruefen
       # Mac-App 0.9.2: seit dem Verbinden ununterbrochen aktiv – ein solcher Vorgang heißt „vorgefunden“
       # 0.9.2: active ever since connecting – such a process is called "found running"
       self._erste_messung= True
       self._start_offen= None
       self._zuordnung_laden()
       self.delay= ALCCONFIG.get("pyalc7t","delay")
-      self.ui.emit_message("Lese Konfiguration für Kanal "+str(self.kanalnummer))
+      self.ui.emit_message(T.t("c_alckanal2.lese_konfiguration", "de") % self.kanalnummer)
       self.readconfig() # throws KanalError
       self.status= STAT_ENABLED
       self.config_menu()
@@ -373,18 +384,22 @@ class cls_kanal(QtCore.QObject):
       """Kanal abschalten (z. B. Verbindung getrennt). / disable the channel (e.g. connection closed)."""
       # Mac-App: läuft der Kanal noch, Aufzeichnung offen lassen und Zustand für den Neustart sichern
       # EN: if the channel is still running, keep the recording and save state for a restart
-      if self.Aufz and self.KanStatus == KSTAT_AKTIV and self.logfile is not None:
+      # Mac-App 0.9.3.1 (dritter Windows-Test): auch bei gestörter Meßdatei (logfile None) den Lauf sichern
+      # 0.9.3.1 (third Windows test): save the run also with a disturbed measurement file (logfile None)
+      if self.Aufz and self.KanStatus == KSTAT_AKTIV:
          self._laufend_sichern()
-         try:
-            self.logfile.close()
-         except Exception:
-            pass
+         l= self.logfile
          self.logfile= None
+         if l is not None:
+            try:
+               l.close()
+            except (OSError, AttributeError, ValueError):
+               pass
       self.reset_vars()
       self.kwidget.reset()
       try:
          self.close_log()
-      except:
+      except Exception:
          pass
       self.status= STAT_DISABLED
       # DE: Mac-App 0.9.3 (elfter Windows-Test): Kachel erst NACH dem Statuswechsel neu zeichnen – vorher stand nach
@@ -394,7 +409,7 @@ class cls_kanal(QtCore.QObject):
       try:
          self.kwidget.refresh()
       except Exception:
-         pass
+         _plog.debug("cls_kanal.disable: Kachel neu zeichnen", exc_info=True)
       
 #
 #
@@ -402,6 +417,16 @@ class cls_kanal(QtCore.QObject):
 #
    def reset_vars(self):
       """Setzt Meßwerte, Zeiten und Ablaufmerker zurück. / resets measurements, timers and flow flags."""
+      # DE: Mac-App 0.9.3.1 (dritter Windows-Test): reset_vars faßt keine Meßdatei mehr an. Es läuft nur noch im
+      #     Gerätefaden (enable, Aufträge von do_start/kanal_programmieren/do_config_program) bzw. ohne laufenden Faden
+      #     (Anlegen, disable). Eine noch offene Aufzeichnung schließt vorher _vorige_aufzeichnung_abschliessen() im
+      #     Gerätefaden ab – das Abschließen im Bedienfaden lief mitten in messung() desselben Kanals (logfile None →
+      #     AttributeError → Abfrage ALLER Kanäle beendet).
+      # EN: 0.9.3.1 (third Windows test): reset_vars no longer touches the measurement file. It only runs in the device
+      #     thread (enable, jobs of do_start/kanal_programmieren/do_config_program) or without a running thread
+      #     (creation, disable). A still open recording is closed beforehand by _vorige_aufzeichnung_abschliessen() in
+      #     the device thread – closing it in the GUI thread ran in the middle of messung() of the same channel
+      #     (logfile None → AttributeError → polling of ALL channels ended).
 #
 #     Messwerte vom ALC 7000
 #
@@ -450,6 +475,14 @@ class cls_kanal(QtCore.QObject):
       self.messwerte = []
       self.anz_messwerte=0
 #
+#     Mac-App 0.9.3.1 (dritter Windows-Test): Zustand der Meßdatei dieser Aufzeichnung (nur Merker, keine Datei)
+#     0.9.3.1 (third Windows test): state of this recording's measurement file (flags only, no file access)
+      self._datei_eigen= False     # Meßdatei dieses Laufs angelegt / file of this run created
+      self._datei_n= 0             # so viele Meßwerte stehen sicher in der Datei / readings safely in the file
+      self._datei_gestoert= None   # Grund eines Dateifehlers / reason of a file error
+      self._datei_versuch= 0.0     # letzter Versuch, die Datei wieder zu öffnen / last attempt to reopen
+      self._datei_meldung= None    # in dieser Abfrage neu aufgetretener Fehler / error that newly occurred in this poll
+#
 #
 #  Kanalkonfiguration auslesen ---
 #
@@ -468,7 +501,7 @@ class cls_kanal(QtCore.QObject):
          self.CNenn= self.alc7t.commobject.read_CNenn(kanalnr)
          self.AKTyp= self.alc7t.commobject.read_AKTyp(kanalnr)
       except Rs232Error as e:
-         raise KanalError('Kann Kanalkonfiguration nicht abfragen', e.value)
+         raise KanalError(T.t("c_alckanal2.konfiguration_fehler", "de"), e.value)
 
       self.UNenn= dict_akku_spannung[self.AKTyp]* self.AnzZellen
       self.CLadGr= self.CNenn* CGRENZ
@@ -501,7 +534,8 @@ class cls_kanal(QtCore.QObject):
       # redraw at most about twice per second per channel, state changes at once
       import time as _t
       jetzt= _t.monotonic()
-      zustand= (self.KanStatus, self.AkStatus, getattr(self, "Aufz", False), getattr(self, "Progr", None))
+      zustand= (self.KanStatus, self.AkStatus, getattr(self, T.kennung("Aufz"), False),
+                getattr(self, T.kennung("Progr"), None))
       if jetzt - getattr(self, "_gezeigt_um", -9.0) < 0.5 and zustand == getattr(self, "_gezeigt_zustand", None):
          return
       self._gezeigt_um= jetzt; self._gezeigt_zustand= zustand
@@ -535,9 +569,10 @@ class cls_kanal(QtCore.QObject):
          stromrichtung= dict_strr[self.IRichtg]
          letzte_gel_kapazitaet= "%5.3f A" % self.CLad
          letzte_entl_kapazitaet= "%5.3f A" % self.CEntl
-         if self.Aufz:
+         dt= self.DeltaTime        # Mac-App 0.9.3.1: lokale Referenz (Gerätefaden setzt zurück) / local reference
+         if self.Aufz and dt is not None:
             messwertdatei=self.logfilename
-            intervall=self.DeltaTime.total_seconds()
+            intervall=dt.total_seconds()
             hours, remainder = divmod(intervall, 3600)
             minutes, seconds = divmod(remainder, 60)
             aufzdauer= '%02d:%02d:%02d' % (hours, minutes, seconds)
@@ -549,7 +584,26 @@ class cls_kanal(QtCore.QObject):
 #
 #  Messung pro Kanal ausführen und Verarbeiten ---
 #
+   # DE: Mac-App 0.9.3.1 (dritter Windows-Test): so lange nach einem Dateifehler bis zum nächsten Versuch, die Meßdatei
+   #     wieder zu öffnen (Sekunden). EN: 0.9.3.1 (third Windows test): seconds after a file error until the next attempt
+   #     to reopen the measurement file.
+   DATEI_NEUVERSUCH_S= 30.0
+
    def messung(self):
+      """Ein Meßzyklus (Gerätefaden). Ein Fehler an der Meßdatei unterbricht ihn nicht mehr: die Abfrage samt Strom-
+      und Kapazitätsgrenzen und Ende-Erkennung läuft zu Ende, gemessen wird im Speicher weiter; erst danach wird ein NEU
+      aufgetretener Dateifehler einmal als KanalDateiError gemeldet (Mac-App 0.9.3.1, dritter Windows-Test).
+      One measurement cycle (device thread). A measurement file error no longer interrupts it: the poll including
+      current/capacity limits and end detection completes, measuring continues in memory; only afterwards a NEWLY
+      occurred file error is reported once as KanalDateiError (0.9.3.1, third Windows test)."""
+      self._datei_meldung= None
+      self._messung_runde()
+      m= self._datei_meldung
+      if m is not None:
+         self._datei_meldung= None
+         raise m
+
+   def _messung_runde(self):
       """Ein Meßzyklus: Status und Werte lesen, auswerten, aufzeichnen, Grenzen prüfen.
       One measurement cycle: read state and values, evaluate, record, check limits."""
       kanalnr=self.kanalnummer
@@ -561,7 +615,7 @@ class cls_kanal(QtCore.QObject):
          if t is not None and (t.pause or t.hat_auftraege()):
             break
          time.sleep(0.05)
-      self.ui.emit_message("Lese Messwerte für Kanal "+str(self.kanalnummer))
+      self.ui.emit_message(T.t("c_alckanal2.lese_messwerte", "de") % self.kanalnummer)
       try:    
 #
 #        Kanal- und Akkustatus lesen
@@ -588,7 +642,7 @@ class cls_kanal(QtCore.QObject):
             from . import letztes_ergebnis as _LE
             _LE.pruefen(self._le_schluessel(), self.KanStatus, self.AkStatus)
          except Exception:
-            pass
+            _plog.debug("cls_kanal.messung: letztes Ergebnis (Zusatzanzeige), im Meßtakt", exc_info=True)
 #
 #        Stromrichtung lesen
 #
@@ -603,6 +657,7 @@ class cls_kanal(QtCore.QObject):
          self.UMess= m[0] / 1000
          self.IMess= m[1] / 1000
          self.CMess= m[2] / 100
+         self._entnahme_pruefen()     # Mac-App 0.9.3.1: festgehaltenes „voll“ nach Entnahme / latched "full"
          # Mac-App: meldet das Gerät „kein Akku“, fließt aber Strom, als angeschlossen behandeln
          self.akku_vermutet= False
          self._start_abgelehnt_pruefen()
@@ -610,7 +665,7 @@ class cls_kanal(QtCore.QObject):
             self.AkStatus= AKSTAT_AKKU_ANG
             self.akku_vermutet= True
       except Rs232Error as e:
-         raise KanalError('Kann Messwerte nicht lesen', e.value)
+         raise KanalError(T.t("c_alckanal2.messwerte_fehler", "de"), e.value)
 #
 #     Min Max Spannung
 #
@@ -671,17 +726,17 @@ class cls_kanal(QtCore.QObject):
             self.readconfig() # throws KanalError
             self.show_conf()
             from .kachel import zahl
-            wie= "Laufender Vorgang beim Verbinden vorgefunden" if vorgefunden else "Programm am Gerät gestartet"
-            text= "%s (%s) – Einstellungen vom Gerät gelesen: %d Zelle(n), %s Ah, Laden %s A, Entladen %s A" % (
-               wie, dict_programme.get(self.Progr,"?"), self.AnzZellen, zahl(self.CNenn,3), zahl(self.ILad,3), zahl(self.IEntl,3))
+            text= T.t("c_alckanal2.vorgefunden_gelesen" if vorgefunden else "c_alckanal2.am_geraet_gelesen", "de") % (
+               dict_programme.get(self.Progr,"?"), self.AnzZellen, zahl(self.CNenn,3), zahl(self.ILad,3), zahl(self.IEntl,3))
             self.start_text= text
             if offen and self.akku_nr:
                # der vom Programm gestartete Vorgang lief nie an – sein Logbuch-Start bekommt ein Ende
                # the run started by the app never got going – its log start gets an end entry
                from .akkudb import ereignis
-               ereignis(self.akku_nr, self.schluessel, "ende", "%s nicht angelaufen%s – am Gerät neu gestartet: %s · kein Vorgang gespeichert" % (
-                  dict_programme.get(offen.get("progr", alt_progr), "Programm"),
-                  " (Gerät meldete „kein Akku“)" if offen.get("kein_akku") else "", dict_programme.get(self.Progr, "?")))
+               ereignis(self.akku_nr, self.schluessel, "ende", T.t(
+                  "c_alckanal2.nicht_angelaufen_kein_akku" if offen.get("kein_akku") else "c_alckanal2.nicht_angelaufen",
+                  "de") % (dict_programme.get(offen.get("progr", alt_progr), T.t("c_kachel.programm", "de")),
+                           dict_programme.get(self.Progr, "?")))
             if self.akku_nr:
                seit= getattr(self, "_zuordnung_zeit", None)
                if seit and datetime.datetime.now() - seit > datetime.timedelta(hours=1):
@@ -697,13 +752,15 @@ class cls_kanal(QtCore.QObject):
          elif not self.akku_nr:
             # Mac-App 0.9.2: vom Programm gestartet, aber ohne zugeordneten Akku (Kachel zeigte nur den letzten)
             # 0.9.2: started by the app but without an assigned battery (the tile only showed the last one)
-            text= "%s vom Programm gestartet" % dict_programme.get(self.Progr, "Programm")
+            text= T.t("c_alckanal2.vom_programm_gestartet", "de") % dict_programme.get(self.Progr,
+                                                                                    T.t("c_kachel.programm", "de"))
             self.start_text= text
             ui_call(lambda: self._akku_fragen(text))
          self.TStart= datetime.datetime.now()
          self.TAlt= None
          self.DeltaTimeAlt= datetime.timedelta(hours=0)
          self.Aufz= True
+         self._pflege_stopp= False   # Mac-App 0.9.3.1: gilt nur für die vorige Aufzeichnung / only for the previous one
          self._erste_messung= False
          self.letzte_entnahme= None
          self.ph_liste= []      # Mac-App: abgeschlossene Schritte dieses Programms (für die Restzeit)
@@ -711,10 +768,12 @@ class cls_kanal(QtCore.QObject):
 #
 #        Dateikopf schreiben 
 #
+         # Mac-App 0.9.3.1 (dritter Windows-Test): Datei nicht zu öffnen → im Speicher weitermessen, später neu versuchen
+         # 0.9.3.1 (third Windows test): file cannot be opened → keep measuring in memory, retry later
          try:
             self.open_log()
          except EnvironmentError as e:
-            raise KanalError('Kann Logdatei nicht öffnen',e.strerror)
+            self._datei_fehler(e, "c_alckanal2.logdatei_oeffnen")
 
       # Mac-App 0.5.1: offene Auswahl in der Kachel → Geräteprogramm alle 5 s nachlesen, damit eine Änderung am
       # Gerät selbst erkannt und deutlich gemeldet wird / re-read the device program while a choice is open
@@ -729,6 +788,7 @@ class cls_kanal(QtCore.QObject):
       if not self.Aufz:
          self.show_mess()
          return
+      self._datei_neu_versuchen()     # Mac-App 0.9.3.1 (dritter Windows-Test) / 0.9.3.1 (third Windows test)
       # Mac-App 0.9.2: während des Laufs das Programm im Gerät nachlesen – am Gerät umgestellt (z. B. „Auffrischen“
       #   neu gestartet, ohne daß der Kanal dazwischen „inaktiv“ meldete) → laufenden Vorgang abschließen, der neue
       #   wird bei der nächsten Abfrage als „am Gerät gestartet“ aufgenommen
@@ -797,21 +857,19 @@ class cls_kanal(QtCore.QObject):
           if self.i_ueber >= IUEBER_ANZAHL:
             grenze= self.ILadGr if laden else self.IEntlGr
             eingestellt= self.ILad if laden else self.IEntl
-            self.abbruch_info= dict(richtung="Ladestrom" if laden else "Entladestrom", imess=self.IMess,
+            self.abbruch_info= dict(richtung=T.t("c_kachel.ladestrom" if laden else "c_kachel.entladestrom", "de"),
+                                    imess=self.IMess,
                                     umess=self.UMess, grenze=grenze, eingestellt=eingestellt,
                                     ph_sek=int(ph_sek), anzahl=self.i_ueber, am_geraet=getattr(self,"am_geraet",False))
-            try:
-               self.write_log_mess()
-            except EnvironmentError:
-               pass
-            self.write_log_msg("%s überschritten: %1.3f A gemessen, erlaubt %1.3f A (eingestellt %1.3f A + %d %%), %d Meßwerte in Folge, %d:%02d min nach Phasenbeginn" % (
-               self.abbruch_info["richtung"], self.IMess, grenze, eingestellt, round((IGRENZ-1)*100), self.i_ueber, int(ph_sek)//60, int(ph_sek)%60))
+            self.write_log_mess()
+            self.write_log_msg(T.t("c_alckanal2.log_strom_laden" if laden else "c_alckanal2.log_strom_entladen",
+                                   "de") % (self.IMess, grenze, eingestellt, round((IGRENZ-1)*100), self.i_ueber, int(ph_sek)//60, int(ph_sek)%60))
             try:
                self.alc7t.commobject.write_KanAktivieren(kanalnr,KSTAT_INAKTIV)
                self.KanStatus= self.alc7t.commobject.read_KanStatus(kanalnr)
 
             except Rs232Error as e:
-               raise KanalError('Kann Kanal nicht deaktivieren',e.value)
+               raise KanalError(T.t("c_alckanal2.deaktivieren_fehler", "de"),e.value)
 
             self.IGrFlag= True
             self.AkStatus= AKSTAT_AKKU_VOLL
@@ -820,13 +878,13 @@ class cls_kanal(QtCore.QObject):
 #     Kapazitätsgrenze überschritten?
 #
       if self.IRichtg== STRR_LADEN and self.Progr != PROG_REFRESH and self.CLad > self.CLadGr:
-         self.write_log_msg("Kapazitätsgrenze überschritten %6.3f Ah (Grenzwert %5.3f Ah)" % (self.CLad, self.CLadGr) )
+         self.write_log_msg(T.t("c_alckanal2.log_kapazitaet", "de") % (self.CLad, self.CLadGr) )
          try:
             self.alc7t.commobject.write_KanAktivieren(kanalnr,KSTAT_INAKTIV)
             self.KanStatus= self.alc7t.commobject.read_KanStatus(kanalnr)
 
          except Rs232Error as e:
-            raise KanalError('Kann Kanal nicht deaktivieren',e.value)
+            raise KanalError(T.t("c_alckanal2.deaktivieren_fehler", "de"),e.value)
 
          self.CGrFlag= True
          self.AkStatus= AKSTAT_AKKU_VOLL
@@ -836,10 +894,7 @@ class cls_kanal(QtCore.QObject):
       if self.IRichtg != self.IRichtgAlt:
          self._phase_abschluss(self.IRichtgAlt)   # Mac-App: Zusammenfassung der beendeten Phase
          self._phase_merken(self.IRichtgAlt)       # Mac-App: für die Restzeit-Schätzung
-         try:
-            self._datei_notiz("Messwert beim Umschalten: %1.3f V %1.3f A" % (self.UMess, self.IMess))
-         except EnvironmentError:
-            pass
+         self._datei_notiz(T.t("c_alckanal2.notiz_umschalten", "de") % (self.UMess, self.IMess))
          self._phase_neu()
          if self.IRichtgAlt== STRR_LADEN:
             self.CEntl= 0
@@ -848,10 +903,7 @@ class cls_kanal(QtCore.QObject):
 #
 #           Ausgabe in Datei 
 #
-            try:
-               self.write_log_msg("Umgeschaltet auf Entladen - geladene Kapazität %6.3f Ah - Delta-Peak %5.3f V" % (self.CLad, self.DP) )
-            except EnvironmentError as e:
-               raise KanalError('Kann nicht auf Logdatei schreiben',e.strerror)
+            self.write_log_msg(T.t("c_alckanal2.log_auf_entladen", "de") % (self.CLad, self.DP) )
 
          if self.IRichtgAlt== STRR_ENTLADEN:
             self.CLad=0
@@ -860,19 +912,13 @@ class cls_kanal(QtCore.QObject):
 #
 #           Ausgabe in Datei 
 #
-            try:
-               self.write_log_msg("Umgeschaltet auf Laden - entladene Kapazität %6.3f Ah" % self.CMess)
-            except EnvironmentError as e:
-               raise KanalError('Kann nicht auf Logdatei schreiben',e.strerror)
+            self.write_log_msg(T.t("c_alckanal2.log_auf_laden", "de") % self.CMess)
 
       if self.IRichtg == self.IRichtgAlt and self.AkStatus == AKSTAT_AKKU_ANG:
 #
 #        Ausgabe in Datei
 #
-         try:
-            self.write_log_mess()
-         except EnvironmentError as e:
-            raise KanalError('Kann nicht auf Logdatei schreiben',e.strerror)
+         self.write_log_mess()     # Dateifehler → _datei_fehler, kein Abbruch / file error → no abort
          self._laufend_sichern(sofort=False)
 
       self.show_mess()
@@ -880,18 +926,34 @@ class cls_kanal(QtCore.QObject):
 #
 #        Messprogrammende, Dateien schliessen
 #
-      umgestellt= getattr(self, "_umgestellt", None)
-      if self.AkStatus > AKSTAT_AKKU_ANG or self.KanStatus == KSTAT_INAKTIV or umgestellt is not None:
-         nr_behalten= self.akku_nr if umgestellt is not None else ""
-         try:
-            if umgestellt is not None:
-               self.write_log_msg("Programm am Gerät umgestellt: %s → %s" % (
-                  dict_programme.get(self.Progr, "?"), dict_programme.get(umgestellt, "?")))
-            self.close_log()
-         except EnvironmentError as e:
-            raise KanalError('Kann Logdatei nicht abschließen',e.strerror)
+      if self.AkStatus > AKSTAT_AKKU_ANG or self.KanStatus == KSTAT_INAKTIV or getattr(self, "_umgestellt", None) is not None:
+         self._aufzeichnung_beenden()
 
+   def _aufzeichnung_beenden(self):
+      """Laufende Aufzeichnung abschließen (NUR im Gerätefaden): Meßdatei mit Abschluß schließen, Vorgang speichern,
+      Aufz=False – auch wenn dabei etwas scheitert. Gemeinsam für das Ende in messung(), do_stop() und
+      _vorige_aufzeichnung_abschliessen() (Mac-App 0.9.3.1, dritter Windows-Test).
+      Closes the running recording (device thread ONLY): file with trailer, run stored, Aufz=False – even if something
+      fails. Shared by the end in messung(), do_stop() and _vorige_aufzeichnung_abschliessen() (0.9.3.1)."""
+      if not self.Aufz:
+         return
+      umgestellt= getattr(self, "_umgestellt", None)
+      nr_behalten= self.akku_nr if umgestellt is not None else ""
+      try:
+         if umgestellt is not None:
+            self.write_log_msg(T.t("c_alckanal2.log_umgestellt", "de") % (
+               dict_programme.get(self.Progr, "?"), dict_programme.get(umgestellt, "?")))
+         self.close_log()
+      finally:
+         # Mac-App 0.9.3.1: Zustand immer stimmig – nie Aufz=True ohne Abschluß / state always consistent
          self.Aufz= False
+         l= self.logfile
+         self.logfile= None
+         if l is not None:
+            try:
+               l.close()
+            except Exception:
+               _plog.debug("cls_kanal._aufzeichnung_beenden: Datei schließen", exc_info=True)
          if umgestellt is not None:
             # Mac-App 0.9.2: derselbe Akku steckt noch – Zuordnung für den am Gerät gestarteten Folgevorgang behalten
             # 0.9.2: the same battery is still inserted – keep the assignment for the follow-up run started on the device
@@ -900,6 +962,47 @@ class cls_kanal(QtCore.QObject):
             self.von_app= False
             if nr_behalten and not self.akku_nr:
                self.akku_nr= nr_behalten
+
+   def _akku_beim_befehl(self):
+      """Mac-App 0.9.3.1: (Akkunummer, Zuordnungszeit) beim Aufruf eines Befehls (Bedienfaden) – für
+      _vorige_aufzeichnung_abschliessen. / (battery number, assignment time) when a command is called (GUI thread)."""
+      return (self.akku_nr, getattr(self, "_zuordnung_zeit", None))
+
+   def _vorige_aufzeichnung_abschliessen(self, akku_befehl=None):
+      """DE: Mac-App 0.9.3.1 (dritter Windows-Test), NUR im Gerätefaden (arbeit() von do_start, kanal_programmieren,
+      do_config_program): ist noch eine Aufzeichnung offen (Kanal am Gerät bzw. vor der nächsten Abfrage beendet),
+      Status frisch lesen und sie abschließen (Vorgang in die Datenbank – dabei wird die Zuordnung frei).
+      akku_befehl (Start, Programmwahl; aus _akku_beim_befehl): war beim Befehl ein Akku zugeordnet, bleibt er es –
+      derselbe Akku steckt noch, und der Befehl galt ihm. Das gilt auch, wenn die Abfrage den Lauf zwischen Befehl und
+      Auftrag schon abgeschlossen hat. So verhält sich ein sofortiger Neustart wie einer nach längerem Warten (dort
+      übernimmt die Kachel den zuletzt gezeigten Akku über akku_vor_start). Beim Programmieren neuer Akkudaten wird
+      nichts behalten (wie im normalen Ablauf; Lotse/Pflege ordnen danach selbst zu).
+      EN: 0.9.3.1 (third Windows test), device thread ONLY: if a recording is still open (channel ended on the device
+      or before the next poll), read the state afresh and close it (run stored – which clears the assignment).
+      akku_befehl (start, program choice): if a battery was assigned at the command it stays assigned – the same
+      battery is still inserted and the command was meant for it, also if the poll already closed the run between
+      command and job. So an immediate restart behaves like one after a longer wait. Not when programming new battery
+      data (as in the normal flow; pilot/care assign afterwards themselves)."""
+      if self.Aufz:
+         co= self.alc7t.commobject
+         self.KanStatus= co.read_KanStatus(self.kanalnummer)
+         self.AkStatus= co.read_AkStatus(self.kanalnummer)
+         try:
+            self._aufzeichnung_beenden()
+            self._datei_meldung_abgeben()
+         except Exception:
+            # Aufz ist trotzdem False (finally in _aufzeichnung_beenden); der neue Vorgang darf starten
+            # Aufz is False anyway (finally in _aufzeichnung_beenden); the new run may start
+            _plog.exception("cls_kanal._vorige_aufzeichnung_abschliessen: Kanal %s", self.kanalnummer)
+         self.show_mess()
+      nr, zeit= akku_befehl or ("", None)
+      if nr and not self.akku_nr:
+         # direkt gesetzt: kein neuer_akku() (derselbe Akku), alte Zuordnungszeit bleibt
+         # set directly: no neuer_akku() (same battery), the old assignment time stays
+         self._akku_nr= nr
+         if zeit is not None:
+            self._zuordnung_zeit= zeit
+         self._zuordnung_sichern()
 #
 #  Alte Logdateien sichern, neue Datei öffnen und Header schreiben ---
 #  Fehlerbehandlung in Methode messung
@@ -926,8 +1029,9 @@ class cls_kanal(QtCore.QObject):
             j=j-1
             if j == 0 :
                break
-      self.logfile=open(self.logfilename,"w")
-      l= self.logfile
+      # Mac-App 0.9.3.1 (dritter Windows-Test): logfile erst nach geschriebenem Kopf setzen – nie eine geschlossene
+      # Datei in self.logfile stehen lassen / set logfile only after the header – never leave a closed file there
+      l= open(self.logfilename,"w")
       dt=datetime.datetime.now()
       time=dt.strftime("%H:%M:%S")
       date=dt.strftime("%d-%m-%Y")
@@ -948,9 +1052,16 @@ class cls_kanal(QtCore.QObject):
          l.write("#\n")
          l.write("# Messwerte\n")
          l.write("# Zeit [Sek] Spannung [V] Strom [A]\n")
+         l.flush()
       except EnvironmentError:
-         l.close()
+         try:
+            l.close()
+         except EnvironmentError:
+            pass
          raise
+      self.logfile= l
+      self._datei_eigen= True
+      self._datei_n= 0
         
 #
 #  Messwerte in Logdatei schreiben und in Messwertspeicher für Messw.fenster ---
@@ -959,15 +1070,20 @@ class cls_kanal(QtCore.QObject):
    def write_log_mess(self):
       """Schreibt einen Meßwert in die Datei und den Meßwertspeicher (plus Temperaturen).
       Writes one reading to the file and the in-memory list (plus temperatures)."""
-      l=self.logfile
+      # Mac-App 0.9.3.1 (dritter Windows-Test): erst in den Speicher, dann (falls offen) in die Datei; ein Dateifehler
+      # wird vermerkt (_datei_fehler) und bricht die Messung nicht ab / memory first, then the file if open; a file
+      # error is noted and does not abort the measurement
       Laufzeit= int(self.DeltaTime.total_seconds())
-      try:
-         l.write("  %06d        %2.3f      %1.3f\n" % ( Laufzeit, self.UMess, self.IMess ))
-         l.flush()
-      except EnvironmentError:
-         l.close()
-         raise
       self.messwerte.append(["%06d" % Laufzeit, "%6.3f" % self.UMess, "%5.3f" % self.IMess])
+      l=self.logfile
+      if l is not None:
+         try:
+            l.write("  %06d        %2.3f      %1.3f\n" % ( Laufzeit, self.UMess, self.IMess ))
+            l.flush()
+            self._datei_n= len(self.messwerte)
+         except (EnvironmentError, ValueError) as e:
+            self._datei_fehler(e, "c_alckanal2.logdatei_schreiben")
+            l= None
       # Mac-App 3.0: Temperaturen mitschreiben, wenn das Gerät sie liefert (höchstens alle 30 s)
       # log temperatures if the device provides them (at most every 30 s)
       if Laufzeit - getattr(self, "_temp_zeit", -99) >= 30:
@@ -975,6 +1091,7 @@ class cls_kanal(QtCore.QObject):
          try:
             t= self.alc7t.commobject.temperaturen()
          except Exception:
+            _plog.debug("cls_kanal.write_log_mess: Temperatur optional, im Takt", exc_info=True)
             t= None
          # Mac-App 0.9.0: Wert des diesem Kanal zugeordneten externen Fühlers mitschreiben (Zuordnung „g1/k2“)
          # 0.9.0: also log the value of the external sensor mapped to this channel (mapping "g1/k2")
@@ -982,12 +1099,13 @@ class cls_kanal(QtCore.QObject):
          try:
             fz= FU.fuer_kanal("g%d" % int(getattr(self.alc7t, "nr", 1) or 1), self.kanalnummer)
          except Exception:
+            _plog.debug("cls_kanal.write_log_mess: Fühlerwert optional, im Takt", exc_info=True)
             fz= None
          zeile= FU.temperaturzeile(Laufzeit, t if isinstance(t, dict) else None, fz)
-         if zeile:
+         if zeile and l is not None and self.logfile is l:
             try:
                l.write(zeile)
-            except EnvironmentError:
+            except (EnvironmentError, ValueError):
                pass
          if t and any(v is not None for v in t.values()):
             self.temperatur= t
@@ -995,7 +1113,7 @@ class cls_kanal(QtCore.QObject):
 
    # Mac-App: laufende Aufzeichnung über Beenden/Neustart der App hinweg fortsetzen
    # EN: fields saved so a running recording survives quitting/restarting the app
-   _LAUFEND= ("akku_nr","akku_anzeige","Beschreibung","Progr","CLad","CEntl","CEntlAlt","CMessAlt","CFlag",
+   _LAUFEND= ("akku_nr","akku_anzeige",T.kennung("Beschreibung"),T.kennung("Progr"),"CLad","CEntl","CEntlAlt","CMessAlt","CFlag",
               "UMin","UMax","DPMax","DP","IRichtg","ILad","IEntl","letzte_entnahme",
               "ph_usum","ph_isum","ph_n","ph_umax","ph_ulast","ph_liste","ph_u0")
 
@@ -1008,10 +1126,36 @@ class cls_kanal(QtCore.QObject):
    # EN: the setter records when the assignment changed and saves it at once.
    @akku_nr.setter
    def akku_nr(self, wert):
-      if (wert or "") != getattr(self, "_akku_nr", ""):
+      neu= (wert or "") != getattr(self, "_akku_nr", "")
+      if neu:
          self._zuordnung_zeit= datetime.datetime.now()
       self._akku_nr= wert or ""
       self._zuordnung_sichern()
+      # DE: Mac-App 0.9.3.1 (Gerätetest 28.12.): neuer Akku an einem ruhenden Kanal zugeordnet → der Fertig-Zustand
+      #     des alten Vorgangs („voll“, Entnahmehinweis) gehört nicht zum neuen Akku: wie eine Entnahme behandeln.
+      # EN: 0.9.3.1: a new battery assigned to an idle channel → the finished state of the old run ("full", removal
+      #     note) does not belong to the new battery: treat it like a removal.
+      if neu and wert and getattr(self, "_zuordnung_bereit", False) and not getattr(self, T.kennung("Aufz"), False) \
+            and getattr(self, "KanStatus", KSTAT_AKTIV) != KSTAT_AKTIV:
+         self.neuer_akku()
+
+   def neuer_akku(self):
+      """DE: Mac-App 0.9.3.1: alter Akku ist draußen bzw. ein anderer zugeordnet (Spannungssprung, neue Zuordnung,
+      Hinweis in der Kachel quittiert): festgehaltenes „voll“/„leer“ des Geräts nicht mehr übernehmen, gemerktes
+      Ergebnis vergessen. Nur für einen ruhenden Kanal; ein Start setzt es zurück.
+      EN: 0.9.3.1: the old battery is out or another one is assigned (voltage jump, new assignment, note acknowledged
+      on the tile): no longer take over the device's latched "full"/"empty", forget the remembered result. Only for an
+      idle channel; a start resets it."""
+      if getattr(self, "KanStatus", KSTAT_AKTIV) == KSTAT_AKTIV:
+         return
+      self._entnommen= True
+      if self.AkStatus in (AKSTAT_AKKU_VOLL, AKSTAT_AKKU_LEER):
+         self.AkStatus= AKSTAT_KEIN_AKKU if self.UMess < ENTNAHME_U else AKSTAT_AKKU_ANG
+      try:
+         from . import letztes_ergebnis as _LE
+         _LE.loeschen(self._le_schluessel())
+      except Exception:
+         _plog.debug("cls_kanal.neuer_akku: letztes Ergebnis/Entnahme", exc_info=True)
 
    @property
    def akku_anzeige(self):
@@ -1028,13 +1172,12 @@ class cls_kanal(QtCore.QObject):
       from .akkudb import ereignis
       box= QtWidgets.QMessageBox(self.kwidget.window())
       box.setIcon(QtWidgets.QMessageBox.Question)
-      box.setWindowTitle("Kanal %d: Akku übernehmen?" % self.kanalnummer)
-      box.setText("Auf Kanal %d wurde am Gerät ein Vorgang gestartet (%s).\n\n"
-                  "Zugeordnet ist noch Akku %s – seit %s.\n\nGehört der neue Vorgang zu diesem Akku?" % (
-                  self.kanalnummer, dict_programme.get(self.Progr, "?"), nr, seit.strftime("%d.%m. %H:%M")))
-      ja= box.addButton("Ja, Akku %s übernehmen" % nr, QtWidgets.QMessageBox.YesRole)
-      anderer= box.addButton("Anderen Akku wählen …", QtWidgets.QMessageBox.ActionRole)
-      nein= box.addButton("Nein, ohne Akku", QtWidgets.QMessageBox.NoRole)
+      box.setWindowTitle(T.t("c_alckanal2.uebernehmen_titel") % self.kanalnummer)
+      box.setText(T.t("c_alckanal2.uebernehmen_frage") % (
+                  self.kanalnummer, T.uebersetzen(dict_programme.get(self.Progr, "?")), nr, seit.strftime("%d.%m. %H:%M")))
+      ja= box.addButton(T.t("c_alckanal2.uebernehmen_ja") % nr, QtWidgets.QMessageBox.YesRole)
+      anderer= box.addButton(T.t("c_alckanal2.anderen_akku"), QtWidgets.QMessageBox.ActionRole)
+      nein= box.addButton(T.t("c_alckanal2.ohne_akku"), QtWidgets.QMessageBox.NoRole)
       box.setDefaultButton(ja)
       box.exec()
       if self.akku_nr != nr:
@@ -1090,7 +1233,7 @@ class cls_kanal(QtCore.QObject):
             if d.get("akku_anzeige") and not self.akku_anzeige:
                self._akku_anzeige= d["akku_anzeige"]
             if self.akku_anzeige and not self.Beschreibung:
-               self.Beschreibung= "Akku %s" % self.akku_anzeige
+               self.Beschreibung= T.t("c_lotse_quelle.akku_n", "de") % self.akku_anzeige
       except Exception:
          pass
       self._zuordnung_bereit= True
@@ -1127,7 +1270,7 @@ class cls_kanal(QtCore.QObject):
       """Gesicherten Laufzustand der Aufzeichnung löschen. / deletes the saved running state of the recording."""
       try:
          os.remove(self._laufend_pfad())
-      except Exception:
+      except OSError:
          pass
 
    def _fortsetzen(self):
@@ -1155,7 +1298,7 @@ class cls_kanal(QtCore.QObject):
       self.TStart= tstart
       try:
          self.ph_start= datetime.datetime.fromisoformat(d["ph_start"]) if d.get("ph_start") else jetzt
-      except Exception:
+      except (ValueError, TypeError):
          self.ph_start= jetzt
       luecke= (jetzt - gesichert).total_seconds()
       alt_richtung= d.get("IRichtg")
@@ -1164,9 +1307,9 @@ class cls_kanal(QtCore.QObject):
       geschaetzt= ""
       if self.KanStatus == KSTAT_AKTIV and alt_richtung == self.IRichtg:
          if self.IRichtg == STRR_LADEN:
-            self.CLad+= self.ILad * luecke/3600 * 0.975; geschaetzt= " (Ladung in der Lücke geschätzt)"
+            self.CLad+= self.ILad * luecke/3600 * 0.975; geschaetzt= "laden"
          elif self.IRichtg == STRR_ENTLADEN:
-            self.CEntl+= self.IEntl * luecke/3600 * 0.975; geschaetzt= " (Entladung in der Lücke geschätzt)"
+            self.CEntl+= self.IEntl * luecke/3600 * 0.975; geschaetzt= "entladen"
       self.IRichtgAlt= alt_richtung if alt_richtung else self.IRichtg
       self.DeltaTime= jetzt - self.TStart
       self.DeltaTimeAlt= self.DeltaTime
@@ -1182,9 +1325,30 @@ class cls_kanal(QtCore.QObject):
                self.messwerte.append(["%06d" % int(t[0]), "%6.3f" % float(t[1]), "%5.3f" % float(t[2])])
          self.anz_messwerte= len(self.messwerte)
          self.logfile= open(self.logfilename, "a")
-         self.logfile.write("# Programm neu gestartet, Lücke %d:%02d h%s\n" % (luecke//3600, luecke%3600//60, geschaetzt))
+         self.logfile.write("# %s\n" % (T.t({"laden": "c_alckanal2.datei_luecke_laden",
+                                               "entladen": "c_alckanal2.datei_luecke_entladen"}.get(
+                                                  geschaetzt, "c_alckanal2.datei_luecke"), "de")
+                                         % (luecke//3600, luecke%3600//60)))
+         self.logfile.flush()
+         self._datei_eigen= True
+         self._datei_n= len(self.messwerte)
       except Exception:
-         self.open_log()
+         _plog.exception("cls_kanal._fortsetzen: Fortsetzen nach Neustart fehlgeschlagen, es wird eine neue Datei")
+         # Mac-App 0.9.3.1 (dritter Windows-Test): halb geöffnete Datei schließen; scheitert auch die neue Datei, im
+         # Speicher weitermessen (später neuer Versuch) / close a half-opened file; if the new file fails as well,
+         # keep measuring in memory (retry later)
+         l= self.logfile
+         self.logfile= None
+         if l is not None:
+            try:
+               l.close()
+            except Exception:
+               pass
+         try:
+            self.open_log()
+            self._datei_n= len(self.messwerte)    # wie bisher: Kurve im Speicher bleibt / as before
+         except EnvironmentError as e:
+            self._datei_fehler(e, "c_alckanal2.logdatei_oeffnen")
       self.Aufz= True
       self._erste_messung= False
       if not self.akku_nr and self.KanStatus == KSTAT_AKTIV:
@@ -1194,16 +1358,18 @@ class cls_kanal(QtCore.QObject):
          # 0.9.2: resumed process without a battery (started via the tile or after a failed quick start; the tile only
          #   showed the last battery). If the shown/remembered battery is unambiguous adopt it silently (log entry),
          #   otherwise ask.
-         text= "%s läuft seit %s (nach Programmneustart fortgesetzt)" % (dict_programme.get(self.Progr, "Programm"),
-                                                                       self.TStart.strftime("%d.%m. %H:%M"))
+         text= T.t("c_alckanal2.laeuft_fortgesetzt", "de") % (
+            dict_programme.get(self.Progr, T.t("c_kachel.programm", "de")), self.TStart.strftime("%d.%m. %H:%M"))
          if not self._still_uebernehmen(text, d.get("akku_anzeige"), self._zuordnung_gemerkt()):
             ui_call(lambda: self._akku_fragen(text))
       if self.akku_nr:
          from .akkudb import ereignis
          if self.KanStatus == KSTAT_AKTIV:
-            text= "App neu gestartet – Aufzeichnung fortgesetzt (Lücke %d:%02d h)%s" % (luecke//3600, luecke%3600//60, geschaetzt)
+            text= T.t({"laden": "c_alckanal2.neustart_fortgesetzt_laden",
+                       "entladen": "c_alckanal2.neustart_fortgesetzt_entladen"}.get(
+                          geschaetzt, "c_alckanal2.neustart_fortgesetzt"), "de") % (luecke//3600, luecke%3600//60)
          else:
-            text= "App neu gestartet – Programm ist inzwischen beendet; Werte nur bis %s erfaßt" % gesichert.strftime("%H:%M")
+            text= T.t("c_alckanal2.neustart_beendet", "de") % gesichert.strftime("%H:%M")
          ereignis(self.akku_nr, self.schluessel, "info", text)
 
    # Mac-App: Kennwerte je Lade-/Entladephase fürs Akku-Logbuch
@@ -1250,13 +1416,13 @@ class cls_kanal(QtCore.QObject):
       zellen= max(self.AnzZellen,1)
       if richtung == STRR_LADEN:
          ereignis(self.akku_nr, self.schluessel, "phase",
-            "Ladephase: %s Ah eingeladen in %s · U max %s V (%s V/Zelle) · Delta-Peak %d mV · Ø %s A" % (
+            T.t("c_alckanal2.ladephase", "de") % (
             zahl(self.CLad,3), dauer, zahl(self.ph_umax,3), zahl(self.ph_umax/zellen,3), round(self.DP*1000), zahl(ischnitt,3)))
       elif richtung == STRR_ENTLADEN:
          entnommen= self.CMess if self.CMess > 0 else self.CEntl
          self.letzte_entnahme= entnommen
          ereignis(self.akku_nr, self.schluessel, "phase",
-            "Entladephase: %s Ah entnommen in %s · Ø %s V (%s V/Zelle) · Endspannung %s V · Ø %s A" % (
+            T.t("c_alckanal2.entladephase", "de") % (
             zahl(entnommen,3), dauer, zahl(uschnitt,3), zahl(uschnitt/zellen,3), zahl(self.ph_ulast,3), zahl(ischnitt,3)))
       self.ph_n= 0
 
@@ -1271,25 +1437,46 @@ class cls_kanal(QtCore.QObject):
       from .kachel import zahl, mitteilung
       zellen= max(self.AnzZellen, 1)
       sek= int(dauer.total_seconds())
-      grund= ("keine Akkuspannung" if self.UMess < 0.05 else
-              ("Akkuspannung zu niedrig, %s V je Zelle" % zahl(self.UMess/zellen)) if self.UMess < 0.3*zellen else "kein Akku erkannt")
-      text= "Das Gerät hat %s nach %d:%02d min selbst beendet – %s (%s V, %d mA)." % (
-         dict_programme.get(self.Progr, "das Programm"), sek//60, sek%60, grund, zahl(self.UMess), round(self.IMess*1000))
-      if self.Progr == PROG_REFRESH:
-         text+= " Auch Auffrischen konnte den Akku nicht beleben: tiefentladen bzw. Zellenschluß – oder kein Kontakt."
-      else:
-         text+= " Kontakt prüfen; ist der Akku tiefentladen (unter 0,3 V je Zelle), nimmt das Gerät nur „Auffrischen“ an."
+      grund= (T.t("c_alckanal2.keine_akkuspannung", "de") if self.UMess < 0.05 else
+              (T.t("c_alckanal2.spannung_niedrig", "de") % zahl(self.UMess/zellen)) if self.UMess < 0.3*zellen
+              else T.t("c_alckanal2.kein_akku_erkannt", "de"))
+      # DE: Mac-App 0.9.3.1: ganze Sätze aus dem Katalog (Auffrischen bzw. Kontakt-Hinweis), keine Bruchstücke.
+      # EN: 0.9.3.1: whole sentences from the catalogue (refresh or contact hint), no fragments.
+      schl= "selbst_beendet_auffrischen" if self.Progr == PROG_REFRESH else "selbst_beendet_kontakt"
+      werte= (dict_programme.get(self.Progr, T.t("c_alckanal2.das_programm", "de")), sek//60, sek%60, grund,
+              zahl(self.UMess), round(self.IMess*1000))
+      text= T.t("c_alckanal2." + schl, "de") % werte
       # Mac-App 0.9.3: Flachkopf-Akku → Kontakt-Hinweis anhängen und an die Meldungsziele (sonst wie bisher)
       # 0.9.3: flat-top battery → append the contact hint and send to the notification targets (else unchanged)
       text= self._flachkopf_text(text)
       self.start_abgelehnt= text
-      wer= ("Akku %s" % self.akku_anzeige) if self.akku_anzeige else ("Kanal %d" % self.kanalnummer)
-      mitteilung(self.geraetename+" – Kanal %d beendet" % self.kanalnummer, "%s: %s" % (wer, text), "fehler")
+      mitteilung(T.t("c_alckanal2.titel_beendet", "de") % (self.geraetename, self.kanalnummer),
+                 self._wer_text(text, schl=schl, werte=werte), "fehler")
       if self.akku_nr:
          from .akkudb import ereignis
          ereignis(self.akku_nr, self.schluessel, "warnung", text)
-      self._flachkopf_melden("%s – Kanal %d: %s: %s" % (self.geraetename, self.kanalnummer, wer,
-                                                         getattr(self, "_fk_grundtext", text)))
+      self._flachkopf_melden(self._wer_text(getattr(self, "_fk_grundtext", text), True))
+
+   def _wer_text(self, text, mit_geraet=False, schl=None, werte=()):
+      """Mac-App 0.9.3.1: Meldung mit vorangestelltem Akku (sonst Kanal), deutsch gespeichert; mit_geraet: zusätzlich
+      „Gerät – Kanal N:“ davor (Flachkopf-Meldung). schl/werte: Katalogsatz des Textes – ist der Text unverändert
+      (kein Flachkopf-Zusatz), gilt der ganze Satz mit Akku bzw. Kanal davor (c_alckanal2.akku_<schl>), damit die
+      Rückwärtssuche ihn sicher findet.
+      0.9.3.1: message prefixed with the battery (else the channel), stored in German; mit_geraet: additionally
+      "device – channel N:" in front. schl/werte: catalogue sentence of the text – if unchanged (no flat-top note),
+      the whole sentence with battery or channel in front is used so the reverse lookup finds it."""
+      if schl and not mit_geraet and text == T.t("c_alckanal2." + schl, "de") % werte:
+         if self.akku_anzeige:
+            return T.t("c_alckanal2.akku_" + schl, "de") % ((self.akku_anzeige,) + tuple(werte))
+         return T.t("c_alckanal2.kanal_" + schl, "de") % ((self.kanalnummer,) + tuple(werte))
+      if mit_geraet:
+         if self.akku_anzeige:
+            return T.t("c_alckanal2.geraet_akku_text", "de") % (self.geraetename, self.kanalnummer, self.akku_anzeige,
+                                                                text)
+         return T.t("c_alckanal2.geraet_kanal_text", "de") % (self.geraetename, self.kanalnummer, self.kanalnummer, text)
+      if self.akku_anzeige:
+         return T.t("c_alckanal2.akku_text", "de") % (self.akku_anzeige, text)
+      return T.t("c_alckanal2.kanal_text", "de") % (self.kanalnummer, text)
 
    def _flachkopf_nr(self):
       """Mac-App 0.9.3: Nummer des Akkus im Kanal (zugeordnet, sonst angezeigt) für das Merkmal Flachkopf.
@@ -1343,29 +1530,31 @@ class cls_kanal(QtCore.QObject):
          return
       from .kachel import zahl, mitteilung
       from .akkudb import ereignis
-      prog= dict_programme.get(so.get("progr", self.Progr), "Programm")
-      wer= ("Akku %s" % self.akku_anzeige) if self.akku_anzeige else ("Kanal %d" % self.kanalnummer)
+      prog= dict_programme.get(so.get("progr", self.Progr), T.t("c_kachel.programm", "de"))
       if self.KanStatus == KSTAT_AKTIV and self.AkStatus == AKSTAT_KEIN_AKKU and not so.get("kein_akku"):
          so["kein_akku"]= True
-         text= ("Das Gerät meldet nach dem Start von %s „kein Akku“ (%s V, %d mA) – das Programm läuft nicht an. "
-                "Kontakt prüfen (Akku richtig eingelegt, Halter, Kabel); einen tiefentladenen Akku (unter 0,3 V je "
-                "Zelle) nimmt das Gerät nur mit „Auffrischen“ an." % (prog, zahl(self.UMess), round(self.IMess*1000)))
+         werte= (prog, zahl(self.UMess), round(self.IMess*1000))
+         text= T.t("c_alckanal2.start_kein_akku", "de") % werte
          text= self._flachkopf_text(text)          # Mac-App 0.9.3: nur bei Flachkopf / flat top only
          self.start_abgelehnt= text
-         mitteilung(self.geraetename+" – Kanal %d: kein Akku" % self.kanalnummer, "%s: %s" % (wer, text), "fehler")
+         mitteilung(T.t("c_alckanal2.titel_kein_akku", "de") % (self.geraetename, self.kanalnummer),
+                    self._wer_text(text, schl="start_kein_akku", werte=werte), "fehler")
          if self.akku_nr:
             ereignis(self.akku_nr, self.schluessel, "warnung", text)
-         self._flachkopf_melden("%s – Kanal %d: %s: %s" % (self.geraetename, self.kanalnummer, wer, self._fk_grundtext))
+         self._flachkopf_melden(self._wer_text(self._fk_grundtext, True))
       elif self.KanStatus != KSTAT_AKTIV and self.KanStatus != KSTAT_UNKNOWN:
          self._start_offen= None
-         grund= "Gerät meldete „kein Akku“" if (so.get("kein_akku") or self.AkStatus == AKSTAT_KEIN_AKKU) else \
-                ("Gerät meldet „%s“" % dict_akku_status.get(self.AkStatus, "?"))
-         text= "%s beendet, bevor eine Aufzeichnung begann (%s, %s V, %d mA) · kein Vorgang gespeichert" % (
-            prog, grund, zahl(self.UMess), round(self.IMess*1000))
+         if so.get("kein_akku") or self.AkStatus == AKSTAT_KEIN_AKKU:
+            schl, werte= "vor_aufzeichnung_kein_akku", (prog, zahl(self.UMess), round(self.IMess*1000))
+         else:
+            schl, werte= "vor_aufzeichnung_status", (prog, dict_akku_status.get(self.AkStatus, "?"), zahl(self.UMess),
+                                                     round(self.IMess*1000))
+         text= T.t("c_alckanal2." + schl, "de") % werte
          if self.akku_nr:
             ereignis(self.akku_nr, self.schluessel, "ende", text)
          if not getattr(self, "_selbst_beendet", None):
-            mitteilung(self.geraetename+" – Kanal %d beendet" % self.kanalnummer, "%s: %s" % (wer, text), "fehler")
+            mitteilung(T.t("c_alckanal2.titel_beendet", "de") % (self.geraetename, self.kanalnummer),
+                       self._wer_text(text, schl=schl, werte=werte), "fehler")
 
    def _zuordnung_gemerkt(self):
       """Mac-App 0.9.2: in zuordnung_kanalN.json gemerkte Akkunummern (akku_nr, akku_anzeige) als Liste.
@@ -1404,7 +1593,7 @@ class cls_kanal(QtCore.QObject):
       eigene= (os.path.basename(self._zuordnung_pfad()), os.path.basename(self._laufend_pfad()))
       try:
          dateien= os.listdir(ordner)
-      except Exception:
+      except OSError:
          dateien= []
       for f in dateien:
          if f.endswith(".json") and f.startswith(("zuordnung_kanal", "laufend_kanal")) and f not in eigene:
@@ -1427,7 +1616,7 @@ class cls_kanal(QtCore.QObject):
       nr= self._eindeutiger_akku(self.akku_anzeige) if self.akku_anzeige else None
       if not nr:
          return ""
-      self.akku_nr= nr; self.akku_anzeige= nr; self.Beschreibung= "Akku %s" % nr
+      self.akku_nr= nr; self.akku_anzeige= nr; self.Beschreibung= T.t("c_lotse_quelle.akku_n", "de") % nr
       return nr
 
    def _still_uebernehmen(self, text, *kandidaten):
@@ -1437,13 +1626,16 @@ class cls_kanal(QtCore.QObject):
       nr= self._eindeutiger_akku(*kandidaten)
       if not nr:
          return False
-      self.akku_nr= nr; self.akku_anzeige= nr; self.Beschreibung= "Akku %s" % nr
+      self.akku_nr= nr; self.akku_anzeige= nr; self.Beschreibung= T.t("c_lotse_quelle.akku_n", "de") % nr
       try:
          from .akkudb import ereignis
-         ereignis(nr, self.schluessel, "start", "%s · Akku %s übernommen (Kanal zeigte ihn, Zuordnung fehlte; laufende "
-                  "Messung seit %s)" % (text, nr, self.TStart.strftime("%d.%m. %H:%M") if self.TStart else "jetzt"))
+         if self.TStart:
+            ereignis(nr, self.schluessel, "start", T.t("c_alckanal2.still_uebernommen", "de") % (
+               text, nr, self.TStart.strftime("%d.%m. %H:%M")))
+         else:
+            ereignis(nr, self.schluessel, "start", T.t("c_alckanal2.still_uebernommen_jetzt", "de") % (text, nr))
       except Exception:
-         pass
+         _plog.exception("cls_kanal._still_uebernehmen: Logbucheintrag geht verloren")
       if self.Aufz:
          self._laufend_sichern()
       return True
@@ -1459,7 +1651,7 @@ class cls_kanal(QtCore.QObject):
       from .akkudb import ereignis
       vorschlag= self.akku_anzeige
       if not vorschlag:
-         self.Beschreibung= "Unbekannter Akku – zuordnen?"
+         self.Beschreibung= T.t("c_alckanal2.unbekannter_akku", "de")
          self.kwidget.refresh()
       # Mac-App 0.9.3 (neunter Windows-Test): Rückfrage in der Sprache der Oberfläche (Katalog [zuordnen])
       # 0.9.3 (ninth Windows test): question in the UI language (catalogue [zuordnen])
@@ -1476,8 +1668,9 @@ class cls_kanal(QtCore.QObject):
       if self.akku_nr or not self.Aufz:
          return            # inzwischen zugeordnet oder beendet / assigned or finished meanwhile
       if ja is not None and box.clickedButton() == ja:
-         self.akku_nr= vorschlag; self.akku_anzeige= vorschlag; self.Beschreibung= "Akku %s" % vorschlag
-         ereignis(vorschlag, self.schluessel, "start", "%s · Akku zugeordnet (laufende Messung seit %s)" % (
+         self.akku_nr= vorschlag; self.akku_anzeige= vorschlag
+         self.Beschreibung= T.t("c_lotse_quelle.akku_n", "de") % vorschlag
+         ereignis(vorschlag, self.schluessel, "start", T.t("c_alckanal2.zugeordnet_seit", "de") % (
             text, self.TStart.strftime("%d.%m. %H:%M") if self.TStart else "?"))
          self._laufend_sichern()
       elif box.clickedButton() == anderer:
@@ -1490,40 +1683,50 @@ class cls_kanal(QtCore.QObject):
       """Mac-App: verständliche Beschreibung eines Strom-Abbruchs und des Fortschritts bis dahin.
       Readable description of an over-current stop and of the progress so far."""
       from .kachel import zahl
+      # DE: Mac-App 0.9.3.1: ganze Sätze als Baustein (KText, str-Wert deutsch wie bisher), Zahlen je Sprache.
+      # EN: 0.9.3.1: whole sentences as a building block (KText, German str value as before), numbers per language.
       a= getattr(self, "abbruch_info", None)
       if not a:
-         return "Strom zu hoch"
-      ph= "%d:%02d min" % (a["ph_sek"]//60, a["ph_sek"]%60)
-      t= "%s %s A gemessen, erlaubt höchstens %s A (eingestellt %s A)" % (
-         a["richtung"], zahl(a["imess"],3), zahl(a["grenze"],3), zahl(a["eingestellt"],3))
+         return T.KText("c_alckanal2.strom_zu_hoch")
+      laden= a["richtung"] == T.t("c_kachel.ladestrom", "de")
+      werte= dict(imess=T.Zahl(a["imess"],3), grenze=T.Zahl(a["grenze"],3), eingestellt=T.Zahl(a["eingestellt"],3),
+                  minuten=a["ph_sek"]//60, sekunden="%02d" % (a["ph_sek"]%60))
       if kurz:
-         t+= ", %s nach Beginn der %s" % (ph, "Ladephase" if a["richtung"]=="Ladestrom" else "Entladephase")
+         t= T.KText("c_alckanal2.abbruch_kurz_laden" if laden else "c_alckanal2.abbruch_kurz_entladen", **werte)
       else:
-         t+= " bei %s V, %d Meßwerte in Folge, %s nach Beginn der %s" % (zahl(a["umess"],3), a["anzahl"], ph,
-              "Ladephase" if a["richtung"]=="Ladestrom" else "Entladephase")
+         t= T.KText("c_alckanal2.abbruch_lang_laden" if laden else "c_alckanal2.abbruch_lang_entladen",
+                    umess=T.Zahl(a["umess"],3), anzahl=a["anzahl"], **werte)
       erledigt= []
       entn= getattr(self, "letzte_entnahme", None) or self.CEntl
       if entn:
-         erledigt.append("entladen %s Ah" % zahl(entn,3))
+         erledigt.append(T.KText("c_alckanal2.bis_entladen", ah=T.Zahl(entn,3)))
       if self.CLad:
-         erledigt.append("geladen %s Ah%s" % (zahl(self.CLad,3), (" (%d %% der Nennkapazität)" % round(100*self.CLad/self.CNenn)) if self.CNenn else ""))
+         if self.CNenn:
+            erledigt.append(T.KText("c_alckanal2.bis_geladen_prozent", ah=T.Zahl(self.CLad,3),
+                                    prozent=round(100*self.CLad/self.CNenn)))
+         else:
+            erledigt.append(T.KText("c_alckanal2.bis_geladen", ah=T.Zahl(self.CLad,3)))
       if self.DeltaTime is not None:
          s= int(self.DeltaTime.total_seconds())
-         erledigt.append("Laufzeit %d:%02d h" % (s//3600, s%3600//60))
+         erledigt.append(T.KText("c_alckanal2.bis_laufzeit", stunden=s//3600, minuten="%02d" % (s%3600//60)))
       if erledigt:
-         t+= ". Bis dahin: " + ", ".join(erledigt)
+         t= T.KText("c_alckanal2.abbruch_bis_dahin", abbruch=t, bisher=T.KText.verbinden(erledigt, ", "))
       if a.get("am_geraet"):
-         t+= ". Programm war am Gerät gestartet"
+         t= T.KText("c_alckanal2.abbruch_am_geraet", abbruch=t)
       return t
 
    def _datei_notiz(self, msg):
       # Mac-App: Kommentar nur in die Meßdatei (nicht ins Logbuch)
       # EN: comment into the measurement file only (not the battery log)
       l=self.logfile
-      if l is None or self.DeltaTime is None:
+      dt= self.DeltaTime
+      if l is None or dt is None:
          return
-      l.write("# %06d %s\n" % (int(self.DeltaTime.total_seconds()), msg))
-      l.flush()
+      try:
+         l.write("# %06d %s\n" % (int(dt.total_seconds()), msg))
+         l.flush()
+      except (EnvironmentError, ValueError) as e:      # Mac-App 0.9.3.1 / 0.9.3.1
+         self._datei_fehler(e, "c_alckanal2.logdatei_schreiben")
 
    def write_log_msg(self,msg):
       # Mac-App: Meldungen auch ins Logbuch des Akkus
@@ -1532,14 +1735,116 @@ class cls_kanal(QtCore.QObject):
          from .akkudb import ereignis
          ereignis(self.akku_nr, self.schluessel,
                   "warnung" if ("überschritten" in msg or "Abbruch" in msg or "zu groß" in msg) else "info", msg)
+      # Mac-App 0.9.3.1 (dritter Windows-Test): lokale Referenz, ohne offene Datei nur Logbuch; Dateifehler vermerken
+      # statt werfen / local reference, without an open file only the log book; note file errors instead of raising
       l=self.logfile
-      Laufzeit= int(self.DeltaTime.total_seconds())
+      dt= self.DeltaTime
+      if l is None or dt is None:
+         return
       try:
-         l.write("# %06d %s\n" % (Laufzeit, msg))
+         l.write("# %06d %s\n" % (int(dt.total_seconds()), msg))
          l.flush()
-      except EnvironmentError:
-         l.close()
+      except (EnvironmentError, ValueError) as e:
+         self._datei_fehler(e, "c_alckanal2.logdatei_schreiben")
+
+   def _datei_fehler(self, e, schluessel):
+      """DE: Mac-App 0.9.3.1 (dritter Windows-Test): Fehler an der Meßdatei – Datei schließen, logfile=None, Grund
+      merken. Die Aufzeichnung (Aufz, Meßwerte im Speicher, Grenzen, Ende-Erkennung) läuft weiter; _datei_neu_versuchen
+      öffnet die Datei später wieder. Gemeldet wird nur der Übergang „in Ordnung → gestört“ (einmal, über messung()).
+      EN: 0.9.3.1 (third Windows test): error with the measurement file – close it, logfile=None, remember the reason.
+      Recording (Aufz, readings in memory, limits, end detection) continues; _datei_neu_versuchen reopens the file
+      later. Only the transition "fine → disturbed" is reported (once, via messung())."""
+      l= self.logfile
+      self.logfile= None
+      if l is not None:
+         try:
+            l.close()
+         except Exception:
+            pass
+      grund= getattr(e, "strerror", None) or str(e)
+      erstmals= getattr(self, "_datei_gestoert", None) is None
+      self._datei_gestoert= grund
+      self._datei_versuch= time.monotonic()
+      _plog.warning("Kanal %s: Meßdatei %s – %s (%s)", getattr(self, "kanalnummer", "?"), self.logfilename,
+                    T.t(schluessel, "de"), grund)
+      if erstmals and getattr(self, "_datei_meldung", None) is None:
+         self._datei_meldung= KanalDateiError(T.t(schluessel, "de"), grund)
+
+   def _datei_meldung_abgeben(self):
+      """Mac-App 0.9.3.1: Dateifehler aus einem Auftrag (außerhalb von messung()) in der Statuszeile melden.
+      0.9.3.1: report a file error from a job (outside messung()) in the status line."""
+      m= getattr(self, "_datei_meldung", None)
+      self._datei_meldung= None
+      if m is None:
+         return
+      try:
+         grund= "%s: %s" % (m.msg, m.add_msg) if str(m.add_msg or "").strip() else str(m.msg)
+         self.ui.emit_message(T.t("c_alcthread.dateifehler_kanal", kanal=T.t("c_akkudb.kanal_n", n=self.kanalnummer),
+                                  grund=T.uebersetzen(grund)))
+      except Exception:
+         _plog.debug("cls_kanal._datei_meldung_abgeben: Statuszeile", exc_info=True)
+
+   def _datei_neu_versuchen(self, sofort=False):
+      """DE: Mac-App 0.9.3.1 (dritter Windows-Test): laufende Aufzeichnung ohne offene Meßdatei → höchstens alle
+      DATEI_NEUVERSUCH_S Sekunden (sofort=True: jetzt) wieder öffnen; die fehlenden Meßwerte kommen aus dem Speicher.
+      Scheitert es, still weiter im Speicher (schon gemeldet). True, wenn die Datei offen ist.
+      EN: 0.9.3.1 (third Windows test): running recording without an open file → reopen at most every
+      DATEI_NEUVERSUCH_S seconds (sofort=True: now); missing readings come from memory. On failure keep measuring in
+      memory quietly (already reported). True if the file is open."""
+      if self.logfile is not None:
+         return True
+      if not self.Aufz:
+         return False
+      if not sofort and time.monotonic() - getattr(self, "_datei_versuch", 0.0) < self.DATEI_NEUVERSUCH_S:
+         return False
+      self._datei_versuch= time.monotonic()
+      try:
+         self._datei_wiederaufnehmen()
+      except (EnvironmentError, ValueError) as e:
+         if getattr(self, "_datei_gestoert", None) is None:
+            self._datei_fehler(e, "c_alckanal2.logdatei_oeffnen")
+         else:
+            _plog.info("Kanal %s: Meßdatei weiter gestört / still disturbed: %s", self.kanalnummer, e)
+         return False
+      war= getattr(self, "_datei_gestoert", None)
+      self._datei_gestoert= None
+      _plog.warning("Kanal %s: Meßdatei wieder in Ordnung / measurement file fine again (vorher / before: %s)",
+                    self.kanalnummer, war)
+      try:
+         self.ui.emit_message(T.t("c_alcthread.datei_wieder_kanal", kanal=T.t("c_akkudb.kanal_n", n=self.kanalnummer)))
+      except Exception:
+         _plog.debug("cls_kanal._datei_neu_versuchen: Statuszeile", exc_info=True)
+      return True
+
+   def _datei_wiederaufnehmen(self):
+      """Meßdatei nach einem Fehler wieder öffnen: die eigene Datei dieses Laufs anhängend, sonst neu (open_log), und
+      alle noch nicht sicher geschriebenen Meßwerte aus dem Speicher nachtragen. Wirft EnvironmentError.
+      Reopens the file after an error: this run's own file in append mode, else a new one (open_log), and writes all
+      readings not yet safely written from memory. Raises EnvironmentError."""
+      if getattr(self, "_datei_eigen", False) and os.path.isfile(self.logfilename):
+         l= open(self.logfilename, "a")
+      else:
+         self.open_log()
+         l= self.logfile
+         self.logfile= None
+      try:
+         ab= min(getattr(self, "_datei_n", 0), len(self.messwerte))
+         fehlend= self.messwerte[ab:]
+         dt= self.DeltaTime
+         l.write("# %06d %s\n" % (int(dt.total_seconds()) if dt is not None else 0,
+                                   T.t("c_alckanal2.datei_wieder", "de") % len(fehlend)))
+         for z in fehlend:
+            l.write("  %06d        %2.3f      %1.3f\n" % (int(z[0]), float(z[1]), float(z[2])))
+         l.flush()
+      except (EnvironmentError, ValueError):
+         try:
+            l.close()
+         except Exception:
+            pass
          raise
+      self.logfile= l
+      self._datei_eigen= True
+      self._datei_n= len(self.messwerte)
 #
 #  Log Datei schließen, Trailer schreiben ---
 #  Fehlerbehandlung in Methode messung
@@ -1547,28 +1852,43 @@ class cls_kanal(QtCore.QObject):
    def close_log(self):
       """Meßdatei mit Abschluß schließen, Vorgang in Akku-DB vermerken, Mitteilung, Pflege/LSD weiterschalten.
       Closes the measurement file with a trailer, records the run in the battery DB, notifies, advances care/LSD."""
-      l=self.logfile
-      try:
-         if l is None:
-            return
-         if self.CGrFlag:
-            self.write_log_msg("Abbruch: Ladekapazitätsgrenzwert (%6.3f Ah) erreicht." % self.CLadGr)
-         elif self.IGrFlag:
-            self.write_log_msg("Abbruch durch die App: %s" % self.abbruch_text())
-         else:
-            l.write("#\n")
-            l.write("# Programmende\n")
-            l.write("# Zuletzt geladen:     %6.3f Ah\n" % self.CLad)
-            l.write("# Zuletzt entladen:    %6.3f Ah\n" % self.CEntl)
-            l.write("# Maximalspannung:     %6.3f V \n" % self.UMax)
-            l.write("# Minimalspannung:     %6.3f V \n" % self.UMin)
-            l.write("# Delta-Peak Spannung: %6.3f V \n" % self.DP)
-      except EnvironmentError:
-         l.close()
-         self.logfile= None
-         raise
-      l.close()
+      # DE: Mac-App 0.9.3.1 (dritter Windows-Test): auch bei gestörter Meßdatei (logfile None) wird der Vorgang
+      #     gespeichert – vorher endete close_log dann stumm, und der Lauf fehlte ganz. Ein letzter Versuch, die Datei
+      #     wieder zu öffnen (fehlende Meßwerte aus dem Speicher); ein Dateifehler beim Abschluß wird vermerkt, der
+      #     Vorgang trotzdem gespeichert. Ohne eigene Datei dieses Laufs wird keine fremde (ältere) Datei archiviert.
+      # EN: 0.9.3.1 (third Windows test): the run is stored even with a disturbed file (logfile None) – before,
+      #     close_log then ended silently and the run was missing entirely. One last attempt to reopen the file (missing
+      #     readings from memory); a file error while closing is noted, the run is stored anyway. Without this run's own
+      #     file no foreign (older) file is archived.
+      if self.logfile is None and not self.Aufz:
+         return
+      if self.logfile is None:
+         self._datei_neu_versuchen(sofort=True)
+      if self.CGrFlag:
+         self.write_log_msg(T.t("c_alckanal2.log_abbruch_kapazitaet", "de") % self.CLadGr)
+      elif self.IGrFlag:
+         self.write_log_msg(T.t("c_alckanal2.log_abbruch_app", "de") % self.abbruch_text())
+      else:
+         l= self.logfile
+         if l is not None:
+            try:
+               l.write("#\n")
+               l.write("# Programmende\n")
+               l.write("# Zuletzt geladen:     %6.3f Ah\n" % self.CLad)
+               l.write("# Zuletzt entladen:    %6.3f Ah\n" % self.CEntl)
+               l.write("# Maximalspannung:     %6.3f V \n" % self.UMax)
+               l.write("# Minimalspannung:     %6.3f V \n" % self.UMin)
+               l.write("# Delta-Peak Spannung: %6.3f V \n" % self.DP)
+               l.flush()
+            except (EnvironmentError, ValueError) as e:
+               self._datei_fehler(e, "c_alckanal2.logdatei_abschliessen")
+      l= self.logfile
       self.logfile= None
+      if l is not None:
+         try:
+            l.close()
+         except (EnvironmentError, ValueError) as e:
+            self._datei_fehler(e, "c_alckanal2.logdatei_abschliessen")
       self.von_app= False
       self._laufend_entfernen()
       # Mac-App: Vorgang in der Akku-Datenbank vermerken
@@ -1589,7 +1909,7 @@ class cls_kanal(QtCore.QObject):
          try:
             _LE.merken(self._le_schluessel(), ergebnis, self.akku_anzeige or self.akku_nr)
          except Exception:
-            pass
+            _plog.debug("cls_kanal.close_log: letztes Ergebnis (Zusatzanzeige)", exc_info=True)
       if self.Aufz and self.akku_nr:
          self._phase_abschluss(self.IRichtg)
          self._letztes_ergebnis= ergebnis
@@ -1598,16 +1918,31 @@ class cls_kanal(QtCore.QObject):
       # Mac-App: Mitteilung bei Programmende
       if self.Aufz:
          from .kachel import mitteilung, zahl
-         wer= ("Akku %s" % self.akku_anzeige) if self.akku_anzeige else ("Kanal %d" % self.kanalnummer)
          if self.CGrFlag or self.IGrFlag:
-            mitteilung(self.geraetename+" – WARNUNG", "%s (Kanal %d): Abbruch – %s" % (wer, self.kanalnummer,
-               ("Kapazitätsgrenze %s Ah überschritten" % zahl(self.CLadGr,3)) if self.CGrFlag else self.abbruch_text(kurz=True)), "fehler")
+            grund= (T.t("c_alckanal2.kapazitaet_ueberschritten", "de") % zahl(self.CLadGr,3)) if self.CGrFlag \
+               else self.abbruch_text(kurz=True)
+            if self.akku_anzeige:
+               text= T.t("c_alckanal2.abbruch_akku", "de") % (self.akku_anzeige, self.kanalnummer, grund)
+            else:
+               text= T.t("c_alckanal2.abbruch_kanal", "de") % (self.kanalnummer, self.kanalnummer, grund)
+            mitteilung(T.t("c_alckanal2.titel_warnung", "de") % self.geraetename, text, "fehler")
          else:
-            mitteilung(self.geraetename+" – Kanal %d fertig" % self.kanalnummer, "%s: %s · geladen %s Ah · entladen %s Ah" % (
-               wer, ergebnis or dict_akku_status.get(self.AkStatus,"beendet"), zahl(self.CLad,2), zahl(self.letzte_entnahme or self.CEntl,2)), "fertig")
+            werte= (ergebnis or dict_akku_status.get(self.AkStatus, T.t("c_alckanal2.beendet", "de")), zahl(self.CLad,2),
+                    zahl(self.letzte_entnahme or self.CEntl,2))
+            if self.akku_anzeige:
+               text= T.t("c_alckanal2.fertig_akku", "de") % ((self.akku_anzeige,) + werte)
+            else:
+               text= T.t("c_alckanal2.fertig_kanal", "de") % ((self.kanalnummer,) + werte)
+            mitteilung(T.t("c_alckanal2.titel_fertig", "de") % (self.geraetename, self.kanalnummer), text, "fertig")
       # Mac-App: Pflegekette weiterschalten
-      if self.Aufz:
-         erg= getattr(self, "_letztes_ergebnis", None) or ergebnis or "beendet"
+      # Mac-App 0.9.3.1 (dritter Windows-Test): nicht, wenn die Pflege selbst den Kanal für ihren (neuen) Schritt
+      #   gestoppt hat – sonst brach „von Hand beendet“ die eben begonnene Kette ab
+      # 0.9.3.1 (third Windows test): not when the care chain itself stopped the channel for its (new) step –
+      #   otherwise "stopped by hand" aborted the chain just begun
+      pflege_stopp= getattr(self, "_pflege_stopp", False)
+      self._pflege_stopp= False
+      if self.Aufz and not pflege_stopp:
+         erg= getattr(self, "_letztes_ergebnis", None) or ergebnis or T.t("c_alckanal2.beendet", "de")
          self._letztes_ergebnis= None
          from . import pflege
          ui_call(lambda: pflege.schritt_fertig(self, erg))
@@ -1616,15 +1951,31 @@ class cls_kanal(QtCore.QObject):
          from . import lsd
          ui_call(lambda: lsd.vorgang_fertig(lsd_nr, getattr(self, "_letztes_ergebnis", None)))
 #  Mac-App: alle Gerätezugriffe laufen als Auftrag im Hintergrund-Thread ---
-   def _auftrag(self, text, arbeit, fertig=None, fehlertext="Fehler"):
+   def _vorgemerkten_stopp_ausfuehren(self):
+      """Mac-App 0.9.3.1 (vierter Windows-Test): ein während eines Auftrags (z. B. Start) über die Schnittstelle
+      gewünschter Stopp wird direkt danach ausgeführt – Stoppen ist immer sicher, auch wenn der Start scheiterte.
+      0.9.3.1 (fourth Windows test): a stop requested via the interface during a job (e.g. start) runs right after it –
+      stopping is always safe, even if the start failed."""
+      if getattr(self, "_stopp_vorgemerkt", False):
+         self._stopp_vorgemerkt= False
+         try:
+            self.do_stop()
+         except Exception:
+            _plog.exception("cls_kanal: vorgemerkter Stopp Kanal %s", self.kanalnummer)
+
+   def _auftrag(self, text, arbeit, fertig=None, fehlertext=None):
       """Führt arbeit() als Auftrag im Gerätethread aus; Ergebnis/Fehler zurück im GUI-Thread.
       Runs arbeit() as a job in the device thread; result/error handled back in the GUI thread."""
+      if fehlertext is None:
+         fehlertext= T.t("c_alckanal2.fehler", "de")
       t= self.alc7t.commthread
       if t is None or self.alc7t.status != STAT_ENABLED:
-         QtWidgets.QMessageBox.critical(self.ui,'Fehler',"Keine Verbindung zu %s." % self.geraetename)
+         QtWidgets.QMessageBox.critical(self.ui, T.t("c_alckanal2.fehler"),
+                                        T.t("c_alckanal2.keine_verbindung") % self.geraetename)
          return False
       if self.busy:
-         QtWidgets.QMessageBox.information(self.ui,'Bitte warten',"Kanal %d ist noch mit dem vorigen Befehl beschäftigt." % self.kanalnummer)
+         QtWidgets.QMessageBox.information(self.ui, T.t("c_alckanal2.bitte_warten"),
+                                           T.t("c_alckanal2.noch_beschaeftigt") % self.kanalnummer)
          return False
       self.busy= True
       self._config_menu()
@@ -1640,9 +1991,12 @@ class cls_kanal(QtCore.QObject):
                self.busy= False
                self.kwidget_busy(None)
                self._config_menu()
+               self._vorgemerkten_stopp_ausfuehren()
                from .kachel import mitteilung
-               mitteilung(self.geraetename+" – FEHLER Kanal %d" % self.kanalnummer, "%s: %s" % (fehlertext, msg), "fehler")
-               QtWidgets.QMessageBox.critical(self.ui,'Fehler',"%s (Kanal %d): %s" % (fehlertext, self.kanalnummer, msg))
+               mitteilung(T.t("c_alckanal2.titel_fehler", "de") % (self.geraetename, self.kanalnummer),
+                          T.KText.verbinden([T.Wort(fehlertext), T.Wort(str(msg))], ": "), "fehler")
+               QtWidgets.QMessageBox.critical(self.ui, T.t("c_alckanal2.fehler"), T.t("c_alckanal2.fehler_kanal") % (
+                  T.uebersetzen(fehlertext), self.kanalnummer, T.uebersetzen(msg)))
                if fertig: fertig(False)
             ui_call(f)
             return
@@ -1652,6 +2006,15 @@ class cls_kanal(QtCore.QObject):
             self.kwidget_busy(None)
             self.show_conf()
             self._config_menu()
+            # Mac-App 0.9.3.1 (fünfter Windows-Test): bei vorgemerktem Stopp zuerst stoppen und der Kette (Lotse:
+            # programmieren → Programm → Start) „nicht weiter“ melden – sonst begann fertig(True) schon den nächsten
+            # Auftrag und der Stopp wurde auf dem wieder belegten Kanal abgewiesen.
+            # 0.9.3.1 (fifth Windows test): with a queued stop, stop first and tell the chain "do not continue" –
+            # otherwise fertig(True) already began the next job and the stop was refused on the busy channel.
+            if getattr(self, "_stopp_vorgemerkt", False):
+               self._vorgemerkten_stopp_ausfuehren()
+               if fertig: fertig(False)
+               return
             if fertig: fertig(True)
          ui_call(f)
       t.auftrag(job, text)
@@ -1682,27 +2045,33 @@ class cls_kanal(QtCore.QObject):
          if time.monotonic() >= ende:
             break
          time.sleep(0.1)
-      raise Rs232Error("Gerät bestätigt die Einstellung nicht")
+      raise Rs232Error(T.t("c_alckanal2.nicht_bestaetigt", "de"))
 
 #  Neue Konfiguration für Kanal einstellen ---
    def kanal_programmieren(self, config, fertig=None):
       """Schreibt Akkutyp, Zellen, Kapazität, Ströme (und Zusatzwerte) in den Kanal; setzt Programm „Laden“.
       Writes battery type, cells, capacity, currents (and extra values) to the channel; sets program "Laden"."""
-      self.reset_vars()
-      # Mac-App 3.2.1: Formierstrom und Pause für die Laufzeitschätzung merken / remember for the runtime estimate
-      self.IForm= config.get('IForm') or None
-      self.PauseMin= config.get('Pause')
-      self.Progr= PROG_LADEN
-      self.KanStatus=KSTAT_INAKTIV
+      # DE: Mac-App 0.9.3.1 (dritter Windows-Test): offene Aufzeichnung abschließen und Zurücksetzen erst im Auftrag
+      #     (Gerätefaden, zwischen zwei Abfragen) – nie im Bedienfaden mitten in messung().
+      # EN: 0.9.3.1 (third Windows test): close an open recording and reset only inside the job (device thread, between
+      #     two polls) – never in the GUI thread in the middle of messung().
       co= self.alc7t.commobject
       def arbeit():
          """Schreibt alle Werte in das Gerät (Gerätethread). / writes all values to the device (device thread)."""
+         self._vorige_aufzeichnung_abschliessen()
+         self.reset_vars()
+         # Mac-App 3.2.1: Formierstrom und Pause für die Laufzeitschätzung merken / remember for the runtime estimate
+         self.IForm= config.get('IForm') or None
+         self.PauseMin= config.get('Pause')
+         self.Progr= PROG_LADEN
+         self.KanStatus=KSTAT_INAKTIV
          co.write_AKTyp(self.kanalnummer,config['AKTyp'])
          co.write_AnzZellen(self.kanalnummer,config['AnzZellen'])
          co.write_CNenn(self.kanalnummer,config['CNenn'])
          co.write_ILad(self.kanalnummer,config['ILad'])
          co.write_IEntl(self.kanalnummer,config['IEntl'])
-         if hasattr(co, "write_Zusatz") and any(k in config for k in ('IForm','Pause','Vollfaktor','Aktivator','Fuehler')):
+         if hasattr(co, "write_Zusatz") and ('IForm' in config or 'Pause' in config or 'Vollfaktor' in config
+                                             or 'Aktivator' in config or 'Fuehler' in config):
             # Mac-App 3.0: ALC 8xxx – Formierstrom, Pause, Vollfaktor, Aktivator / additional values
             co.write_Zusatz(self.kanalnummer, iform=config.get('IForm') or None,
                             pause=(config['Pause']*60 if 'Pause' in config else None),
@@ -1714,8 +2083,8 @@ class cls_kanal(QtCore.QObject):
          self._spannung_auffrischen(co)
          self.von_app= True
          self._korrektur_melden()
-      return self._auftrag("Programmiere Kanal %d …" % self.kanalnummer, arbeit, fertig,
-                           "Kanalkonfiguration kann nicht eingestellt werden")
+      return self._auftrag(T.t("c_alckanal2.programmiere", "de") % self.kanalnummer, arbeit, fertig,
+                           T.t("c_alckanal2.konfiguration_einstellen_fehler", "de"))
 
    def _korrektur_melden(self):
       """Mac-App 3.0: vom Gerät korrigierte Werte anzeigen (ALC 8xxx meldet sie im Echo des P-Befehls).
@@ -1723,9 +2092,11 @@ class cls_kanal(QtCore.QObject):
       try:
          t= self.alc7t.commobject.korrektur_text(self.kanalnummer)
       except Exception:
+         _plog.debug("cls_kanal._korrektur_melden: Korrekturtext optional", exc_info=True)
          t= ""
       if t:
-         ui_call(lambda: QtWidgets.QMessageBox.warning(self.ui, "%s – Kanal %d" % (self.geraetename, self.kanalnummer), t))
+         ui_call(lambda: QtWidgets.QMessageBox.warning(self.ui, T.t("c_alckanal2.geraet_kanal") % (
+            self.geraetename, self.kanalnummer), t))
 
    def _vorlagen_menue(self):
       """Füllt das Untermenü mit Akkutyp-Vorlagen (nur passende Chemie wählbar).
@@ -1739,7 +2110,7 @@ class cls_kanal(QtCore.QObject):
          vs= []
       info= getattr(self.alc7t, "info", None)
       if not vs:
-         a= m.addAction("(keine Akkutypen angelegt – Akkus → Akkutypen …)"); a.setEnabled(False); return
+         a= m.addAction(T.t("c_alckanal2.keine_akkutypen")); a.setEnabled(False); return
       frei= self.status == STAT_ENABLED and self.KanStatus != KSTAT_AKTIV and not self.busy
       for v in vs:
          a= m.addAction("%s – %d × %s, %s Ah" % (v["name"], v["zellen"], dict_akku_typ.get(v["akkutyp"], "?"), ("%.3f" % v["cnenn"]).replace(".", ",")))
@@ -1747,7 +2118,7 @@ class cls_kanal(QtCore.QObject):
          geht= info is None or v["akkutyp"] in info.akkutypen
          a.setEnabled(frei and geht)
          if not geht:
-            a.setToolTip("Diese Akku-Chemie kann %s nicht." % self.geraetename)
+            a.setToolTip(T.t("c_alckanal2.chemie_nicht") % self.geraetename)
          a.triggered.connect(lambda chk=False, vid=v["id"]: self.vorlage_anwenden(vid))
 
    def vorlage_anwenden(self, vorlage_id, fertig=None):
@@ -1760,13 +2131,42 @@ class cls_kanal(QtCore.QObject):
          return False
       try:
          alc= akkudb._ALC[0]
-      except Exception:
+      except (ImportError, IndexError, AttributeError):
+         _plog.debug("cls_kanal.vorlage_anwenden", exc_info=True)
          alc= None
       e= EMP.empfehlen(v, self.schluessel, alc)
       config= dict(AKTyp=v["akkutyp"], AnzZellen=v["zellen"], CNenn=v["cnenn"], ILad=e["ilad"], IEntl=e["ientl"],
                    Beschreibung=v["name"])
       self.Beschreibung= v["name"]
       return self.kanal_programmieren(config, fertig)
+
+   def _entnahme_pruefen(self):
+      """DE: Mac-App 0.9.3.1: Akku-Entnahme an einem inaktiven Kanal über die Spannung erkennen. Manche Geräte (ALC
+      7000) melden nach dem Ende weiter „voll“/„leer“, auch ohne Akku. Fällt die Spannung unter ENTNAHME_U, ist der
+      Akku draußen: Zustand „kein Akku“, gemerktes Ergebnis und nur angezeigter (nicht zugeordneter) Akku vergessen.
+      Steigt sie danach wieder, steckt ein neuer Akku: Zustand „angeschlossen“ statt des alten „voll“. Ein aktiver
+      Kanal setzt das zurück. Im Meßfaden, liest nichts zusätzlich vom Gerät.
+      EN: 0.9.3.1: detect battery removal on an inactive channel by its voltage. Some devices (ALC 7000) keep
+      reporting "full"/"empty" after the end, even without a battery. If the voltage drops below ENTNAHME_U the
+      battery is out: state "no battery", forget the remembered result and the merely shown (unassigned) battery.
+      If it rises again a new battery is inserted: state "connected" instead of the old "full". An active channel
+      resets this. In the measuring thread, reads nothing extra from the device."""
+      if self.KanStatus == KSTAT_AKTIV:
+         self._entnommen= False
+         return
+      if self.UMess < ENTNAHME_U and not getattr(self, "_entnommen", False):
+         self._entnommen= True
+         if not self.akku_nr and self.akku_anzeige:
+            self.akku_anzeige= ""; self.Beschreibung= ""
+         self.entnahme_quittiert= False
+      if getattr(self, "_entnommen", False) and self.AkStatus in (AKSTAT_AKKU_VOLL, AKSTAT_AKKU_LEER):
+         self.AkStatus= AKSTAT_KEIN_AKKU if self.UMess < ENTNAHME_U else AKSTAT_AKKU_ANG
+      if getattr(self, "_entnommen", False):
+         try:
+            from . import letztes_ergebnis as _LE
+            _LE.pruefen(self._le_schluessel(), self.KanStatus, AKSTAT_KEIN_AKKU)
+         except Exception:
+            _plog.debug("cls_kanal._entnahme_pruefen: Entnahme-Hinweis", exc_info=True)
 
    def _spannung_auffrischen(self, co):
       """Mac-App 0.8.9: reset_vars() setzt UMess auf 0; ohne frischen Meßwert prüfte do_start() die Akkuspannung nur,
@@ -1778,7 +2178,7 @@ class cls_kanal(QtCore.QObject):
       try:
          self.UMess= co.read_Mess(self.kanalnummer)[0] / 1000
       except Exception:
-         pass
+         _plog.debug("cls_kanal._spannung_auffrischen: Spannung nachlesen (serielle Zugriffe:", exc_info=True)
 
 #  Kanal konfigurieren
    def do_config_kanal(self):
@@ -1787,10 +2187,16 @@ class cls_kanal(QtCore.QObject):
 #  Neues Programm für eine Kanal einstellen, Kanal bleibt inaktiv ---
    def do_config_program(self,programm, fertig=None):
       """Programm im Gerät einstellen, Kanal bleibt inaktiv. / sets the program on the device; channel stays inactive."""
-      self.reset_vars()
+      # DE: Mac-App 0.9.3.1 (dritter Windows-Test): offene Aufzeichnung abschließen und Zurücksetzen erst im Auftrag
+      #     (Gerätefaden, zwischen zwei Abfragen) – nie im Bedienfaden mitten in messung().
+      # EN: 0.9.3.1 (third Windows test): close an open recording and reset only inside the job (device thread, between
+      #     two polls) – never in the GUI thread in the middle of messung().
       co= self.alc7t.commobject
+      akku_befehl= self._akku_beim_befehl()
       def arbeit():
          """Programm schreiben und Bestätigung abwarten. / write program and wait for confirmation."""
+         self._vorige_aufzeichnung_abschliessen(akku_befehl)
+         self.reset_vars()
          co.write_Progr(self.kanalnummer,programm)
          self._warte_auf(co.read_Progr, programm)
          self.Progr=programm
@@ -1805,8 +2211,8 @@ class cls_kanal(QtCore.QObject):
                and self.kwidget._wahl == programm:
             self.kwidget.wahl_verwerfen()
          if fertig: fertig(ok)
-      return self._auftrag("Stelle Programm für Kanal %d ein …" % self.kanalnummer, arbeit, danach,
-                           "Kann Ladeprogramm nicht einstellen")
+      return self._auftrag(T.t("c_alckanal2.stelle_programm", "de") % self.kanalnummer, arbeit, danach,
+                           T.t("c_alckanal2.programm_einstellen_fehler", "de"))
 
 # Eingestelltes Programm des Kanals starten
    def do_start(self, fertig=None, soll_progr=None):
@@ -1820,14 +2226,14 @@ class cls_kanal(QtCore.QObject):
       sperre= self._schreibsperre_grund()
       if sperre:
          from . import texte as _T
-         QtWidgets.QMessageBox.critical(self.ui, 'Fehler', _T.uebersetzen("%s (Kanal %d): %s") % (
-            _T.uebersetzen("Kann Ladeprogramm nicht starten"), self.kanalnummer, _T.uebersetzen(sperre)))
+         QtWidgets.QMessageBox.critical(self.ui, _T.t("c_alckanal2.fehler"), _T.t("c_alckanal2.fehler_kanal") % (
+            _T.t("c_alckanal2.programm_starten_fehler"), self.kanalnummer, _T.uebersetzen(sperre)))
          if fertig: fertig(False)
          return False
       meldungen= self.alc7t.commobject.start_pruefen(self)
       if not meldungen == "" :
          mb = cls_AlcMessageBox()
-         mb.setText("Fehler bei der Prüfung")
+         mb.setText(T.t("c_alckanal2.pruefung_fehler"))
          mb.setDetailedText(meldungen)
          mb.exec()
          if fertig: fertig(False)
@@ -1838,8 +2244,12 @@ class cls_kanal(QtCore.QObject):
       if not self._erststart_rueckfrage():
          if fertig: fertig(False)
          return False
-      self.reset_vars()
+      # DE: Mac-App 0.9.3.1 (dritter Windows-Test): offene Aufzeichnung abschließen und Zurücksetzen erst im Auftrag
+      #     (Gerätefaden, zwischen zwei Abfragen) – nie im Bedienfaden mitten in messung().
+      # EN: 0.9.3.1 (third Windows test): close an open recording and reset only inside the job (device thread, between
+      #     two polls) – never in the GUI thread in the middle of messung().
       co= self.alc7t.commobject
+      akku_befehl= self._akku_beim_befehl()
       # Mac-App 0.5.1: Sicherheitsnetz – das Gewollte merken, vor dem Start das Geräteprogramm prüfen und nach dem
       # Start alle Einstellungen vom Gerät zurücklesen und vergleichen
       # safety net: remember what is wanted, check the device program before start, read back and compare after
@@ -1849,14 +2259,23 @@ class cls_kanal(QtCore.QObject):
       def arbeit():
          """Programm prüfen, Kanal aktivieren, Einstellungen zurücklesen und vergleichen.
          Checks the program, activates the channel, reads back and compares settings."""
+         self._vorige_aufzeichnung_abschliessen(akku_befehl)
+         self.reset_vars()
          vorher= co.read_Progr(self.kanalnummer)
          if vorher != soll["Progr"]:
             self.Progr= vorher
-            raise Rs232Error("Im Gerät ist %s eingestellt, gewählt war %s – nicht gestartet. Bitte Auswahl prüfen." % (
+            raise Rs232Error(T.t("c_alckanal2.programm_abweichend", "de") % (
                dict_programme.get(vorher, "?"), dict_programme.get(soll["Progr"], "?")))
          co.write_KanAktivieren(self.kanalnummer,1)
          self._warte_auf(co.read_KanStatus, 1)
          self.KanStatus=1
+         # DE: Mac-App 0.9.3.1 (Gerätetest 28.12.): die App hat gestartet – auch ohne vorheriges Programmieren (gleiches
+         #     Programm, Start nach dem Beenden des Endstufen-Partners). Vorher blieb von_app nach dem letzten Ende
+         #     False → die Kachel meldete „am Gerät gestartet – Einstellungen vom Gerät gelesen“.
+         # EN: 0.9.3.1 (device test): the app started it – also without programming first (same program, start after
+         #     ending the output-stage partner). Before, von_app stayed False after the last end → the tile said
+         #     "started on the device – settings read from the device".
+         self.von_app= True
          # Mac-App 0.9.2: Start merken, bis eine Aufzeichnung beginnt oder der Kanal wieder inaktiv ist
          # 0.9.2: remember the start until a recording begins or the channel is inactive again
          self._start_offen= dict(zeit=datetime.datetime.now(), progr=soll["Progr"])
@@ -1865,7 +2284,7 @@ class cls_kanal(QtCore.QObject):
          try:
             self.readconfig()
          except KanalError as e:
-            self._start_abweichung= ["Einstellungen ließen sich nach dem Start nicht zurücklesen (%s)" % getattr(e, "add_msg", e)]
+            self._start_abweichung= [T.t("c_alckanal2.zuruecklesen_fehler", "de") % getattr(e, "add_msg", e)]
             return
          self._start_abweichung= start_vergleich(soll, self)
       def danach(ok):
@@ -1873,8 +2292,8 @@ class cls_kanal(QtCore.QObject):
          if ok and self._start_abweichung:
             self._abweichung_melden(list(self._start_abweichung))
          if fertig: fertig(ok)
-      return self._auftrag("Starte Kanal %d …" % self.kanalnummer, arbeit, danach,
-                           "Kann Ladeprogramm nicht starten")
+      return self._auftrag(T.t("c_alckanal2.starte", "de") % self.kanalnummer, arbeit, danach,
+                           T.t("c_alckanal2.programm_starten_fehler", "de"))
 
    def _schreibsperre_grund(self):
       """Mac-App 0.9.2: "" = Schreiben erlaubt; sonst der Sperrtext (ungeprüfter Treiber ohne Freigabe für dieses
@@ -1922,12 +2341,13 @@ class cls_kanal(QtCore.QObject):
    def _abweichung_melden(self, liste):
       """Mac-App 0.5.1: Abweichung nach dem Start deutlich melden, auf Wunsch stoppen. / report the mismatch after start, offer to stop."""
       from .kachel import mitteilung
-      text= "Das Gerät meldet nach dem Start andere Einstellungen als gewählt:\n\n• " + "\n• ".join(liste) + \
-            "\n\nDie Anzeige zeigt jetzt die Werte aus dem Gerät."
-      mitteilung(self.geraetename+" – Kanal %d: Einstellungen weichen ab" % self.kanalnummer, "; ".join(liste), "fehler")
-      mb= QtWidgets.QMessageBox(QtWidgets.QMessageBox.Warning, "%s – Kanal %d" % (self.geraetename, self.kanalnummer), text)
-      stopp= mb.addButton("Kanal stoppen", QtWidgets.QMessageBox.DestructiveRole)
-      mb.addButton("Weiterlaufen lassen", QtWidgets.QMessageBox.AcceptRole)
+      text= T.t("c_alckanal2.abweichung_text") % "\n• ".join(T.uebersetzen(x) for x in liste)
+      mitteilung(T.t("c_alckanal2.titel_abweichung", "de") % (self.geraetename, self.kanalnummer), "; ".join(liste),
+                 "fehler")
+      mb= QtWidgets.QMessageBox(QtWidgets.QMessageBox.Warning, T.t("c_alckanal2.geraet_kanal") % (
+         self.geraetename, self.kanalnummer), text)
+      stopp= mb.addButton(T.t("c_alckanal2.kanal_stoppen"), QtWidgets.QMessageBox.DestructiveRole)
+      mb.addButton(T.t("c_alckanal2.weiterlaufen"), QtWidgets.QMessageBox.AcceptRole)
       mb.setDefaultButton(stopp)
       mb.exec()
       if mb.clickedButton() is stopp:
@@ -1941,9 +2361,8 @@ class cls_kanal(QtCore.QObject):
       # Mac-App 0.9.2: QtWidgets aus dem Modulkopf (PySide6 oder PyQt5) statt fest PySide6 nachzuladen
       # Mac app 0.9.2: QtWidgets from the module header (PySide6 or PyQt5) instead of hard-importing PySide6
       if getattr(self.alc7t, "treibertest", None) is not None:
-         QtWidgets.QMessageBox.information(None, "Start" if starten else "Stopp",
-                                           "Abfrage pausiert – Treibertest läuft. Start/Stopp an diesem Gerät ist "
-                                           "gesperrt, bis der Treibertest geschlossen ist.")
+         QtWidgets.QMessageBox.information(None, T.t("knopf.start" if starten else "knopf.stopp"),
+                                           T.t("c_alckanal2.treibertest_gesperrt"))
          return False
       co= self.alc7t.commobject
       if not hasattr(co, "start_rueckfrage"):
@@ -1951,10 +2370,10 @@ class cls_kanal(QtCore.QObject):
       try:
          text= co.start_rueckfrage(self.kanalnummer, starten)
       except Exception as e:
-         text= "Die anderen Schächte ließen sich nicht abfragen (%s).\nFortfahren?" % e
+         text= T.t("c_alckanal2.schaechte_fehler") % e
       if not text:
          return True
-      a= QtWidgets.QMessageBox.question(None, "Start" if starten else "Stopp", text,
+      a= QtWidgets.QMessageBox.question(None, T.t("knopf.start" if starten else "knopf.stopp"), text,
                                         QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No, QtWidgets.QMessageBox.No)
       if a != QtWidgets.QMessageBox.Yes:
          return False
@@ -1982,14 +2401,26 @@ class cls_kanal(QtCore.QObject):
          from . import ereignisse
          ereignisse.stopp_merken("g%d" % int(getattr(self.alc7t, "nr", 1) or 1), self.kanalnummer)
       except Exception:
-         pass
+         _plog.warning("cls_kanal.do_stop: Stopp-Vermerk fehlt, dadurch evtl. falsche Ereignismeldung", exc_info=True)
       def arbeit():
          """Kanal deaktivieren und Bestätigung abwarten. / deactivate channel and wait for confirmation."""
          co.write_KanAktivieren(self.kanalnummer,0)
          self._warte_auf(co.read_KanStatus, 0)
          self.KanStatus=0
-      return self._auftrag("Beende Kanal %d …" % self.kanalnummer, arbeit, fertig,
-                           "Kann Ladeprogramm nicht beenden")
+         # DE: Mac-App 0.9.3.1 (dritter Windows-Test): Aufzeichnung gleich hier abschließen (Gerätefaden) – nicht erst bei
+         #     der nächsten Abfrage (bis zu ~9 s später). Ein sofortiger Neustart findet so einen sauber beendeten Lauf
+         #     vor, genau wie nach längerem Warten.
+         # EN: 0.9.3.1 (third Windows test): close the recording right here (device thread) – not only at the next poll
+         #     (up to ~9 s later). An immediate restart thus finds a cleanly finished run, just as after a longer wait.
+         try:
+            self._aufzeichnung_beenden()
+            self._datei_meldung_abgeben()
+         except Exception:
+            # der Stopp selbst ist bestätigt; Aufz ist trotzdem False / the stop itself is confirmed; Aufz is False
+            _plog.exception("cls_kanal.do_stop: Aufzeichnung abschließen, Kanal %s", self.kanalnummer)
+         self.show_mess()
+      return self._auftrag(T.t("c_alckanal2.beende", "de") % self.kanalnummer, arbeit, fertig,
+                           T.t("c_alckanal2.programm_beenden_fehler", "de"))
 #
 #  Messwertfenster für Kanal öffnen ---
 #
@@ -2007,12 +2438,13 @@ def start_vergleich(soll, kanal):
    Ströme und Kapazität mit 2 mA bzw. 2 mAh Toleranz (Rundung im Gerät). / readable mismatches after start."""
    aus= []
    if soll["Progr"] != kanal.Progr:
-      aus.append("Programm: gewählt %s, im Gerät %s" % (dict_programme.get(soll["Progr"], "?"), dict_programme.get(kanal.Progr, "?")))
+      aus.append(T.t("c_alckanal2.abw_programm", "de") % (dict_programme.get(soll["Progr"], "?"), dict_programme.get(kanal.Progr, "?")))
    if soll["AKTyp"] != kanal.AKTyp:
-      aus.append("Akkutyp: gewählt %s, im Gerät %s" % (dict_akku_typ.get(soll["AKTyp"], "?"), dict_akku_typ.get(kanal.AKTyp, "?")))
+      aus.append(T.t("c_alckanal2.abw_akkutyp", "de") % (dict_akku_typ.get(soll["AKTyp"], "?"), dict_akku_typ.get(kanal.AKTyp, "?")))
    if soll["AnzZellen"] != kanal.AnzZellen:
-      aus.append("Zellen: gewählt %s, im Gerät %s" % (soll["AnzZellen"], kanal.AnzZellen))
-   for k, name, einheit in (("CNenn", "Nennkapazität", "Ah"), ("ILad", "Ladestrom", "A"), ("IEntl", "Entladestrom", "A")):
+      aus.append(T.t("c_alckanal2.abw_zellen", "de") % (soll["AnzZellen"], kanal.AnzZellen))
+   for k, schl in (("CNenn", "c_alckanal2.abw_kapazitaet"), ("ILad", "c_alckanal2.abw_ladestrom"),
+                   ("IEntl", "c_alckanal2.abw_entladestrom")):
       if abs(float(soll[k] or 0) - float(getattr(kanal, k) or 0)) > 0.002:
-         aus.append("%s: gewählt %.3f %s, im Gerät %.3f %s" % (name, soll[k], einheit, getattr(kanal, k), einheit))
+         aus.append(T.t(schl, "de") % (soll[k], getattr(kanal, k)))
    return aus

@@ -12,10 +12,17 @@
 import os
 
 from PySide6 import QtCore, QtGui, QtWidgets
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 
-KNOPF_SPEICHERN = "Speichern"
-KNOPF_OEFFNEN = "Speichern und öffnen"
-TASTE_TEXT = "Ziffernblock-Enter oder %s+Return" % ("⌘" if QtCore.QSysInfo.productType() == "macos" else "Strg")
+KNOPF_SPEICHERN = T.KText("knopf.speichern")
+KNOPF_OEFFNEN = T.KText("c_speichern.speichern_oeffnen_knopf")
+TASTE_TEXT = T.KText("c_speichern.taste_text") % ("⌘" if QtCore.QSysInfo.productType() == "macos" else
+                                                 T.t("c_speichern.strg", "de"))
+
+
+def _taste_text():
+   """Mac-App 0.9.3.1: Tastenhinweis in der Desktop-Sprache. / key hint in the desktop language."""
+   return T.t("c_speichern.taste_text") % ("⌘" if QtCore.QSysInfo.productType() == "macos" else T.t("c_speichern.strg"))
 
 
 def dialog(parent, titel, vorschlag, filter_="", endung=""):
@@ -33,7 +40,7 @@ def dialog(parent, titel, vorschlag, filter_="", endung=""):
    dlg.setAcceptMode(QtWidgets.QFileDialog.AcceptSave)
    dlg.setFileMode(QtWidgets.QFileDialog.AnyFile)
    dlg.setLabelText(QtWidgets.QFileDialog.Accept, KNOPF_SPEICHERN)
-   dlg.setLabelText(QtWidgets.QFileDialog.Reject, "Abbrechen")
+   dlg.setLabelText(QtWidgets.QFileDialog.Reject, T.t("knopf.abbrechen"))
    if endung:
       dlg.setDefaultSuffix(endung.lstrip("."))
    dlg.selectFile(os.path.basename(vorschlag))
@@ -41,13 +48,12 @@ def dialog(parent, titel, vorschlag, filter_="", endung=""):
    box = dlg.findChild(QtWidgets.QDialogButtonBox)
    knopf = QtWidgets.QPushButton(KNOPF_OEFFNEN)
    knopf.setAutoDefault(False)
-   knopf.setToolTip("Datei speichern und gleich im Standardprogramm öffnen (%s).\n"
-                    "„Speichern“ (Return) speichert nur." % TASTE_TEXT)
+   knopf.setToolTip(T.t("c_speichern.oeffnen_tip") % _taste_text())
    if box is not None:
       box.addButton(knopf, QtWidgets.QDialogButtonBox.ActionRole)
       s = box.button(QtWidgets.QDialogButtonBox.Save) or box.button(QtWidgets.QDialogButtonBox.Open)
       if s is not None:
-         s.setToolTip("Nur speichern (Return). „%s“: %s." % (KNOPF_OEFFNEN, TASTE_TEXT))
+         s.setToolTip(T.t("c_speichern.speichern_tip") % (T.t("c_speichern.speichern_oeffnen_knopf"), _taste_text()))
 
    def und_oeffnen():
       """Merkt „öffnen“ vor und speichert wie der normale Knopf. / marks "open" and saves like the normal button."""

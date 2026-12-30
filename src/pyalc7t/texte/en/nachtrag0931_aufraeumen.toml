@@ -1,0 +1,41 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3.1: Aufräumversion (Fehlerbehebungen, API Englisch, Kosmetik) – Englisch
+# Mathias Akku-Werkzeug – supplement 0.9.3.1: clean-up release (fixes, API English, cosmetics) – English
+#
+# [aufr0931] Schlüsseltexte (texte.t / KText). / key texts (texte.t / KText).
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[aufr0931]
+umbau_titel = "Database not upgraded"
+umbau_verweigert = "The battery database is not used in this run: no backup could be made before its upgrade, and upgrading without a backup was declined ({pfad}). Please check free space and the backup folder (Settings → Backup) and restart the program."
+umbau_frage_titel = "Upgrade the database without a backup?"
+umbau_frage = "The battery database has to be upgraded for this version, but no backup could be made anywhere beforehand (check free space or the backup folder).\n\nUpgrade without a backup? The upgrade happens in one step: it either succeeds completely or the database stays as it was.\n\nNo: the database is not used in this run.\n\n{pfad}"
+umbau_rueckfrage_offen = "The battery database is still waiting for the answer to the question “Upgrade without a backup?”."
+umbau_ohne_sicherung_titel = "Database upgraded without a backup"
+umbau_ohne_sicherung = "No backup of the battery database could be made anywhere before its upgrade. It was upgraded anyway, protected in one step: it either succeeds completely or the database stays as it was ({pfad}). Please check free space and the backup folder."
+umbau_gescheitert_titel = "Database upgrade failed"
+umbau_gescheitert = "The upgrade of the battery database failed and was rolled back completely, the database is unchanged ({pfad}). Reason: {grund}. {tun} The next attempt follows after one minute at the earliest."
+umbau_tun_voll = "Please free up space on the drive."
+umbau_tun_belegt = "The database is currently in use by another program – please close other programs using it."
+umbau_tun_schreibschutz = "The database is write-protected – please check the folder's write permissions."
+umbau_tun_sonst = "Please look at the program log and restart the program; if that does not help, restore a backup."
+sicherung_ersatzort_titel = "Backup before the database upgrade"
+sicherung_ersatzort = "The backup made before the database upgrade is stored in {pfad} as a fallback. Please copy it to a safe place – the system may empty this folder."
+vorgang_titel = "Process not saved"
+vorgang_nicht_gespeichert = "The process of battery {nummer} could not be stored in the database. It has been queued and will be added on the next save; details are in the log."
+konfig_json = "Cannot convert the configuration to JSON"
+konfig_schreiben = "Configuration file cannot be written"
+praxis_abbruch_pruefen = "{text} – the channel could not be stopped safely; please check the channel on the device and stop it by hand if needed."
+# Schnittstelle (?lang=en vollständig englisch) / interface (?lang=en fully English)
+api_drucken_aus = "Printing via the interface is switched off (Interfaces → HTTP: “Allow printing”)"
+api_recht_akkus = "Permission “create batteries” missing (token: Interfaces → HTTP → “Allow creating batteries …”)"
+api_typ_angelegt = "Battery type created"
+api_kopplung_hinweis = "Scan in the Android app under “Connection” → “Connect with code”. Valid for 10 minutes and only once."
+api_gekoppelt_als = "Paired as user “{benutzer}”"
+api_stoppen_fehlgeschlagen = "Stopping failed"
+api_neue_ca = "New certificate authority created – please trust it again on all devices"
+api_neues_zertifikat = "Server certificate created anew"
+kopplung_http_aus = "The HTTP interface is off (Interfaces → HTTP / web page)."
+kopplung_heimnetz_aus = "“Also reachable from the home network” is off – so the phone cannot reach the computer (Interfaces → HTTP / web page)."
+kopplung_code_unbekannt = "Pairing code unknown, already used or expired – please show a new one"

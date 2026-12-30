@@ -17,6 +17,9 @@
 # (never touched by updates); same id replaces; field comparison and confirmation when the catalogue version
 # rises. Import TOML/CSV/accu.alc/ISI-XLSX, export TOML/CSV; mapping to device types via driver files.
 #
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
+from .alcconfig import AlcConfigError as _AlcConfigError
 import csv
 import datetime
 import io
@@ -28,6 +31,7 @@ import zipfile
 import xml.etree.ElementTree as ET
 
 from .alccore import *
+from . import texte as _T   # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 
 # Lizenz der mitgelieferten Sammlung (gilt auch für exportierte Vorlagen daraus)
 # licence of the built-in collection (also applies to templates exported from it)
@@ -55,16 +59,14 @@ SCHLUESSEL_VON_TYP[AKKU_TYP_NICD_NIMH] = "nimh"
 
 # Klarnamen für Auswahllisten: 4,20-V-Zellen sind „Li-4.2“ (lipo), NICHT Li-4.1
 # clear names for selection lists: 4.20 V cells are "Li-4.2" (lipo), NOT Li-4.1
-TYP_LANG = {"nicd": "NiCd", "nimh": "NiMH", "liion": "Li-Ion 4,10 V (am Gerät „Li-4.1“, selten)",
-            "lipo": "Li-Ion/LiPo 4,20 V (am Gerät „Li-4.2“ – heutige 18650/21700)",
-            "li435": "LiHV 4,35 V (am Gerät „Li-4.35“)", "lifepo4": "LiFePO4 3,65 V", "nizn": "NiZn",
-            "blei": "Blei (Säure/Gel)", "agm": "Blei AGM/CA",
-            "lto": "LTO Lithiumtitanat 2,70–2,80 V (kein ALC-Gerät)",
-            "naion": "Natrium-Ionen (vorbereitet, kein ALC-Gerät)"}
-LTO_HINWEIS = ("LTO (Lithiumtitanat): Ladeschluß 2,70–2,80 V, Nennspannung 2,3–2,4 V, Entladeschluß 1,5–1,8 V je Zelle. "
-               "Kein ALC-Gerät hat dafür ein Ladeverfahren – keinesfalls als Li-Ion, LiPo oder LiFePO4 laden.")
-LI_HINWEIS = ("Heutige Li-Ion-Rundzellen (18650, 21700 …) laden auf 4,20 V – am Ladegerät ist das „Li-4.2“ "
-              "(LiPo), nicht „Li-4.1“. Li-4.1 nur, wenn das Datenblatt ausdrücklich 4,10 V Ladeschluß nennt.")
+TYP_LANG = {"nicd": "NiCd", "nimh": "NiMH", "liion": _T.t("c_akkukatalog.li_ion_4_10", "de"),
+            "lipo": _T.t("c_akkukatalog.li_ion_lipo_4", "de"),
+            "li435": _T.t("c_akkukatalog.lihv_4_35_v", "de"), "lifepo4": "LiFePO4 3,65 V", "nizn": "NiZn",
+            "blei": _T.t("c_akkukatalog.blei_saeure_gel", "de"), "agm": _T.t("c_akkukatalog.blei_agm_ca", "de"),
+            "lto": _T.t("c_akkukatalog.lto_lithiumtitanat_2_70", "de"),
+            "naion": _T.t("c_akkukatalog.natrium_ionen_vorbereitet_kein", "de")}
+LTO_HINWEIS = (_T.t("c_akkukatalog.lto_lithiumtitanat_ladeschluss_2", "de"))
+LI_HINWEIS = (_T.t("c_akkukatalog.heutige_li_ion_rundzellen", "de"))
 
 # Spannung je Zelle: plausibler Bereich der Nennspannung / plausible nominal voltage per cell
 U_ZELLE = {"nicd": (1.1, 1.3), "nimh": (1.1, 1.3), "liion": (3.5, 3.8), "lipo": (3.5, 3.9), "li435": (3.7, 4.0),
@@ -75,7 +77,7 @@ U_ZELLE = {"nicd": (1.1, 1.3), "nimh": (1.1, 1.3), "liion": (3.5, 3.8), "lipo": 
 # Ladeschluß je Zelle (Soll, Bereich) für die Prüfung / end-of-charge per cell (nominal, range) for checks
 U_LADESCHLUSS = {"liion": (4.10, (4.07, 4.13)), "lipo": (4.20, (4.17, 4.23)), "li435": (4.35, (4.32, 4.40)),
                  "lifepo4": (3.65, (3.50, 3.70)), "lto": (2.75, (2.65, 2.85))}
-SICHERHEIT = ("datenblatt", "herstellerseite", "händlerangabe", "haendlerangabe", "datenbank", "generisch", "nutzer",
+SICHERHEIT = ("datenblatt", "herstellerseite", _T.kennung("händlerangabe"), "haendlerangabe", "datenbank", "generisch", "nutzer",
               "import")
 # Mac-App 3.4: „datenbank“ = Werte aus einer offenen Zelldatenbank (z. B. ISI/TUM, CC BY 4.0), nicht direkt
 # aus dem Datenblatt / values from an open cell database, not directly from the data sheet
@@ -84,53 +86,54 @@ SICHERHEIT = ("datenblatt", "herstellerseite", "händlerangabe", "haendlerangabe
 # (Zuordnung wie in der Recherche: geflutet/EFB/Gel → Blei; AGM, Ca/Ca, Reinblei-Vlies/TPPL → AGM/CA)
 TECHNIK_TYP = {"nass": "blei", "naß": "blei", "efb": "blei", "gel": "blei",
                "nass-ca": "agm", "ca-ca": "agm", "agm": "agm", "tppl": "agm", "reinblei-vlies": "agm"}
-TECHNIK_LANG = {"nass": "Naß (geflutet)", "naß": "Naß (geflutet)", "efb": "EFB (Enhanced Flooded)", "gel": "Gel",
-                "nass-ca": "Ca/Ca (geflutet, wartungsfrei)", "ca-ca": "Ca/Ca (geflutet, wartungsfrei)",
-                "agm": "AGM (Vlies)", "tppl": "Reinblei-Vlies (TPPL)", "reinblei-vlies": "Reinblei-Vlies (TPPL)"}
+TECHNIK_LANG = {"nass": _T.t("c_akkukatalog.nass_geflutet", "de"), "naß": _T.t("c_akkukatalog.nass_geflutet", "de"), "efb": _T.t("c_akkukatalog.efb_enhanced_flooded", "de"), "gel": _T.t("c_akkukatalog.gel", "de"),
+                "nass-ca": _T.t("c_akkukatalog.ca_ca_geflutet_wartungsfrei", "de"), "ca-ca": _T.t("c_akkukatalog.ca_ca_geflutet_wartungsfrei", "de"),
+                "agm": _T.t("c_akkukatalog.agm_vlies", "de"), "tppl": _T.t("kosm0931.reinblei_vlies", "de"),
+                "reinblei-vlies": _T.t("kosm0931.reinblei_vlies", "de")}
 EINSATZ = ("standby", "zyklisch", "starter", "starter-zyklisch", "allzweck", "heimspeicher")
 # Anzeige / display (Mac-App 3.5: heimspeicher)
-EINSATZ_LANG = {"standby": "Bereitschaft (Standby, z. B. USV/TK-Anlage)", "zyklisch": "zyklisch",
-                "starter": "Starter", "starter-zyklisch": "Starter und zyklisch", "allzweck": "Allzweck",
-                "heimspeicher": "Heimspeicher/Wohnmobil (Einzelzelle, nur mit BMS)"}
+EINSATZ_LANG = {"standby": _T.t("c_akkukatalog.bereitschaft_standby_z_b", "de"), "zyklisch": _T.t("kosm0931.zyklisch", "de"),
+                "starter": _T.t("c_akkukatalog.starter", "de"), "starter-zyklisch": _T.t("c_akkukatalog.starter_zyklisch", "de"), "allzweck": _T.t("c_akkukatalog.allzweck", "de"),
+                "heimspeicher": _T.t("c_akkukatalog.heimspeicher_wohnmobil_einzelzel", "de")}
 
 PFLICHT = ("id", "hersteller", "bezeichnung", "akkutyp", "zellen", "u_nenn_v", "quelle")
 
 # Felder: Name → (Art, Einheit, Anzeige) / fields: name → (kind, unit, label)
 FELDER = {
-   "id": ("text", "", "Kennung"), "version": ("int", "", "Version"),
-   "hersteller": ("text", "", "Hersteller"), "marke": ("text", "", "Marke"), "modell": ("text", "", "Modell"),
-   "bezeichnung": ("text", "", "Bezeichnung"), "bauform": ("text", "", "Bauform"), "iec": ("text", "", "IEC"),
-   "akkutyp": ("text", "", "Akkutyp"), "technik": ("text", "", "Blei-Technik"), "chemie": ("text", "", "Zellchemie"), "lsd": ("bool", "", "LSD"),
-   "zellen": ("int", "", "Zellen"), "u_nenn_v": ("zahl", "V", "Nennspannung"),
-   "c_typ_mah": ("zahl", "mAh", "Kapazität typisch"), "c_min_mah": ("zahl", "mAh", "Kapazität mindestens"),
-   "i_lad_std_a": ("zahl", "A", "Ladestrom Standard"), "t_lad_std_h": ("zahl", "h", "Ladezeit Standard"),
-   "i_lad_max_a": ("zahl", "A", "Ladestrom höchstens"), "u_ladeschluss_v": ("zahl", "V", "Ladeschlußspannung"),
-   "u_erhaltung_v": ("zahl", "V", "Erhaltungsladespannung"),
-   "i_entl_std_a": ("zahl", "A", "Entladestrom Standard"), "i_entl_max_a": ("zahl", "A", "Dauerentladestrom höchstens"),
-   "i_entl_max_bedingung": ("text", "", "Bedingung Dauerentladestrom"),
-   "u_entladeschluss_v": ("zahl", "V", "Entladeschlußspannung"), "u_lager_v": ("zahl", "V", "Lagerspannung"),
-   "temp_laden_c": ("bereich", "°C", "Temperatur Laden"), "temp_entladen_c": ("bereich", "°C", "Temperatur Entladen"),
-   "temp_lager_c": ("bereich", "°C", "Temperatur Lagern"), "zyklen": ("int", "", "Zyklen"),
-   "zyklen_bedingung": ("text", "", "Bedingung Zyklen"), "ri_mohm": ("zahl", "mΩ", "Innenwiderstand"),
-   "masse_g": ("zahl", "g", "Masse"), "selbstentladung": ("text", "", "Selbstentladung"),
-   "lagerhinweis": ("text", "", "Lagerung"), "quelle": ("text", "", "Quelle"),
-   "quellen": ("tabelle", "", "Quellen je Feld"), "bedingungen": ("tabelle", "", "Bedingungen je Feld"),
-   "stand": ("text", "", "Stand"), "sicherheit": ("text", "", "Herkunft der Werte"),
+   "id": ("text", "", _T.t("c_akkukatalog.kennung", "de")), "version": ("int", "", _T.t("c_akkukatalog.version", "de")),
+   "hersteller": ("text", "", _T.t("c_akkukatalog.hersteller", "de")), "marke": ("text", "", _T.t("c_akkukatalog.marke", "de")), "modell": ("text", "", _T.t("c_akkukatalog.modell", "de")),
+   "bezeichnung": ("text", "", _T.t("c_akkukatalog.bezeichnung", "de")), "bauform": ("text", "", _T.t("c_akkukatalog.bauform", "de")), "iec": ("text", "", "IEC"),
+   "akkutyp": ("text", "", _T.t("c_akkukatalog.akkutyp", "de")), "technik": ("text", "", _T.t("kosm0931.blei_technik", "de")), "chemie": ("text", "", _T.t("c_akkukatalog.zellchemie", "de")), "lsd": ("bool", "", "LSD"),
+   "zellen": ("int", "", _T.t("c_akkukatalog.zellen", "de")), "u_nenn_v": ("zahl", "V", _T.t("c_akkukatalog.nennspannung", "de")),
+   "c_typ_mah": ("zahl", "mAh", _T.t("c_akkukatalog.kapazitaet_typisch", "de")), "c_min_mah": ("zahl", "mAh", _T.t("c_akkukatalog.kapazitaet_mindestens", "de")),
+   "i_lad_std_a": ("zahl", "A", _T.t("c_akkukatalog.ladestrom_standard", "de")), "t_lad_std_h": ("zahl", "h", _T.t("c_akkukatalog.ladezeit_standard", "de")),
+   "i_lad_max_a": ("zahl", "A", _T.t("c_akkukatalog.ladestrom_hoechstens", "de")), "u_ladeschluss_v": ("zahl", "V", _T.t("c_akkukatalog.ladeschlussspannung", "de")),
+   "u_erhaltung_v": ("zahl", "V", _T.t("c_akkukatalog.erhaltungsladespannung", "de")),
+   "i_entl_std_a": ("zahl", "A", _T.t("c_akkukatalog.entladestrom_standard", "de")), "i_entl_max_a": ("zahl", "A", _T.t("c_akkukatalog.dauerentladestrom_hoechstens", "de")),
+   "i_entl_max_bedingung": ("text", "", _T.t("c_akkukatalog.bedingung_dauerentladestrom", "de")),
+   "u_entladeschluss_v": ("zahl", "V", _T.t("c_akkukatalog.entladeschlussspannung", "de")), "u_lager_v": ("zahl", "V", _T.t("c_akkukatalog.lagerspannung", "de")),
+   "temp_laden_c": ("bereich", "°C", _T.t("c_akkukatalog.temperatur_laden", "de")), "temp_entladen_c": ("bereich", "°C", _T.t("c_akkukatalog.temperatur_entladen", "de")),
+   "temp_lager_c": ("bereich", "°C", _T.t("c_akkukatalog.temperatur_lagern", "de")), "zyklen": ("int", "", _T.t("c_akkukatalog.zyklen", "de")),
+   "zyklen_bedingung": ("text", "", _T.t("c_akkukatalog.bedingung_zyklen", "de")), "ri_mohm": ("zahl", "mΩ", _T.t("c_akkukatalog.innenwiderstand", "de")),
+   "masse_g": ("zahl", "g", _T.t("c_akkukatalog.masse", "de")), "selbstentladung": ("text", "", _T.t("c_akkukatalog.selbstentladung", "de")),
+   "lagerhinweis": ("text", "", _T.t("c_akkukatalog.lagerung", "de")), "quelle": ("text", "", _T.t("c_akkukatalog.quelle", "de")),
+   "quellen": ("tabelle", "", _T.t("c_akkukatalog.quellen_je_feld", "de")), "bedingungen": ("tabelle", "", _T.t("c_akkukatalog.bedingungen_je_feld", "de")),
+   "stand": ("text", "", _T.t("c_akkukatalog.stand", "de")), "sicherheit": ("text", "", _T.t("c_akkukatalog.herkunft_werte", "de")),
    # Mac-App 3.4: Erweiterung (Blei-Technik, Einsatz, Temperaturkoeffizient, Kälteprüfstrom, Lizenz je Eintrag)
-   "einsatz": ("text", "", "Einsatz"), "c_bedingung": ("text", "", "Bedingung Kapazität"),
-   "tk_ladung_mv_k_zelle": ("tk", "mV/K je Zelle", "Temperaturkoeffizient Ladespannung"),
-   "tk_erhaltung_mv_k_zelle": ("tk", "mV/K je Zelle", "Temperaturkoeffizient Erhaltungsspannung"),
-   "cca_a": ("zahl", "A", "Kälteprüfstrom (EN)"),
-   "lizenz": ("text", "", "Lizenz dieses Eintrags"), "namensnennung": ("text", "", "Namensnennung dieses Eintrags"),
-   "hinweis": ("text", "", "Hinweis"),
+   "einsatz": ("text", "", _T.t("c_akkukatalog.einsatz", "de")), "c_bedingung": ("text", "", _T.t("c_akkukatalog.bedingung_kapazitaet", "de")),
+   "tk_ladung_mv_k_zelle": ("tk", _T.t("c_akkukatalog.mv_k_je_zelle", "de"), _T.t("c_akkukatalog.temperaturkoeffizient_ladespannu", "de")),
+   "tk_erhaltung_mv_k_zelle": ("tk", _T.t("c_akkukatalog.mv_k_je_zelle", "de"), _T.t("c_akkukatalog.temperaturkoeffizient_erhaltungs", "de")),
+   "cca_a": ("zahl", "A", _T.t("c_akkukatalog.kaeltepruefstrom_en", "de")),
+   "lizenz": ("text", "", _T.t("c_akkukatalog.lizenz_dieses_eintrags", "de")), "namensnennung": ("text", "", _T.t("c_akkukatalog.namensnennung_dieses_eintrags", "de")),
+   "hinweis": ("text", "", _T.t("c_akkukatalog.hinweis", "de")),
    # Mac-App 3.5.1: weitere Artikelnummern derselben Zelle (Suche) und Datenblatt im privaten Archiv
    # (relativer Pfad, Text oder Liste; nur Information, geöffnet nur mit eingestelltem Basisordner)
    # further article numbers of the same cell (search) and data sheet in the private archive (relative path)
-   "alias": ("texte", "", "Weitere Artikelnummern"),
-   "datenblatt_archiv": ("pfade", "", "Datenblatt im Archiv"),
+   "alias": ("texte", "", _T.t("c_akkukatalog.weitere_artikelnummern", "de")),
+   "datenblatt_archiv": ("pfade", "", _T.t("c_akkukatalog.datenblatt_archiv", "de")),
    # Mac-App 0.4.0: Strichcodes der Verpackung (EAN-13/EAN-8/UPC/GTIN, Text oder Liste) – zum Scannen
    # barcodes of the packaging (EAN/UPC/GTIN, text or list) – for scanning
-   "ean": ("texte", "", "EAN/GTIN (Strichcode)"),
+   "ean": ("texte", "", _T.t("c_akkukatalog.ean_gtin_strichcode", "de")),
 }
 CSV_FELDER = [f for f in FELDER if FELDER[f][0] != "tabelle"]
 
@@ -166,7 +169,7 @@ def ordner_liste():
    """Liefert die Liste (Ordner, eigen, Herkunft) in der Reihenfolge mitgeliefert < heruntergeladene Sammlung < eigene.
    Returns the list of (folder, own, origin): built-in < downloaded collection < own."""
    from . import sammlungen
-   return ((eingebaut_ordner(), False, "eingebaut"), (sammlungen.ordner("Akkuvorlagen"), False, "sammlung"),
+   return ((eingebaut_ordner(), False, "eingebaut"), (sammlungen.ordner(_T.t("c_akkukatalog.akkuvorlagen", "de")), False, "sammlung"),
            (eigener_ordner(), True, "eigen"))
 
 
@@ -181,105 +184,104 @@ def pruefen_vorlage(v):
    Plausibility check of one template; returns (errors, notes)."""
    f, h = [], []
    if not isinstance(v, dict):
-      return ["kein Eintrag"], []
+      return [_T.t("c_akkukatalog.kein_eintrag", "de")], []
    for p in PFLICHT:
       if p not in v or v[p] in ("", None):
-         f.append("Pflichtfeld „%s“ fehlt" % p)
+         f.append(_T.t("c_akkukatalog.pflichtfeld_fehlt", "de") % p)
    if "c_typ_mah" not in v and "c_min_mah" not in v:
       # allgemeine Vorlagen (z. B. „LiPo 1S“) dürfen ohne Kapazität sein – sie wird beim Akkutyp eingetragen
       # generic templates may lack a capacity – it is entered in the battery type
-      h.append("keine Kapazität angegeben – nach dem Übernehmen beim Akkutyp eintragen")
+      h.append(_T.t("c_akkukatalog.keine_kapazitaet_angegeben_nach", "de"))
    i = v.get("id", "")
    if i and not re.match(r"^[a-z0-9][a-z0-9._-]*$", str(i)):
-      f.append("id „%s“: nur Kleinbuchstaben, Ziffern, Punkt, Binde- und Unterstrich" % i)
+      f.append(_T.t("c_akkukatalog.id_nur_kleinbuchstaben_ziffern", "de") % i)
    ver = v.get("version", 1)
    if not isinstance(ver, int) or isinstance(ver, bool) or ver < 1:
-      f.append("version muß eine ganze Zahl ab 1 sein")
+      f.append(_T.t("c_akkukatalog.version_muss_ganze_zahl", "de"))
    t = v.get("akkutyp")
    if t is not None and t not in TYP_SCHLUESSEL:
-      f.append("akkutyp „%s“ unbekannt (erlaubt: %s)" % (t, ", ".join(TYP_SCHLUESSEL)))
+      f.append(_T.t("c_akkukatalog.akkutyp_unbekannt_erlaubt", "de") % (t, ", ".join(TYP_SCHLUESSEL)))
    z = v.get("zellen")
    if z is not None and (not isinstance(z, int) or isinstance(z, bool) or not 1 <= z <= 60):
-      f.append("zellen muß eine ganze Zahl 1…60 sein")
+      f.append(_T.t("c_akkukatalog.zellen_muss_ganze_zahl", "de"))
    for name, (art, _e, _a) in FELDER.items():
       if name not in v:
          continue
       w = v[name]
       if art == "zahl" and not _zahl(w):
-         f.append("%s ist keine Zahl" % name)
+         f.append(_T.t("c_akkukatalog.keine_zahl", "de") % name)
       elif art == "zahl" and w <= 0 and name not in ("u_lager_v",):
-         f.append("%s muß größer als 0 sein (fehlender Wert = Feld weglassen, nie 0)" % name)
+         f.append(_T.t("c_akkukatalog.muss_groesser_als_0", "de") % name)
       elif art == "tk" and not (_zahl(w) and -10 <= w <= 0):
-         f.append("%s muß eine Zahl von −10 bis 0 (mV/K je Zelle) sein" % name)
+         f.append(_T.t("c_akkukatalog.muss_zahl_von_10", "de") % name)
       elif art == "int" and (not isinstance(w, int) or isinstance(w, bool)):
-         f.append("%s ist keine ganze Zahl" % name)
+         f.append(_T.t("c_akkukatalog.keine_ganze_zahl", "de") % name)
       elif art == "bool" and not isinstance(w, bool):
-         f.append("%s muß true oder false sein" % name)
+         f.append(_T.t("c_akkukatalog.muss_true_oder_false", "de") % name)
       elif art == "bereich" and not (isinstance(w, list) and len(w) == 2 and all(_zahl(x) for x in w) and w[0] < w[1]):
-         f.append("%s muß [von, bis] mit von < bis sein" % name)
+         f.append(_T.t("c_akkukatalog.muss_von_bis_von", "de") % name)
       elif art == "tabelle" and not isinstance(w, dict):
-         f.append("%s muß eine Tabelle sein" % name)
+         f.append(_T.t("c_akkukatalog.muss_tabelle_sein", "de") % name)
       elif art == "text" and not isinstance(w, str):
-         f.append("%s muß Text sein" % name)
+         f.append(_T.t("c_akkukatalog.muss_text_sein", "de") % name)
       elif art in ("texte", "pfade") and not (isinstance(w, str) or (isinstance(w, list) and w
                                                                    and all(isinstance(x, str) for x in w))):
-         f.append("%s muß Text oder eine Liste von Texten sein" % name)
+         f.append(_T.t("c_akkukatalog.muss_text_oder_liste", "de") % name)
       elif art == "pfade" and any(x.startswith(("/", "\\")) or ":" in x[:3] or ".." in x.replace("\\", "/").split("/")
                                   for x in ([w] if isinstance(w, str) else w)):
-         f.append("%s: nur relative Pfade ohne „..“ (relativ zum Datenblatt-Basisordner)" % name)
+         f.append(_T.t("c_akkukatalog.nur_relative_pfade_ohne", "de") % name)
    for name in v:
       if name not in FELDER and not name.startswith("x_"):
-         h.append("unbekanntes Feld „%s“ (wird übernommen, aber nicht ausgewertet)" % name)
+         h.append(_T.t("c_akkukatalog.unbekanntes_feld_wird_uebernomme", "de") % name)
    if f:
       return f, h
    # Plausibilität der Werte / plausibility of values
    uz = v["u_nenn_v"] / v["zellen"]
    lo, hi = U_ZELLE.get(t, (0, 99))
    if t not in U_ZELLE:
-      h.append("Akkutyp „%s“ ist nur vorbereitet – Werte erst mit Herstellerblättern festlegen; Spannungen "
-               "werden nicht geprüft" % t)
+      h.append(_T.t("c_akkukatalog.akkutyp_nur_vorbereitet_werte", "de") % t)
    elif not lo <= uz <= hi:
-      h.append("Nennspannung %.2f V je Zelle paßt nicht zu %s (%.2f…%.2f V) – Zellenzahl prüfen" % (uz, t, lo, hi))
+      h.append(_T.t("c_akkukatalog.nennspannung_2f_v_je", "de") % (uz, t, lo, hi))
    if "c_typ_mah" in v and "c_min_mah" in v and v["c_min_mah"] > v["c_typ_mah"]:
-      f.append("c_min_mah ist größer als c_typ_mah")
+      f.append(_T.t("c_akkukatalog.c_min_mah_groesser", "de"))
    if "i_lad_std_a" in v and "i_lad_max_a" in v and v["i_lad_std_a"] > v["i_lad_max_a"] * 1.0001:
-      f.append("i_lad_std_a ist größer als i_lad_max_a")
+      f.append(_T.t("c_akkukatalog.i_lad_std_a", "de"))
    if "i_entl_std_a" in v and "i_entl_max_a" in v and v["i_entl_std_a"] > v["i_entl_max_a"] * 1.0001:
-      f.append("i_entl_std_a ist größer als i_entl_max_a")
+      f.append(_T.t("c_akkukatalog.i_entl_std_a", "de"))
    c = kapazitaet_mah(v) / 1000.0
    if c and "i_lad_max_a" in v and v["i_lad_max_a"] > 10 * c:
-      h.append("Ladestrom höchstens %.1f A ist mehr als 10 C – Einheit (A) prüfen" % v["i_lad_max_a"])
+      h.append(_T.t("c_akkukatalog.ladestrom_hoechstens_1f_a", "de") % v["i_lad_max_a"])
    if "u_entladeschluss_v" in v and v["u_entladeschluss_v"] > v["u_nenn_v"]:
-      f.append("Entladeschlußspannung über der Nennspannung")
+      f.append(_T.t("c_akkukatalog.entladeschlussspannung_ueber_nen", "de"))
    if t in ("liion", "lipo", "li435") and "u_ladeschluss_v" in v:
       uls = v["u_ladeschluss_v"] / v["zellen"]
       soll = {"liion": 4.10, "lipo": 4.20, "li435": 4.35}[t]
       if abs(uls - soll) > 0.03:
          besser = min(("liion", 4.10), ("lipo", 4.20), ("li435", 4.35), key=lambda x: abs(x[1] - uls))[0]
-         h.append("Ladeschluß %.2f V je Zelle paßt nicht zu akkutyp „%s“ (%.2f V) – wohl „%s“" % (uls, t, soll, besser))
+         h.append(_T.t("c_akkukatalog.ladeschluss_2f_v_je", "de") % (uls, t, soll, besser))
    if t in ("lifepo4", "lto") and "u_ladeschluss_v" in v:
       uls = v["u_ladeschluss_v"] / v["zellen"]
       lo2, hi2 = U_LADESCHLUSS[t][1]
       if not lo2 <= uls <= hi2:
-         h.append("Ladeschluß %.2f V je Zelle paßt nicht zu akkutyp „%s“ (%.2f…%.2f V)" % (uls, t, lo2, hi2))
+         h.append(_T.t("c_akkukatalog.ladeschluss_2f_v_je_2", "de") % (uls, t, lo2, hi2))
    tk = v.get("technik")
    if tk:
       if t not in ("blei", "agm"):
-         h.append("technik „%s“ ist nur bei Blei-Akkus sinnvoll" % tk)
+         h.append(_T.t("c_akkukatalog.technik_nur_bei_blei", "de") % tk)
       elif tk.lower() not in TECHNIK_TYP:
-         h.append("technik „%s“ unbekannt (bekannt: %s)" % (tk, ", ".join(sorted(set(TECHNIK_TYP) - {"naß"}))))
+         h.append(_T.t("c_akkukatalog.technik_unbekannt_bekannt", "de") % (tk, ", ".join(sorted(set(TECHNIK_TYP) - {_T.kennung("naß")}))))
       elif TECHNIK_TYP[tk.lower()] != t:
-         h.append("technik „%s“ lädt man am Gerät meist als „%s“ (akkutyp %s) – bitte Datenblatt-Ladespannung prüfen"
-                  % (tk, "AGM/CA" if TECHNIK_TYP[tk.lower()] == "agm" else "Blei", TECHNIK_TYP[tk.lower()]))
+         h.append(_T.t("c_akkukatalog.technik_laedt_man_am", "de")
+                  % (tk, "AGM/CA" if TECHNIK_TYP[tk.lower()] == "agm" else _T.t("c_akkukatalog.blei", "de"), TECHNIK_TYP[tk.lower()]))
    if v.get("einsatz") and v["einsatz"] not in EINSATZ:
-      h.append("einsatz „%s“ unbekannt (bekannt: %s)" % (v["einsatz"], ", ".join(EINSATZ)))
+      h.append(_T.t("c_akkukatalog.einsatz_unbekannt_bekannt", "de") % (v["einsatz"], ", ".join(EINSATZ)))
    if v.get("lizenz") and not v.get("namensnennung"):
-      f.append("lizenz je Eintrag ohne namensnennung")
+      f.append(_T.t("c_akkukatalog.lizenz_je_eintrag_ohne", "de"))
    if v.get("sicherheit") and v["sicherheit"] not in SICHERHEIT:
-      h.append("sicherheit „%s“ unbekannt" % v["sicherheit"])
+      h.append(_T.t("c_akkukatalog.sicherheit_unbekannt", "de") % v["sicherheit"])
    q = v.get("quelle", "")
    if q and not (q.startswith("http://") or q.startswith("https://")) and v.get("sicherheit") == "datenblatt":
-      h.append("quelle ist kein Link")
+      h.append(_T.t("c_akkukatalog.quelle_kein_link", "de"))
    return f, h
 
 
@@ -300,22 +302,22 @@ def sammlung_lesen(pfad, eigen=False, text=None):
       else:
          d = tomllib.loads(text)
    except Exception as e:
-      erg["fehler"].append("%s: nicht lesbar – %s" % (os.path.basename(pfad), e))
+      erg["fehler"].append(_T.t("c_akkukatalog.lesbar", "de") % (os.path.basename(pfad), e))
       return erg
    if d.get("format") != FORMAT:
-      erg["fehler"].append("%s: format = \"%s\" fehlt" % (os.path.basename(pfad), FORMAT))
+      erg["fehler"].append(_T.t("c_akkukatalog.format_fehlt", "de") % (os.path.basename(pfad), FORMAT))
       return erg
    if int(d.get("formatversion", 0)) > FORMATVERSION:
-      erg["fehler"].append("%s: formatversion %s ist neuer als dieses Programm (%d)" % (
+      erg["fehler"].append(_T.t("c_akkukatalog.formatversion_neuer_als_dieses", "de") % (
          os.path.basename(pfad), d.get("formatversion"), FORMATVERSION))
       return erg
    erg["kopf"] = {k: w for k, w in d.items() if k != "vorlage"}
    gesehen = set()
    for n, v in enumerate(d.get("vorlage", []), 1):
       f, h = pruefen_vorlage(v)
-      wer = "%s, Vorlage %d (%s)" % (os.path.basename(pfad), n, v.get("id", "?") if isinstance(v, dict) else "?")
+      wer = _T.t("c_akkukatalog.vorlage", "de") % (os.path.basename(pfad), n, v.get("id", "?") if isinstance(v, dict) else "?")
       if not f and v["id"] in gesehen:
-         f = ["id doppelt in derselben Datei"]
+         f = [_T.t("c_akkukatalog.id_doppelt_derselben_datei", "de")]
       if f:
          erg["fehler"] += ["%s: %s" % (wer, x) for x in f]
          continue
@@ -363,7 +365,7 @@ def alle(neu_laden=False):
             elif alt.get("_herkunft") != herkunft:
                pass                    # Sammlung ersetzt mitgelieferte Fassung / collection replaces built-in
             elif alt["_eigen"] == eigen:
-               kat["hinweise"].append("%s: id „%s“ gibt es auch in %s – die spätere Datei gilt" % (
+               kat["hinweise"].append(_T.t("c_akkukatalog.id_gibt_es_auch", "de") % (
                   os.path.basename(e["_datei"]), e["id"], os.path.basename(alt["_datei"])))
             kat["vorlagen"][e["id"]] = e
    _CACHE[0] = kat
@@ -427,10 +429,10 @@ def fuer_geraet(v, b, kanal=1):
       andere = AKKU_TYP_BLEI if v["akkutyp"] == "agm" else AKKU_TYP_AGM
       code = b.typ_nach_app(andere, "")
       if code is not None:
-         erg["hinweise"].append("Gerät hat keinen eigenen Typ %s – lädt als „%s“" % (
+         erg["hinweise"].append(_T.t("c_akkukatalog.geraet_hat_keinen_eigenen", "de") % (
             TYP_LANG[v["akkutyp"]], (b.typ_nach_code(code) or {}).get("name", "?")))
    if code is None:
-      erg["hinweise"].append("%s kann %s nicht laden" % (b.name, TYP_LANG[v["akkutyp"]]))
+      erg["hinweise"].append(_T.t("c_akkukatalog.kann_laden", "de") % (b.name, TYP_LANG[v["akkutyp"]]))
       return erg
    bt = b.typ_nach_code(code) or {}
    erg.update(unterstuetzt=True, code=code, typname=bt.get("name", "?"))
@@ -440,17 +442,17 @@ def fuer_geraet(v, b, kanal=1):
    if isinstance(zm, list):
       zm = zm[kanal - 1] if 0 < kanal <= len(zm) else zm[0]
    if zm and v["zellen"] > int(zm):
-      erg["hinweise"].append("%d Zellen – Kanal %d erlaubt höchstens %d" % (v["zellen"], kanal, int(zm)))
+      erg["hinweise"].append(_T.t("c_akkukatalog.zellen_kanal_erlaubt_hoechstens", "de") % (v["zellen"], kanal, int(zm)))
       erg["unterstuetzt"] = False
    g = b.grenzen.get(kanal, {})
-   for art, wert, gkey, ckey in (("Ladestrom", il, "i_laden", "lade_c_max"), ("Entladestrom", ie, "i_entladen", "entlade_c_max")):
+   for art, wert, gkey, ckey in ((_T.t("c_akkukatalog.ladestrom", "de"), il, "i_laden", "lade_c_max"), (_T.t("c_akkukatalog.entladestrom", "de"), ie, "i_entladen", "entlade_c_max")):
       neu = wert; grund = ""
       if c and bt.get(ckey) and float(bt[ckey]) * c < neu:
-         neu = float(bt[ckey]) * c; grund = "Gerät erlaubt für diesen Typ höchstens %s C" % _fz(float(bt[ckey]))
+         neu = float(bt[ckey]) * c; grund = _T.t("c_akkukatalog.geraet_erlaubt_fuer_diesen", "de") % _fz(float(bt[ckey]))
       if g.get(gkey) and float(g[gkey]) < neu:
-         neu = float(g[gkey]); grund = "Grenze Kanal %d" % kanal
+         neu = float(g[gkey]); grund = _T.t("c_akkukatalog.grenze_kanal", "de") % kanal
       if neu < wert - 1e-9:
-         erg["hinweise"].append("%s von %s auf %s A gekappt (%s)" % (art, _fz(wert), _fz(round(neu, 3)), grund))
+         erg["hinweise"].append(_T.t("c_akkukatalog.von_auf_a_gekappt", "de") % (art, _fz(wert), _fz(round(neu, 3)), grund))
       if art == "Ladestrom":
          erg["ilad"] = round(neu, 3)
       else:
@@ -463,7 +465,7 @@ def db_werte(v):
    """Werte für eine Zeile der Tabelle vorlagen. / values for a row of table vorlagen."""
    il, ie = empfohlene_stroeme(v)
    bez = v.get("bezeichnung") or v["id"]
-   notiz = "Aus dem Akkuvorlagen-Katalog (%s, Fassung %d). Quelle: %s" % (v["id"], v["version"], v.get("quelle", ""))
+   notiz = _T.t("c_akkukatalog.aus_akkuvorlagen_katalog_fassung", "de") % (v["id"], v["version"], v.get("quelle", ""))
    return dict(name=bez, akkutyp=TYP_SCHLUESSEL[v["akkutyp"]], zellen=int(v["zellen"]),
                cnenn=round(kapazitaet_mah(v) / 1000.0, 3), ilad=il, ientl=ie,
                hersteller=v.get("hersteller", ""), typbez=v.get("modell", ""), bauform=v.get("bauform", ""),
@@ -472,9 +474,9 @@ def db_werte(v):
 
 
 # vom Katalog gepflegte Spalten (Feldvergleich beim Update) / columns maintained by the catalogue
-VERGLEICH = (("akkutyp", "Akkutyp"), ("zellen", "Zellen"), ("cnenn", "Nennkapazität (Ah)"), ("ilad", "Ladestrom (A)"),
-             ("ientl", "Entladestrom (A)"), ("hersteller", "Hersteller"), ("typbez", "Typbezeichnung"),
-             ("bauform", "Bauform"), ("chemie", "Zellchemie"), ("lsd", "LSD"))
+VERGLEICH = (("akkutyp", _T.t("c_akkukatalog.akkutyp", "de")), ("zellen", _T.t("c_akkukatalog.zellen", "de")), ("cnenn", _T.t("c_akkukatalog.nennkapazitaet_ah", "de")), ("ilad", _T.t("c_akkukatalog.ladestrom_a", "de")),
+             ("ientl", _T.t("c_akkukatalog.entladestrom_a", "de")), ("hersteller", _T.t("c_akkukatalog.hersteller", "de")), ("typbez", _T.t("c_akkukatalog.typbezeichnung", "de")),
+             ("bauform", _T.t("c_akkukatalog.bauform", "de")), ("chemie", _T.t("c_akkukatalog.zellchemie", "de")), ("lsd", "LSD"))
 
 
 def uebernehmen(v):
@@ -567,7 +569,7 @@ def _toml_schluessel(k):
    return k if re.match(r"^[A-Za-z0-9_-]+$", k) else _toml_wert(k)
 
 
-def toml_text(vorlagen, sammlung="Eigene Akkuvorlagen", kopf=None):
+def toml_text(vorlagen, sammlung=_T.t("c_akkukatalog.eigene_akkuvorlagen", "de"), kopf=None):
    """Sammlung als TOML-Text (Austauschformat). / collection as TOML text (exchange format)."""
    z = ["# Akkuvorlagen für „Mathias Akku-Werkzeug“ / battery templates",
         "# Einheiten: V, mAh, A, °C, mΩ, g – fehlender Wert = Feld weglassen (nie 0).", ""]
@@ -607,14 +609,14 @@ def namensnennung(vorlagen, eigene_nennung=""):
          namen.append(n)
    if eigene and eigene_nennung.strip():
       namen.append(eigene_nennung.strip())
-   k = {"lizenz": LIZENZ, "namensnennung": "; ".join(namen) or "Ersteller dieser Datei",
+   k = {"lizenz": LIZENZ, "namensnennung": "; ".join(namen) or _T.t("c_akkukatalog.ersteller_dieser_datei", "de"),
         "lizenz_link": LIZENZ_LINK}
    if aus_mitlieferung:
-      k["lizenz_hinweis"] = "Enthält Vorlagen aus der Sammlung von „%s“ (%s)." % (NAMENSNENNUNG, LIZENZ)
+      k["lizenz_hinweis"] = _T.t("c_akkukatalog.enthaelt_vorlagen_aus_sammlung", "de") % (NAMENSNENNUNG, LIZENZ)
    return k
 
 
-def export_toml(vorlagen, pfad, sammlung="Eigene Akkuvorlagen", eigene_nennung=""):
+def export_toml(vorlagen, pfad, sammlung=_T.t("c_akkukatalog.eigene_akkuvorlagen", "de"), eigene_nennung=""):
    """Vorlagen als .akkuvorlage (TOML) speichern; ohne passende Endung wird .akkuvorlage angehängt.
    save templates as .akkuvorlage (TOML). Returns the path."""
    if not pfad.lower().endswith(ENDUNGEN):
@@ -635,7 +637,7 @@ def export_csv(vorlagen, pfad):
       # Namensnennung in einer eigenen Datei neben der CSV (die CSV bleibt einlesbar)
       # attribution in a separate file next to the CSV (keeps the CSV importable)
       with open(os.path.splitext(pfad)[0] + " – Lizenz.txt", "w", encoding="utf-8") as fh:
-         fh.write("%s\nLizenz: %s – %s\nNamensnennung: %s\n" % (nn["lizenz_hinweis"], LIZENZ, LIZENZ_LINK, NAMENSNENNUNG))
+         fh.write(_T.t("c_akkukatalog.lizenz_namensnennung", "de") % (nn["lizenz_hinweis"], LIZENZ, LIZENZ_LINK, NAMENSNENNUNG))
    with open(pfad, "w", encoding="utf-8-sig", newline="") as fh:
       w = csv.writer(fh, delimiter=";")
       w.writerow(CSV_FELDER)
@@ -705,8 +707,8 @@ def _pruefen_liste(roh, quelle_name):
    for n, v in enumerate(roh, 1):
       f, h = pruefen_vorlage(v)
       if not f and v["id"] in ids:
-         f = ["id doppelt"]
-      wer = "%s, Eintrag %d (%s)" % (quelle_name, n, v.get("id", "?"))
+         f = [_T.t("c_akkukatalog.id_doppelt", "de")]
+      wer = _T.t("c_akkukatalog.eintrag", "de") % (quelle_name, n, v.get("id", "?"))
       if f:
          fehler += ["%s: %s" % (wer, x) for x in f]
       else:
@@ -779,7 +781,7 @@ def import_csv(pfad, speichern=True):
    roh, hinweise = [], []
    unbekannt = [s for s in (r.fieldnames or []) if s and s.strip() not in FELDER]
    if unbekannt:
-      hinweise.append("Spalten ohne Bedeutung übergangen: " + ", ".join(unbekannt))
+      hinweise.append(_T.t("c_akkukatalog.spalten_ohne_bedeutung_uebergang", "de") + ", ".join(unbekannt))
    for zeile in r:
       v = {}
       for s, t in zeile.items():
@@ -815,13 +817,13 @@ class JavaLeser(object):
       # EN: a Java serialization stream starts with magic 0xACED and version 5; otherwise it is no accu.alc.
       self.d = daten; self.p = 0; self.handles = []
       if self._lesen(">H") != 0xACED or self._lesen(">H") != 5:
-         raise ValueError("keine Java-Serialisierung (ACED 0005 fehlt)")
+         raise ValueError(_T.t("c_akkukatalog.keine_java_serialisierung_aced", "de"))
 
    def _lesen(self, fmt):
       """Liest Werte nach struct-Format und rückt die Position vor. / Reads values by struct format and advances."""
       n = struct.calcsize(fmt)
       if self.p + n > len(self.d):
-         raise ValueError("Datei zu kurz")
+         raise ValueError(_T.t("c_akkukatalog.datei_kurz", "de"))
       w = struct.unpack_from(fmt, self.d, self.p); self.p += n
       return w[0] if len(w) == 1 else w
 
@@ -857,7 +859,7 @@ class JavaLeser(object):
          n = self._lesen(">B"); self.p += n; return self.inhalt()
       if tc == 0x7A:
          n = self._lesen(">I"); self.p += n; return self.inhalt()
-      raise ValueError("unbekanntes Kennzeichen 0x%02X an Stelle %d" % (tc, self.p - 1))
+      raise ValueError(_T.t("c_akkukatalog.unbekanntes_kennzeichen_0x_02x", "de") % (tc, self.p - 1))
 
    def _klasse(self):
       """Liest eine Klassenbeschreibung (neu oder als Rückverweis auf ein Handle).
@@ -868,7 +870,7 @@ class JavaLeser(object):
       if tc == 0x71:
          return self.handles[self._lesen(">I") - self.BASIS]
       if tc != 0x72:
-         raise ValueError("Klassenbeschreibung erwartet (0x%02X)" % tc)
+         raise ValueError(_T.t("c_akkukatalog.klassenbeschreibung_erwartet_0x", "de") % tc)
       k = dict(name=self._utf(), uid=self._lesen(">q"))
       self._neu(k)
       k["flags"] = self._lesen(">B")
@@ -927,6 +929,7 @@ def _cp_typen():
       b = treiberdatei.beschreibung("alc8500-2")
       return {int(t["code"]): t["app"] for t in b.akkutypen}
    except Exception:
+      _plog.warning("_cp_typen: Rückfalltabelle verdeckt Fehler in der Treiberdatei", exc_info=True)
       return {0: "nicd", 1: "nimh", 2: "liion", 3: "lipo", 4: "blei", 5: "lifepo4", 6: "li435", 7: "nizn", 8: "agm"}
 
 
@@ -939,11 +942,11 @@ def import_accu_alc(pfad, speichern=True):
    try:
       wurzel = JavaLeser(daten).inhalt()
    except Exception as e:
-      return _bericht([], ["%s: nicht lesbar – %s" % (os.path.basename(pfad), e)], [])
+      return _bericht([], [_T.t("c_akkukatalog.lesbar", "de") % (os.path.basename(pfad), e)], [])
    if isinstance(wurzel, dict):
       wurzel = [wurzel]
    if not isinstance(wurzel, list):
-      return _bericht([], ["%s: kein AccuStatic-Feld gefunden" % os.path.basename(pfad)], [])
+      return _bericht([], [_T.t("c_akkukatalog.kein_accustatic_feld_gefunden", "de") % os.path.basename(pfad)], [])
    typen = _cp_typen()
    roh, hinweise = [], []
    for i, o in enumerate(wurzel):
@@ -955,15 +958,15 @@ def import_accu_alc(pfad, speichern=True):
          continue
       app = typen.get(int(o.get("type", -1)))
       if app is None or app == "nicd_nimh":
-         hinweise.append("Platz %d (%s): Akkutyp %s unbekannt – übergangen" % (i + 1, name, o.get("type")))
+         hinweise.append(_T.t("c_akkukatalog.platz_akkutyp_unbekannt_uebergan", "de") % (i + 1, name, o.get("type")))
          continue
       zellen = int(o.get("cells") or 1)
       u = dict_akku_spannung[TYP_SCHLUESSEL[app]] * zellen
       platz = int(o.get("alcNr", i) if o.get("alcNr") is not None else i)
       v = dict(id=_slug("cp", platz + 1 if platz < 40 else platz, name), version=1, hersteller="(ChargeProfessional)",
                bezeichnung=name, akkutyp=app, zellen=zellen, u_nenn_v=round(u, 2), c_typ_mah=round(kap, 1),
-               quelle="ChargeProfessional accu.alc (%s)" % os.path.basename(pfad), sicherheit="import",
-               hinweis="Aus einem ChargeProfessional-Datenbankplatz – keine Datenblattwerte.")
+               quelle=_T.t("c_akkukatalog.chargeprofessional_accu_alc", "de") % os.path.basename(pfad), sicherheit="import",
+               hinweis=_T.t("c_akkukatalog.aus_einem_chargeprofessional_dat", "de"))
       if o.get("chargeCurrent"):
          v["i_lad_std_a"] = round(o["chargeCurrent"] / 10000.0, 4)
       if o.get("dischargeCurrent"):
@@ -991,7 +994,7 @@ def xlsx_lesen(pfad):
             geteilt.append("".join(t.text or "" for t in si.iter(_NS + "t")))
       blaetter = sorted(n for n in z.namelist() if re.match(r"xl/worksheets/sheet\d+\.xml$", n))
       if not blaetter:
-         raise ValueError("kein Tabellenblatt")
+         raise ValueError(_T.t("c_akkukatalog.kein_tabellenblatt", "de"))
       blatt = "xl/worksheets/sheet1.xml" if "xl/worksheets/sheet1.xml" in blaetter else blaetter[0]
       zeilen = []
       for row in ET.fromstring(z.read(blatt)).iter(_NS + "row"):
@@ -1045,9 +1048,9 @@ def isi_bauform(fmt, durchmesser, hoehe, modell=""):
    form factor from cell format, diameter and height."""
    f = str(fmt or "").strip().lower()
    if f.startswith("prism"):
-      return "Prismatisch"
+      return _T.t("c_akkukatalog.prismatisch", "de")
    if f.startswith("pouch"):
-      return "Pouch"
+      return _T.t("c_akkukatalog.pouch", "de")
    m = re.search(r"(?<!\d)(14500|18350|18490|18650|20650|20700|21700|26650|26700|32600|32650|32700|33140|38120|38140|"
                  r"40152|66160)(?!\d)", str(modell or ""))
    if m:
@@ -1056,8 +1059,8 @@ def isi_bauform(fmt, durchmesser, hoehe, modell=""):
       for sd, sh in _RUNDZELLEN:
          if int(durchmesser) == sd and abs(hoehe - sh) <= 5.5:
             return "%d%d0" % (sd, sh) if sh < 100 else "%d%d" % (sd, sh)
-      return "Rund %s × %s mm" % (_fz(float(durchmesser)), _fz(float(hoehe)))
-   return "Rundzelle" if f.startswith("cyl") else (str(fmt).strip() if fmt else "")
+      return _T.t("c_akkukatalog.rund_mm", "de") % (_fz(float(durchmesser)), _fz(float(hoehe)))
+   return _T.t("c_akkukatalog.rundzelle", "de") if f.startswith("cyl") else (str(fmt).strip() if fmt else "")
 
 
 def isi_akkutyp(chemie, detail, ocv):
@@ -1068,30 +1071,28 @@ def isi_akkutyp(chemie, detail, ocv):
    o = float(ocv) if _zahl(ocv) and ocv > 0 else None
    if "lto" in c or "titan" in c or (o is not None and o <= 2.9):
       u = o if o is not None and 2.6 <= o <= 2.85 else 2.7
-      return "lto", u, "LTO: Ladeschluß %s V – kein ALC-Gerät hat dafür ein Ladeverfahren." % _fz(u)
+      return "lto", u, _T.t("c_akkukatalog.lto_ladeschluss_v_kein", "de") % _fz(u)
    if "lfp" in c or "lifepo" in c:
       hin = ""
       if o is not None and abs(o - 3.65) > 0.01:
-         hin = "Tabelle nennt %s V Ladeschluß – als LiFePO4 mit 3,65 V eingeordnet." % _fz(o)
+         hin = _T.t("c_akkukatalog.tabelle_nennt_v_ladeschluss", "de") % _fz(o)
       return "lifepo4", 3.65, hin
    if any(x in c for x in ("natrium", "sodium", "na-ion", "naion", "sib")):
-      return None, None, "Natrium-Ionen-Zelle – Akkutyp nur vorbereitet"
+      return None, None, _T.t("c_akkukatalog.natrium_ionen_zelle_akkutyp", "de")
    li = any(x in c for x in _LI_CHEMIE)
    if not li and not (o is not None and 4.05 <= o <= 4.5):
-      return None, None, "Zellchemie „%s“ nicht abbildbar" % (chemie or "?")
-   zusatz = "" if li else "Zellchemie nicht angegeben – nach Ladeschluß als Li-Ion eingeordnet. "
+      return None, None, _T.t("c_akkukatalog.zellchemie_abbildbar", "de") % (chemie or "?")
+   zusatz = "" if li else _T.t("c_akkukatalog.zellchemie_angegeben_nach_ladesc", "de")
    if o is None:
-      return "liion", 4.10, zusatz + ("Ladeschluß in der Tabelle nicht angegeben – vorsichtshalber Li-4.1 (4,10 V); "
-                                      "laut Datenblatt meist 4,20 V (dann Akkutyp „lipo“).")
+      return "liion", 4.10, zusatz + (_T.t("c_akkukatalog.ladeschluss_tabelle_angegeben_vo", "de"))
    if o < 4.05 or o > 4.5:
-      return None, None, "Ladeschluß %s V für Li-Ion unplausibel" % _fz(o)
+      return None, None, _T.t("c_akkukatalog.ladeschluss_v_fuer_li", "de") % _fz(o)
    if o < 4.195:
-      return "liion", min(o, 4.10), zusatz + (("Ladeschluß laut Tabelle %s V – als Li-4.1 (4,10 V) eingeordnet, "
-                                               "damit nicht überladen wird." % _fz(o)) if o > 4.105 else "")
+      return "liion", min(o, 4.10), zusatz + ((_T.t("c_akkukatalog.ladeschluss_laut_tabelle_v", "de") % _fz(o)) if o > 4.105 else "")
    if o < 4.345:
-      return "lipo", min(o, 4.20), zusatz + (("Ladeschluß laut Tabelle %s V – als Li-4.2 (4,20 V) eingeordnet."
+      return "lipo", min(o, 4.20), zusatz + ((_T.t("c_akkukatalog.ladeschluss_laut_tabelle_v_2", "de")
                                               % _fz(o)) if o > 4.205 else "")
-   return "li435", min(o, 4.35), zusatz + (("Ladeschluß laut Tabelle %s V – als Li-4.35 eingeordnet." % _fz(o))
+   return "li435", min(o, 4.35), zusatz + ((_T.t("c_akkukatalog.ladeschluss_laut_tabelle_v_3", "de") % _fz(o))
                                            if o > 4.355 else "")
 
 
@@ -1104,9 +1105,9 @@ def import_isi_xlsx(pfad, speichern=True):
    try:
       zeilen = xlsx_lesen(pfad)
    except Exception as e:
-      return _bericht([], ["%s: nicht lesbar – %s" % (os.path.basename(pfad), e)], [])
+      return _bericht([], [_T.t("c_akkukatalog.lesbar", "de") % (os.path.basename(pfad), e)], [])
    if not zeilen:
-      return _bericht([], ["%s: leer" % os.path.basename(pfad)], [])
+      return _bericht([], [_T.t("c_akkukatalog.leer", "de") % os.path.basename(pfad)], [])
    kopf = [_norm(x) for x in zeilen[0]]
    index = {}
    for feld, kand in _ISI_SPALTEN.items():
@@ -1116,7 +1117,7 @@ def import_isi_xlsx(pfad, speichern=True):
          if treffer:
             index[feld] = treffer[0]; break
    if "hersteller" not in index or "c_typ_mah" not in index:
-      return _bericht([], ["%s: Spalten Company/Capacity nicht gefunden – keine ISI/TUM-Tabelle?" % os.path.basename(pfad)], [])
+      return _bericht([], [_T.t("c_akkukatalog.spalten_company_capacity_gefunde", "de") % os.path.basename(pfad)], [])
    roh, hinweise = [], []
    uebergangen = 0
    for n, z in enumerate(zeilen[1:], 2):
@@ -1141,8 +1142,8 @@ def import_isi_xlsx(pfad, speichern=True):
          chemie = "LiFePO4"
       else:
          kath = detail if detail and detail.lower() not in ("not defined", "-") else chem
-         chemie = "Li-Ion (%s)" % ({"ni-rich": "Ni-reich", "not defined": "Kathode nicht angegeben"}.get(
-            kath.lower(), kath) or "Kathode nicht angegeben")
+         chemie = "Li-Ion (%s)" % ({"ni-rich": _T.t("c_akkukatalog.ni_reich", "de"), "not defined": _T.t("c_akkukatalog.kathode_angegeben", "de")}.get(
+            kath.lower(), kath) or _T.t("c_akkukatalog.kathode_angegeben", "de"))
       v = dict(version=1, akkutyp=typ, zellen=1, sicherheit="datenbank", chemie=chemie, u_ladeschluss_v=uls)
       bf = isi_bauform(w("format"), w("durchmesser_mm"), w("hoehe_mm"), w("modell"))
       if bf:
@@ -1166,14 +1167,14 @@ def import_isi_xlsx(pfad, speichern=True):
       q = w("quelle")
       v["quelle"] = str(q).strip() if q and str(q).startswith("http") else "https://doi.org/10.5281/zenodo.10604027"
       v["bezeichnung"] = " ".join(x for x in (v.get("hersteller", ""), v.get("modell", ""), v.get("bauform", "")) if x)
-      v["hinweis"] = ((v.get("hinweis", "") + " · ") if v.get("hinweis") else "") + "Quelle der Zeile: " + ISI_LIZENZ
+      v["hinweis"] = ((v.get("hinweis", "") + " · ") if v.get("hinweis") else "") + _T.t("c_akkukatalog.quelle_zeile", "de") + ISI_LIZENZ
       if typ_hinweis:
          v["hinweis"] += " · " + typ_hinweis
       v["lizenz"] = "CC BY 4.0"; v["namensnennung"] = ISI_NENNUNG
       v["id"] = _slug("isi", v.get("hersteller"), v.get("modell") or v.get("bauform"), int(v.get("c_typ_mah", 0)))
       roh.append(v)
    if uebergangen:
-      hinweise.append("%d Zeilen übergangen (Zellchemie bzw. Ladeschluß nicht abbildbar, z. B. Natrium)" % uebergangen)
+      hinweise.append(_T.t("c_akkukatalog.zeilen_uebergangen_zellchemie_bz", "de") % uebergangen)
    # doppelte ids eindeutig machen / make duplicate ids unique
    gesehen = {}
    for v in roh:
@@ -1182,31 +1183,35 @@ def import_isi_xlsx(pfad, speichern=True):
       else:
          gesehen[v["id"]] = 1
    ok, fehler, h2 = _pruefen_liste(roh, os.path.basename(pfad))
-   ziel = _in_eigenen_ordner(ok, "ISI-TUM Zelldatenbank", {"lizenz": ISI_LIZENZ}) if (speichern and ok) else None
+   ziel = _in_eigenen_ordner(ok, _T.t("c_akkukatalog.isi_tum_zelldatenbank", "de"), {"lizenz": ISI_LIZENZ}) if (speichern and ok) else None
    return _bericht(ok, fehler, hinweise + h2, ziel)
 
 
 # --------------------------------------------------------------------------- Anzeige / display
-def _fmt(f, w):
-   """Feldwert für die Anzeige mit Einheit aufbereiten. / Formats a field value with its unit for display."""
+def _fmt(f, w, sprache_="de"):
+   """Feldwert für die Anzeige mit Einheit aufbereiten (Dezimalzeichen der Sprache).
+   Formats a field value with its unit for display (decimal separator of the language)."""
    art, einheit, _ = FELDER.get(f, ("text", "", f))
    if isinstance(w, bool):
       return "ja" if w else "nein"
    if isinstance(w, list) and w and all(isinstance(x, str) for x in w):
       return "; ".join(w)
    if isinstance(w, list):
-      return "%s … %s %s" % (_fz(w[0]), _fz(w[1]), einheit)
+      return "%s … %s %s" % (_fz(w[0], sprache_), _fz(w[1], sprache_), einheit)
    if isinstance(w, (int, float)):
-      return ("%s %s" % (_fz(w), einheit)).strip()
+      return ("%s %s" % (_fz(w, sprache_), einheit)).strip()
    if isinstance(w, dict):
       return "; ".join("%s: %s" % (k, x) for k, x in w.items())
    return str(w)
 
 
-def _fz(x):
-   """Zahl mit deutschem Komma für die Anzeige. / Number with a German decimal comma for display."""
+def _fz(x, sprache_="de"):
+   """Zahl für die Anzeige, ab Werk mit deutschem Komma. Mac-App 0.9.3.1 (zweiter Windows-Test): mit sprache_ das
+   Dezimalzeichen dieser Sprache – gespeicherte deutsche Hinweistexte rufen weiter ohne Sprache auf.
+   number for display, German comma by default; 0.9.3.1 (second Windows test): with sprache_ the decimal separator of
+   that language – stored German note texts still call without a language."""
    if isinstance(x, float):
-      return ("%.4f" % x).rstrip("0").rstrip(".").replace(".", ",")
+      return ("%.4f" % x).rstrip("0").rstrip(".").replace(".", _T._sprachwert(sprache_, "dezimal", "."))
    return str(x)
 
 
@@ -1260,33 +1265,38 @@ def datenblatt_html(v):
          teile.append("<a href='file://%s'>%s</a>" % (_esc(quote(ab)), _esc(os.path.basename(rel))))
       else:
          teile.append(_esc(rel))
-   zus = "" if any(x[2] for x in d) else (" <span style='color:gray'>(Basisordner in den Einstellungen nicht gesetzt "
-                                          "oder nicht erreichbar)</span>" if not datenblatt_basis() else
-                                          " <span style='color:gray'>(im Basisordner nicht gefunden)</span>")
-   return ["<p style='color:gray'>Datenblatt im Archiv: %s%s</p>" % ("<br>".join(teile), zus)]
+   zus = "" if any(x[2] for x in d) else (_T.t("c_akkukatalog.basisordner_einstellungen_gesetz") if not datenblatt_basis() else
+                                          _T.t("c_akkukatalog.basisordner_gefunden"))
+   return [_T.t("c_akkukatalog.datenblatt_archiv_2") % ("<br>".join(teile), zus)]
 
 
 def html(v, geraete=None):
    """Einzelheiten einer Vorlage als HTML (Links nur als Text bzw. anklickbar – geöffnet wird erst auf Klick).
    Details of a template as HTML."""
    z = ["<h3>%s</h3>" % _esc(v.get("bezeichnung", v["id"]))]
-   herk = {"datenblatt": "✓ Datenblatt", "herstellerseite": "✓ Herstellerseite", "generisch": "allgemeine Werte",
-           "datenbank": "Zelldatenbank (nicht direkt vom Datenblatt)",
-           "import": "importiert (kein Datenblatt)", "nutzer": "eigene Angabe"}.get(v.get("sicherheit"), v.get("sicherheit", ""))
-   z.append("<p><b>%s</b> · %s · Sammlung: %s%s</p>" % (
-      _esc(TYP_LANG[v["akkutyp"]]), _esc(herk), _esc(v.get("_sammlung", "")),
-      " (eigene Datei)" if v.get("_eigen") else ""))
+   herk = {"datenblatt": _T.t("c_akkukatalog.datenblatt"), "herstellerseite": _T.t("c_akkukatalog.herstellerseite"), "generisch": _T.t("c_akkukatalog.allgemeine_werte"),
+           "datenbank": _T.t("c_akkukatalog.zelldatenbank_direkt_vom_datenbl"),
+           "import": _T.t("c_akkukatalog.importiert_kein_datenblatt"), "nutzer": _T.t("c_akkukatalog.eigene_angabe")}.get(v.get("sicherheit"), v.get("sicherheit", ""))
+   # DE: Mac-App 0.9.3.1 (erster Windows-Test): Akkutyp, Sammlungsname, Feldnamen, Einsatz und Gerätehinweise in der
+   #     Programmsprache – die Tabellen oben (TYP_LANG, FELDER …) bleiben deutsch, übersetzt wird erst hier.
+   # EN: 0.9.3.1 (first Windows test): battery type, collection name, field names, use and device notes in the program
+   #     language – the tables above (TYP_LANG, FELDER …) stay German, translation happens only here.
+   _u = _T.uebersetzen
+   _sp = _T.sprache()
+   z.append(_T.t("c_akkukatalog.sammlung") % (
+      _esc(_u(TYP_LANG[v["akkutyp"]])), _esc(herk), _esc(_u(v.get("_sammlung", ""))),
+      _T.t("c_akkukatalog.eigene_datei") if v.get("_eigen") else ""))
    if v.get("_mitgeliefert_neuer"):
-      z.append("<p style='color:#b60'>Die mitgelieferte Fassung (%d) ist neuer als die eigene (%d).</p>" % (
+      z.append(_T.t("c_akkukatalog.mitgelieferte_fassung_neuer_als") % (
          v["_ersetzt"]["version"], v["version"]))
    elif v.get("_ersetzt"):
-      z.append("<p style='color:gray'>Ersetzt die mitgelieferte Vorlage gleicher Kennung.</p>")
+      z.append(_T.t("c_akkukatalog.ersetzt_mitgelieferte_vorlage_gl"))
    if v["akkutyp"] in ("liion", "lipo", "li435"):
-      z.append("<p style='color:#b60'>%s</p>" % _esc(LI_HINWEIS))
+      z.append("<p style='color:#b60'>%s</p>" % _esc(_u(LI_HINWEIS)))
    if v["akkutyp"] == "lto":
-      z.append("<p style='color:#c22'>%s</p>" % _esc(LTO_HINWEIS))
+      z.append("<p style='color:#c22'>%s</p>" % _esc(_u(LTO_HINWEIS)))
    if not v.get("_eigen"):
-      z.append("<p style='color:gray'>Mitgelieferte Sammlung: %s, Namensnennung „%s“.</p>" % (
+      z.append(_T.t("c_akkukatalog.mitgelieferte_sammlung_namensnen") % (
          LIZENZ, _esc(v.get("_sammlung_nennung") or NAMENSNENNUNG)))
    z.append("<table cellspacing=2>")
    bed = v.get("bedingungen", {}) if isinstance(v.get("bedingungen"), dict) else {}
@@ -1302,11 +1312,26 @@ def html(v, geraete=None):
          zus = " <span style='color:gray'>(%s)</span>" % _esc(v["zyklen_bedingung"])
       if f in ("zyklen_bedingung", "i_entl_max_bedingung"):
          continue
-      wert = EINSATZ_LANG.get(v[f], v[f]) if f == "einsatz" else _fmt(f, v[f])
-      z.append("<tr><td style='color:gray'>%s</td><td>%s%s</td></tr>" % (_esc(titel), _esc(wert), zus))
+      # DE: Mac-App 0.9.3.1 (zweiter Windows-Test): Akkutyp, Blei-Technik und Herkunft als Anzeigename statt der
+      #     gespeicherten Kennung („agm“, „datenblatt“), Zahlen mit dem Dezimalzeichen der Programmsprache.
+      # EN: 0.9.3.1 (second Windows test): battery type, lead-acid technique and origin as display name instead of the
+      #     stored identifier ("agm", "datenblatt"), numbers with the decimal separator of the program language.
+      if f == "einsatz":
+         wert = EINSATZ_LANG.get(v[f], v[f])
+      elif f == "akkutyp" and v[f] in TYP_LANG:
+         wert = TYP_LANG[v[f]]
+      elif f == "technik" and str(v[f]).lower() in TECHNIK_LANG:
+         wert = TECHNIK_LANG[str(v[f]).lower()]
+      elif f == "sicherheit":
+         wert = herk
+      else:
+         wert = _fmt(f, v[f], _sp)
+      if f in ("einsatz", "bauform", "akkutyp", "technik") or isinstance(v[f], bool):
+         wert = _u(wert)                          # Einsatz, Bauform, Typ, Technik, ja/nein / use, form, type, yes/no
+      z.append("<tr><td style='color:gray'>%s</td><td>%s%s</td></tr>" % (_esc(_u(titel)), _esc(wert), zus))
    z.append("</table>")
    if v.get("lizenz"):
-      z.append("<p style='color:gray'>Dieser Eintrag: %s, Namensnennung „%s“.</p>" % (_esc(v["lizenz"]), _esc(v.get("namensnennung", ""))))
+      z.append(_T.t("c_akkukatalog.dieser_eintrag_namensnennung") % (_esc(v["lizenz"]), _esc(v.get("namensnennung", ""))))
    for t in tk_hinweise(v):
       z.append("<p style='color:#36c'>%s</p>" % _esc(t))
    if v.get("hinweis"):
@@ -1316,12 +1341,12 @@ def html(v, geraete=None):
    # 0.9.2: next to the original the archived copy (archive.org), if mapped
    from . import archivlinks as ARL
    if q:
-      z.append("<p>Quelle: %s</p>" % ARL.link_html(q))   # 0.9.2: unklarer Zugang nur als Text / unclear: text
+      z.append(_T.t("c_akkukatalog.quelle_2") % ARL.link_html(q))   # 0.9.2: unklarer Zugang nur als Text / unclear: text
    z += datenblatt_html(v)
    if isinstance(v.get("quellen"), dict) and v["quellen"]:
       # Mac-App 3.5: nur echte Links anklickbar, Text (z. B. „generisch nach Chemie“) als Text
       # only real links clickable, plain text stays text
-      z.append("<p style='color:gray'>Abweichende Quellen: %s</p>" % "<br>".join(
+      z.append(_T.t("c_akkukatalog.abweichende_quellen") % "<br>".join(
          ("%s: <a href='%s'>%s</a>%s" % (_esc(k), _esc(u), _esc(u), ARL.html_zusatz(u)))
          if str(u).startswith(("http://", "https://"))
          else "%s: %s" % (_esc(k), _esc(u)) for k, u in v["quellen"].items()))
@@ -1329,15 +1354,16 @@ def html(v, geraete=None):
       try:
          e = fuer_geraet(v, b)
       except Exception:
+         _plog.debug("html: Vorlage wird in der Ausgabe still ausgelassen", exc_info=True)
          continue
       if e["code"] is None:
-         z.append("<p><b>%s:</b> <span style='color:#c22'>%s</span></p>" % (_esc(b.name), _esc("; ".join(e["hinweise"]))))
+         z.append("<p><b>%s:</b> <span style='color:#c22'>%s</span></p>" % (_esc(b.name), _esc("; ".join(_u(h) for h in e["hinweise"]))))
       else:
-         z.append("<p><b>%s:</b> Akkutyp „%s“, Laden %s A, Entladen %s A%s</p>" % (
-            _esc(b.name), _esc(e["typname"]), _fz(e["ilad"]), _fz(e["ientl"]),
-            (" <span style='color:gray'>– %s</span>" % _esc("; ".join(e["hinweise"]))) if e["hinweise"] else ""))
+         z.append(_T.t("c_akkukatalog.akkutyp_laden_a_entladen") % (
+            _esc(b.name), _esc(e["typname"]), _fz(e["ilad"], _sp), _fz(e["ientl"], _sp),
+            (" <span style='color:gray'>– %s</span>" % _esc("; ".join(_u(h) for h in e["hinweise"]))) if e["hinweise"] else ""))
    for h in v.get("_hinweise", []):
-      z.append("<p style='color:#b60'>Prüfhinweis: %s</p>" % _esc(h))
+      z.append(_T.t("c_akkukatalog.pruefhinweis") % _esc(_u(h)))
    return "\n".join(z)
 
 
@@ -1347,17 +1373,18 @@ def tk_hinweise(v):
    note on the temperature coefficient (display only – the charger does not use it)."""
    erg = []
    z = v.get("zellen") or 1
-   for f, uf, was in (("tk_ladung_mv_k_zelle", "u_ladeschluss_v", "Ladeschlußspannung"),
-                      ("tk_erhaltung_mv_k_zelle", "u_erhaltung_v", "Erhaltungsspannung")):
+   sp = _T.sprache()                              # nur Anzeige / display only
+   for f, uf, was in (("tk_ladung_mv_k_zelle", "u_ladeschluss_v", _T.t("c_akkukatalog.ladeschlussspannung")),
+                      ("tk_erhaltung_mv_k_zelle", "u_erhaltung_v", _T.t("c_akkukatalog.erhaltungsspannung"))):
       tk = v.get(f)
       if not _zahl(tk) or not tk:
          continue
       d10 = -tk * z * 10 / 1000.0
-      t = "%s: %s mV/K je Zelle – je 10 °C kälter etwa %s V mehr, je 10 °C wärmer %s V weniger" % (
-         was, _fz(float(tk)), _fz(round(d10, 3)), _fz(round(d10, 3)))
+      t = _T.t("c_akkukatalog.mv_k_je_zelle_2") % (
+         was, _fz(float(tk), sp), _fz(round(d10, 3), sp), _fz(round(d10, 3), sp))
       if _zahl(v.get(uf)):
-         t += " (Datenblattwert %s V gilt bei der Bezugstemperatur, siehe Hinweis)" % _fz(v[uf])
-      erg.append(t + ". Das Ladegerät gleicht das nicht aus.")
+         t += _T.t("c_akkukatalog.datenblattwert_v_gilt_bei") % _fz(v[uf], sp)
+      erg.append(t + _T.t("c_akkukatalog.ladegeraet_gleicht_aus"))
    return erg
 
 
@@ -1373,6 +1400,7 @@ def geraete_status(v, geraete):
          try:
             e = fuer_geraet(v, b, k)
          except Exception:
+            _plog.debug("geraete_status: Vorlage wird im Gerätestatus still ausgelassen", exc_info=True)
             continue
          if e["unterstuetzt"]:
             gut = True; break
@@ -1380,7 +1408,7 @@ def geraete_status(v, geraete):
       if gut:
          ok = True
       else:
-         hinw.append("%s: %s" % (b.name, "; ".join(letzte) or "nicht ladbar"))
+         hinw.append("%s: %s" % (b.name, "; ".join(letzte) or _T.t("c_akkukatalog.ladbar")))
    return ok, hinw
 
 
@@ -1401,7 +1429,7 @@ def _geraete_beschreibungen():
          if b is not None and b not in erg:
             erg.append(b)
    except Exception:
-      pass
+      _plog.debug("_geraete_beschreibungen: Gerätebeschreibungen optional", exc_info=True)
    if not erg:
       erg = [b for b in (treiberdatei.beschreibung("alc7000"), treiberdatei.beschreibung("alc8500-2")) if b]
    return erg
@@ -1422,9 +1450,9 @@ def KatalogDialog(parent=None):
          self.resize(1100, 700)
          lay = QtWidgets.QVBoxLayout(self)
          oben = QtWidgets.QHBoxLayout()
-         self.suche = QtWidgets.QLineEdit(); self.suche.setPlaceholderText("Suchen: Hersteller, Modell, Bauform, IEC …")
+         self.suche = QtWidgets.QLineEdit(); self.suche.setPlaceholderText(_T.t("c_akkukatalog.suchen_hersteller_modell_bauform"))
          self.suche.setClearButtonEnabled(True); self.suche.textChanged.connect(self.fuellen)
-         self.typ = QtWidgets.QComboBox(); self.typ.addItem("alle Akkutypen", None)
+         self.typ = QtWidgets.QComboBox(); self.typ.addItem(_T.t("c_akkukatalog.alle_akkutypen"), None)
          for k, n in TYP_LANG.items():
             self.typ.addItem(n, k)
          self.typ.currentIndexChanged.connect(self.fuellen)
@@ -1434,7 +1462,7 @@ def KatalogDialog(parent=None):
          lay.addWidget(li)
          split = QtWidgets.QSplitter()
          self.liste = QtWidgets.QTreeWidget()
-         self.liste.setHeaderLabels(["Bezeichnung", "Hersteller", "Akkutyp", "Bauform", "Kapazität", "Herkunft", "Sammlung"])
+         self.liste.setHeaderLabels([_T.t("c_akkukatalog.bezeichnung", "de"), _T.t("c_akkukatalog.hersteller", "de"), _T.t("c_akkukatalog.akkutyp", "de"), _T.t("c_akkukatalog.bauform", "de"), _T.t("c_akkukatalog.kapazitaet"), _T.t("c_akkukatalog.herkunft"), _T.t("c_akkukatalog.sammlung_2")])
          self.liste.setRootIsDecorated(False); self.liste.setSortingEnabled(True)
          self.liste.setSelectionMode(QtWidgets.QAbstractItemView.ExtendedSelection)
          self.liste.currentItemChanged.connect(self.zeigen)
@@ -1449,30 +1477,30 @@ def KatalogDialog(parent=None):
          kn = QtWidgets.QHBoxLayout()
          def knopf(text, fn, tip=""):
             b = QtWidgets.QPushButton(text); b.clicked.connect(fn); b.setToolTip(tip); kn.addWidget(b); return b
-         knopf("Als Akkutyp übernehmen", self.uebernehmen, "Legt einen Akkutyp (Vorlage der Akku-Datenbank) mit diesen Werten an")
-         imp = knopf("Importieren …", lambda: None)
+         knopf(_T.t("c_akkukatalog.als_akkutyp_uebernehmen"), self.uebernehmen, _T.t("c_akkukatalog.legt_einen_akkutyp_vorlage"))
+         imp = knopf(_T.t("c_akkukatalog.importieren"), lambda: None)
          m = QtWidgets.QMenu(imp)
-         m.addAction("Akkuvorlagen (.akkuvorlage) …", lambda: self._import("toml"))
-         m.addAction("Tabelle (CSV) …", lambda: self._import("csv"))
-         m.addAction("ChargeProfessional-Datenbank (accu.alc) …", lambda: self._import("alc"))
-         m.addAction("ISI/TUM-Zelldatenbank (XLSX, CC BY 4.0) …", lambda: self._import("isi"))
+         m.addAction(_T.t("c_akkukatalog.akkuvorlagen_akkuvorlage"), lambda: self._import("toml"))
+         m.addAction(_T.t("c_akkukatalog.tabelle_csv"), lambda: self._import("csv"))
+         m.addAction(_T.t("c_akkukatalog.chargeprofessional_datenbank_acc"), lambda: self._import("alc"))
+         m.addAction(_T.t("c_akkukatalog.isi_import_menue"), lambda: self._import("isi"))
          imp.setMenu(m)
-         exp = knopf("Exportieren …", lambda: None)
+         exp = knopf(_T.t("c_akkukatalog.exportieren"), lambda: None)
          m2 = QtWidgets.QMenu(exp)
-         m2.addAction("Auswahl als Akkuvorlage (.akkuvorlage) …", lambda: self._export("toml"))
-         m2.addAction("Auswahl als Tabelle (CSV) …", lambda: self._export("csv"))
+         m2.addAction(_T.t("c_akkukatalog.auswahl_als_akkuvorlage_akkuvorl"), lambda: self._export("toml"))
+         m2.addAction(_T.t("c_akkukatalog.auswahl_als_tabelle_csv"), lambda: self._export("csv"))
          m2.addSeparator()
-         m2.addAction("Auswahl teilen (AirDrop, Mail …) …", lambda: self._tauschen("teilen"))
-         m2.addAction("Auswahl per Mail senden …", lambda: self._tauschen("mail"))
-         m2.addAction("Auswahl zur Prüfung einreichen …", self._einreichen)
+         m2.addAction(_T.t("c_akkukatalog.auswahl_teilen_airdrop_mail"), lambda: self._tauschen("teilen"))
+         m2.addAction(_T.t("c_akkukatalog.auswahl_per_mail_senden"), lambda: self._tauschen("mail"))
+         m2.addAction(_T.t("c_akkukatalog.auswahl_zur_pruefung_einreichen"), self._einreichen)
          exp.setMenu(m2)
          self._exportknopf = exp
-         knopf("Ordner öffnen", self._ordner, "Eigene Sammlungen: " + eigener_ordner())
-         knopf("Neu laden", lambda: (alle(neu_laden=True), self.fuellen()))
-         self.fehlerknopf = knopf("Fehler …", self._fehler)
-         knopf("Aktualisierungen prüfen …", lambda: aenderungen_zeigen(self, immer=True))
+         knopf(_T.t("c_akkukatalog.ordner_oeffnen"), self._ordner, _T.t("c_akkukatalog.eigene_sammlungen") + eigener_ordner())
+         knopf(_T.t("c_akkukatalog.neu_laden"), lambda: (alle(neu_laden=True), self.fuellen()))
+         self.fehlerknopf = knopf(_T.t("c_akkukatalog.fehler"), self._fehler)
+         knopf(_T.t("c_akkukatalog.aktualisierungen_pruefen"), lambda: aenderungen_zeigen(self, immer=True))
          kn.addStretch(1)
-         zu = QtWidgets.QPushButton("Schließen"); zu.clicked.connect(self.accept); kn.addWidget(zu)
+         zu = QtWidgets.QPushButton(_T.t("c_akkukatalog.schliessen")); zu.clicked.connect(self.accept); kn.addWidget(zu)
          lay.addLayout(kn)
          self.geraete = _geraete_beschreibungen()
          self.fuellen()
@@ -1486,9 +1514,9 @@ def KatalogDialog(parent=None):
          for v in treffer:
             c = kapazitaet_mah(v)
             it = QtWidgets.QTreeWidgetItem([v.get("bezeichnung", v["id"]), v.get("hersteller", ""),
-                                            TYP_LANG[v["akkutyp"]].split(" (")[0], v.get("bauform", ""),
+                                            _T.uebersetzen(TYP_LANG[v["akkutyp"]]).split(" (")[0], v.get("bauform", ""),
                                             ("%d mAh" % round(c)) if c else "", v.get("sicherheit", ""),
-                                            v.get("_sammlung", "") + (" *" if v.get("_eigen") else "")])
+                                            _T.uebersetzen(v.get("_sammlung", "")) + (" *" if v.get("_eigen") else "")])
             it.setData(0, QtCore.Qt.UserRole, v["id"])
             ok, hinw = geraete_status(v, self.geraete)
             if not ok:
@@ -1496,21 +1524,21 @@ def KatalogDialog(parent=None):
                # no configured device can handle this template – grey out, do not reject
                for i in range(7):
                   it.setForeground(i, QtGui.QBrush(QtGui.QColor("#999")))
-               it.setToolTip(0, "Mit den eingerichteten Geräten nicht ladbar:\n" + "\n".join(hinw))
+               it.setToolTip(0, _T.t("c_akkukatalog.eingerichteten_geraeten_ladbar") + "\n".join(hinw))
             if v.get("_mitgeliefert_neuer"):
                it.setForeground(0, QtGui.QBrush(QtGui.QColor("#b60")))
             self.liste.addTopLevelItem(it)
          self.liste.setSortingEnabled(True)
          for i in range(7):
             self.liste.resizeColumnToContents(i)
-         self.status.setText("%d von %d Vorlagen · eigene Sammlungen in %s%s" % (
+         self.status.setText(_T.t("c_akkukatalog.von_vorlagen_eigene_sammlungen") % (
             len(treffer), len(kat["reihe"]), eigener_ordner(),
-            (" · %d Fehler beim Einlesen" % len(kat["fehler"])) if kat["fehler"] else ""))
-         self.fehlerknopf.setText("Fehler (%d) …" % len(kat["fehler"]) if kat["fehler"] else "Prüfbericht …")
+            (_T.t("c_akkukatalog.fehler_beim_einlesen") % len(kat["fehler"])) if kat["fehler"] else ""))
+         self.fehlerknopf.setText(_T.t("c_akkukatalog.fehler_2") % len(kat["fehler"]) if kat["fehler"] else _T.t("c_akkukatalog.pruefbericht"))
          if self.liste.topLevelItemCount():
             self.liste.setCurrentItem(self.liste.topLevelItem(0))
          else:
-            self.info.setHtml("<p style='color:gray'>Keine passende Vorlage.</p>")
+            self.info.setHtml(_T.t("c_akkukatalog.keine_passende_vorlage"))
 
       def _gewaehlt(self):
          its = self.liste.selectedItems() or ([self.liste.currentItem()] if self.liste.currentItem() else [])
@@ -1535,40 +1563,41 @@ def KatalogDialog(parent=None):
             (neu if angelegt else da).append(v.get("bezeichnung", v["id"]))
          t = []
          if neu:
-            t.append("Als Akkutyp angelegt: " + ", ".join(neu))
+            t.append(_T.t("c_akkukatalog.als_akkutyp_angelegt") + ", ".join(neu))
          if da:
-            t.append("Schon vorhanden (verknüpft): " + ", ".join(da))
+            t.append(_T.t("c_akkukatalog.schon_vorhanden_verknuepft") + ", ".join(da))
          QtWidgets.QMessageBox.information(self, "Akkuvorlagen-Katalog",
-                                           "\n".join(t) + "\n\nZu finden unter Akkus → Akkutypen (Vorlagen).")
+                                           "\n".join(t) + _T.t("c_akkukatalog.finden_unter_akkus_akkutypen"))
 
       def _import(self, art):
          """Importiert eine Datei der gewählten Art (TOML, CSV, accu.alc, Excel) als eigene Sammlung.
          Imports a file of the chosen kind (TOML, CSV, accu.alc, Excel) as an own collection."""
-         filt = {"toml": "Akkuvorlagen (*.akkuvorlage *.toml)", "csv": "CSV (*.csv *.txt)",
-                 "alc": "ChargeProfessional (*.alc)", "isi": "Excel (*.xlsx)"}[art]
-         pfad, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Akkuvorlagen importieren", os.path.expanduser("~"), filt)
+         filt = {"toml": _T.t("c_akkukatalog.akkuvorlagen_akkuvorlage_toml"), "csv": _T.t("c_akkukatalog.csv_csv_txt"),
+                 "alc": "ChargeProfessional (*.alc)", "isi": _T.t("c_akkukatalog.excel_xlsx")}[art]
+         pfad, _ = QtWidgets.QFileDialog.getOpenFileName(self, _T.t("c_akkukatalog.akkuvorlagen_importieren"), os.path.expanduser("~"), filt)
          if not pfad:
             return
          fn = {"toml": import_toml, "csv": import_csv, "alc": import_accu_alc, "isi": import_isi_xlsx}[art]
          try:
             e = fn(pfad)
          except Exception as ex:
-            QtWidgets.QMessageBox.warning(self, "Import", "Import fehlgeschlagen: %s" % ex); return
-         t = "%d Vorlagen übernommen%s." % (len(e["vorlagen"]), (" nach\n" + e["pfad"]) if e["pfad"] else "")
+            QtWidgets.QMessageBox.warning(self, _T.t("c_akkukatalog.import"), _T.t("c_akkukatalog.import_fehlgeschlagen") % ex); return
+         t = (_T.t("c_akkukatalog.vorlagen_uebernommen_nach") % (len(e["vorlagen"]), e["pfad"]) if e["pfad"]
+              else _T.t("c_akkukatalog.vorlagen_uebernommen") % (len(e["vorlagen"]), ""))
          if art == "isi" and e["vorlagen"]:
-            t += "\n\nLizenz: " + ISI_LIZENZ
+            t += _T.t("c_akkukatalog.lizenz") + ISI_LIZENZ
          if e["fehler"]:
-            t += "\n\n%d Fehler (nicht übernommen):\n" % len(e["fehler"]) + "\n".join(e["fehler"][:15])
+            t += _T.t("c_akkukatalog.fehler_uebernommen") % len(e["fehler"]) + "\n".join(e["fehler"][:15])
          if e["hinweise"]:
-            t += "\n\nHinweise:\n" + "\n".join(e["hinweise"][:10])
-         QtWidgets.QMessageBox.information(self, "Import", t)
+            t += _T.t("c_akkukatalog.hinweise") + "\n".join(e["hinweise"][:10])
+         QtWidgets.QMessageBox.information(self, _T.t("c_akkukatalog.import"), t)
          self.fuellen()
 
       def _export(self, art):
          """Exportiert die gewählten Vorlagen als TOML oder CSV. / Exports the selected templates as TOML or CSV."""
          vs = [v for v in self._gewaehlt() if v]
          if not vs:
-            QtWidgets.QMessageBox.information(self, "Export", "Bitte zuerst Vorlagen wählen (mehrere mit ⌘/Umschalt)."); return
+            QtWidgets.QMessageBox.information(self, _T.t("c_akkukatalog.export"), _T.t("c_akkukatalog.bitte_zuerst_vorlagen_waehlen")); return
          if art == "toml":
             # Mac-App 0.9.3: Sammelname in der Programmsprache / collective name in the program language
             from . import texte as _TXT
@@ -1580,13 +1609,13 @@ def KatalogDialog(parent=None):
          oeffnen = False
          if art == "toml":
             pfad, _ = QtWidgets.QFileDialog.getSaveFileName(
-               self, "Akkuvorlagen exportieren", os.path.join(os.path.expanduser("~"), vorschlag),
-               "Akkuvorlagen (*.akkuvorlage)")
+               self, _T.t("c_akkukatalog.akkuvorlagen_exportieren"), os.path.join(os.path.expanduser("~"), vorschlag),
+               _T.t("c_akkukatalog.akkuvorlagen_akkuvorlage_2"))
          else:
             # Mac-App 0.8.8: CSV mit „Speichern“ / „Speichern und öffnen“ (Vorlagendateien würden beim Öffnen
             # wieder eingelesen – dort nur „Speichern“) / CSV with two buttons (template files would re-import)
             from .speichern import speichern_unter
-            pfad, oeffnen = speichern_unter(self, "Akkuvorlagen exportieren", os.path.join(
+            pfad, oeffnen = speichern_unter(self, _T.t("c_akkukatalog.akkuvorlagen_exportieren"), os.path.join(
                os.path.expanduser("~"), vorschlag), "CSV (*.csv)", "csv")
          if not pfad:
             return
@@ -1599,7 +1628,7 @@ def KatalogDialog(parent=None):
             export_csv(vs, pfad)
          from .speichern import oeffnen_falls
          if not oeffnen_falls(pfad, oeffnen):
-            QtWidgets.QMessageBox.information(self, "Export", "%d Vorlagen gespeichert:\n%s" % (len(vs), pfad))
+            QtWidgets.QMessageBox.information(self, _T.t("c_akkukatalog.export"), _T.t("c_akkukatalog.vorlagen_gespeichert") % (len(vs), pfad))
 
       # Mac-App 3.4: Namensnennung, Teilen, Mail, Einreichen / attribution, share, mail, submit
       def _nennung(self, vs):
@@ -1610,12 +1639,10 @@ def KatalogDialog(parent=None):
          from .alcconfig import ALCCONFIG
          try:
             alt = ALCCONFIG.get("pyalc7t", "akkuvorlage_nennung", "")
-         except Exception:
+         except _AlcConfigError:
             alt = ""
          nennung, ok = QtWidgets.QInputDialog.getText(
-            self, "Namensnennung (CC BY 4.0)",
-            "Exportierte Akkuvorlagen stehen unter CC BY 4.0.\nWie sollen eigene Angaben genannt werden\n"
-            "(Name, Kürzel oder Projekt – keine Mailadresse; leer = „Ersteller dieser Datei“)?", text=alt)
+            self, _T.t("c_akkukatalog.nennung_titel"), _T.t("c_akkukatalog.nennung_frage"), text=alt)
          if not ok:
             return None
          try:
@@ -1626,13 +1653,13 @@ def KatalogDialog(parent=None):
 
       @staticmethod
       def _sammlungsname(vs):
-         return "Akkuvorlagen" if len(vs) > 1 else (vs[0].get("bezeichnung") or vs[0]["id"])
+         return _T.t("c_akkukatalog.akkuvorlagen", "de") if len(vs) > 1 else (vs[0].get("bezeichnung") or vs[0]["id"])
 
       def _auswahl(self):
          """Gewählte Vorlagen; ohne Auswahl ein Hinweis. / Selected templates; shows a hint if there is no selection."""
          vs = [v for v in self._gewaehlt() if v]
          if not vs:
-            QtWidgets.QMessageBox.information(self, "Akkuvorlagen", "Bitte zuerst Vorlagen wählen (mehrere mit ⌘/Umschalt).")
+            QtWidgets.QMessageBox.information(self, _T.t("c_akkukatalog.akkuvorlagen", "de"), _T.t("c_akkukatalog.bitte_zuerst_vorlagen_waehlen"))
          return vs
 
       def _tauschen(self, wie):
@@ -1644,7 +1671,7 @@ def KatalogDialog(parent=None):
          if nennung is None:
             return
          from . import einreichen
-         name = (_slug(vs[0].get("bezeichnung") or vs[0]["id"]) if len(vs) == 1 else "Akkuvorlagen") + ENDUNG
+         name = (_slug(vs[0].get("bezeichnung") or vs[0]["id"]) if len(vs) == 1 else _T.t("c_akkukatalog.akkuvorlagen", "de")) + ENDUNG
          pfad = export_toml(vs, os.path.join(einreichen.tauschordner(), name), self._sammlungsname(vs), nennung)
          einreichen.teilen_oder_mailen(self, self._exportknopf, "akkuvorlage", [pfad], wie)
 
@@ -1671,9 +1698,9 @@ def KatalogDialog(parent=None):
          kat = alle()
          t = "\n".join(["Fehler (Vorlage nicht geladen):"] + (kat["fehler"] or ["keine"]) +
                        ["", "Hinweise:"] + (kat["hinweise"] or ["keine"]))
-         d = QtWidgets.QDialog(self); d.setWindowTitle("Prüfbericht Akkuvorlagen"); d.resize(800, 500)
+         d = QtWidgets.QDialog(self); d.setWindowTitle(_T.t("c_akkukatalog.pruefbericht_akkuvorlagen")); d.resize(800, 500)
          l = QtWidgets.QVBoxLayout(d); tb = QtWidgets.QPlainTextEdit(t); tb.setReadOnly(True); l.addWidget(tb)
-         b = QtWidgets.QPushButton("Schließen"); b.clicked.connect(d.accept); l.addWidget(b)
+         b = QtWidgets.QPushButton(_T.t("c_akkukatalog.schliessen")); b.clicked.connect(d.accept); l.addWidget(b)
          d.exec()
 
    return _Dlg()
@@ -1687,11 +1714,11 @@ def aenderungen_zeigen(parent=None, immer=False):
       liste = aenderungen()
    except Exception as e:
       if immer:
-         QtWidgets.QMessageBox.warning(parent, "Akkuvorlagen", "Vergleich nicht möglich: %s" % e)
+         QtWidgets.QMessageBox.warning(parent, _T.t("c_akkukatalog.akkuvorlagen", "de"), _T.t("c_akkukatalog.vergleich_moeglich") % e)
       return 0
    if not liste:
       if immer:
-         QtWidgets.QMessageBox.information(parent, "Akkuvorlagen", "Alle aus dem Katalog übernommenen Akkutypen sind aktuell.")
+         QtWidgets.QMessageBox.information(parent, _T.t("c_akkukatalog.akkuvorlagen", "de"), _T.t("c_akkukatalog.alle_aus_katalog_uebernommenen"))
       return 0
    n = 0
    for e in liste:
@@ -1701,15 +1728,14 @@ def aenderungen_zeigen(parent=None, immer=False):
       zeilen = "".join("<tr><td>%s</td><td>%s</td><td>→</td><td><b>%s</b></td></tr>" % (
          _esc(t), _esc(_anz(s, a)), _esc(_anz(s, b))) for s, t, a, b in e["felder"])
       box = QtWidgets.QMessageBox(parent)
-      box.setWindowTitle("Herstellerdaten geändert")
+      box.setWindowTitle(_T.t("c_akkukatalog.herstellerdaten_geaendert"))
       box.setTextFormat(QtCore.Qt.RichText)
-      box.setText("<p>Für den Akkutyp <b>%s</b> gibt es neuere Katalogwerte (Fassung %s → %d):</p>"
-                  "<table cellspacing=4>%s</table><p>Übernehmen?</p>" % (
+      box.setText(_T.t("c_akkukatalog.fuer_akkutyp_gibt_es") % (
                      _esc(r["name"]), r["katalog_version"] or 0, v["version"], zeilen))
       box.setStandardButtons(QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No | QtWidgets.QMessageBox.Cancel)
-      box.button(QtWidgets.QMessageBox.Yes).setText("Ja, übernehmen")
-      box.button(QtWidgets.QMessageBox.No).setText("Nein, behalten")
-      box.button(QtWidgets.QMessageBox.Cancel).setText("Später fragen")
+      box.button(QtWidgets.QMessageBox.Yes).setText(_T.t("c_akkukatalog.ja_uebernehmen"))
+      box.button(QtWidgets.QMessageBox.No).setText(_T.t("c_akkukatalog.nein_behalten"))
+      box.button(QtWidgets.QMessageBox.Cancel).setText(_T.t("c_akkukatalog.spaeter_fragen"))
       a = box.exec()
       if a == QtWidgets.QMessageBox.Yes:
          aenderung_uebernehmen(r["id"], v); n += 1

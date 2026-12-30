@@ -10,8 +10,10 @@
 # Der Dienst geht dabei nie ins Internet. Gesucht wird nur lokal (Schnittstellen aufzählen, lpstat/lpinfo, nmcli).
 # steps: password first (home network only) → chargers → printers → network → interfaces → done.
 #
+from . import texte as T
 import datetime
 import json
+import logging
 import os
 import re
 import shutil
@@ -23,6 +25,10 @@ import tomllib
 
 from . import konto as K
 
+_plog = logging.getLogger(__name__)    # Mac-App 0.9.3.1: Programmprotokoll / program log
+from .protokoll import Drossel as _Drossel
+_BELEGT_DROSSEL = _Drossel(600)
+
 
 def _ausfuehren_echt(befehl, eingabe=None):
    """Führt einen Befehl aus (höchstens 60 s) und liefert (Rückgabecode, Ausgabe); 127 = Programm fehlt.
@@ -31,7 +37,7 @@ def _ausfuehren_echt(befehl, eingabe=None):
       r = subprocess.run(befehl, capture_output=True, text=True, timeout=60, input=eingabe)
       return r.returncode, (r.stdout or "") + (r.stderr or "")
    except FileNotFoundError:
-      return 127, "%s nicht vorhanden" % befehl[0]
+      return 127, T.t("c_einrichtung.nicht_vorhanden", "de") % befehl[0]
    except Exception as e:
       return 1, str(e)
 
@@ -141,12 +147,14 @@ class Einrichtung(object):
                   agfeo_http=self._gekuerzt(sch["agfeo_http"]), token=sch["http"].get("token", ""))
 
    # ------------------------------------------------------------------ Suche / search (nur lokal / local only)
-   def suche(self):
+   def suche(self, sp="de"):
+      # 0.9.3.1 (Pi-Test): Texte in der Sprache der Webseite, sonst stand auf der deutschen Seite Englisch
+      # 0.9.3.1 (Pi test): texts in the web page's language, the German page showed English before
       from . import geraetesuche, treiber, drucken
       try:
-         ports = geraetesuche.schnittstellen()
+         ports = geraetesuche.schnittstellen(sprache_=sp)
       except Exception as e:
-         ports = [dict(port="", beschreibung="Suche fehlgeschlagen: %s" % e, usb="", hersteller="", vorschlag=[])]
+         ports = [dict(port="", beschreibung=T.t("c_einrichtung.suche_fehlgeschlagen", sp) % e, usb="", hersteller="", vorschlag=[])]
       modelle = [dict(schluessel=m.schluessel, name=m.name) for m in treiber.modelle()]
       return dict(schnittstellen=ports, modelle=modelle, drucker=drucken.drucker_liste(),
                   druckeranschluesse=self.drucker_anschluesse(), netz=self.netz())
@@ -169,8 +177,9 @@ class Einrichtung(object):
       sets up a detected Dymo via lpadmin; only URIs reported by CUPS itself are accepted."""
       from . import drucken
       if uri not in [d["uri"] for d in self.drucker_anschluesse()]:
-         raise ValueError("Diesen Druckeranschluß kennt CUPS nicht")
-      name = re.sub(r"[^A-Za-z0-9_-]", "_", name or "DYMO_LabelWriter")[:40] or "Etikettendrucker"
+         raise ValueError(T.t("vm093k.da_008", "de"))
+      # CUPS-Warteschlangenname (Kennung) / CUPS queue name (identifier)
+      name = re.sub(r"[^A-Za-z0-9_-]", "_", name or T.kennung("DYMO_LabelWriter"))[:40] or T.kennung("Etikettendrucker")
       rc, modelle = ausfuehren(["lpinfo", "-m"])
       modell = ""
       for z in modelle.splitlines():
@@ -181,11 +190,11 @@ class Einrichtung(object):
             if "labelwriter" in z.lower():
                modell = z.split()[0]; break
       if not modell:
-         raise ValueError("Kein Dymo-Treiber gefunden – bitte das Paket printer-driver-dymo installieren")
+         raise ValueError(T.t("vm093k.da_009", "de"))
       rc, aus = ausfuehren(["lpadmin", "-p", name, "-E", "-v", uri, "-m", modell])
       if rc != 0:
-         raise ValueError("Einrichten fehlgeschlagen: %s" % aus.strip()[:300])
-      return dict(ok=True, meldung="Drucker %s eingerichtet (%s)" % (name, modell),
+         raise ValueError(T.t("vm093k.da_010", "de") % aus.strip()[:300])
+      return dict(ok=True, meldung=T.t("vm093k.da_011", "de") % (name, modell),
                   drucker=drucken.drucker_liste())
 
    # ------------------------------------------------------------------ Netz / network
@@ -211,7 +220,7 @@ class Einrichtung(object):
          except OSError:
             pass
       verbindungen = []
-      rc, aus = ausfuehren(["nmcli", "-t", "-f", "NAME,TYPE,DEVICE", "connection", "show", "--active"])
+      rc, aus = ausfuehren(["nmcli", "-t", "-f", T.kennung("NAME,TYPE,DEVICE"), "connection", "show", "--active"])
       if rc == 0:
          for z in aus.splitlines():
             t = z.split(":")
@@ -225,21 +234,21 @@ class Einrichtung(object):
       for v in self.netz()["verbindungen"]:
          if "ethernet" in v["art"]:
             return v["name"]
-      raise ValueError("Keine aktive LAN-Verbindung gefunden")
+      raise ValueError(T.t("vm093k.da_012", "de"))
 
    def netz_setzen(self, d):
       """WLAN anlegen, feste Adresse oder DHCP (nur mit nmcli). Feste Adresse mit Probezeit: ohne Bestätigung
       innerhalb von 120 s wird auf DHCP zurückgestellt. / Wi-Fi, fixed address or DHCP; fixed address with trial."""
       art = d.get("art")
       if not self.netz()["nmcli"]:
-         raise ValueError("Netzwerkeinstellungen gehen hier nur mit NetworkManager (Raspberry-Pi-Abbild)")
+         raise ValueError(T.t("vm093k.da_013", "de"))
       if art == "wlan":
          ssid = str(d.get("ssid") or "").strip()
          pw = str(d.get("passwort") or "")
          if not ssid or len(ssid) > 32:
-            raise ValueError("WLAN-Name fehlt oder ist zu lang")
+            raise ValueError(T.t("vm093k.da_014", "de"))
          if pw and not 8 <= len(pw) <= 63:
-            raise ValueError("WLAN-Paßwort: 8 bis 63 Zeichen")
+            raise ValueError(T.t("vm093k.da_015", "de"))
          ausfuehren(["nmcli", "connection", "delete", "akkuwerkzeug-wlan"])
          befehl = ["nmcli", "connection", "add", "type", "wifi", "con-name", "akkuwerkzeug-wlan", "ifname", "*",
                    "ssid", ssid, "connection.autoconnect", "yes"]
@@ -247,17 +256,17 @@ class Einrichtung(object):
             befehl += ["wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", pw]
          rc, aus = ausfuehren(befehl)
          if rc != 0:
-            raise ValueError("WLAN anlegen fehlgeschlagen: %s" % aus.strip()[:300])
+            raise ValueError(T.t("vm093k.da_016", "de") % aus.strip()[:300])
          rc, aus = ausfuehren(["nmcli", "connection", "up", "akkuwerkzeug-wlan"])
-         return dict(ok=rc == 0, meldung="WLAN „%s“ verbunden" % ssid if rc == 0 else
-                     "WLAN gespeichert, Verbindung noch nicht möglich: %s" % aus.strip()[:200])
+         return dict(ok=rc == 0, meldung=T.t("vm093k.da_018", "de") % ssid if rc == 0 else
+                     T.t("vm093k.da_017", "de") % aus.strip()[:200])
       name = self._lan_verbindung()
       if art == "dhcp":
          rc, aus = ausfuehren(["nmcli", "connection", "modify", name, "ipv4.method", "auto", "ipv4.addresses", "",
                                "ipv4.gateway", "", "ipv4.dns", ""])
          if rc == 0:
             ausfuehren(["nmcli", "connection", "up", name])
-         return dict(ok=rc == 0, meldung="Adresse kommt wieder vom Router (DHCP)" if rc == 0 else aus.strip()[:300])
+         return dict(ok=rc == 0, meldung=T.t("vm093k.da_019", "de") if rc == 0 else aus.strip()[:300])
       if art == "fest":
          import ipaddress
          try:
@@ -265,21 +274,20 @@ class Einrichtung(object):
             gw = ipaddress.ip_address(str(d.get("gateway") or "").strip())
             dns = [str(ipaddress.ip_address(x.strip())) for x in str(d.get("dns") or d.get("gateway")).split(",") if x.strip()]
          except ValueError:
-            raise ValueError("Adresse (z. B. 192.168.1.50/24), Gateway und DNS bitte vollständig angeben")
+            raise ValueError(T.t("vm093k.da_020", "de"))
          if schnitt.network.prefixlen in (32, 128) or gw not in schnitt.network:
-            raise ValueError("Das Gateway muß im selben Netz liegen (Präfix angeben, z. B. /24)")
+            raise ValueError(T.t("vm093k.da_021", "de"))
          if not K.heimnetz(str(schnitt.ip)):
-            raise ValueError("Bitte eine Adresse aus dem Heimnetz wählen")
+            raise ValueError(T.t("vm093k.da_022", "de"))
          rc, aus = ausfuehren(["nmcli", "connection", "modify", name, "ipv4.method", "manual", "ipv4.addresses",
                                str(schnitt), "ipv4.gateway", str(gw), "ipv4.dns", ",".join(dns)])
          if rc != 0:
-            raise ValueError("Feste Adresse setzen fehlgeschlagen: %s" % aus.strip()[:300])
+            raise ValueError(T.t("vm093k.da_023", "de") % aus.strip()[:300])
          ausfuehren(["nmcli", "connection", "up", name])
          self._probe_starten(name)
-         return dict(ok=True, meldung="Feste Adresse %s gesetzt. Bitte innerhalb von %d s unter http://%s:%s/einrichtung "
-                     "bestätigen, sonst stellt der Dienst auf DHCP zurück." % (schnitt.ip, NETZ_PROBEZEIT_S, schnitt.ip,
+         return dict(ok=True, meldung=T.t("vm093k.da_024", "de") % (schnitt.ip, NETZ_PROBEZEIT_S, schnitt.ip,
                                                                           self.port()), neue_adresse=str(schnitt.ip))
-      raise ValueError("Unbekannte Netzwerkeinstellung")
+      raise ValueError(T.t("vm093k.da_025", "de"))
 
    def port(self):
       return (self.konfig().get("http") or {}).get("port", 8657)
@@ -306,7 +314,7 @@ class Einrichtung(object):
       """Bestätigt die feste Adresse, die Probe endet. / confirms the fixed address, the trial ends."""
       war = bool(self.netz_probe)
       self.netz_probe = None
-      return dict(ok=True, meldung="Feste Adresse bestätigt" if war else "Nichts zu bestätigen")
+      return dict(ok=True, meldung=T.t("vm093k.da_026", "de") if war else T.t("vm093k.da_027", "de"))
 
    # ------------------------------------------------------------------ Speichern / saving
    def geraete_setzen(self, liste):
@@ -314,14 +322,14 @@ class Einrichtung(object):
       from . import treiber
       schl = {m.schluessel for m in treiber.modelle()}
       if not isinstance(liste, list) or len(liste) > 32:
-         raise ValueError("Geräteliste ungültig")
+         raise ValueError(T.t("vm093k.da_028", "de"))
       neu = []
       for i, g in enumerate(liste, 1):
          modell = str(g.get("modell") or ""); port = str(g.get("port") or "").strip()
          if modell not in schl:
-            raise ValueError("Gerät %d: Modell „%s“ unbekannt" % (i, modell))
+            raise ValueError(T.t("vm093k.da_029", "de") % (i, modell))
          if not port or len(port) > 200 or "\n" in port:
-            raise ValueError("Gerät %d: Anschluß fehlt" % i)
+            raise ValueError(T.t("vm093k.da_030", "de") % i)
          e = dict(name=str(g.get("name") or modell)[:60], modell=modell, port=port)
          akkus = g.get("akkus")
          if isinstance(akkus, list) and any(str(a).strip() for a in akkus):
@@ -330,7 +338,7 @@ class Einrichtung(object):
       with self.sperre:
          d = self.grundkonfig(); d["geraet"] = neu
          self.konfig_schreiben(d)
-      return dict(ok=True, meldung="%d Gerät(e) gespeichert" % len(neu))
+      return dict(ok=True, meldung=T.t("vm093k.da_031", "de") % len(neu))
 
    def schnittstellen_setzen(self, neu):
       """Übernimmt nur bekannte Schlüssel mit dem Typ der Vorgabe; der Zugang zur Einrichtung (Token, Port …)
@@ -353,7 +361,7 @@ class Einrichtung(object):
                try:
                   alt[k] = typ(v) if typ is not bool else bool(v)
                except (TypeError, ValueError):
-                  raise ValueError("%s.%s: ungültiger Wert" % (teil, k))
+                  raise ValueError(T.t("vm093k.da_032", "de") % (teil, k))
             d[teil] = alt
          if "intervall_s" in (neu.get("dienst") or {}):
             d.setdefault("dienst", {})["intervall_s"] = max(0.5, float(neu["dienst"]["intervall_s"]))
@@ -362,7 +370,7 @@ class Einrichtung(object):
          if fehler:
             raise ValueError("; ".join(fehler))
          self.konfig_schreiben(d)
-      return dict(ok=True, meldung="Schnittstellen gespeichert")
+      return dict(ok=True, meldung=T.t("vm093k.da_033", "de"))
 
    def https_setzen(self, neu):
       """Mac-App 0.9.3: HTTPS ein/aus, Port und „nur HTTPS“ speichern; der Dienst lädt danach neu (verzögert, damit die
@@ -381,14 +389,14 @@ class Einrichtung(object):
             try:
                h["https_port"] = int(neu.get("https_port"))
             except (TypeError, ValueError):
-               raise ValueError("HTTPS: Port ungültig")
+               raise ValueError(T.t("vm093k.da_034", "de"))
          f = S.https_pruefen(h)
          if f:
             raise ValueError("; ".join(f))
          d["http"] = h
          self.konfig_schreiben(d)
       threading.Timer(0.5, self.neu_laden).start()
-      return dict(ok=True, meldung="HTTPS-Einstellungen gespeichert – der Dienst startet die Webseite neu",
+      return dict(ok=True, meldung=T.t("vm093k.da_035", "de"),
                   adressen=kopplung.webadressen(h)["adressen"])
 
    def passwort_erst(self, pw, name="admin", trotzdem=False):
@@ -397,7 +405,7 @@ class Einrichtung(object):
       first user (administrator); at the same time consent to home-network reachability. 0.9.3: password policy with
       a question (trotzdem=True after "use anyway")."""
       if self.konto.hat_passwort():
-         raise ValueError("Es gibt schon einen Benutzer – bitte anmelden")
+         raise ValueError(T.t("vm093k.da_036", "de"))
       self.konto.benutzer_anlegen(name or "admin", pw, "verwalter", trotzdem=trotzdem)
       with self.sperre:
          d = self.grundkonfig()
@@ -409,7 +417,7 @@ class Einrichtung(object):
       finishes the setup; reload slightly delayed so the reply still reaches the browser."""
       self.konto.einrichtung_abschliessen()
       threading.Timer(0.5, self.neu_laden).start()
-      return dict(ok=True, meldung="Einrichtung abgeschlossen – der Dienst lädt die Einstellungen neu")
+      return dict(ok=True, meldung=T.t("vm093k.da_037", "de"))
 
    # ------------------------------------------------------------------ Offline-Aktualisierung / offline update
    def aktualisierung_ordner(self):
@@ -429,7 +437,7 @@ class Einrichtung(object):
       """Hochgeladene Datei streamend speichern, Signatur und Version prüfen, bereitlegen.
       stream the upload to disk, verify signature and version, stage it."""
       if laenge <= 0 or laenge > MAX_AKTUALISIERUNG:
-         raise ValueError("Datei fehlt oder ist zu groß (höchstens %d MB)" % (MAX_AKTUALISIERUNG // 2 ** 20))
+         raise ValueError(T.t("vm093k.da_038", "de") % (MAX_AKTUALISIERUNG // 2 ** 20))
       o = self.aktualisierung_ordner()
       os.makedirs(o, exist_ok=True)
       tmp = os.path.join(o, "eingang.tmp")
@@ -445,7 +453,7 @@ class Einrichtung(object):
             f.write(b); rest -= len(b)
       if rest:
          os.unlink(tmp)
-         raise ValueError("Übertragung abgebrochen")
+         raise ValueError(T.t("vm093k.da_039", "de"))
       return self._bereitlegen(tmp, sp)
 
    def _bereitlegen(self, tmp, sp="de"):
@@ -453,7 +461,7 @@ class Einrichtung(object):
       Aktualisierungshelfer) Paketname/Plattform prüfen, dann als einzige bereitgelegte Datei ablegen.
       0.9.3: common check for upload and download: signature, checksum, version and (with the helper) package
       name/platform, then stage it as the only staged file."""
-      from . import signatur, texte as T, piaktualisierung as PA
+      from . import signatur, piaktualisierung as PA
       from .alccore import MAC_VERSION
       o = self.aktualisierung_ordner()
       try:
@@ -508,10 +516,15 @@ class Einrichtung(object):
    belegt = None
 
    def _belegt(self):
+      # Mac-App 0.9.3.1: Läßt sich die Belegung nicht feststellen, gilt vorsichtig „belegt“ (["?"]) – sonst könnte das
+      # vorgemerkte Einspielen mitten in einen Ladevorgang fallen. / if the occupancy cannot be determined, assume
+      # "busy" (["?"]) – otherwise the queued install could start in the middle of a charge.
       try:
          return list(self.belegt() or []) if callable(self.belegt) else []
-      except Exception:
-         return []
+      except Exception as e:     # noqa: BLE001 – jede Fehlerart heißt „unbekannt = belegt“ / any error = busy
+         if _BELEGT_DROSSEL.erlaubt(repr(e)):          # sekündlich gerufen / called every second
+            _plog.exception("Kanalbelegung nicht feststellbar – gilt als belegt / channel occupancy unknown – busy")
+         return ["?"]
 
    def _vormerkung_pfad(self):
       return os.path.join(self.aktualisierung_ordner(), "vorgemerkt.json")
@@ -539,7 +552,7 @@ class Einrichtung(object):
       0.9.3: write the "install" order for the root helper (only with a staged file). Blocked with "protect the SD
       card" (with reason). While charging processes run, installing is only QUEUED and starts by itself once all
       channels have been free for VORMERKUNG_RUHE_S seconds (vormerkung_tick); can be cancelled."""
-      from . import piaktualisierung as PA, texte as T
+      from . import piaktualisierung as PA
       o = self._pi_orte()
       b = PA.eingang_bereit(o)
       if not b:
@@ -565,7 +578,6 @@ class Einrichtung(object):
    def vormerkung_abbrechen(self, sp="de"):
       """Mac-App 0.9.3: vorgemerktes Einspielen aufheben (die bereitgelegte Datei bleibt).
       0.9.3: cancel the queued install (the staged file stays)."""
-      from . import texte as T
       ok = self._vormerkung_weg()
       self._frei_seit = None
       return dict(ok=True, meldung=T.t("piupd.vormerkung_aufgehoben" if ok else "piupd.keine_vormerkung", sp))
@@ -599,7 +611,7 @@ class Einrichtung(object):
          return False
       try:
          PA.auftrag_schreiben(o, "einspielen", datei=v.get("datei"), version=v.get("version"),
-                              wer=(str(v.get("wer") or "") + " (vorgemerkt)")[:60])
+                              wer=(str(v.get("wer") or "") + T.t("c_einrichtung.vorgemerkt", "de"))[:60])
       except Exception as x:                      # noqa: BLE001 – Grund anzeigen statt Dienst stören / show reason
          v["fehler"] = str(x)[:300]
          try:
@@ -615,7 +627,6 @@ class Einrichtung(object):
    def aktualisierung_verwerfen(self, sp="de"):
       """Mac-App 0.9.3: bereitgelegte Datei wieder entfernen (auch eine Vormerkung). / 0.9.3: remove the staged file
       again (and a queued install)."""
-      from . import texte as T
       o = self.aktualisierung_ordner()
       n = 0
       for x in (os.listdir(o) if os.path.isdir(o) else []):
@@ -625,7 +636,7 @@ class Einrichtung(object):
 
    def aktualisierung_zurueck(self, sicherung, wer="", sp="de"):
       """Mac-App 0.9.3: Auftrag „zurück auf die Fassung dieser Sicherung“ schreiben. / 0.9.3: order a roll-back."""
-      from . import piaktualisierung as PA, texte as T
+      from . import piaktualisierung as PA
       o = self._pi_orte()
       sicherung = str(sicherung or "")
       if not PA.SICHERUNG_ID.match(sicherung) or not os.path.isfile(os.path.join(o.sicherungen, sicherung + ".json")):
@@ -637,7 +648,7 @@ class Einrichtung(object):
    def suche_einstellen(self, d, sp="de"):
       """Mac-App 0.9.3: Einwilligung zur Updatesuche geben/zurücknehmen bzw. die tägliche Suche schalten (ab Werk aus).
       0.9.3: give/withdraw consent to the update search or switch the daily search (off by default)."""
-      from . import updatepruefung as U, texte as T
+      from . import updatepruefung as U
       if "einwilligung" in d:
          U.einwilligen(bool(d["einwilligung"]))
       if "automatisch" in d:
@@ -648,7 +659,7 @@ class Einrichtung(object):
 
    def suche_jetzt(self, sp="de"):
       """Mac-App 0.9.3: EINE Abfrage der Release-Liste (nur mit Einwilligung). / 0.9.3: ONE query (consent only)."""
-      from . import updatepruefung as U, texte as T
+      from . import updatepruefung as U
       if not U.lesen().get("einwilligung"):
          raise ValueError(T.t("piupd.keine_einwilligung", sp))
       erg = U.pruefen()
@@ -662,7 +673,7 @@ class Einrichtung(object):
       """Mac-App 0.9.3: das gefundene Pi-Paket auf Knopfdruck laden und denselben Prüfweg wie beim Upload gehen;
       eingespielt wird erst nach einer weiteren Rückfrage. / 0.9.3: download the found Pi package on request and
       run the same checks as for an upload; installing needs another confirmation."""
-      from . import updatepruefung as U, texte as T
+      from . import updatepruefung as U
       u = U.lesen()
       e = u.get("ergebnis") or {}
       pi = next((t for t in e.get("teile") or [] if t.get("teil") == "programm" and t.get("name")), None)
@@ -698,5 +709,5 @@ class Einrichtung(object):
       from . import updatepruefung as U
       if not U.faellig():
          return False
-      threading.Thread(target=U.pruefen, name="Updatesuche", daemon=True).start()
+      threading.Thread(target=U.pruefen, name=T.kennung("Updatesuche"), daemon=True).start()
       return True

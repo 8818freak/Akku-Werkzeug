@@ -12,6 +12,8 @@
 # numbered 1..n per device; the cross-device key equals the channel number for device 1 (old file
 # names stay valid), otherwise 10·nr+k.
 
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import sys
 
 from .alccore import *
@@ -19,6 +21,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from .alcrs232 import Rs232Error
 from . import treiber
+from . import texte as _T   # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 
 
 def schluessel(geraet_nr, kanal):
@@ -148,24 +151,25 @@ class Geraet(QtCore.QObject):
       self.menus = []
       if einzeln:
          for k in range(1, self.info.kanaele + 1):
-            m = QtWidgets.QMenu("Kanal %d" % k, mb)
+            m = QtWidgets.QMenu(_T.t("c_geraet.kanal_n", n=k), mb)
             mb.insertMenu(vor, m)
             self.ui.kmenus[k] = m; self.menus.append(m)
       else:
          self.hauptmenu = QtWidgets.QMenu(self.name, mb)
          mb.insertMenu(vor, self.hauptmenu); self.menus.append(self.hauptmenu)
-         a = self.hauptmenu.addAction("Neu verbinden")
+         a = self.hauptmenu.addAction(_T.t("c_geraet.neu_verbinden"))
          a.setMenuRole(QtGui.QAction.NoRole)
          a.triggered.connect(self.do_Reconnect)
          self.hauptmenu.addSeparator()
          for k in range(1, self.info.kanaele + 1):
-            self.ui.kmenus[k] = self.hauptmenu.addMenu("Kanal %d" % k)
+            self.ui.kmenus[k] = self.hauptmenu.addMenu(_T.t("c_geraet.kanal_n", n=k))
       self._geraetemenu()
       for k in range(1, self.info.kanaele + 1):
          kan = cls_kanal(self, k)
          kan.schluessel = schluessel(self.nr, k)
          # Mac-App 0.8.7: „Gerätename · Kanal n“ statt „… Kn“ / device name and channel instead of "… Kn"
-         kan.titel = ("Kanal %d" % k) if einzeln else ("%s · Kanal %d" % (self.name, k))
+         kan.titel = (_T.KText("c_geraet.kanal_n", n=k) if einzeln else
+                      _T.KText("c_geraet.geraet_kanal", geraet=self.name, n=k))
          self.kanaele[k] = kan
       self.kopf_zeigen()
 
@@ -178,14 +182,14 @@ class Geraet(QtCore.QObject):
          # Mac-App 3.4: ungeprüfter heruntergeladener Treiber – Freigabe je Gerät / unverified driver unlock
          from . import sammlungen
          if self.einzeln:
-            mf = QtWidgets.QMenu("Gerät", self.app.ui.menubar)
+            mf = QtWidgets.QMenu(_T.t("c_geraet.menue_geraet"), self.app.ui.menubar)
             self.app.ui.menubar.insertMenu(self.app.ui.menuHelp.menuAction(), mf)
             self.menus.append(mf)
             self._geraet_menu = mf
          else:
             self.hauptmenu.addSeparator()
             mf = self.hauptmenu
-         a = mf.addAction("Ungeprüften Treiber freigeben …")
+         a = mf.addAction(_T.t("c_geraet.freigeben"))
          a.setMenuRole(QtGui.QAction.NoRole)
          a.triggered.connect(lambda: sammlungen.freigabe_dialog(self))
       if not hasattr(self.commobject, "db_lesen"):
@@ -198,17 +202,17 @@ class Geraet(QtCore.QObject):
          if self.einzeln and getattr(self, "_geraet_menu", None) is not None:
             m = self._geraet_menu
          elif self.einzeln:
-            m = QtWidgets.QMenu("Gerät", self.app.ui.menubar)
+            m = QtWidgets.QMenu(_T.t("c_geraet.menue_geraet"), self.app.ui.menubar)
             self.app.ui.menubar.insertMenu(self.app.ui.menuHelp.menuAction(), m)
             self.menus.append(m)
          else:
             self.hauptmenu.addSeparator()
             m = self.hauptmenu
          if b.daten.get("pruefung", {}).get("schritte"):
-            a = m.addAction("Genauigkeit prüfen (Prüfassistent) …")
+            a = m.addAction(_T.t("c_geraet.pruefassistent"))
             a.setMenuRole(QtGui.QAction.NoRole)
             a.triggered.connect(lambda: pruefassistent.dialog(self))
-         a = m.addAction("Treibertest …")
+         a = m.addAction(_T.t("c_geraet.treibertest"))
          a.setMenuRole(QtGui.QAction.NoRole)
          a.triggered.connect(lambda: treibertestdialog.dialog(self))
          return
@@ -216,7 +220,7 @@ class Geraet(QtCore.QObject):
          m = self._geraet_menu
          m.addSeparator()
       elif self.einzeln:
-         m = QtWidgets.QMenu("Gerät", self.app.ui.menubar)
+         m = QtWidgets.QMenu(_T.t("c_geraet.menue_geraet"), self.app.ui.menubar)
          self.app.ui.menubar.insertMenu(self.app.ui.menuHelp.menuAction(), m)
          self.menus.append(m)
       else:
@@ -272,7 +276,7 @@ class Geraet(QtCore.QObject):
       # Mac-App 0.9.1: Kopfzeile in der Programmsprache / header line in the program language
       from . import texte as _T
       _u = _T.uebersetzen
-      t = _T.t("geraet.kopf_an", name=_u(self.info.anzeigename()), port=self.port or _u("(keine Schnittstelle eingestellt)"))
+      t = _T.t("geraet.kopf_an", name=_u(self.info.anzeigename()), port=self.port or _T.t("c_geraet.keine_schnittstelle"))
       if self.version:
          # DE: 0.9.2: „Serien-Nr.“ aus der Treiber-Kennung in der Programmsprache / EN: 0.9.2: in the program language
          t += " · " + self.version_anzeige()
@@ -285,7 +289,7 @@ class Geraet(QtCore.QObject):
             import html as _html
             t = "<b>%s</b><br>%s" % (_html.escape(_GM092.anzeige_zeilen(_e)[0]), t)
       except Exception:
-         pass
+         _plog.debug("Geraet.kopf_zeigen: Kopfzeile ohne gemerkten Namen", exc_info=True)
       # Mac-App 0.9.2: Firmware-Hinweis (neuere Fassung bekannt bzw. neuer als bekannt) – nur Hinweis + Links,
       # das Programm spielt nie etwas ein. / firmware notice – notice and links only, never flashes anything.
       try:
@@ -298,9 +302,9 @@ class Geraet(QtCore.QObject):
          # DE: Mac-App 0.9.3: Dezimalzeichen je Sprache (wie die Kacheln) – vorher immer Komma
          # EN: Mac app 0.9.3: decimal sign per language (like the tiles) – before always a comma
          f = lambda v: "–" if v is None else "%s °C" % _T.Zahl(v, 1).text(_T.sprache())
-         t += "<br>" + _u("Kühlkörper %s · Trafo %s · Akkufühler %s") % (f(tm.get("kuehler")), f(tm.get("trafo")), f(tm.get("akku")))
+         t += "<br>" + _T.t("c_geraet.temperaturen", kuehler=f(tm.get("kuehler")), trafo=f(tm.get("trafo")), akku=f(tm.get("akku")))
       if getattr(self, "treibertest", None) is not None:
-         t += "<br><b style='color:#c00'>%s</b>" % _u("Abfrage pausiert – Treibertest läuft (Start/Stopp an diesem Gerät gesperrt)")
+         t += "<br><b style='color:#c00'>%s</b>" % _T.t("c_geraet.treibertest_pause")
       if self.hinweis:
          t += "<br><span style='color:#c60'>%s</span>" % self.hinweis
       # Mac-App 0.9.1: Schreibsperre klar zeigen / show the write lock clearly
@@ -311,13 +315,13 @@ class Geraet(QtCore.QObject):
          if not sammlungen.schreiben_freigegeben(b, getattr(self.commobject, "seriennummer", "") or ""):
             t += "<br><b style='color:#c60'>%s</b>" % T.t("treiber.schreibsperre")
       if not self.info.getestet:
-         t += "<br>" + _u("Quelle des Protokolls: %s") % treiber.quelle_text(self.info.quelle)
+         t += "<br>" + _T.t("c_geraet.quelle", quelle=treiber.quelle_text(self.info.quelle))
       # Mac-App 0.8.6: Geräte merken – beim ersten Verbinden fragen, Status im Kopf
       # 0.8.6: remember devices – ask at the first connection, status in the header
       try:
          t += self._merken_pruefen()
       except Exception as e:
-         print("Gerät merken: %s" % e, file=sys.stderr)
+         print(_T.t("c_geraet.merken_fehler", fehler=e), file=sys.stderr)
       self.ui.kopf.setText(t)
 
    def _merken_pruefen(self):
@@ -341,14 +345,12 @@ class Geraet(QtCore.QObject):
       if mid is None:
          return ""
       if merken == GM.EIGEN:
-         return "<br><span style='color:#2a4'>%s</span>" % _T091.uebersetzen("Eigenes Gerät (gemerkt)")   # Mac-App 0.9.1
+         return "<br><span style='color:#2a4'>%s</span>" % _T091.t("c_geraet.eigen_gemerkt")   # Mac-App 0.9.1
       # DE: Mac-App 0.9.2: auch diese beiden Zeilen in der Programmsprache
       # EN: Mac app 0.9.2: these two lines in the program language too
       if merken == GM.LEIH:
-         return "<br><span style='color:#c60'>%s</span>" % _T091.uebersetzen(
-            "Leih- oder Testgerät – wird beim Beenden vergessen")
-      return "<br><span style='color:#c60'>%s</span>" % _T091.uebersetzen(
-         "Neues Gerät – eigenes Gerät merken oder Leih-/Testgerät? (Datei → Gemerkte Ladegeräte …)")
+         return "<br><span style='color:#c60'>%s</span>" % _T091.t("c_geraet.leihgeraet")
+      return "<br><span style='color:#c60'>%s</span>" % _T091.t("c_geraet.neues_geraet")
 
    def _merken_fragen(self, mid):
       """Fragt nach, ob ein neues Gerät gemerkt werden soll; Fehler nur ins Protokoll, nie ein Absturz.
@@ -357,7 +359,7 @@ class Geraet(QtCore.QObject):
          from . import geraetemerker_dialog
          geraetemerker_dialog.fragen(self, mid)
       except Exception as e:
-         print("Gerät merken (Frage): %s" % e, file=sys.stderr)
+         print(_T.t("c_geraet.merken_frage_fehler", fehler=e), file=sys.stderr)
 
    def show_message(self, message):
       # Mac-App 0.9.2: Statusmeldung VOR dem Gerätenamen übersetzen (sonst kennt die Tabelle die Zeile nicht)
@@ -366,7 +368,7 @@ class Geraet(QtCore.QObject):
          from . import texte as _T
          message = _T.uebersetzen(message)
       except Exception:
-         pass
+         _plog.debug("Geraet.show_message: Übersetzung", exc_info=True)
       self.message = message
       self.app.show_message(message if self.einzeln else "%s: %s" % (self.name, message))
 
@@ -378,13 +380,14 @@ class Geraet(QtCore.QObject):
          return
       from .alcthread import cls_AlcThread
       if not self.port:
-         self.show_message("keine Schnittstelle eingestellt (Einstellungen …)")
+         self.show_message(_T.KText("c_geraet.keine_schnittstelle_status"))
          return
       try:
          self.commobject = treiber.oeffnen(self.modell, self.port)
          self.commobject.open()
       except Rs232Error as e:
-         QtWidgets.QMessageBox.critical(self.app.ui, 'Fehler', "%s: %s" % (self.name, e.value))
+         QtWidgets.QMessageBox.critical(self.app.ui, _T.t("c_geraet.fehler_titel"),
+                                        _T.t("c_geraet.fehler_geraet", name=self.name, fehler=_T.uebersetzen(e.value)))
          return
       self.commthread = cls_AlcThread(self.ui, self.kanaele)
       self.commthread.start()
@@ -421,8 +424,8 @@ class Geraet(QtCore.QObject):
       if not still_beendet and not t.haengt(self.WACHE_S):
          return
       from . import texte as _T
-      grund = (_T.uebersetzen("Abfrage unerwartet beendet") if still_beendet else
-               _T.uebersetzen("keine Antwort seit %d s") % self.WACHE_S)
+      grund = (_T.t("vm093k.da_066") if still_beendet else
+               _T.t("vm093k.da_067") % self.WACHE_S)
       self.verbindung_verloren(grund)
 
    def verbindung_verloren(self, grund, faden_endet=False):
@@ -437,13 +440,11 @@ class Geraet(QtCore.QObject):
       from .kachel import mitteilung
       from . import texte as _T
       grund = _T.uebersetzen(str(grund or ""))
-      mitteilung(_T.uebersetzen("%s – Verbindung verloren") % self.name,
-                 _T.uebersetzen("%s: %s. Laufende Ladungen gehen im Gerät weiter; mit Datei → Neu verbinden wieder "
-                                "aufnehmen.") % (self.name, grund), "fehler")
+      mitteilung(_T.t("vm093k.da_068") % self.name, _T.t("vm093k.da_069") % (self.name, grund), "fehler")
       if faden_endet:
          self.commthread = None
       self.disable()
-      self.show_message("nicht verbunden – %s" % grund)
+      self.show_message(_T.t("vm093k.da_070", "de") % grund)
 
    def disable(self, beenden=False):
       """Verbindung trennen. beenden=True beim Programmende: kürzere Frist, kein terminate().

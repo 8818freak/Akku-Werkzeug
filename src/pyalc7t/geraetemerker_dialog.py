@@ -6,6 +6,9 @@
 #
 # Die Logik steht in geraetemerker.py (ohne Qt). / the logic is in geraetemerker.py (no Qt).
 #
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from . import geraetemerker as GM
@@ -32,18 +35,15 @@ def fragen(geraet, merk_id):
    eltern = getattr(getattr(geraet, "app", None), "ui", None)
    box = QtWidgets.QMessageBox(eltern)
    box.setObjectName("geraet_merken")
-   box.setWindowTitle("Neues Ladegerät")
+   box.setWindowTitle(T.t("c_geraetemerker_dialog.neues_ladegeraet"))
    box.setIcon(QtWidgets.QMessageBox.Question)
-   box.setText("<b>%s</b> ist zum ersten Mal verbunden." % _h(geraet.name))
+   box.setText(T.t("c_geraetemerker_dialog.erstes_mal") % _h(geraet.name))
    box.setInformativeText(
-      "%s an %s%s.<br><br>Ist das ein <b>eigenes Gerät</b>? Dann merkt sich das Programm es dauerhaft (auch "
-      "ausgeschaltet) und der Ladelotse kann es anbieten, wenn das eingeschaltet ist.<br>Ein <b>Leih- oder "
-      "Testgerät</b> wird nicht gemerkt, nie vom Ladelotsen angeboten und beim Beenden vergessen.<br><br>"
-      "Später änderbar unter Datei → Gemerkte Ladegeräte …" % (
+      T.t("c_geraetemerker_dialog.neu_info") % (
          _h(geraet.info.name), _h(geraet.port), (" · " + _h(_version(geraet))) if geraet.version else ""))
-   b_eigen = box.addButton("Eigenes Gerät merken", QtWidgets.QMessageBox.AcceptRole)
-   b_leih = box.addButton("Leih- oder Testgerät (nicht merken)", QtWidgets.QMessageBox.DestructiveRole)
-   box.addButton("Später", QtWidgets.QMessageBox.RejectRole)
+   b_eigen = box.addButton(T.t("c_geraetemerker_dialog.eigenes_geraet_merken"), QtWidgets.QMessageBox.AcceptRole)
+   b_leih = box.addButton(T.t("c_geraetemerker_dialog.leih_testgeraet_merken"), QtWidgets.QMessageBox.DestructiveRole)
+   box.addButton(T.t("c_geraetemerker_dialog.spaeter"), QtWidgets.QMessageBox.RejectRole)
    box.setDefaultButton(b_eigen)
    box.setModal(False)
    box.setAttribute(QtCore.Qt.WA_DeleteOnClose)
@@ -78,7 +78,8 @@ class GeraeteListe(QtWidgets.QDialog):
    """Gemerkte und eingerichtete Ladegeräte: Status ändern, vergessen, Lotse-Einstellung.
    remembered and configured chargers: change status, forget, pilot setting."""
 
-   SPALTEN = ("Name", "Modell", "Schnittstelle", "Verbunden", "Status", "Zuletzt verbunden", "Kanäle")
+   SPALTEN = (T.KText("web.name"), T.KText("w_einr.modell"), T.KText("c_geraetemerker_dialog.schnittstelle"),
+              T.KText("c_geraetemerker_dialog.verbunden"), T.KText("c_geraetemerker_dialog.status"), T.KText("c_geraetemerker_dialog.zuletzt_verbunden"), T.KText("c_geraetemerker_dialog.kanaele"))
 
    def __init__(self, alc, parent=None):
       """Baut Erklärtext, Tabelle, Knöpfe und den Lotse-Schalter und lädt die Liste.
@@ -86,17 +87,14 @@ class GeraeteListe(QtWidgets.QDialog):
       super().__init__(parent)
       self.setObjectName("gemerkte_geraete")
       self.alc = alc
-      self.setWindowTitle("Gemerkte Ladegeräte")
+      self.setWindowTitle(T.t("c_geraetemerker_dialog.titel"))
       lay = QtWidgets.QVBoxLayout(self)
       t = QtWidgets.QLabel(
-         "Eigene Geräte merkt sich das Programm dauerhaft, auch wenn sie ausgeschaltet sind. Leih- und Testgeräte "
-         "werden beim Beenden vergessen (und aus den eingerichteten Ladegeräten entfernt) und nie vom Ladelotsen "
-         "angeboten.")
+         T.t("c_geraetemerker_dialog.erklaerung"))
       t.setWordWrap(True)
       lay.addWidget(t)
       # Mac-App 0.9.2: zwei Spalten mehr (eigener Name, Aufstellort) – hinten, damit die bisherigen bleiben
       # Mac app 0.9.2: two more columns (own name, location) – at the end so the existing ones stay
-      from . import texte as T
       spalten = list(self.SPALTEN) + [T.t("geraetename.eigener_name"), T.t("geraetename.aufstellort")]
       self.tab = QtWidgets.QTableWidget(0, len(spalten))
       self.tab.setHorizontalHeaderLabels(spalten)
@@ -107,9 +105,9 @@ class GeraeteListe(QtWidgets.QDialog):
       self.tab.setMinimumSize(560, 180)     # 0.9.2: Breite richtet sich nach den Spalten / width follows the columns
       lay.addWidget(self.tab)
       knoepfe = QtWidgets.QHBoxLayout()
-      self.k_eigen = QtWidgets.QPushButton("Als eigenes Gerät merken")
-      self.k_leih = QtWidgets.QPushButton("Leih- oder Testgerät")
-      self.k_weg = QtWidgets.QPushButton("Vergessen …")
+      self.k_eigen = QtWidgets.QPushButton(T.t("c_geraetemerker_dialog.als_eigenes_geraet_merken"))
+      self.k_leih = QtWidgets.QPushButton(T.t("app_uebersicht.leih_testgeraet"))
+      self.k_weg = QtWidgets.QPushButton(T.t("c_geraetemerker_dialog.vergessen_knopf"))
       self.k_name = QtWidgets.QPushButton(T.t("geraetename.umbenennen"))     # Mac-App 0.9.2
       self.k_name.setObjectName("geraet_umbenennen")
       self.k_eigen.clicked.connect(lambda: self._setzen(GM.EIGEN))
@@ -120,14 +118,13 @@ class GeraeteListe(QtWidgets.QDialog):
          knoepfe.addWidget(k)
       knoepfe.addStretch(1)
       lay.addLayout(knoepfe)
-      self.cb_aus = QtWidgets.QCheckBox("Ladelotse: auch ausgeschaltete eigene Geräte anbieten (mit Aufforderung "
-                                        "„Bitte … einschalten und verbinden“)")
+      self.cb_aus = QtWidgets.QCheckBox(T.t("c_geraetemerker_dialog.lotse_ausgeschaltete"))
       self.cb_aus.setChecked(GM.ausgeschaltete_anbieten())
       self.cb_aus.toggled.connect(GM.ausgeschaltete_anbieten_setzen)
       lay.addWidget(self.cb_aus)
       unten = QtWidgets.QHBoxLayout()
       unten.addStretch(1)
-      zu = QtWidgets.QPushButton("Schließen"); zu.clicked.connect(self.close)
+      zu = QtWidgets.QPushButton(T.t("knopf.schliessen")); zu.clicked.connect(self.close)
       unten.addWidget(zu)
       lay.addLayout(unten)
       self.tab.itemSelectionChanged.connect(self._knoepfe)
@@ -139,6 +136,7 @@ class GeraeteListe(QtWidgets.QDialog):
       try:
          return zustand.aus_app(self.alc, mit_kurven=False)[0]
       except Exception:
+         _plog.warning("GeraeteListe._bild: Geräteliste leer", exc_info=True)
          return []
 
    def laden(self):
@@ -151,8 +149,8 @@ class GeraeteListe(QtWidgets.QDialog):
          # DE: 0.9.2: die Namensspalte zeigt den eigenen Namen, sobald einer vergeben ist (sonst den Gerätenamen)
          # EN: 0.9.2: the name column shows the own name once one is set (else the device name)
          werte = (g.get("anzeigename") or g.get("name") or "–", g.get("modell") or g.get("treiber") or "", g.get("port") or "",
-                  "ja" if g.get("verbunden") else ("nein" if g.get("eingerichtet") else "nicht eingerichtet"),
-                  GM.TEXTE.get(g.get("merken")) if g.get("merk_id") else "noch nie verbunden",
+                  "ja" if g.get("verbunden") else ("nein" if g.get("eingerichtet") else T.KText("app_uebersicht.nicht_eingerichtet")),
+                  GM.TEXTE.get(g.get("merken")) if g.get("merk_id") else T.KText("c_geraetemerker_dialog.nie_verbunden"),
                   (g.get("zuletzt_verbunden") or "").replace("T", " ")[:16], str(g.get("kanaele") or ""),
                   g.get("anzeigename") or "", g.get("ort") or "")      # Mac-App 0.9.2 / Mac app 0.9.2
          for c, w in enumerate(werte):
@@ -240,11 +238,10 @@ class GeraeteListe(QtWidgets.QDialog):
       g = self._gewaehlt()
       if g is None or not g.get("merk_id"):
          return
-      frage = "„%s“ vergessen?" % (g.get("name") or g.get("modell") or g["merk_id"])
+      frage = T.t("c_geraetemerker_dialog.vergessen_frage") % (g.get("name") or g.get("modell") or g["merk_id"])
       if g.get("eingerichtet"):
-         frage += ("\n\nDas Gerät bleibt bei den eingerichteten Ladegeräten (Datei → Einstellungen); beim nächsten "
-                   "Verbinden fragt das Programm wieder, ob es ein eigenes Gerät ist.")
-      if QtWidgets.QMessageBox.question(self, "Gemerkte Ladegeräte", frage) != QtWidgets.QMessageBox.Yes:
+         frage += (T.t("c_geraetemerker_dialog.bleibt_eingerichtet"))
+      if QtWidgets.QMessageBox.question(self, T.t("c_geraetemerker_dialog.titel"), frage) != QtWidgets.QMessageBox.Yes:
          return
       GM.vergessen(g["merk_id"])
       self._kopf_auffrischen()
@@ -379,7 +376,7 @@ def anzeige_auffrischen(alc):
          g.kopf_zeigen()
       except Exception as x:
          import sys
-         print("Gerätename anzeigen: %s" % x, file=sys.stderr)
+         print(T.t("c_geraetemerker_dialog.name_fehler") % x, file=sys.stderr)
 
 
 def oeffnen(alc, parent=None):
@@ -394,7 +391,7 @@ def einrichten(alc):
    """Menüpunkt „Datei → Gemerkte Ladegeräte …“ (vor „Neu verbinden“, wenn es den gibt).
       Adds the menu item "File → remembered chargers" (before "reconnect" if it exists)."""
    m = alc.ui.menuFile
-   a = QtGui.QAction("Gemerkte Ladegeräte …", alc.ui)
+   a = QtGui.QAction(T.t("c_geraetemerker_dialog.menue"), alc.ui)
    a.setMenuRole(QtGui.QAction.NoRole)
    a.triggered.connect(lambda: oeffnen(alc))
    vor = getattr(alc.ui, "actionReconnect", None)
@@ -418,5 +415,5 @@ def beim_beenden(alc=None):
       if len(neu) != len(alt):
          geraeteliste_speichern(neu)
    except Exception:
-      pass
+      _plog.exception("beim_beenden: Leihgeräte bleiben in der gespeicherten Liste")
    return weg

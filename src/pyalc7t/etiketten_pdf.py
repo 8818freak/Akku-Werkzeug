@@ -13,6 +13,7 @@ import time
 import zlib
 
 from . import etiketten_bauform as EB
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 
 PT_JE_MM = 72.0 / 25.4
 
@@ -115,7 +116,7 @@ def seitenplan(nummern, cfg, start=0, kopien=1, daten=None):
    cfg = dict(EB.STANDARD, **(cfg or {}))
    liste = EB.eintraege(nummern, cfg, kopien)      # 0.9.2: auch (nummer, cfg) / also (number, cfg)
    if not liste:
-      raise ValueError("Keine Etiketten / no labels")
+      raise ValueError("%s / %s" % T.beide("c_etiketten_pdf.keine_etiketten"))
    b, h, _, art = EB.groesse(cfg)
    bogen = EB._bogenformat(cfg) if art == "bogen" else None
    med = EB.MEDIEN[cfg["medium"]]

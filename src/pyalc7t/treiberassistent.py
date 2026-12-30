@@ -8,11 +8,14 @@
 # Driver assistant – small helper for variants of existing drivers (inheritance "basiert_auf"): choose a base,
 # change name/maker/source, channel count, current limits and battery types → check → test against the
 # emulator → save/export/submit. No protocol designer from scratch. New drivers are marked "ungeprüft".
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import copy
 import re
 
 from . import treiberdatei as T
 from . import tomlschreiber
+from . import texte as _TX   # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 
 
 def schluessel_aus(name):
@@ -29,15 +32,15 @@ def entwurf(basis, schluessel, name, hersteller="", quelle="", hinweis="", anzah
    grenzen: {kanal: (i_laden, i_entladen)}; akkutypen: Liste der behaltenen Codes (None = alle).
    child driver as dict (only the differences + required items)."""
    d = {"basiert_auf": basis.schluessel, "schluessel": schluessel, "name": name, "getestet": False,
-        "status": "ungeprüft", "reihenfolge": 200}
+        "status": _TX.kennung("ungeprüft"), "reihenfolge": 200}
    if hersteller:
       d["hersteller"] = hersteller
-   d["quelle"] = quelle or ("Abwandlung von „%s“ (%s)" % (basis.name, basis.schluessel))
-   d["hinweis"] = hinweis or "Mit dem Treiber-Assistenten erstellt – ungeprüft."
+   d["quelle"] = quelle or _TX.t("c_treiberassistent.quelle_abwandlung", "de", name=basis.name, kenn=basis.schluessel)
+   d["hinweis"] = hinweis or _TX.t("c_treiberassistent.hinweis_vorgabe", "de")
    k_basis = basis.daten.get("kanaele", {})
    n = int(anzahl or basis.kanaele)
    if not 1 <= n <= basis.kanaele:
-      raise ValueError("Kanalzahl 1 bis %d" % basis.kanaele)
+      raise ValueError(_TX.t("c_treiberassistent.kanalzahl", n=basis.kanaele))
    kan = {}
    if n != basis.kanaele:
       kan["anzahl"] = n
@@ -80,12 +83,12 @@ def pruefen(d):
    checks a draft for plausibility; returns (resolved dict | None, errors, notes)."""
    hinweise = []
    if not re.match(r"^[a-z0-9][a-z0-9._-]*$", d.get("schluessel", "")):
-      return None, ["schluessel: nur Kleinbuchstaben, Ziffern, Punkt, Binde- und Unterstrich"], []
+      return None, [_TX.t("c_treiberassistent.schluessel_zeichen")], []
    vorhanden = T.beschreibung(d["schluessel"])
    if vorhanden is not None and vorhanden.herkunft != "eigen":
-      return None, ["schluessel „%s“ gibt es schon (%s) – bitte einen eigenen wählen" % (d["schluessel"], vorhanden.name)], []
+      return None, [_TX.t("c_treiberassistent.schluessel_vorhanden", kenn=d["schluessel"], name=vorhanden.name)], []
    if vorhanden is not None:
-      hinweise.append("ersetzt Ihren eigenen Treiber „%s“" % vorhanden.name)
+      hinweise.append(_TX.t("c_treiberassistent.ersetzt_eigenen", name=vorhanden.name))
    try:
       erg = T._aufloesen(d, "<Entwurf>", T._alle_roh()[0])
    except T.TreiberdateiFehler as e:
@@ -96,16 +99,18 @@ def pruefen(d):
       for k, g in {int(g["kanal"]): g for g in erg.get("kanaele", {}).get("grenzen", [])}.items():
          gb = basis.grenzen.get(k)
          if gb and (g["i_laden"] > gb["i_laden"] or g["i_entladen"] > gb["i_entladen"]):
-            hinweise.append("Kanal %d: Strom über dem Basistreiber (%.2f/%.2f A statt %.2f/%.2f A) – nur, wenn das Gerät "
-                            "das nachweislich kann" % (k, g["i_laden"], g["i_entladen"], gb["i_laden"], gb["i_entladen"]))
+            hinweise.append(_TX.t("c_treiberassistent.strom_ueber_basis", kanal=k, laden="%.2f" % g["i_laden"],
+                                 entladen="%.2f" % g["i_entladen"], basis_laden="%.2f" % gb["i_laden"],
+                                 basis_entladen="%.2f" % gb["i_entladen"]))
    return erg, fehler, hinweise
 
 
 def text(d):
    """Entwurf als TOML-Text mit Kopfkommentar. / the draft as TOML text with a header comment."""
-   kopf = ["Ladetreiber für „Mathias Akku-Werkzeug“ – %s" % d.get("name", ""),
-           "Mit dem Treiber-Assistenten erstellt; basiert auf „%s“. Ungeprüft." % d.get("basiert_auf", ""),
-           "Driver file made with the driver assistant; based on the named driver. Unchecked."]
+   # Mac-App 0.9.3.1: Kopf der Treiberdatei wie bisher deutsch + englisch / file header German + English as before
+   kopf = [_TX.t("c_treiberassistent.kopf_name", "de", name=d.get("name", "")),
+           _TX.t("c_treiberassistent.kopf_basis", "de", basis=d.get("basiert_auf", "")),
+           _TX.t("c_treiberassistent.kopf_en", "en")]
    return tomlschreiber.dumps(d, kopf)
 
 
@@ -115,12 +120,12 @@ def emulator_test(d):
    from . import emulator as E, treiber_alc8xxx as A8
    erg, fehler, _h = pruefen(d)
    if fehler:
-      return False, ["Prüfung: " + f for f in fehler]
+      return False, [_TX.t("c_treiberassistent.pruefung", fehler=f) for f in fehler]
    b = T.Beschreibung(erg, "<Entwurf>", True, "eigen")
    b.ungeprueft = False                 # Emulator ist kein Gerät / the emulator is no device
    z = []
    if b.protokoll not in ("elv-stx", "elv-alm"):
-      return True, ["Protokoll „%s“: Emulatortest nur für die Familien elv-stx und elv-alm – Prüfung bestanden." % b.protokoll]
+      return True, [_TX.t("c_treiberassistent.protokoll_ohne_emulator", protokoll=b.protokoll)]
    emu = E.aus_beschreibung(b, 3000)
    if b.protokoll == "elv-alm":
       from . import treiber_alm                   # Mac-App 3.7
@@ -131,20 +136,20 @@ def emulator_test(d):
       # kein open(): das Treiberobjekt bekommt den Emulator direkt (FakeSeriell), nie eine Schnittstelle
       # no open(): the driver gets the emulator directly, never a port
       v = t.verbinden()
-      z.append("Verbunden: %s, %s" % (v.get("modell", v.get("kennung")), v.get("version", "")))
+      z.append(_TX.t("c_treiberassistent.verbunden", modell=v.get("modell", v.get("kennung")), version=_TX.uebersetzen(v.get("version", ""))))
       for k in range(1, b.kanaele + 1):
          u = t.read_Mess(k)
          g = b.grenzen.get(k, {})
-         z.append("Kanal %d: Messung gelesen (%s), Grenzen %.2f A laden / %.2f A entladen" % (
-            k, "ok" if u is not None else "–", g.get("i_laden", 0), g.get("i_entladen", 0)))
+         z.append(_TX.t("c_treiberassistent.kanal_messung", kanal=k, ok="ok" if u is not None else "–",
+                        laden="%.2f" % g.get("i_laden", 0), entladen="%.2f" % g.get("i_entladen", 0)))
       k = 1
       il = min(0.1, b.grenzen.get(k, {}).get("i_laden", 0.1))
       t.write_ILad(k, il)
-      z.append("Kanal 1: Ladestrom %.2f A vorgemerkt (Schreibweg geprüft)" % il)
-      z.append("Akkutypen: " + ", ".join("%s (%s)" % (a.get("name"), a.get("app")) for a in b.akkutypen))
+      z.append(_TX.t("c_treiberassistent.ladestrom_vorgemerkt", strom="%.2f" % il))
+      z.append(_TX.t("c_treiberassistent.akkutypen", liste=", ".join("%s (%s)" % (a.get("name"), a.get("app")) for a in b.akkutypen)))
       ok = True
    except Exception as e:
-      z.append("FEHLER: %s" % e)
+      z.append(_TX.t("c_treiberassistent.fehler_zeile", fehler=_TX.uebersetzen(str(e))))
       ok = False
    finally:
       try:
@@ -167,7 +172,7 @@ def speichern(d):
       from . import treiber
       treiber.modelle(True)
    except Exception:
-      pass
+      _plog.warning("speichern: Treiberliste neu lesen", exc_info=True)
    return p
 
 
@@ -183,41 +188,40 @@ def _klasse():
          """Baut Basiswahl, Angaben, Kanaltabelle, Akkutypen, Bericht und Knöpfe auf.
          builds base choice, details, channel table, battery types, report and buttons."""
          super().__init__(parent)
-         self.setWindowTitle("Treiber-Assistent – Abwandlung eines vorhandenen Ladetreibers")
+         self.setWindowTitle(_TX.t("c_treiberassistent.titel"))
          self.resize(760, 680)
          lay = QtWidgets.QVBoxLayout(self)
-         l = QtWidgets.QLabel("Der Assistent erzeugt eine kleine Treiberdatei, die auf einem vorhandenen Treiber "
-                              "aufbaut (basiert_auf) und nur die Änderungen enthält. Neue Treiber gelten als "
-                              "<b>ungeprüft</b>: Schreibbefehle erst nach Freigabe je Gerät. Anleitung: "
-                              "„Treiberanleitung“ (Hilfe-Menü).")
+         l = QtWidgets.QLabel(_TX.t("c_treiberassistent.einleitung"))
          l.setWordWrap(True); lay.addWidget(l)
          form = QtWidgets.QFormLayout()
          self.basis = QtWidgets.QComboBox()
          for b in T.alle()[0]:
             self.basis.addItem("%s (%s)" % (b.name, b.schluessel), b.schluessel)
-         form.addRow("Basistreiber:", self.basis)
-         self.name = QtWidgets.QLineEdit(); form.addRow("Name:", self.name)
-         self.schl = QtWidgets.QLineEdit(); form.addRow("Schlüssel:", self.schl)
+         form.addRow(_TX.t("c_treiberassistent.basistreiber"), self.basis)
+         self.name = QtWidgets.QLineEdit(); form.addRow(_TX.t("c_treiberassistent.name"), self.name)
+         self.schl = QtWidgets.QLineEdit(); form.addRow(_TX.t("c_treiberassistent.schluessel"), self.schl)
          self.name.textEdited.connect(lambda t: self.schl.setText(schluessel_aus(t)))
-         self.herst = QtWidgets.QLineEdit(); form.addRow("Hersteller:", self.herst)
-         self.quelle = QtWidgets.QLineEdit(); self.quelle.setPlaceholderText("Anleitung, Datenblatt, Mitschnitt …")
-         form.addRow("Quelle:", self.quelle)
-         self.hinweis = QtWidgets.QLineEdit(); form.addRow("Hinweis:", self.hinweis)
-         self.anzahl = QtWidgets.QSpinBox(); form.addRow("Kanäle:", self.anzahl)
+         self.herst = QtWidgets.QLineEdit(); form.addRow(_TX.t("c_treiberassistent.hersteller"), self.herst)
+         self.quelle = QtWidgets.QLineEdit(); self.quelle.setPlaceholderText(_TX.t("c_treiberassistent.quelle_tip"))
+         form.addRow(_TX.t("c_treiberassistent.quelle"), self.quelle)
+         self.hinweis = QtWidgets.QLineEdit(); form.addRow(_TX.t("c_treiberassistent.hinweis"), self.hinweis)
+         self.anzahl = QtWidgets.QSpinBox(); form.addRow(_TX.t("c_treiberassistent.kanaele"), self.anzahl)
          lay.addLayout(form)
          self.tab = QtWidgets.QTableWidget(0, 3)
-         self.tab.setHorizontalHeaderLabels(["Kanal", "Ladestrom höchstens (A)", "Entladestrom höchstens (A)"])
+         self.tab.setHorizontalHeaderLabels([_TX.t("c_treiberassistent.spalte_kanal"), _TX.t("c_treiberassistent.spalte_laden"),
+                                             _TX.t("c_treiberassistent.spalte_entladen")])
          self.tab.horizontalHeader().setStretchLastSection(True)
          lay.addWidget(self.tab, 1)
          self.typen = QtWidgets.QListWidget(); self.typen.setMaximumHeight(130)
-         lay.addWidget(QtWidgets.QLabel("Akkutypen (abwählen, was das Gerät nicht kann):")); lay.addWidget(self.typen)
+         lay.addWidget(QtWidgets.QLabel(_TX.t("c_treiberassistent.akkutypen_wahl"))); lay.addWidget(self.typen)
          self.bericht = QtWidgets.QTextBrowser(); self.bericht.setMaximumHeight(150); lay.addWidget(self.bericht)
          hb = QtWidgets.QHBoxLayout()
-         for t, fn in (("Prüfen", self._pruefen), ("Test mit Emulator", self._emu), ("Als eigenen Treiber speichern", self._speichern),
-                       ("Exportieren …", self._export), ("Einreichen …", self._einreichen)):
+         for t, fn in ((_TX.t("c_treiberassistent.pruefen_knopf"), self._pruefen), (_TX.t("c_treiberassistent.emulator_knopf"), self._emu),
+                       (_TX.t("c_treiberassistent.speichern_knopf"), self._speichern),
+                       (_TX.t("c_treiberassistent.export_knopf"), self._export), (_TX.t("c_treiberassistent.einreichen_knopf"), self._einreichen)):
             b = QtWidgets.QPushButton(t); b.clicked.connect(fn); hb.addWidget(b)
          hb.addStretch(1)
-         zu = QtWidgets.QPushButton("Schließen"); zu.clicked.connect(self.reject); hb.addWidget(zu)
+         zu = QtWidgets.QPushButton(_TX.t("c_treiberassistent.schliessen_knopf")); zu.clicked.connect(self.reject); hb.addWidget(zu)
          lay.addLayout(hb)
          self.basis.currentIndexChanged.connect(self._basis_gewechselt)
          self.anzahl.valueChanged.connect(self._kanaele)
@@ -231,14 +235,14 @@ def _klasse():
          """Neuer Basistreiber: Name, Schlüssel, Hersteller und Kanalzahl daraus vorbelegen.
          new base driver: preset name, key, maker and channel count from it."""
          b = self._b()
-         self.name.setText(b.name + " (eigene Fassung)"); self.schl.setText(schluessel_aus(b.schluessel + "-eigen"))
+         self.name.setText(_TX.t("c_treiberassistent.eigene_fassung", name=b.name)); self.schl.setText(schluessel_aus(b.schluessel + "-eigen"))
          self.herst.setText(b.hersteller)
          self.anzahl.blockSignals(True); self.anzahl.setRange(1, b.kanaele); self.anzahl.setValue(b.kanaele)
          self.anzahl.blockSignals(False)
          self._kanaele()
          self.typen.clear()
          for t in b.akkutypen:
-            it = QtWidgets.QListWidgetItem("%s (Code %s, %s)" % (t.get("name"), t.get("code"), t.get("app")))
+            it = QtWidgets.QListWidgetItem(_TX.t("c_treiberassistent.typ_zeile", name=t.get("name"), code=t.get("code"), app=t.get("app")))
             it.setFlags(it.flags() | QtCore.Qt.ItemIsUserCheckable); it.setCheckState(QtCore.Qt.Checked)
             it.setData(QtCore.Qt.UserRole, t.get("code")); self.typen.addItem(it)
 
@@ -264,7 +268,7 @@ def _klasse():
             try:
                gr[r + 1] = (float(self.tab.item(r, 1).text().replace(",", ".")), float(self.tab.item(r, 2).text().replace(",", ".")))
             except (AttributeError, ValueError):
-               raise ValueError("Kanal %d: Strom ist keine Zahl" % (r + 1))
+               raise ValueError(_TX.t("c_treiberassistent.strom_keine_zahl", kanal=r + 1))
          codes = [self.typen.item(i).data(QtCore.Qt.UserRole) for i in range(self.typen.count())
                   if self.typen.item(i).checkState() == QtCore.Qt.Checked]
          return entwurf(self._b(), self.schl.text().strip(), self.name.text().strip(), self.herst.text().strip(),
@@ -285,8 +289,8 @@ def _klasse():
             self._zeigen([str(e)], False); return None
          erg, fehler, hinweise = pruefen(d)
          if fehler:
-            self._zeigen(["Fehler:"] + fehler, False); return None
-         self._zeigen(["Prüfung bestanden."] + ["Hinweis: " + h for h in hinweise], True)
+            self._zeigen([_TX.t("c_treiberassistent.fehler")] + [_TX.uebersetzen(str(f)) for f in fehler], False); return None
+         self._zeigen([_TX.t("c_treiberassistent.bestanden")] + [_TX.t("c_treiberassistent.hinweis_zeile", hinweis=h) for h in hinweise], True)
          return d
 
       def _pruefen(self):
@@ -297,7 +301,7 @@ def _klasse():
          d = self._gepruefter_entwurf()
          if d is not None:
             ok, z = emulator_test(d)
-            self._zeigen(["Test mit Emulator (keine echte Schnittstelle):"] + z, ok)
+            self._zeigen([_TX.t("c_treiberassistent.emulator_kopf")] + z, ok)
 
       def _speichern(self):
          """Geprüften Entwurf als eigenen Treiber speichern. / saves the checked draft as an own driver."""
@@ -305,8 +309,8 @@ def _klasse():
          if d is not None:
             p = speichern(d)
             self.gespeichert = True
-            QtWidgets.QMessageBox.information(self, "Treiber-Assistent", "Gespeichert als eigener Treiber:\n%s\n\n"
-                                              "Er erscheint in der Geräteliste (Einstellungen) und gilt als ungeprüft." % p)
+            QtWidgets.QMessageBox.information(self, _TX.t("c_treiberassistent.titel_kurz"),
+                                              _TX.t("c_treiberassistent.gespeichert", pfad=p))
 
       def _export(self):
          """Geprüften Entwurf in eine frei gewählte Datei schreiben. / writes the checked draft to a chosen file."""
@@ -314,9 +318,9 @@ def _klasse():
          if d is None:
             return
          import os
-         p, _f = QtWidgets.QFileDialog.getSaveFileName(self, "Ladetreiber exportieren",
+         p, _f = QtWidgets.QFileDialog.getSaveFileName(self, _TX.t("c_treiberassistent.export_titel"),
                                                        os.path.join(os.path.expanduser("~"), d["schluessel"] + T.ENDUNG),
-                                                       "Ladetreiber (*.ladetreiber)")
+                                                       _TX.t("c_treiberassistent.filter"))
          if p:
             if not p.endswith(T.ENDUNG):
                p += T.ENDUNG

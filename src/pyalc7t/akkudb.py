@@ -2,6 +2,8 @@
 # Mac-App-Erweiterung zu pyalc7t (GPLv2):
 # Akku-Datenbank (Akkutypen-Vorlagen, eigene Akkus mit Verlauf) und Schnellstart-Leiste.
 #
+from .alcconfig import AlcConfigError as _AlcConfigError
+import logging
 import os
 import shutil
 import sqlite3
@@ -30,12 +32,23 @@ _TX = _T
 # Mac app: per-OS data folder (plattform.daten_ordner)
 from . import plattform
 DBPFAD = os.path.join(plattform.daten_ordner(), "akkus.sqlite")
+_plog = logging.getLogger(__name__)    # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 
-PROGRAMME = [(PROG_LADEN, "Laden"), (PROG_ENTLADEN_LADEN, "Entladen/Laden"),
+
+class UmbauGesperrt(sqlite3.OperationalError):
+   """Mac-App 0.9.3.1: Die Sicherung vor einem Datenbankumbau ist mißlungen – der Umbau unterbleibt, die Datenbank
+   wird in diesem Zustand nicht geöffnet (Abkömmling von sqlite3.Error, damit vorhandene Fehlerwege greifen).
+   0.9.3.1: the backup before a database upgrade failed – the upgrade is skipped and the database is not opened in
+   this state (subclass of sqlite3.Error so existing error paths apply)."""
+
+# Mac-App 0.9.3.1: gespeicherte Programmnamen (vorgaenge.programm, Meßdateiname) – Werte, keine Anzeigetexte;
+# angezeigt über die Auswahlliste (qt_sprache) bzw. texte.uebersetzen.
+# 0.9.3.1: stored program names (vorgaenge.programm, measurement file name) – values, not display texts.
+PROGRAMME = _T.kennung([(PROG_LADEN, "Laden"), (PROG_ENTLADEN_LADEN, "Entladen/Laden"),
              (PROG_ENTLADEN, "Entladen"), (PROG_TEST, "Test"),
              (PROG_REFRESH, "Auffrischen"), (PROG_ZYKLISCH, "Zyklisch"),
              # nur Geräte, die das können (TreiberInfo.programme) / only devices that support it
-             (PROG_WARTUNG, "Wartung"), (PROG_FORMIEREN, "Formieren"), (PROG_LAGERN, "Lagern")]
+             (PROG_WARTUNG, "Wartung"), (PROG_FORMIEREN, "Formieren"), (PROG_LAGERN, "Lagern")])
 PROGNAME = dict(PROGRAMME)
 
 
@@ -142,14 +155,51 @@ def schema_fehlt(c):
    return fehlt
 
 
+def _anweisungen(skript):
+   """Mac-App 0.9.3.1: SQL-Skript in einzelne vollständige Anweisungen teilen (Auslöser mit „;“ im BEGIN … END
+   bleiben ganz – sqlite3.complete_statement). / split an SQL script into complete statements (triggers stay whole)."""
+   teile, puffer = [], ""
+   for stueck in skript.split(";"):
+      puffer += stueck + ";"
+      if sqlite3.complete_statement(puffer):
+         if puffer.strip(" \t\r\n;"):
+            teile.append(puffer.strip())
+         puffer = ""
+   if puffer.strip(" \t\r\n;"):
+      teile.append(puffer.strip())
+   return teile
+
+
 def schema_anwenden(c):
    """Tabellen anlegen und fehlende Spalten ergänzen (auch für Import-Prüfung auf einer Kopie).
-   creates the tables and adds missing columns (also for the import check on a copy)."""
-   c.executescript(_TABELLEN)
-   for t, sp in _SPALTEN.items():
-      _spalten(c, t, sp)
-   c.executescript(_AUSLOESER)
-   verweise_abgleichen(c)
+   DE: Mac-App 0.9.3.1: in EINER Transaktion (BEGIN IMMEDIATE … COMMIT; DDL ist in SQLite transaktional): Der Umbau
+       gelingt ganz, oder die Datenbank bleibt wie vorher. Früher committete executescript nach jedem Teil, ALTER
+       TABLE lief ohne Transaktion – ein Fehler mittendrin (z. B. Platte voll) hinterließ einen halben Umbau.
+   creates the tables and adds missing columns (also for the import check on a copy).
+   EN: 0.9.3.1: in ONE transaction (DDL is transactional in SQLite): the upgrade succeeds completely or the database
+       stays as it was. executescript used to commit after every part and ALTER TABLE ran outside a transaction."""
+   if c.in_transaction:
+      c.commit()                         # offene Arbeit des Aufrufers nicht mitnehmen / don't take the caller's work
+   alt = c.isolation_level
+   c.isolation_level = None              # Transaktion selbst steuern / control the transaction ourselves
+   try:
+      c.execute("BEGIN IMMEDIATE")
+      try:
+         for a in _anweisungen(_TABELLEN):
+            c.execute(a)
+         for t, sp in _SPALTEN.items():
+            _spalten(c, t, sp)
+         for a in _anweisungen(_AUSLOESER):
+            c.execute(a)
+         verweise_abgleichen(c, festschreiben=False)
+         c.execute("COMMIT")
+      except BaseException:
+         if c.in_transaction:
+            c.execute("ROLLBACK")
+         _ABGEGLICHEN.discard(_db_pfad(c))  # zurückgenommen → nächstes Mal neu / rolled back → redo next time
+         raise
+   finally:
+      c.isolation_level = alt
 
 
 # Mac-App 3.3: Text-Kennungen pflegen. Jeder Akkutyp hat eine Kennung (Katalog-id oder „eigen-<id>“);
@@ -174,13 +224,21 @@ _AUSLOESER = """
 _ABGEGLICHEN = set()
 
 
-def verweise_abgleichen(c, immer=False):
-   """Kennungen nachtragen und vorlage_id aus vorlage_kennung wiederherstellen (einmal je Datenbank und Lauf).
-   fill in text ids and restore vorlage_id from vorlage_kennung (once per database and run)."""
+def _db_pfad(c):
+   """Dateipfad der Hauptdatenbank einer Verbindung (":memory:" ohne Datei). / main database file of a connection."""
    try:
-      pfad = c.execute("PRAGMA database_list").fetchone()[2] or ":memory:"
-   except Exception:
-      pfad = ":memory:"
+      return c.execute("PRAGMA database_list").fetchone()[2] or ":memory:"
+   except (sqlite3.Error, TypeError):
+      _plog.debug("_db_pfad", exc_info=True)
+      return ":memory:"
+
+
+def verweise_abgleichen(c, immer=False, festschreiben=True):
+   """Kennungen nachtragen und vorlage_id aus vorlage_kennung wiederherstellen (einmal je Datenbank und Lauf).
+   festschreiben=False (Mac-App 0.9.3.1): kein commit – läuft innerhalb der Umbau-Transaktion von schema_anwenden.
+   fill in text ids and restore vorlage_id from vorlage_kennung (once per database and run). festschreiben=False:
+   no commit – runs inside the upgrade transaction of schema_anwenden."""
+   pfad = _db_pfad(c)
    if pfad in _ABGEGLICHEN and not immer and pfad != ":memory:":
       return
    _ABGEGLICHEN.add(pfad)
@@ -194,13 +252,72 @@ def verweise_abgleichen(c, immer=False):
    c.execute("""UPDATE akkus SET vorlage_id=(SELECT id FROM vorlagen v WHERE v.kennung=akkus.vorlage_kennung)
                 WHERE COALESCE(vorlage_kennung,'')<>'' AND EXISTS(SELECT 1 FROM vorlagen v
                       WHERE v.kennung=akkus.vorlage_kennung AND v.id IS NOT akkus.vorlage_id)""")
-   c.commit()
+   if festschreiben:
+      c.commit()
+
+
+SPERRE_S = 60          # Mac-App 0.9.3.1: neuer Umbauversuch frühestens nach … Sekunden / next upgrade attempt after
+_UMBAU_GEMELDET = set()   # (Pfad, Art) schon gemeldet / already reported
+_UMBAU_SPERRE = {}        # Pfad → (Zeitpunkt monotonic, Meldung) nach gescheitertem Umbau / after a failed upgrade
+_UMBAU_VERWEIGERT = set() # Pfad: „ohne Sicherung umbauen?“ mit Nein beantwortet / answered No
+_RUECKFRAGE_OFFEN = set() # Pfad: Rückfrage wird gerade gezeigt / question is being shown
+
+
+def _einmal_melden(pfad, art, titel, text):
+   """Mitteilung je Datenbank und Art nur einmal je Programmlauf. / notification once per database and kind per run."""
+   if (pfad, art) not in _UMBAU_GEMELDET:
+      _UMBAU_GEMELDET.add((pfad, art))
+      _fehler_melden(titel, text)
+
+
+def _umbau_rueckfrage(pfad, fehlt):
+   """Mac-App 0.9.3.1: „Ohne Sicherung umbauen?“ – nur in der Mac-/Windows-App mit echtem Qt im Hauptthread.
+   True = umbauen, False = nicht, None = keine Rückfrage möglich (Pi-Dienst, ohne Qt, Nebenfaden, Testlauf) → der
+   Aufrufer verfährt wie der Dienst (transaktionsgeschützt umbauen und melden). In Tests ersetzbar.
+   0.9.3.1: "Upgrade without a backup?" – only in the Mac/Windows app with real Qt in the main thread. True = upgrade,
+   False = don't, None = no question possible (Pi service, no Qt, worker thread, test run) → act like the service."""
+   import threading
+   if plattform.testlauf() or os.environ.get("AKKUWERKZEUG_OHNE_QT") == "1":
+      return None
+   if threading.current_thread() is not threading.main_thread():
+      return None
+   try:
+      from PySide6 import QtWidgets as W
+   except ImportError:
+      return None
+   if W.QApplication.instance() is None:
+      return None
+   ja, nein = W.QMessageBox.StandardButton.Yes, W.QMessageBox.StandardButton.No
+   antwort = W.QMessageBox.question(None, _TX.t("aufr0931.umbau_frage_titel"),
+                                    _TX.t("aufr0931.umbau_frage", pfad=pfad), ja | nein, nein)
+   return antwort == ja
+
+
+def _sperre_pruefen(pfad):
+   """Mac-App 0.9.3.1: UmbauGesperrt, solange die Datenbank in diesem Lauf nicht benutzt werden darf (Nein auf die
+   Rückfrage), die Rückfrage noch offen ist oder ein Umbau vor weniger als SPERRE_S Sekunden scheiterte.
+   0.9.3.1: UmbauGesperrt while the database must not be used in this run (No), the question is still open or an
+   upgrade failed less than SPERRE_S seconds ago."""
+   import time as _time
+   if pfad in _UMBAU_VERWEIGERT:
+      raise UmbauGesperrt(_TX.t("aufr0931.umbau_verweigert", pfad=pfad))
+   if pfad in _RUECKFRAGE_OFFEN:
+      raise UmbauGesperrt(_TX.t("aufr0931.umbau_rueckfrage_offen"))
+   gesperrt = _UMBAU_SPERRE.get(pfad)
+   if gesperrt is not None and _time.monotonic() - gesperrt[0] < SPERRE_S:
+      raise UmbauGesperrt(gesperrt[1])
 
 
 def _migration_pruefen():
    """Einmal je Programmlauf: würde db() das Schema einer vorhandenen Datenbank ändern,
    vorher eine Sicherung anlegen (sicherung.vor_migration).
-   once per run: if db() would change the schema of an existing database, make a backup first."""
+   DE: Mac-App 0.9.3.1: Gelingt sie an keinem Ort, fragt die Mac-/Windows-App (Hauptthread) „Ohne Sicherung
+       umbauen?“ – Nein: Datenbank in diesem Lauf nicht benutzt (UmbauGesperrt). Ohne Rückfrage (Pi-Dienst, ohne Qt,
+       Nebenfaden, Test) wird transaktionsgeschützt umgebaut, deutlich protokolliert und gemeldet.
+   once per run: if db() would change the schema of an existing database, make a backup first.
+   EN: 0.9.3.1: if that fails everywhere, the Mac/Windows app (main thread) asks "Upgrade without a backup?" – No:
+       database not used in this run. Without a question (Pi service, no Qt, worker thread, test) the upgrade runs
+       protected by the transaction and is logged and reported clearly."""
    pfad = DBPFAD
    _GEPRUEFT.add(pfad)
    if not os.path.exists(pfad) or os.path.getsize(pfad) == 0:
@@ -211,37 +328,134 @@ def _migration_pruefen():
          fehlt = schema_fehlt(c)
       finally:
          c.close()
-   except Exception:
+   except (sqlite3.Error, OSError):
+      _plog.exception("Schemaprüfung %s nicht möglich / schema check not possible", pfad)
       return
-   if fehlt:
-      try:
-         from . import sicherung
-         sicherung.vor_migration(fehlt)
-      except Exception:
-         pass
+   if not fehlt:
+      return
+   try:
+      from . import sicherung
+      gesichert = sicherung.vor_migration(fehlt)
+   except Exception:             # noqa: BLE001 – jeder Fehler heißt „nicht gesichert“ / any error means "not saved"
+      _plog.exception("Sicherung vor Datenbankumbau fehlgeschlagen / backup before database upgrade failed")
+      gesichert = None
+   if gesichert:
+      return
+   _RUECKFRAGE_OFFEN.add(pfad)
+   try:
+      antwort = _umbau_rueckfrage(pfad, fehlt)
+   except Exception:             # noqa: BLE001 – Rückfrage kaputt → wie Dienst / question broken → like the service
+      _plog.exception("Rückfrage „ohne Sicherung umbauen“ / question failed")
+      antwort = None
+   finally:
+      _RUECKFRAGE_OFFEN.discard(pfad)
+   if antwort is False:
+      _UMBAU_VERWEIGERT.add(pfad)
+      _plog.error("Datenbankumbau ohne Sicherung abgelehnt, Datenbank in diesem Lauf nicht benutzt (%s): %s / "
+                  "upgrade without backup declined, database not used in this run", ", ".join(fehlt), pfad)
+      _einmal_melden(pfad, "verweigert", _TX.t("aufr0931.umbau_titel"), _TX.t("aufr0931.umbau_verweigert", pfad=pfad))
+      raise UmbauGesperrt(_TX.t("aufr0931.umbau_verweigert", pfad=pfad))
+   if antwort is None:
+      _plog.error("KEINE Sicherung vor dem Datenbankumbau möglich – Umbau läuft transaktionsgeschützt ohne Sicherung "
+                  "(%s): %s / NO backup possible before the upgrade – upgrading without backup, protected by the "
+                  "transaction", ", ".join(fehlt), pfad)
+      _einmal_melden(pfad, "ohne_sicherung", _TX.t("aufr0931.umbau_ohne_sicherung_titel"),
+                     _TX.t("aufr0931.umbau_ohne_sicherung", pfad=pfad))
+   else:
+      _plog.warning("Datenbankumbau ohne Sicherung bestätigt (%s): %s / upgrade without backup confirmed",
+                    ", ".join(fehlt), pfad)
+
+
+def _umbau_tun(e):
+   """Mac-App 0.9.3.1: Katalogschlüssel „was ist zu tun“ zum Grund eines gescheiterten Umbaus. / key "what to do"."""
+   name = getattr(e, "sqlite_errorname", "") or ""
+   text = str(e).lower()
+   if name == "SQLITE_FULL" or "full" in text or "no space" in text:
+      return "aufr0931.umbau_tun_voll"
+   if name in ("SQLITE_BUSY", "SQLITE_LOCKED") or "locked" in text or "busy" in text:
+      return "aufr0931.umbau_tun_belegt"
+   if name == "SQLITE_READONLY" or "readonly" in text or "read-only" in text:
+      return "aufr0931.umbau_tun_schreibschutz"
+   return "aufr0931.umbau_tun_sonst"
+
+
+def _umbau_gescheitert(pfad, fehlt, e):
+   """Mac-App 0.9.3.1: Umbau scheiterte (schon zurückgenommen): sperren bis zum nächsten Versuch nach SPERRE_S,
+   protokollieren, je Grund einmal melden und UmbauGesperrt werfen.
+   0.9.3.1: the upgrade failed (already rolled back): block until the next attempt, log, report once per reason, raise."""
+   import time as _time
+   tun = _umbau_tun(e)
+   text = _TX.t("aufr0931.umbau_gescheitert", pfad=pfad, grund=str(e) or type(e).__name__, tun=_TX.t(tun))
+   _UMBAU_SPERRE[pfad] = (_time.monotonic(), text)
+   _plog.error("Datenbankumbau gescheitert und zurückgenommen (%s): %s – %s / database upgrade failed and rolled back",
+               ", ".join(fehlt), pfad, e)
+   _einmal_melden(pfad, tun, _TX.t("aufr0931.umbau_gescheitert_titel"), text)
+   raise UmbauGesperrt(text) from e
+
+
+def _fehler_melden(titel, text):
+   """Mac-App 0.9.3.1: Fehlermitteilung über kachel.mitteilung (Programmsprache); im Dienst ohne Qt nur ins Protokoll.
+   Wirft nie. / 0.9.3.1: error notification via kachel.mitteilung (program language); in the service without Qt only
+   to the log. Never raises."""
+   try:
+      from .kachel import mitteilung
+   except ImportError:
+      _plog.warning("%s: %s", titel, text)
+      return
+   try:
+      mitteilung(titel, text, "fehler")
+   except Exception:             # noqa: BLE001 – Meldung darf nie stören / notification must never disturb
+      _plog.exception("Mitteilung / notification: %s", titel)
 
 
 def db():
    """Öffnet die Akku-Datenbank (SQLite, Zeilen als sqlite3.Row); Schema wird einmal je Datei und Lauf geprüft.
-   opens the battery database (SQLite, rows as sqlite3.Row); the schema is checked once per file and run."""
-   os.makedirs(os.path.dirname(DBPFAD), exist_ok=True)
-   if DBPFAD not in _GEPRUEFT:
+   DE: Mac-App 0.9.3.1: Der Umbau läuft in einer Transaktion (schema_anwenden). Scheitert er, ist er zurückgenommen;
+       dann UmbauGesperrt mit Grund und Rat, neuer Versuch frühestens nach SPERRE_S Sekunden.
+   opens the battery database (SQLite, rows as sqlite3.Row); the schema is checked once per file and run.
+   EN: 0.9.3.1: the upgrade runs in one transaction. If it fails it is rolled back; then UmbauGesperrt with reason
+       and advice, next attempt after SPERRE_S seconds at the earliest."""
+   pfad = DBPFAD
+   os.makedirs(os.path.dirname(pfad), exist_ok=True)
+   _sperre_pruefen(pfad)
+   if pfad not in _GEPRUEFT:
       _migration_pruefen()
    # Mac-App 0.4.0: Schema nur einmal je Datenbankdatei und Programmlauf anwenden (vorher bei jedem Zugriff ein
    # executescript – bei vielen Kanälen spürbar). Schlüssel mit Inode: eine ersetzte/neue Datei wird erneut geprüft.
    # apply the schema once per database file and run; key includes the inode so a replaced file is checked again.
    try:
-      st = os.stat(DBPFAD)
-      schluessel = (DBPFAD, st.st_ino, st.st_dev)
+      st = os.stat(pfad)
+      schluessel = (pfad, st.st_ino, st.st_dev)
    except OSError:
       schluessel = None
-   c = sqlite3.connect(DBPFAD, timeout=10)
+   c = sqlite3.connect(pfad, timeout=10)
    c.row_factory = sqlite3.Row
-   if schluessel is None or schluessel not in _SCHEMA_OK:
-      schema_anwenden(c)
+   if os.environ.get("AKKUWERKZEUG_DB_NETZLAUFWERK") == "1":
+      # Mac-App 0.9.3.1: Pi-Dienst direkt auf SMB/NFS (Wrapper setzt die Variable) – WAL braucht gemeinsamen
+      # Speicher und verträgt kein Netzlaufwerk, daher ausdrücklich DELETE (vor jedem Schemazugriff).
+      # 0.9.3.1: Pi service directly on SMB/NFS (the wrapper sets the variable) – WAL needs shared memory and does
+      # not work on network drives, so explicitly DELETE (before any schema access).
       try:
-         st = os.stat(DBPFAD)
-         _SCHEMA_OK.add((DBPFAD, st.st_ino, st.st_dev))
+         c.execute("PRAGMA journal_mode=DELETE")
+      except sqlite3.Error as e:
+         _plog.warning("journal_mode=DELETE: %s", e)
+   if schluessel is None or schluessel not in _SCHEMA_OK:
+      fehlt = []
+      try:
+         fehlt = schema_fehlt(c)
+         schema_anwenden(c)
+      except sqlite3.Error as e:
+         c.close()
+         if fehlt:
+            _umbau_gescheitert(pfad, fehlt, e)
+         raise
+      except BaseException:
+         c.close()
+         raise
+      _UMBAU_SPERRE.pop(pfad, None)
+      try:
+         st = os.stat(pfad)
+         _SCHEMA_OK.add((pfad, st.st_ino, st.st_dev))
       except OSError:
          pass
    return c
@@ -260,7 +474,7 @@ def akkus_ordner():
    folder of the permanent measurement file copies: <working dir>/Akkus."""
    try:
       w = ALCCONFIG.get("pyalc7t", "workdir", os.path.expanduser("~"))
-   except Exception:
+   except _AlcConfigError:
       w = os.path.expanduser("~")
    return os.path.join(w or os.path.expanduser("~"), "Akkus")
 
@@ -285,15 +499,15 @@ def ereignis(nummer, kanal, art, text, geraet=None):
          c.execute("INSERT INTO logbuch(nummer,zeit,kanal,art,text,geraet) VALUES(?,?,?,?,?,?)",
                    (nummer, datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), kanal, art, text,
                     int(geraet or 1)))
-   except Exception:
-      pass
+   except Exception:              # noqa: BLE001 – Logbuch darf den Aufrufer nie stören / never disturb the caller
+      _plog.exception("Logbucheintrag Akku %s verloren / log entry lost: %s", nummer, text)
 
 
 def geraet_von(kanal):
    """Gerätenummer eines Kanal-Objekts (1, wenn unbekannt). / Device number of a channel object."""
    try:
       return int(getattr(getattr(kanal, "alc7t", None), "nr", 1) or 1)
-   except Exception:
+   except (TypeError, ValueError, AttributeError):
       return 1
 
 
@@ -303,9 +517,9 @@ def kanal_text(kanal, geraet=1):
       return ""
    try:
       g = int(geraet or 1)
-   except Exception:
+   except (TypeError, ValueError):
       g = 1
-   return str(kanal) if g <= 1 else "%s (Gerät %d)" % (kanal, g)
+   return str(kanal) if g <= 1 else _T.t("c_akkudb.geraet_klammer", "de") % (kanal, g)
 
 
 def vorlagen():
@@ -360,6 +574,26 @@ def letzter_vorgang(nummer):
                        (nummer,)).fetchone()
 
 
+def archivname_frei(ordner, name):
+   """DE: Mac-App 0.9.3.1 (dritter Windows-Test): freier Dateiname im Archivordner – „stamm.amw“, sonst „stamm (2).amw“,
+   „stamm (3).amw“ …; nie eine vorhandene Messung überschreiben (vorher nur minutengenau, copy2 überschrieb still).
+   Der Name wird exklusiv angelegt (kein Wettlauf zwischen zwei Kanälen).
+   EN: 0.9.3.1 (third Windows test): free file name in the archive folder – "stamm.amw", else "stamm (2).amw", …;
+   never overwrite an existing measurement (before: minute precision only, copy2 silently overwrote). The name is
+   created exclusively (no race between two channels)."""
+   stamm, endung = os.path.splitext(name)
+   n = 1
+   while True:
+      pfad = os.path.join(ordner, stamm + ("" if n == 1 else " (%d)" % n) + endung)
+      try:
+         fd = os.open(pfad, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+      except FileExistsError:
+         n += 1
+         continue
+      os.close(fd)
+      return pfad
+
+
 def vorgang_speichern(kanal, ergebnis):
    """Wird beim Schließen der Messdatei eines Kanals aufgerufen (im Mess-Thread).
    called when the measurement file of a channel is closed (in the measuring thread); stores the run."""
@@ -373,14 +607,27 @@ def vorgang_speichern(kanal, ergebnis):
    ziel = ""
    quelle = ""
    try:
+      # DE: Mac-App 0.9.3.1 (dritter Windows-Test): ohne eigene Meßdatei dieses Laufs (Datei ließ sich nie öffnen) nicht
+      #     die ältere Kanaldatei eines anderen Laufs archivieren. EN: 0.9.3.1 (third Windows test): without this run's
+      #     own file (it could never be opened) do not archive the older channel file of another run.
+      if not getattr(kanal, "_datei_eigen", True):
+         raise FileNotFoundError(kanal.logfilename)
       quelle = os.path.join(os.getcwd(), kanal.logfilename)
       ordner = os.path.join(os.getcwd(), "Akkus", plattform.dateiname_teil(nummer))
       os.makedirs(ordner, exist_ok=True)
-      ziel = os.path.join(ordner, "%s %s Kanal %d%s.amw" % (
-         jetzt.strftime("%Y-%m-%d %H-%M"), PROGNAME.get(kanal.Progr, "?").replace("/", "-"), kanal.kanalnummer,
-         (" Gerät %d" % geraet) if geraet > 1 else ""))
+      ziel = archivname_frei(ordner, _T.kennung("%s %s Kanal %d%s.amw") % (
+         jetzt.strftime("%Y-%m-%d %H-%M-%S"), PROGNAME.get(kanal.Progr, "?").replace("/", "-"), kanal.kanalnummer,
+         (_T.kennung(" Gerät %d") % geraet) if geraet > 1 else ""))
       shutil.copy2(quelle, ziel)
-   except Exception:
+   except (OSError, ValueError, TypeError, AttributeError):
+      # Mac-App 0.9.3.1: nicht mehr still – ohne Kopie bleibt die Kanaldatei Quelle / no longer silent
+      _plog.exception("Meßdatei Akku %s nicht kopiert / measurement file not copied: %s", nummer, quelle)
+      # Mac-App 0.9.3.1: leeren Platzhalter (archivname_frei) wieder entfernen / remove the empty placeholder again
+      try:
+         if ziel and os.path.isfile(ziel) and os.path.getsize(ziel) == 0:
+            os.remove(ziel)
+      except OSError:
+         pass
       ziel = ""
    # Energie und Temperatur aus der Meßdatei / energy and temperature from the measurement file
    en = _energie_aus(ziel or quelle)
@@ -388,37 +635,119 @@ def vorgang_speichern(kanal, ergebnis):
    # 0.9.2: Umax/Umin/delta peak without no-load/disconnect spikes (process 12 stored 17.9 V / 16.4 V)
    umax, umin, dp = kennwerte_bereinigt(ziel or quelle, kanal.UMax, None if kanal.UMin == UMIN_INIT else kanal.UMin,
                                         kanal.DP)
-   try:
-      with db() as c:
-         c.execute("""INSERT INTO vorgaenge(nummer,kanal,programm,start,ende,geladen,entladen,
-                      umax,umin,deltapeak,ergebnis,messdatei,geraet,energie_wh,energie_entl_wh,temp_max)
-                      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                   (nummer, kanal.kanalnummer, PROGNAME.get(kanal.Progr, "?"), start,
-                    jetzt.strftime("%Y-%m-%d %H:%M"), round(kanal.CLad, 3), round(getattr(kanal, "letzte_entnahme", None) or kanal.CEntl, 3),
-                    umax, umin, dp, ergebnis, ziel, geraet, en[0], en[1], en[2]))
-   except Exception:
-      pass
-   teile = ["%s beendet: %s" % (PROGNAME.get(kanal.Progr, "?"), ergebnis)]
+   zeile = (nummer, kanal.kanalnummer, PROGNAME.get(kanal.Progr, "?"), start,
+            jetzt.strftime("%Y-%m-%d %H:%M"), round(kanal.CLad, 3), round(getattr(kanal, "letzte_entnahme", None) or kanal.CEntl, 3),
+            umax, umin, dp, ergebnis, ziel, geraet, en[0], en[1], en[2])
+   vorgang_eintragen(zeile)
+   # Mac-App 0.9.3.1: Logbuch deutsch gespeichert (%-Vorlagen aus dem Katalog, Rückwärtssuche) / log stored in German
+   teile = [_T.t("vm093e.beendet", "de") % (PROGNAME.get(kanal.Progr, "?"), ergebnis)]
    entn = getattr(kanal, "letzte_entnahme", None)
    if entn:
-      t = "gemessene Kapazität %s Ah" % ("%.3f" % entn).replace(".", ",")
+      kap = ("%.3f" % entn).replace(".", ",")
       if kanal.CNenn:
-         t += " (%d %% der Nennkapazität)" % round(100 * entn / kanal.CNenn)
+         t = _T.t("vm093e.gem_kap_proz", "de") % (kap, round(100 * entn / kanal.CNenn))
+      else:
+         t = _T.t("vm093e.gem_kap", "de") % kap
       teile.append(t)
       if kanal.CLad > 0.05:
-         teile.append("Ladefaktor %s" % ("%.2f" % (kanal.CLad / entn)).replace(".", ","))
+         teile.append(_T.t("vm093e.ladefaktor", "de") % ("%.2f" % (kanal.CLad / entn)).replace(".", ","))
    elif kanal.CLad > 0:
-      teile.append("eingeladen %s Ah" % ("%.3f" % kanal.CLad).replace(".", ","))
+      teile.append(_T.t("vm093e.eingeladen", "de") % ("%.3f" % kanal.CLad).replace(".", ","))
    if start:
       try:
          sek = int((jetzt - kanal.TStart).total_seconds())
-         teile.append("Gesamtdauer %d:%02d h" % (sek // 3600, sek % 3600 // 60))
+         teile.append(_T.t("vm093e.gesamtdauer", "de") % ("%d:%02d" % (sek // 3600, sek % 3600 // 60)))
       except Exception:
          pass
    ereignis(nummer, kanal.kanalnummer, "warnung" if ergebnis.startswith("Abbruch") else "ende", " · ".join(teile),
             geraet)
    kanal.akku_nr = ""
    _cache.pop(nummer, None)
+
+
+# DE: Mac-App 0.9.3.1: Der Vorgang geht nicht mehr still verloren. Scheitert der Eintrag (z. B. Datenbank gesperrt),
+#     wird einmal nach kurzer Pause wiederholt; scheitert auch das, landet die Zeile in VORGANG_NACHTRAG (JSON-Zeilen
+#     neben der Datenbank), der Fehler steht im Protokoll und eine Mitteilung erscheint. Beim nächsten gelungenen
+#     Eintrag werden vorgemerkte Zeilen nachgetragen.
+# EN: 0.9.3.1: the run is no longer lost silently. If the insert fails (e.g. database locked) it is retried once
+#     after a short pause; if that fails too, the row goes to VORGANG_NACHTRAG (JSON lines next to the database), the
+#     error is logged and a notification appears. On the next successful insert queued rows are added.
+_VORGANG_SQL = """INSERT INTO vorgaenge(nummer,kanal,programm,start,ende,geladen,entladen,
+                      umax,umin,deltapeak,ergebnis,messdatei,geraet,energie_wh,energie_entl_wh,temp_max)
+                      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"""
+
+
+def vorgang_nachtrag_pfad():
+   """Datei der vorgemerkten, noch nicht eingetragenen Vorgänge. / file of queued runs not yet stored."""
+   return os.path.join(os.path.dirname(DBPFAD), "vorgaenge_nachtrag.jsonl")
+
+
+def vorgang_eintragen(zeile, pause=0.5):
+   """Vorgangszeile eintragen (siehe oben); True, wenn sie in der Datenbank steht.
+   stores a run row (see above); True if it is in the database."""
+   import time as _time
+   fehler = None
+   for versuch in (1, 2):
+      try:
+         with db() as c:
+            c.execute(_VORGANG_SQL, zeile)
+         fehler = None
+         break
+      except Exception as e:     # noqa: BLE001 – jede Fehlerart sichern statt verlieren / keep instead of losing
+         fehler = e
+         if versuch == 1:
+            _plog.warning("Vorgang Akku %s: Eintrag mißlungen, neuer Versuch / insert failed, retrying: %s",
+                          zeile[0], e)
+            _time.sleep(pause)
+   if fehler is None:
+      vorgaenge_nachtragen()
+      return True
+   _plog.error("Vorgang Akku %s nicht in der Datenbank – vorgemerkt in %s / run not stored – queued",
+               zeile[0], vorgang_nachtrag_pfad(), exc_info=fehler)
+   try:
+      with open(vorgang_nachtrag_pfad(), "a", encoding="utf-8") as f:
+         f.write(json.dumps(list(zeile), ensure_ascii=False) + "\n")
+   except OSError:
+      _plog.exception("Vorgang Akku %s auch nicht vorgemerkt / run not queued either: %r", zeile[0], zeile)
+   _fehler_melden(_TX.t("aufr0931.vorgang_titel"), _TX.t("aufr0931.vorgang_nicht_gespeichert", nummer=zeile[0]))
+   return False
+
+
+def vorgaenge_nachtragen():
+   """Vorgemerkte Vorgänge eintragen; Liefert die Zahl der nachgetragenen. Was wieder scheitert, bleibt vorgemerkt.
+   stores queued runs; returns how many were added. Rows failing again stay queued."""
+   pfad = vorgang_nachtrag_pfad()
+   if not os.path.exists(pfad):
+      return 0
+   try:
+      with open(pfad, encoding="utf-8") as f:
+         zeilen = [z for z in f.read().splitlines() if z.strip()]
+   except OSError:
+      _plog.exception("Vorgangs-Nachtrag nicht lesbar / run queue not readable: %s", pfad)
+      return 0
+   rest, n = [], 0
+   for z in zeilen:
+      try:
+         werte = json.loads(z)
+         with db() as c:
+            c.execute(_VORGANG_SQL, tuple(werte))
+         n += 1
+      except Exception:          # noqa: BLE001 – Zeile bleibt vorgemerkt / row stays queued
+         _plog.exception("Vorgang aus Nachtrag nicht eingetragen / queued run not stored: %s", z[:200])
+         rest.append(z)
+   try:
+      if rest:
+         tmp = pfad + ".tmp"
+         with open(tmp, "w", encoding="utf-8") as f:
+            f.write("\n".join(rest) + "\n")
+         os.replace(tmp, pfad)
+      else:
+         os.remove(pfad)
+   except OSError:
+      _plog.exception("Vorgangs-Nachtrag nicht aktualisiert / run queue not updated: %s", pfad)
+   if n:
+      _plog.info("%d vorgemerkte Vorgänge nachgetragen / queued runs stored", n)
+   return n
 
 
 def kennwerte_bereinigt(pfad, umax, umin, dp):
@@ -432,6 +761,7 @@ def kennwerte_bereinigt(pfad, umax, umin, dp):
       from . import kurvenachse as KA
       kw = KA.kennwerte_datei(pfad) if pfad else None
    except Exception:
+      _plog.debug("kennwerte_bereinigt: Kennwerte-Berechnung fällt auf Rohwerte zurück", exc_info=True)
       kw = None
    if kw and kw.get("n_last"):
       umax, umin = kw["umax"], kw["umin"]
@@ -450,7 +780,7 @@ def _energie_aus(pfad):
       if e:
          return e["lade_wh"], e["entl_wh"], e["temp_max"]
    except Exception:
-      pass
+      _plog.debug("_energie_aus: Energiewerte fehlen dann ohne Hinweis", exc_info=True)
    return None, None, None
 
 
@@ -474,7 +804,7 @@ def messdatei_lesen(pfad):
    """Kopf, Schluß und Kennwerte einer .amw-Meßdatei.
    header, end and key values of an .amw measurement file."""
    d = dict(pfad=pfad, start=None, kanal=None, programm="?", zellen=None, cnenn=None,
-            dauer=0, geladen=None, entladen=None, umax=0.0, umin=None, dp=None, ergebnis="unvollständig", n=0,
+            dauer=0, geladen=None, entladen=None, umax=0.0, umin=None, dp=None, ergebnis=_T.t("c_akkudb.unvollstaendig", "de"), n=0,
             geraet=1, geraet_name="")
    try:
       with open(pfad, encoding="utf-8", errors="replace") as f:
@@ -505,10 +835,10 @@ def messdatei_lesen(pfad):
          if m: d["entladen"] = max(d["entladen"] or 0, float(m.group(1)))
          m = _re.search(r"Delta-Peak Spannung:\s+([\d.]+)", z)
          if m: d["dp"] = float(m.group(1))
-         if "Programmende" in z and d["ergebnis"] == "unvollständig":
+         if "Programmende" in z and d["ergebnis"] == _T.t("c_akkudb.unvollstaendig", "de"):
             d["ergebnis"] = "beendet"
          if "Abbruch" in z:
-            d["ergebnis"] = "Abbruch: " + z.split("Abbruch:", 1)[-1].strip()[:60]
+            d["ergebnis"] = _T.t("c_akkudb.abbruch", "de") % z.split("Abbruch:", 1)[-1].strip()[:60]
          continue
       t = z.split()
       if len(t) >= 3:
@@ -583,11 +913,19 @@ def messung_zuordnen(d, nummer):
    ordner = os.path.join(akkus_ordner(), plattform.dateiname_teil(nummer))
    os.makedirs(ordner, exist_ok=True)
    geraet = d.get("geraet", 1) or 1
-   ziel = os.path.join(ordner, "%s %s Kanal %d%s.amw" % (d["start"].strftime("%Y-%m-%d %H-%M"),
-                                                         d["programm"].replace("/", "-"), d["kanal"],
-                                                         (" Gerät %d" % geraet) if geraet > 1 else ""))
-   shutil.copy2(d["pfad"], ziel)
-   ergebnis = d["ergebnis"] + " (nachträglich zugeordnet)"
+   # Mac-App 0.9.3.1 (dritter Windows-Test): nie eine vorhandene Messung überschreiben / never overwrite a measurement
+   ziel = archivname_frei(ordner, _T.kennung("%s %s Kanal %d%s.amw") % (d["start"].strftime("%Y-%m-%d %H-%M"),
+                                                        d["programm"].replace("/", "-"), d["kanal"],
+                                                        (_T.kennung(" Gerät %d") % geraet) if geraet > 1 else ""))
+   try:
+      shutil.copy2(d["pfad"], ziel)
+   except BaseException:
+      try:
+         os.remove(ziel)
+      except OSError:
+         pass
+      raise
+   ergebnis = _T.t("vm093e.nachtraeglich_erg", "de") % d["ergebnis"]
    en = _energie_aus(ziel)
    # Mac-App 0.9.2: Kennwerte ohne Leerlaufspitzen / key values without no-load spikes
    d["umax"], d["umin"], d["dp"] = kennwerte_bereinigt(ziel, d.get("umax"), d.get("umin"), d.get("dp"))
@@ -598,16 +936,18 @@ def messung_zuordnen(d, nummer):
                 (nummer, d["kanal"], d["programm"], d["start"].strftime("%Y-%m-%d %H:%M"),
                  ende.strftime("%Y-%m-%d %H:%M"), d["geladen"], d["entladen"], d["umax"], d["umin"], d["dp"],
                  ergebnis, ziel, geraet, en[0], en[1], en[2]))
-   teile = ["Messung vom %s (Kanal %s, %s) nachträglich zugeordnet" % (d["start"].strftime("%d.%m.%Y %H:%M"),
-                                                                       kanal_text(d["kanal"], geraet), d["programm"])]
+   teile = [_T.t("vm093e.nachtraeglich", "de") % (d["start"].strftime("%d.%m.%Y %H:%M"),
+                                                  kanal_text(d["kanal"], geraet), d["programm"])]
    if d["entladen"]:
-      t = "entnommen %s Ah" % ("%.3f" % d["entladen"]).replace(".", ",")
+      kap = ("%.3f" % d["entladen"]).replace(".", ",")
       if d["cnenn"]:
-         t += " (%d %% der Nennkapazität)" % round(100 * d["entladen"] / d["cnenn"])
+         t = _T.t("vm093e.entnommen_proz", "de") % (kap, round(100 * d["entladen"] / d["cnenn"]))
+      else:
+         t = _T.t("vm093e.entnommen", "de") % kap
       teile.append(t)
    if d["geladen"]:
-      teile.append("eingeladen %s Ah" % ("%.3f" % d["geladen"]).replace(".", ","))
-   teile.append("Dauer %d:%02d h" % (d["dauer"] // 3600, d["dauer"] % 3600 // 60))
+      teile.append(_T.t("vm093e.eingeladen", "de") % ("%.3f" % d["geladen"]).replace(".", ","))
+   teile.append(_T.t("vm093e.dauer_h", "de") % ("%d:%02d" % (d["dauer"] // 3600, d["dauer"] % 3600 // 60)))
    ereignis(nummer, d["kanal"], "ende", " · ".join(teile), geraet)
    _cache.clear()
 
@@ -619,7 +959,7 @@ def _spalten_en(tabelle, spalten):
       from . import qt_sprache
       qt_sprache.spalten_uebersetzen(tabelle, spalten)
    except Exception:
-      pass
+      _plog.debug("_spalten_en: reine Anzeigeübersetzung", exc_info=True)
 
 
 class MessungZuordnen(QtWidgets.QDialog):
@@ -630,13 +970,13 @@ class MessungZuordnen(QtWidgets.QDialog):
       """Liest die Meßdateien ein (laufende ausgenommen) und baut die Tabelle. / reads the measurement files (except running ones) and builds the table."""
       super().__init__(parent)
       self.nummer = nummer
-      self.setWindowTitle("Messung dem Akku %s zuordnen" % nummer)
+      self.setWindowTitle(_T.t("c_akkudb.zuordnen_titel", nr=nummer))
       self.resize(900, 360)
       lay = QtWidgets.QVBoxLayout(self)
-      lay.addWidget(QtWidgets.QLabel("Gespeichert sind je Kanal die letzten zwei Messungen. "
-                                     "Laufende Messungen ordnest Du in der Kachel mit „Akku …“ zu."))
+      lay.addWidget(QtWidgets.QLabel(_T.t("c_akkudb.zuordnen_hinweis")))
       self.tab = QtWidgets.QTableWidget(0, 8)
-      self.tab.setHorizontalHeaderLabels(["Beginn", "Kanal", "Programm", "Dauer", "Entladen", "Geladen", "Ergebnis", "zugeordnet"])
+      self.tab.setHorizontalHeaderLabels([_T.t("c_akkudb." + k) for k in (
+         "sp_beginn", "sp_kanal", "sp_programm", "sp_dauer", "sp_entladen", "sp_geladen", "sp_ergebnis", "sp_zugeordnet")])
       _spalten_en(self.tab, (2, 6))                    # Mac-App 0.9.0: Programm, Ergebnis
       self.tab.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
       self.tab.setSelectionMode(QtWidgets.QAbstractItemView.SingleSelection)
@@ -644,13 +984,14 @@ class MessungZuordnen(QtWidgets.QDialog):
       self.tab.verticalHeader().setVisible(False)
       lay.addWidget(self.tab)
       self.daten = []
+      self._laeuft = _T.t("c_akkudb.laeuft_gerade")
       for d in messdateien():
          wer = zugeordnet_an(d)
          # laufend enthält Kanalschlüssel (Gerät 1: Kanalnummer, sonst 10*Gerät+Kanal)
          # laufend holds channel keys (device 1: channel number, else 10*device+channel)
          schl = d.get("schluessel", d["kanal"])
          if os.path.basename(d["pfad"]) == "0_kanal%d.amw" % schl and schl in laufend:
-            wer = "läuft gerade"
+            wer = self._laeuft
          self.daten.append((d, wer))
       self.tab.setRowCount(len(self.daten))
       z = lambda x: ("%.3f Ah" % x).replace(".", ",") if x else ""
@@ -665,11 +1006,11 @@ class MessungZuordnen(QtWidgets.QDialog):
       self.tab.resizeColumnsToContents()
       self.tab.doubleClicked.connect(self.zuordnen)
       bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Cancel)
-      ok = bb.addButton("Zuordnen", QtWidgets.QDialogButtonBox.AcceptRole)
+      ok = bb.addButton(_T.t("c_akkudb.zuordnen_knopf"), QtWidgets.QDialogButtonBox.AcceptRole)
       ok.clicked.connect(self.zuordnen); bb.rejected.connect(self.reject)
       lay.addWidget(bb)
       if not self.daten:
-         lay.insertWidget(1, QtWidgets.QLabel("<i>Keine Meßdateien im Arbeitsordner gefunden.</i>"))
+         lay.insertWidget(1, QtWidgets.QLabel("<i>%s</i>" % _T.t("c_akkudb.keine_messdateien")))
 
    def zuordnen(self, *a):
       """Ordnet die gewählte Meßdatei dem Akku zu. / assigns the selected measurement file to the battery."""
@@ -677,15 +1018,16 @@ class MessungZuordnen(QtWidgets.QDialog):
       if r < 0:
          return
       d, wer = self.daten[r]
-      if wer == "läuft gerade":
-         QtWidgets.QMessageBox.information(self, "Zuordnen", "Diese Messung läuft noch. Bitte in der Kachel des Kanals mit „Akku …“ zuordnen."); return
-      if wer and QtWidgets.QMessageBox.question(self, "Zuordnen",
-            "Diese Messung ist schon Akku %s zugeordnet. Trotzdem zusätzlich Akku %s zuordnen?" % (wer, self.nummer)) != QtWidgets.QMessageBox.Yes:
+      titel = _T.t("c_akkudb.zuordnen_knopf")
+      if wer == self._laeuft:
+         QtWidgets.QMessageBox.information(self, titel, _T.t("c_akkudb.laeuft_noch")); return
+      if wer and QtWidgets.QMessageBox.question(self, titel,
+            _T.t("c_akkudb.schon_zugeordnet_frage", wer=wer, nr=self.nummer)) != QtWidgets.QMessageBox.Yes:
          return
       try:
          messung_zuordnen(d, self.nummer)
       except Exception as e:
-         QtWidgets.QMessageBox.warning(self, "Zuordnen", "Fehlgeschlagen: %s" % e); return
+         QtWidgets.QMessageBox.warning(self, titel, _T.t("c_akkudb.fehlgeschlagen", fehler=e)); return
       self.accept()
 
 
@@ -762,13 +1104,13 @@ class AkkuSuche(QtWidgets.QDialog):
       self.setWindowTitle(titel); self.resize(520, 460)
       lay = QtWidgets.QVBoxLayout(self)
       lay.addWidget(QtWidgets.QLabel(text))
-      self.suche = QtWidgets.QLineEdit(); self.suche.setPlaceholderText("Suchen: Nummer, Bezeichnung, Typ, Hersteller, Herkunft …")
+      self.suche = QtWidgets.QLineEdit(); self.suche.setPlaceholderText(_T.t("c_akkudb.suchen_tip"))
       self.suche.setClearButtonEnabled(True)
       lay.addWidget(self.suche)
       self.liste = QtWidgets.QListWidget(); lay.addWidget(self.liste)
       self.anzahl = QtWidgets.QLabel(); self.anzahl.setStyleSheet("color: gray"); lay.addWidget(self.anzahl)
       bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
-      loesen = bb.addButton("Zuordnung aufheben", QtWidgets.QDialogButtonBox.ResetRole)
+      loesen = bb.addButton(_T.t("c_akkudb.zuordnung_aufheben"), QtWidgets.QDialogButtonBox.ResetRole)
       loesen.clicked.connect(self._loesen)
       bb.accepted.connect(self._ok); bb.rejected.connect(self.reject)
       lay.addWidget(bb)
@@ -796,7 +1138,7 @@ class AkkuSuche(QtWidgets.QDialog):
             if t and _schluessel(t) == _schluessel(r["nummer"]):
                exakt = self.liste.count() - 1
       self.liste.setCurrentRow(exakt if exakt is not None else 0)
-      self.anzahl.setText("%d von %d Akkus" % (self.liste.count(), len(self.rows)))
+      self.anzahl.setText(_T.t("c_akkudb.anzahl", n=self.liste.count(), gesamt=len(self.rows)))
 
    def _ok(self):
       """Übernimmt den gewählten Akku und schließt das Fenster. / takes the selected battery and closes the window."""
@@ -821,7 +1163,7 @@ def _alt_akku_waehlen(parent, titel, text, vorbelegt=""):
       rows = c.execute("""SELECT a.nummer, a.bezeichnung, v.name AS vname FROM akkus a
                           LEFT JOIN vorlagen v ON v.id=a.vorlage_id WHERE COALESCE(a.ausgemustert,0)=0
                           ORDER BY a.nummer""").fetchall()
-   eintraege = ["– keine Zuordnung –"] + ["%s  ·  %s%s" % (r["nummer"], r["bezeichnung"] or "", (" (%s)" % r["vname"]) if r["vname"] else "") for r in rows]
+   eintraege = [_T.t("c_akkudb.keine_zuordnung")] + ["%s  ·  %s%s" % (r["nummer"], r["bezeichnung"] or "", (" (%s)" % r["vname"]) if r["vname"] else "") for r in rows]
    start = 0
    for i, r in enumerate(rows):
       if r["nummer"] == vorbelegt:
@@ -834,7 +1176,7 @@ def _alt_akku_waehlen(parent, titel, text, vorbelegt=""):
    nr = wahl.split("  ·  ")[0].strip()
    gefunden = nummer_belegt(nr)
    if not gefunden:
-      QtWidgets.QMessageBox.warning(parent, titel, "Akku %s gibt es nicht in der Datenbank." % nr); return None
+      QtWidgets.QMessageBox.warning(parent, titel, _T.t("c_akkudb.gibt_es_nicht", nr=nr)); return None
    return gefunden
 
 
@@ -860,7 +1202,7 @@ def hilfe(parent, anker):
 def hilfeknopf(parent, anker, text="?"):
    """Knopf, der die Hilfe an der Stelle anker öffnet. / button that opens the help at the anchor."""
    b = QtWidgets.QPushButton(text)
-   b.setToolTip("Hilfe zu diesem Fenster")
+   b.setToolTip(_T.t("c_akkudb.hilfe_tip"))
    if text == "?":
       b.setFixedWidth(32)
    b.clicked.connect(lambda: hilfe(parent, anker() if callable(anker) else anker))
@@ -876,7 +1218,8 @@ def kachel_info(nummer):
    a = akku(nummer)
    info = {"nummer": nummer, "bezeichnung": "", "cnenn": None, "gemessen": None, "gemessen_am": ""}
    if a is not None:
-      info["bezeichnung"] = (a["bezeichnung"] or "") + ((" · " + a["vname"]) if a["vname"] else "")
+      # Mac-App 0.9.3.1: ohne Namen kein „– · Typ“ in der Kachel / no "– · type" in the tile without a name
+      info["bezeichnung"] = " · ".join(x for x in (a["bezeichnung"], a["vname"]) if x)
       info["cnenn"] = a["cnenn"]
       g, am = gemessene_kapazitaet(nummer)
       if g:
@@ -891,6 +1234,7 @@ def kachel_info(nummer):
          from . import verlauf as VER
          info["alterung"] = VER.warnung(nummer, d=VER.daten(nummer, e) if e else None)
       except Exception:
+         _plog.debug("kachel_info: Alterungshinweis fehlt still", exc_info=True)
          info["alterung"] = None
    _cache[nummer] = (time.monotonic(), info)
    return info
@@ -901,34 +1245,36 @@ def akku_kurzinfo(nummer):
    (battery, short text) for quick start and display; the battery is None if it is not recorded."""
    a = akku(nummer)
    if a is None:
-      return None, "Akku %s ist nicht erfaßt." % nummer
-   teile = ["<b>%s</b>" % (a["bezeichnung"] or "Akku " + nummer)]
+      return None, _T.t("c_akkudb.nicht_erfasst", nr=nummer)
+   teile = ["<b>%s</b>" % (a["bezeichnung"] or _T.t("c_akkudb.akku_n", nr=nummer))]
    if a["ausgemustert"]:
-      teile.append("<span style='color:#d22'>AUSGEMUSTERT%s</span>" % ((" seit " + _tag(a["ausgemustert_seit"])) if a["ausgemustert_seit"] else ""))
+      teile.append("<span style='color:#d22'>%s</span>" % (
+         _T.t("c_akkudb.ausgemustert_seit_marke", datum=_tag(a["ausgemustert_seit"])) if a["ausgemustert_seit"]
+         else _T.t("c_akkudb.ausgemustert_marke")))
    if a["hersteller"] or a["typbez"]:
       teile.append(" ".join(x for x in (a["hersteller"], a["typbez"]) if x))
    if a["vname"]:
-      teile.append("%s · %d Zelle(n) · %.3f Ah" % (a["vname"], a["zellen"], a["cnenn"]))
+      teile.append(_T.t("c_akkudb.typ_zeile", typ=a["vname"], zellen="%d" % a["zellen"], kap="%.3f" % a["cnenn"]))
    else:
-      teile.append("<span style='color:#c33'>kein Akkutyp zugeordnet</span>")
+      teile.append("<span style='color:#c33'>%s</span>" % _T.t("c_akkudb.kein_typ_zugeordnet_kurz"))
    # Mac-App 0.9.3: Flachkopf beim Einlegen sichtbar machen / show flat top when inserting
    from . import flachkopf as FK
    if FK.von_zeile(a):
       teile.append("<span style='color:#36c'>%s</span>" % _TX.t("flachkopf.merkmal"))
    g, am = gemessene_kapazitaet(nummer)
    if g and a["cnenn"]:
-      teile.append("Gesundheit %d %% (%.2f Ah gemessen)" % (round(100 * g / a["cnenn"]), g))
+      teile.append(_T.t("c_akkudb.gesundheit_gemessen", proz="%d" % round(100 * g / a["cnenn"]), ah="%.2f" % g))
    v = letzter_vorgang(nummer)
    if v:
       kap = []
       if v["geladen"]:
-         kap.append("geladen %.3f Ah" % v["geladen"])
+         kap.append(_T.t("c_akkudb.geladen_ah", ah="%.3f" % v["geladen"]))
       if v["entladen"]:
-         kap.append("entladen %.3f Ah" % v["entladen"])
-      teile.append("zuletzt %s: %s %s" % (_datum(v["ende"]), v["programm"],
-                                          "(" + ", ".join(kap) + ")" if kap else ""))
+         kap.append(_T.t("c_akkudb.entladen_ah", ah="%.3f" % v["entladen"]))
+      teile.append(_T.t("c_akkudb.zuletzt", datum=_datum(v["ende"]), programm=v["programm"],
+                        kap="(" + ", ".join(kap) + ")" if kap else ""))
    else:
-      teile.append("noch nie geladen")
+      teile.append(_T.t("c_akkudb.noch_nie_geladen"))
    return a, " — ".join(teile)
 
 
@@ -936,7 +1282,7 @@ def _tag(s):
    """„JJJJ-MM-TT“ als „TT.MM.JJJJ“, sonst unverändert. / "YYYY-MM-DD" as "DD.MM.YYYY", else unchanged."""
    try:
       return datetime.datetime.strptime(s, "%Y-%m-%d").strftime("%d.%m.%Y")
-   except Exception:
+   except (ValueError, TypeError):
       return s or ""
 
 
@@ -944,7 +1290,7 @@ def _datum(s):
    """„JJJJ-MM-TT HH:MM“ als „TT.MM.JJJJ HH:MM“, sonst unverändert. / "YYYY-MM-DD HH:MM" as "DD.MM.YYYY HH:MM", else unchanged."""
    try:
       return datetime.datetime.strptime(s, "%Y-%m-%d %H:%M").strftime("%d.%m.%Y %H:%M")
-   except Exception:
+   except (ValueError, TypeError):
       return s or ""
 
 
@@ -954,8 +1300,8 @@ def kanal_auswahl(alc=None):
    alc = alc or _ALC[0]
    kan = getattr(alc, "kanaele", None) if alc is not None else None
    if not kan:
-      return [(k, "Kanal %d" % k) for k in (KANAL1, KANAL2, KANAL3, KANAL4)]
-   return [(s, getattr(kan[s], "titel", None) or "Kanal %d" % s) for s in sorted(kan)]
+      return [(k, _T.t("c_akkudb.kanal_n", n=k)) for k in (KANAL1, KANAL2, KANAL3, KANAL4)]
+   return [(s, getattr(kan[s], "titel", None) or _T.t("c_akkudb.kanal_n", n=s)) for s in sorted(kan)]
 
 
 # --------------------------------------------------------------------------- Vorlagen
@@ -966,13 +1312,13 @@ class VorlagenDialog(QtWidgets.QDialog):
       """Baut Liste und Eingabefelder auf; waehle = vorgewählte id, neu = gleich leeres Formular.
       builds the list and input fields; waehle = preselected id, neu = start with an empty form."""
       super().__init__(parent)
-      self.setWindowTitle("Akkutypen (Vorlagen)")
+      self.setWindowTitle(_T.t("c_akkudb.vorlagen_titel"))
       self.resize(900, 640)
       lay = QtWidgets.QHBoxLayout(self)
       self.liste = QtWidgets.QListWidget()
       self.liste.currentRowChanged.connect(self.zeige)
       links = QtWidgets.QVBoxLayout()
-      self.vsuche = QtWidgets.QLineEdit(); self.vsuche.setPlaceholderText("Suchen: Name, Hersteller, Typ, Bauform …")
+      self.vsuche = QtWidgets.QLineEdit(); self.vsuche.setPlaceholderText(_T.t("c_akkudb.vorlagen_suchen_tip"))
       self.vsuche.setClearButtonEnabled(True)
       self.vsuche.textChanged.connect(self._vfiltern)
       links.addWidget(self.vsuche)
@@ -980,8 +1326,8 @@ class VorlagenDialog(QtWidgets.QDialog):
       knopf = QtWidgets.QHBoxLayout()
       # Mac-App 0.9.2: „Schnell anlegen …“ – Vorlagen 9-V-Block, Rundzellen, Packs … (schnellvorlagen_dialog.py)
       # 0.9.2: "quick create …" – templates 9 V block, round cells, packs …
-      for text, fn in (("Neu", self.neu), (_T.t("schnellvorlage.knopf"), self._schnell), ("Aus Katalog …", self._aus_katalog),
-                       ("Löschen", self.loeschen)):
+      for text, fn in ((_T.t("knopf.neu"), self.neu), (_T.t("schnellvorlage.knopf"), self._schnell),
+                       (_T.t("c_akkudb.aus_katalog_knopf"), self._aus_katalog), (_T.t("knopf.loeschen"), self.loeschen)):
          b = QtWidgets.QPushButton(text); b.clicked.connect(fn); knopf.addWidget(b)
       knopf.addWidget(hilfeknopf(self, "vorlagen"))
       links.addLayout(knopf)
@@ -999,8 +1345,7 @@ class VorlagenDialog(QtWidgets.QDialog):
                 AKKU_TYP_RAM):      # Mac-App 0.9.2: RAM für die Hinweisvorlage (nur MC3000) / RAM (MC3000 only)
          # Mac-App 3.5: LTO nur zum Verwalten – kein ALC-Gerät lädt ihn / LTO for bookkeeping only
          self.typ.addItem(dict_akku_typ_lang[t], t)
-      self.typ.setToolTip("Das ALC 7000 kennt nur NiCd/NiMH und Blei; Li-Akkus nur mit Geräten, die sie laden können.\n"
-                          "Heutige Li-Ion-Rundzellen (18650, 21700) laden auf 4,20 V = „Li-4.2“ (LiPo), nicht Li-4.1.")
+      self.typ.setToolTip(_T.t("c_akkudb.typ_tip"))
       self.zellen = QtWidgets.QSpinBox(); self.zellen.setRange(1, 20)
       self.cnenn = self._zahl(0, 99.999, " Ah")
       self.ilad = self._zahl(0, 3.5, " A")
@@ -1009,35 +1354,38 @@ class VorlagenDialog(QtWidgets.QDialog):
       self.uinfo = QtWidgets.QLabel()
       for w in (self.typ, self.zellen):
          (w.currentIndexChanged if isinstance(w, QtWidgets.QComboBox) else w.valueChanged).connect(self._uinfo)
-      self.hersteller = QtWidgets.QLineEdit(); self.hersteller.setPlaceholderText("z. B. Panasonic, Varta, Yuasa")
-      self.typbez = QtWidgets.QLineEdit(); self.typbez.setPlaceholderText("z. B. eneloop BK-3MCCE")
+      self.hersteller = QtWidgets.QLineEdit(); self.hersteller.setPlaceholderText(_T.t("kosm0931b.beispiel_hersteller"))
+      self.typbez = QtWidgets.QLineEdit(); self.typbez.setPlaceholderText(_T.t("c_akkudb.typbez_tip"))
       self.bauform = QtWidgets.QComboBox(); self.bauform.setEditable(True)
-      self.bauform.addItems(["", "AA (Mignon)", "AAA (Micro)", "C (Baby)", "D (Mono)", "9V-Block", "Sub-C",
+      # Mac-App 0.9.3.1: Bauform und Zellchemie sind gespeicherte Werte (vorlagen.bauform/chemie, Suche, Katalog);
+      # die Anzeige übersetzt qt_sprache, currentText() liefert weiter den deutschen Wert.
+      # 0.9.3.1: form factor and chemistry are stored values; qt_sprache translates the display.
+      self.bauform.addItems(_T.kennung(["", "AA (Mignon)", "AAA (Micro)", "C (Baby)", "D (Mono)", "9V-Block", "Sub-C",
                              "AAAA", "Knopfzelle", "Akkupack", "Bleiakku",
                              # Mac-App 3.4: Bauformen der erweiterten Akkuvorlagen / shapes of the extended templates
                              "F", "LA", "4/5A", "4/3A", "4/3FA", "4/5SubC", "LIR2032", "18650", "21700", "26650",
                              "38120", "Prismatisch", "Pouch", "LFP-Block", "Pb-Block", "Pb-Starter", "Pb-Motorrad",
-                             "Pb-Zelle rund"])
+                             "Pb-Zelle rund"]))
       self.chemie = QtWidgets.QComboBox(); self.chemie.setEditable(True)
-      self.chemie.addItems(["", "NiMH", "NiMH (LSD, geringe Selbstentladung)", "NiCd", "Blei-Gel", "Blei-Vlies (AGM)", "Blei-Säure",
-                            "Li-Ion", "LiPo", "LiFePO4"])
-      form.addRow("Name:", self.name)
-      form.addRow("Hersteller:", self.hersteller)
-      form.addRow("Typbezeichnung:", self.typbez)
-      form.addRow("Bauform:", self.bauform)
-      form.addRow("Zellchemie:", self.chemie)
-      self.lsd = QtWidgets.QCheckBox("geringe Selbstentladung (LSD: z. B. eneloop, „ready to use“, maxE)")
-      self.lsd.setToolTip("Steht selten auf dem Akku – im Datenblatt nachsehen. Wirkt auf die Ladeerinnerung (12 statt 3 Monate).")
+      self.chemie.addItems(_T.kennung(["", "NiMH", "NiMH (LSD, geringe Selbstentladung)", "NiCd", "Blei-Gel",
+                                       "Blei-Vlies (AGM)", "Blei-Säure", "Li-Ion", "LiPo", "LiFePO4"]))
+      form.addRow(_T.t("c_akkudb.f_name"), self.name)
+      form.addRow(_T.t("c_akkudb.f_hersteller"), self.hersteller)
+      form.addRow(_T.t("c_akkudb.f_typbez"), self.typbez)
+      form.addRow(_T.t("c_akkudb.f_bauform"), self.bauform)
+      form.addRow(_T.t("c_akkudb.f_zellchemie"), self.chemie)
+      self.lsd = QtWidgets.QCheckBox(_T.t("c_akkudb.lsd_merkmal"))
+      self.lsd.setToolTip(_T.t("c_akkudb.lsd_tip"))
       form.addRow("", self.lsd)
       # Mac-App 0.9.3: Flachkopf (ohne Pluspol-Nippel) – Akkus dieses Typs erben das Merkmal
       # 0.9.3: flat top (no positive nub) – batteries of this type inherit the attribute
       self.flachkopf = QtWidgets.QCheckBox(_T.t("flachkopf.merkmal"))
       self.flachkopf.setToolTip(_T.t("flachkopf.typ_tip"))
       form.addRow("", self.flachkopf)
-      form.addRow("Ladeverfahren (Gerät):", self.typ)
-      form.addRow("Zellenzahl:", self.zellen)
-      form.addRow("Nennspannung:", self.uinfo)
-      form.addRow("Nennkapazität:", self.cnenn)
+      form.addRow(_T.t("c_akkudb.f_ladeverfahren"), self.typ)
+      form.addRow(_T.t("c_akkudb.f_zellenzahl"), self.zellen)
+      form.addRow(_T.t("c_akkudb.f_nennspannung"), self.uinfo)
+      form.addRow(_T.t("c_akkudb.f_nennkapazitaet"), self.cnenn)
       self.profil = QtWidgets.QComboBox()
       for k, n in EMP.PROFILE:
          self.profil.addItem(n, k)
@@ -1047,28 +1395,27 @@ class VorlagenDialog(QtWidgets.QDialog):
       self.chemie.currentTextChanged.connect(self._empf)
       for w in (self.zellen, self.cnenn, self.ilad, self.ientl):
          w.valueChanged.connect(self._empf)
-      form.addRow("Ströme:", self.profil)
-      form.addRow("Ladestrom:", self.ilad)
-      form.addRow("Entladestrom:", self.ientl)
-      form.addRow("Empfehlung:", self.empf)
-      intv = QtWidgets.QPushButton("Intervalle für Pflege und Erinnerungen …")
-      intv.setToolTip("Lagerladung, Pflege, Formierung und Kapazitätstest für diesen Akkutyp abweichend einstellen")
+      form.addRow(_T.t("c_akkudb.f_stroeme"), self.profil)
+      form.addRow(_T.t("c_akkudb.f_ladestrom"), self.ilad)
+      form.addRow(_T.t("c_akkudb.f_entladestrom"), self.ientl)
+      form.addRow(_T.t("c_akkudb.f_empfehlung"), self.empf)
+      intv = QtWidgets.QPushButton(_T.t("c_akkudb.intervalle_typ_knopf"))
+      intv.setToolTip(_T.t("c_akkudb.intervalle_typ_tip"))
       intv.clicked.connect(self._intervalle)
-      form.addRow("Fällig:", intv)
-      form.addRow("Notiz:", self.notiz)
+      form.addRow(_T.t("c_akkudb.f_faellig"), intv)
+      form.addRow(_T.t("c_akkudb.f_notiz"), self.notiz)
       # Mac-App 3.3: Herkunft aus dem Akkuvorlagen-Katalog / origin from the template catalogue
       self.katalog = QtWidgets.QLabel(); self.katalog.setWordWrap(True); self.katalog.setStyleSheet("color: gray")
       self.katalog.setOpenExternalLinks(True)
-      form.addRow("Katalog:", self.katalog)
-      hinweis = QtWidgets.QLabel("Kanal 1/2: höchstens 3,5 A (bzw. 28,8 W), Kanal 3+4 zusammen höchstens 1 A.\n"
-                                 "Ladestrom höchstens 2 × Nennkapazität.")
+      form.addRow(_T.t("c_akkudb.f_katalog"), self.katalog)
+      hinweis = QtWidgets.QLabel(_T.t("c_akkudb.grenzen_hinweis"))
       hinweis.setStyleSheet("color: gray")
       form.addRow(hinweis)
-      sp = QtWidgets.QPushButton("Speichern"); sp.setDefault(not auswahl); sp.clicked.connect(self.speichern)
+      sp = QtWidgets.QPushButton(_T.t("knopf.speichern")); sp.setDefault(not auswahl); sp.clicked.connect(self.speichern)
       if auswahl:
          # aus „Akku anlegen/bearbeiten“ geöffnet: speichern und diesen Typ übernehmen
          zeile = QtWidgets.QHBoxLayout(); zeile.addWidget(sp)
-         ueb = QtWidgets.QPushButton("Speichern und für den Akku übernehmen"); ueb.setDefault(True)
+         ueb = QtWidgets.QPushButton(_T.t("c_akkudb.speichern_uebernehmen")); ueb.setDefault(True)
          ueb.clicked.connect(self._uebernehmen); zeile.addWidget(ueb)
          form.addRow(zeile)
       else:
@@ -1101,24 +1448,25 @@ class VorlagenDialog(QtWidgets.QDialog):
    def _katalog_text(self, v):
       """Herkunftstext eines Typs (Katalogeintrag oder „eigener Akkutyp“). / origin text of a type (catalogue entry or own type)."""
       if "katalog_id" not in v.keys() or not v["katalog_id"]:
-         return "– (eigener Akkutyp)"
+         return _T.t("c_akkudb.eigener_typ")
       from . import akkukatalog
       k = akkukatalog.vorlage(v["katalog_id"])
-      t = "%s, Fassung %s" % (v["katalog_id"], v["katalog_version"] or 0)
+      t = _T.t("c_akkudb.fassung", id=v["katalog_id"], v=v["katalog_version"] or 0)
       if k is None:
-         return t + " – nicht mehr im Katalog"
+         return t + " – " + _T.t("c_akkudb.nicht_mehr_im_katalog")
       if int(k["version"]) > int(v["katalog_version"] or 0):
-         t += " – <b style='color:#b60'>neuere Fassung %d im Katalog</b> (Akkuvorlagen-Katalog → Aktualisierungen prüfen)" % k["version"]
+         t += " – <b style='color:#b60'>%s</b> %s" % (_T.t("c_akkudb.neuere_fassung", v="%d" % k["version"]),
+                                                    _T.t("c_akkudb.aktualisieren_hinweis"))
       if k.get("quelle", "").startswith("http"):
          # Mac-App 0.9.2: dazu die Archivkopie (archive.org) / 0.9.2: plus the archived copy
          from . import archivlinks as ARL
-         t += " · " + ARL.link_html(k["quelle"], "Datenblatt")   # 0.9.2: unklarer Zugang nur Text / unclear: text
+         t += " · " + ARL.link_html(k["quelle"], _T.t("c_akkudb.datenblatt"))   # 0.9.2: unklarer Zugang nur Text / unclear: text
       return t
 
    def _intervalle(self):
       """Öffnet die Pflege-Intervalle für diesen Akkutyp (nur gespeichert). / opens the care intervals for this type (saved only)."""
       if self.aktuell is None:
-         QtWidgets.QMessageBox.information(self, "Intervalle", "Bitte den Akkutyp zuerst speichern."); return
+         QtWidgets.QMessageBox.information(self, _T.t("c_akkudb.intervalle_titel"), _T.t("c_akkudb.typ_zuerst_speichern")); return
       from . import erinnerung as ERI
       ERI.IntervalleDialog(self, vorlage_id=self.aktuell).exec()
 
@@ -1192,16 +1540,15 @@ class VorlagenDialog(QtWidgets.QDialog):
          try:
             e = EMP.empfehlen(v, schl)
          except Exception:
+            _plog.debug("VorlagenDialog._empf: Vorlage wird bei der Empfehlung still übergangen", exc_info=True)
             continue
          # DE: Mac-App 0.9.3: Zeile für Zeile in der Programmsprache (unter Englisch blieb die Zusammenfassung deutsch)
          # EN: 0.9.3: line by line in the program language (the summary stayed German in English)
-         z.append(_ue("%s: Laden <b>%s A</b>, Entladen <b>%s A</b>" % (titel, EMP._z(e["ilad"]), EMP._z(e["ientl"])))
+         z.append(_ue(_T.t("c_akkudb.empf_zeile", "de") % (titel, EMP._z(e["ilad"]), EMP._z(e["ientl"])))
                   + ((" <span style='color:gray'>(%s)</span>" % "; ".join(_ue(x) for x in e["hinweise"]))
                      if e["hinweise"] else ""))
       e = EMP.empfehlen(v, KANAL3, profil=None)
-      z.append("<span style='color:gray'>%s</span>" % _ue(
-         "%s. Kanal 3+4 teilen sich 1 A: läuft der Nachbarkanal, wird beim Start automatisch auf den Rest gekürzt."
-         % e["grund"]))
+      z.append("<span style='color:gray'>%s</span>" % _ue(_T.t("c_akkudb.k34_teilen", "de") % e["grund"]))
       self.empf.setText("<br>".join(z))
 
    def zeige(self, i):
@@ -1223,6 +1570,7 @@ class VorlagenDialog(QtWidgets.QDialog):
       try:
          self.katalog.setText(self._katalog_text(v))
       except Exception:
+         _plog.debug("VorlagenDialog.zeige: Katalogtext leer", exc_info=True)
          self.katalog.setText("")
 
    def neu(self):
@@ -1236,16 +1584,16 @@ class VorlagenDialog(QtWidgets.QDialog):
       self.profil.setCurrentIndex(self.profil.findData("normal")); self._empf()
       self.lsd.setChecked(False)
       self.flachkopf.setChecked(False)
-      self.katalog.setText("– (eigener Akkutyp)")
+      self.katalog.setText(_T.t("c_akkudb.eigener_typ"))
 
    def speichern(self):
       """Speichert den Typ; Ladestrom über 2 C wird abgelehnt (Sicherheitsgrenze).
       saves the type; a charge current above 2 C is refused (safety limit)."""
       name = self.name.text().strip()
       if not name:
-         QtWidgets.QMessageBox.warning(self, "Akkutyp", "Bitte einen Namen eingeben."); return
+         QtWidgets.QMessageBox.warning(self, _T.t("c_akkudb.akkutyp_titel"), _T.t("c_akkudb.name_fehlt")); return
       if self.ilad.value() > 2 * self.cnenn.value():
-         QtWidgets.QMessageBox.warning(self, "Akkutyp", "Der Ladestrom ist höher als die doppelte Nennkapazität."); return
+         QtWidgets.QMessageBox.warning(self, _T.t("c_akkudb.akkutyp_titel"), _T.t("c_akkudb.ladestrom_zu_hoch")); return
       werte = (name, self.typ.currentData(), self.zellen.value(), self.cnenn.value(),
                self.ilad.value(), self.ientl.value(), self.notiz.toPlainText(),
                self.hersteller.text().strip(), self.typbez.text().strip(),
@@ -1262,7 +1610,7 @@ class VorlagenDialog(QtWidgets.QDialog):
             c.execute("UPDATE vorlagen SET flachkopf=? WHERE id=?",
                       (1 if self.flachkopf.isChecked() else 0, self.aktuell))
       except sqlite3.IntegrityError:
-         QtWidgets.QMessageBox.warning(self, "Akkutyp", "Diesen Namen gibt es schon."); return
+         QtWidgets.QMessageBox.warning(self, _T.t("c_akkudb.akkutyp_titel"), _T.t("c_akkudb.name_doppelt")); return
       from . import flachkopf as FK
       FK.vergessen()                     # Mac-App 0.9.3: Merkmal kann sich geändert haben / attribute may have changed
       self.laden(self.aktuell)
@@ -1274,9 +1622,9 @@ class VorlagenDialog(QtWidgets.QDialog):
       with db() as c:
          n = c.execute("SELECT COUNT(*) FROM akkus WHERE vorlage_id=?", (self.aktuell,)).fetchone()[0]
       if n:
-         QtWidgets.QMessageBox.warning(self, "Akkutyp", "Dieser Akkutyp ist %d Akku(s) zugeordnet und kann nicht gelöscht werden." % n)
+         QtWidgets.QMessageBox.warning(self, _T.t("c_akkudb.akkutyp_titel"), _T.t("c_akkudb.typ_belegt", n=n))
          return
-      if QtWidgets.QMessageBox.question(self, "Akkutyp", "Akkutyp „%s“ löschen?" % self.name.text()) != QtWidgets.QMessageBox.Yes:
+      if QtWidgets.QMessageBox.question(self, _T.t("c_akkudb.akkutyp_titel"), _T.t("c_akkudb.typ_loeschen_frage", name=self.name.text())) != QtWidgets.QMessageBox.Yes:
          return
       with db() as c:
          c.execute("DELETE FROM vorlagen WHERE id=?", (self.aktuell,))
@@ -1290,49 +1638,49 @@ class AkkuBearbeiten(QtWidgets.QDialog):
    def __init__(self, parent, nummer=None):
       """Baut das Formular auf; nummer = vorhandener Akku, None = neuer Akku. / builds the form; nummer = existing battery, None = new one."""
       super().__init__(parent)
-      self.setWindowTitle("Akku bearbeiten" if nummer else "Neuer Akku")
+      self.setWindowTitle(_T.t("c_akkudb.titel_bearbeiten" if nummer else "c_akkudb.titel_neu"))
       self.alt = nummer
       form = QtWidgets.QFormLayout(self)
       form.setFieldGrowthPolicy(QtWidgets.QFormLayout.AllNonFixedFieldsGrow)  # Mac: Felder sonst schmal
       self.nummer = QtWidgets.QLineEdit()
       self.bez = QtWidgets.QLineEdit()
       self.vorlage = QtWidgets.QComboBox()
-      self.vorlage.addItem("– kein Akkutyp –", None)
+      self.vorlage.addItem(_T.t("c_akkudb.kein_typ"), None)
       for v in vorlagen():
          self.vorlage.addItem(v["name"], v["id"])
-      self.herkunft = QtWidgets.QLineEdit(); self.herkunft.setPlaceholderText("z. B. gekauft bei …, aus Gerät …")
-      self.datum_an, self.datum = self._datumfeld("bekannt")
-      self.aus = QtWidgets.QCheckBox("ausgemustert (existiert nicht mehr)")
-      self.aus_an, self.aus_seit = self._datumfeld("seit")
-      self.aus_grund = QtWidgets.QLineEdit(); self.aus_grund.setPlaceholderText("Grund, z. B. ausgelaufen, Kapazität < 60 %")
+      self.herkunft = QtWidgets.QLineEdit(); self.herkunft.setPlaceholderText(_T.t("c_akkudb.herkunft_tip"))
+      self.datum_an, self.datum = self._datumfeld(_T.t("vm093c.bekannt"))
+      self.aus = QtWidgets.QCheckBox(_T.t("c_akkudb.ausgemustert_merkmal"))
+      self.aus_an, self.aus_seit = self._datumfeld(_T.t("c_akkudb.datum_seit"))
+      self.aus_grund = QtWidgets.QLineEdit(); self.aus_grund.setPlaceholderText(_T.t("c_akkudb.grund_tip"))
       self.aus.toggled.connect(self._aus_umschalten)
       self.notiz = QtWidgets.QPlainTextEdit(); self.notiz.setMaximumHeight(80)
-      frei = QtWidgets.QPushButton("niedrigste freie")
-      frei.setToolTip("Niedrigste noch nicht vergebene Nummer eintragen")
+      frei = QtWidgets.QPushButton(_T.t("c_akkudb.frei_knopf"))
+      frei.setToolTip(_T.t("c_akkudb.frei_tip"))
       frei.clicked.connect(lambda: self.nummer.setText(naechste_freie()))
       self.belegt = QtWidgets.QLabel(); self.belegt.setStyleSheet("color: #d22"); self.belegt.setVisible(False)
       self.nummer.textChanged.connect(self._pruefe_nummer)
-      form.addRow("Nummer:", self._zeile(self.nummer, frei))
+      form.addRow(_T.t("c_akkudb.f_nummer"), self._zeile(self.nummer, frei))
       form.addRow("", self.belegt)
-      form.addRow("Bezeichnung:", self.bez)
-      tneu = QtWidgets.QPushButton("Neuer Typ …"); tneu.clicked.connect(lambda: self._typ_dialog(True))
-      tbea = QtWidgets.QPushButton("Typ bearbeiten …"); tbea.clicked.connect(lambda: self._typ_dialog(False))
+      form.addRow(_T.t("c_akkudb.f_bezeichnung"), self.bez)
+      tneu = QtWidgets.QPushButton(_T.t("c_akkudb.typ_neu_knopf")); tneu.clicked.connect(lambda: self._typ_dialog(True))
+      tbea = QtWidgets.QPushButton(_T.t("c_akkudb.typ_bearbeiten_knopf")); tbea.clicked.connect(lambda: self._typ_dialog(False))
       self.vorlage.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToContents)
       self._durchsuchbar(self.vorlage)
-      form.addRow("Akkutyp:", self._zeile(self.vorlage, tneu, tbea))
-      form.addRow("Herkunft:", self.herkunft)
-      lbl = QtWidgets.QLabel("Datum (Erhalt):")
-      lbl.setToolTip("Für das Alter zählt das Kaufdatum; ist keins eingetragen, dieses Datum.")
+      form.addRow(_T.t("c_akkudb.f_akkutyp"), self._zeile(self.vorlage, tneu, tbea))
+      form.addRow(_T.t("c_akkudb.f_herkunft"), self.herkunft)
+      lbl = QtWidgets.QLabel(_T.t("c_akkudb.f_datum_erhalt"))
+      lbl.setToolTip(_T.t("c_akkudb.datum_tip"))
       form.addRow(lbl, self._zeile(self.datum_an, self.datum))
       # Lebenslauf: Kauf und Einsatzort / life cycle: purchase and place of use
-      self.kauf_an, self.kaufdatum = self._datumfeld("gekauft am")
-      self.haendler = QtWidgets.QLineEdit(); self.haendler.setPlaceholderText("Händler")
+      self.kauf_an, self.kaufdatum = self._datumfeld(_T.t("c_akkudb.gekauft_am"))
+      self.haendler = QtWidgets.QLineEdit(); self.haendler.setPlaceholderText(_T.t("c_akkudb.haendler_tip"))
       self.preis = QtWidgets.QDoubleSpinBox(); self.preis.setRange(0, 99999.99); self.preis.setDecimals(2)
       self.preis.setSuffix(" €"); self.preis.setSpecialValueText("–")
-      self.preis.setToolTip("Kaufpreis (0 = unbekannt)")
-      form.addRow("Kauf:", self._zeile(self.kauf_an, self.kaufdatum, self.haendler, self.preis))
+      self.preis.setToolTip(_T.t("c_akkudb.preis_tip"))
+      form.addRow(_T.t("c_akkudb.f_kauf"), self._zeile(self.kauf_an, self.kaufdatum, self.haendler, self.preis))
       self.einsatzort = QtWidgets.QLineEdit()
-      self.einsatzort.setPlaceholderText("z. B. Funkgerät Küche, Taschenlampe Auto (frei; Zuordnung zu Einsatzgeräten im Menü Akkus)")
+      self.einsatzort.setPlaceholderText(_T.t("c_akkudb.einsatzort_tip"))
       # Mac-App 0.8.10: Vorschläge aus bisherigen Einsatzorten (wie Webseite und App) / suggestions from previous places
       try:
          from . import akkuliste as _AL
@@ -1340,8 +1688,8 @@ class AkkuBearbeiten(QtWidgets.QDialog):
          _c.setCaseSensitivity(QtCore.Qt.CaseInsensitive); _c.setFilterMode(QtCore.Qt.MatchContains)
          self.einsatzort.setCompleter(_c)
       except Exception:
-         pass
-      form.addRow("Einsatzort:", self.einsatzort)
+         _plog.debug("AkkuBearbeiten.__init__: nur Eingabevervollständigung", exc_info=True)
+      form.addRow(_T.t("c_akkudb.f_einsatzort"), self.einsatzort)
       # Mac-App 0.9.3: Flachkopf – wie Akkutyp (Vorgabe) oder abweichend ja/nein
       # 0.9.3: flat top – like the battery type (default) or differently yes/no
       self.flachkopf = QtWidgets.QComboBox()
@@ -1353,38 +1701,38 @@ class AkkuBearbeiten(QtWidgets.QDialog):
       self._flachkopf_erben_text()
       form.addRow(_TX.t("flachkopf.feld") + ":", self.flachkopf)
       form.addRow("", self.aus)
-      form.addRow("Ausgemustert:", self._zeile(self.aus_an, self.aus_seit))
-      form.addRow("Grund:", self.aus_grund)
+      form.addRow(_T.t("c_akkudb.f_ausgemustert"), self._zeile(self.aus_an, self.aus_seit))
+      form.addRow(_T.t("c_akkudb.f_grund"), self.aus_grund)
       # Ladeerinnerung je Akku
       self.eri_art = QtWidgets.QComboBox()
-      self.eri_art.addItem("Automatisch (nach Zellchemie, Ladezustand und Gesundheit)", "auto")
-      self.eri_art.addItem("alle … Monate", "monate")
-      self.eri_art.addItem("Aus", "aus")
+      self.eri_art.addItem(_T.t("c_akkudb.eri_auto"), "auto")
+      self.eri_art.addItem(_T.t("c_akkudb.eri_monate"), "monate")
+      self.eri_art.addItem(_T.t("c_akkudb.eri_aus"), "aus")
       self.eri_monate = QtWidgets.QSpinBox(); self.eri_monate.setRange(1, 24); self.eri_monate.setValue(3)
-      self.eri_monate.setSuffix(" Monate")
+      self.eri_monate.setSuffix(_T.t("c_akkudb.monate_suffix"))
       self.eri_art.currentIndexChanged.connect(lambda *a: self.eri_monate.setEnabled(self.eri_art.currentData() == "monate"))
       self.eri_monate.setEnabled(False)
-      intv = QtWidgets.QPushButton("Intervalle …")
-      intv.setToolTip("Lagerladung, Pflege, Formierung und Kapazitätstest für diesen Akku abweichend einstellen")
+      intv = QtWidgets.QPushButton(_T.t("c_akkudb.intervalle_knopf"))
+      intv.setToolTip(_T.t("c_akkudb.intervalle_akku_tip"))
       intv.clicked.connect(self._intervalle)
       intv.setEnabled(bool(nummer))
-      form.addRow("Ladeerinnerung:", self._zeile(self.eri_art, self.eri_monate, intv))
-      self.nach_an, self.nach_datum = self._datumfeld("am")
-      heute = QtWidgets.QPushButton("heute")
+      form.addRow(_T.t("c_akkudb.f_ladeerinnerung"), self._zeile(self.eri_art, self.eri_monate, intv))
+      self.nach_an, self.nach_datum = self._datumfeld(_T.t("vm093c.am"))
+      heute = QtWidgets.QPushButton(_T.t("allgemein.heute"))
       heute.clicked.connect(lambda: (self.nach_an.setChecked(True), self.nach_datum.setDate(QtCore.QDate.currentDate())))
-      form.addRow("Ohne App geladen:", self._zeile(self.nach_an, self.nach_datum, heute))
+      form.addRow(_T.t("c_akkudb.f_ohne_app"), self._zeile(self.nach_an, self.nach_datum, heute))
       self.eri_info = QtWidgets.QLabel(); self.eri_info.setStyleSheet("color: gray"); self.eri_info.setWordWrap(True)
       form.addRow("", self.eri_info)
       # LSD bestimmen (nur bei vorhandenem Akku)
       from . import lsd as LSD
       if nummer and LSD.eingeschaltet():
          self.lsd_info = QtWidgets.QLabel(); self.lsd_info.setWordWrap(True); self.lsd_info.setStyleSheet("color: gray")
-         lsd_knopf = QtWidgets.QPushButton("LSD bestimmen …")
-         lsd_knopf.setToolTip("Prüfen, ob der Akku geringe Selbstentladung hat")
+         lsd_knopf = QtWidgets.QPushButton(_T.t("c_akkudb.lsd_knopf"))
+         lsd_knopf.setToolTip(_T.t("c_akkudb.lsd_akku_tip"))
          lsd_knopf.clicked.connect(lambda: (LSD.start_dialog(self.alt, self), self._lsd_info()))
-         form.addRow("Selbstentladung:", self._zeile(lsd_knopf, self.lsd_info))
+         form.addRow(_T.t("c_akkudb.f_selbstentladung"), self._zeile(lsd_knopf, self.lsd_info))
          self._lsd_info()
-      form.addRow("Notiz:", self.notiz)
+      form.addRow(_T.t("c_akkudb.f_notiz"), self.notiz)
       self._aus_umschalten(False)
       if not nummer:
          self.nummer.setText(naechste_freie())
@@ -1413,9 +1761,10 @@ class AkkuBearbeiten(QtWidgets.QDialog):
          self._datum_setzen(self.nach_an, self.nach_datum, a["geladen_nachtrag"] if "geladen_nachtrag" in a.keys() else "")
          s = ERI.status(nummer)
          # Mac-App 0.9.0: Erinnerungstexte in der Programmsprache / reminder texts in the program language
-         from . import texte as _T
-         self.eri_info.setText(("Zur Zeit: %s. %s" % (_T.uebersetzen(s["text"]), _T.uebersetzen(s["grund"]))).strip()
-                               if s["text"] else "")
+         # (0.9.3.1: _T aus dem Modulkopf – ein lokaler Import machte _T im ganzen __init__ lokal)
+         # (0.9.3.1: _T from the module head – a local import made _T local in all of __init__)
+         self.eri_info.setText(_T.t("c_akkudb.zur_zeit", text=_T.uebersetzen(s["text"]),
+                                    grund=_T.uebersetzen(s["grund"])).strip() if s["text"] else "")
 
    def _flachkopf_erben_text(self, *a):
       """Mac-App 0.9.3: Eintrag „wie Akkutyp (ja/nein)“ nach dem gewählten Typ beschriften.
@@ -1442,14 +1791,20 @@ class AkkuBearbeiten(QtWidgets.QDialog):
       from . import lsd as LSD
       import re
       t = LSD.html(self.alt)
-      self.lsd_info.setText(re.sub("<[^>]+>", "", t).replace("LSD-Prüfung: ", "") if t else "noch nicht geprüft")
+      # Mac-App 0.9.3.1: Vorsatz „LSD-Prüfung: “ in beiden Fassungen entfernen (deutsch gespeichert bzw. Anzeige)
+      # 0.9.3.1: remove the prefix in both forms (stored German or display language)
+      if t:
+         t = re.sub("<[^>]+>", "", t)
+         for vors in (LSD.ARTNAME["lsd"], _T.uebersetzen(LSD.ARTNAME["lsd"])):   # wie lsd.html / as lsd.html
+            t = t.replace(vors + ": ", "")
+      self.lsd_info.setText(t if t else _T.t("c_akkudb.noch_nicht_geprueft"))
 
    @staticmethod
    def _durchsuchbar(combo):
       """Macht eine Auswahlliste durchsuchbar (Teilwort, Groß/klein egal). / makes a combo box searchable (substring, case ignored)."""
       combo.setEditable(True)
       combo.setInsertPolicy(QtWidgets.QComboBox.NoInsert)
-      combo.lineEdit().setPlaceholderText("Typ tippen zum Suchen …")
+      combo.lineEdit().setPlaceholderText(_T.t("c_akkudb.typ_tippen_tip"))
       comp = combo.completer()
       comp.setFilterMode(QtCore.Qt.MatchContains)
       comp.setCompletionMode(QtWidgets.QCompleter.PopupCompletion)
@@ -1463,7 +1818,7 @@ class AkkuBearbeiten(QtWidgets.QDialog):
       gewaehlt = d.aktuell if d.aktuell is not None else self.vorlage.currentData()
       self.vorlage.blockSignals(True)
       self.vorlage.clear()
-      self.vorlage.addItem("– kein Akkutyp –", None)
+      self.vorlage.addItem(_T.t("c_akkudb.kein_typ"), None)
       for v in vorlagen():
          self.vorlage.addItem(v["name"], v["id"])
       self.vorlage.setCurrentIndex(max(0, self.vorlage.findData(gewaehlt)))
@@ -1474,7 +1829,7 @@ class AkkuBearbeiten(QtWidgets.QDialog):
       """Warnt beim Tippen, wenn die Nummer schon vergeben ist, und nennt die nächste freie.
       warns while typing if the number is already taken and names the next free one."""
       n = nummer_belegt(self.nummer.text(), self.alt)
-      self.belegt.setText("Die Nummer ist schon vergeben (Akku %s). Frei wäre: %s" % (n, naechste_freie()) if n else "")
+      self.belegt.setText(_T.t("c_akkudb.nummer_vergeben", nr=n, frei=naechste_freie()) if n else "")
       self.belegt.setVisible(bool(n))
 
    def _datumfeld(self, text):
@@ -1516,11 +1871,12 @@ class AkkuBearbeiten(QtWidgets.QDialog):
       saves the battery; if the number changed, runs, log, LSD and usage entries are renamed too."""
       nr = self.nummer.text().strip()
       if not nr:
-         QtWidgets.QMessageBox.warning(self, "Akku", "Bitte eine Nummer eingeben."); return
+         QtWidgets.QMessageBox.warning(self, _T.t("c_akkudb.akku_titel"), _T.t("c_akkudb.nummer_fehlt")); return
       doppelt = nummer_belegt(nr, self.alt)
       if doppelt:
-         QtWidgets.QMessageBox.warning(self, "Akku", "Die Nummer %s ist schon vergeben (Akku %s%s).\nNiedrigste freie Nummer: %s" % (
-            nr, doppelt, ", ausgemustert" if akku(doppelt)["ausgemustert"] else "", naechste_freie())); return
+         QtWidgets.QMessageBox.warning(self, _T.t("c_akkudb.akku_titel"), _T.t(
+            "c_akkudb.nummer_doppelt_aus" if akku(doppelt)["ausgemustert"] else "c_akkudb.nummer_doppelt",
+            nr=nr, doppelt=doppelt, frei=naechste_freie())); return
       aus = 1 if self.aus.isChecked() else 0
       werte = (nr, self.bez.text().strip(), self.vorlage.currentData(), self.herkunft.text().strip(),
                self.notiz.toPlainText(), self._datum_lesen(self.datum_an, self.datum), aus,
@@ -1550,18 +1906,26 @@ class AkkuBearbeiten(QtWidgets.QDialog):
             if self.alt is not None and nr != self.alt:
                c.execute("UPDATE einsatz SET nummer=? WHERE nummer=?", (nr, self.alt))
       except sqlite3.IntegrityError:
-         QtWidgets.QMessageBox.warning(self, "Akku", "Die Nummer %s gibt es schon." % nr); return
+         QtWidgets.QMessageBox.warning(self, _T.t("c_akkudb.akku_titel"), _T.t("c_akkudb.nummer_gibt_es", nr=nr)); return
       try:
          from . import flachkopf as FK
-         FK.akku_setzen(nr, self.flachkopf.currentData(), "Programm")   # 0.9.3, mit Logbuch / with log entry
+         FK.akku_setzen(nr, self.flachkopf.currentData(), _T.kennung("Programm"))   # 0.9.3, mit Logbuch / with log entry
       except Exception:
-         pass
+         _plog.exception("AkkuBearbeiten.speichern: Flachkopf-Kennzeichen (sicherheitsrelevant für das Laden) wird")
       if aus and not (vorher and vorher["ausgemustert"]):
-         ereignis(nr, None, "notiz", "Ausgemustert%s%s" % (
-            (" seit " + _datum(werte[7] + " 00:00").split(" ")[0]) if werte[7] else "",
-            (": " + werte[8]) if werte[8] else ""))
+         # Mac-App 0.9.3.1: Logbuch deutsch gespeichert, ganze Sätze als Vorlage / log stored in German
+         seit = _datum(werte[7] + " 00:00").split(" ")[0] if werte[7] else ""
+         if seit and werte[8]:
+            lb = _T.t("c_akkudb.lb_ausgemustert_seit_grund", "de") % (seit, werte[8])
+         elif seit:
+            lb = _T.t("c_akkudb.lb_ausgemustert_seit", "de") % seit
+         elif werte[8]:
+            lb = _T.t("c_akkudb.lb_ausgemustert_grund", "de") % werte[8]
+         else:
+            lb = _T.t("c_akkudb.lb_ausgemustert", "de")
+         ereignis(nr, None, "notiz", lb)
       elif not aus and vorher and vorher["ausgemustert"]:
-         ereignis(nr, None, "notiz", "Wieder in Gebrauch")
+         ereignis(nr, None, "notiz", _T.t("c_akkudb.lb_wieder_in_gebrauch", "de"))
       self.ergebnis = nr
       self.accept()
 
@@ -1573,25 +1937,25 @@ class AkkusDialog(QtWidgets.QDialog):
       """Baut Liste, Filterzeile, Verlauf und Knöpfe auf; auswahl = vorgewählte Nummer.
       builds the list, filter row, history and buttons; auswahl = preselected number."""
       super().__init__(parent)
-      self.setWindowTitle("Akkus")
+      self.setWindowTitle(_T.t("c_akkudb.akkus_titel"))
       self.resize(980, 560)
       lay = QtWidgets.QVBoxLayout(self)
       oben = QtWidgets.QHBoxLayout()
-      self.suche = QtWidgets.QLineEdit(); self.suche.setPlaceholderText("Suchen: Nummer, Bezeichnung, Typ, Hersteller, Herkunft, Notiz – mehrere Wörter möglich")
+      self.suche = QtWidgets.QLineEdit(); self.suche.setPlaceholderText(_T.t("c_akkudb.akkus_suchen_tip"))
       self.suche.setClearButtonEnabled(True)
       self.suche.textChanged.connect(self.laden)
       oben.addWidget(self.suche, 1)
-      self.auch_aus = QtWidgets.QCheckBox("ausgemusterte zeigen")
+      self.auch_aus = QtWidgets.QCheckBox(_T.t("c_akkudb.ausgemusterte_zeigen"))
       self.auch_aus.toggled.connect(self.laden)
       oben.addWidget(self.auch_aus)
       # Mac-App 0.7.0: Gastakkus nur auf Wunsch / guest batteries only on request
       from . import gast as GAST
-      self.auch_gast = QtWidgets.QCheckBox("Gastakkus zeigen")
+      self.auch_gast = QtWidgets.QCheckBox(_T.t("c_akkudb.gastakkus_zeigen"))
       self.auch_gast.setChecked(GAST.gaeste_zeigen())
       self.auch_gast.toggled.connect(self._gast_merken)
       oben.addWidget(self.auch_gast)
-      for text, fn in (("Neu …", self.neu), ("Bearbeiten …", self.bearbeiten), ("Löschen", self.loeschen),
-                       ("Messung zuordnen …", self.messung_zuordnen), ("Fällig …", self.faellige)):
+      for text, fn in ((_T.t("c_akkudb.neu_knopf"), self.neu), (_T.t("c_akkudb.bearbeiten_knopf"), self.bearbeiten), (_T.t("knopf.loeschen"), self.loeschen),
+                       (_T.t("c_akkudb.messung_zuordnen_knopf"), self.messung_zuordnen), (_T.t("c_akkudb.faellig_knopf"), self.faellige)):
          b = QtWidgets.QPushButton(text); b.clicked.connect(fn); oben.addWidget(b)
       # Mac-App 3.0: Bericht als PDF und QR-Etikett für den gewählten Akku / PDF report and QR label
       def _bericht():
@@ -1601,7 +1965,7 @@ class AkkusDialog(QtWidgets.QDialog):
       def _etikett():
          from . import etiketten_bauform_dialog
          nr = self.gewaehlt(); etiketten_bauform_dialog.oeffnen(self, [nr] if nr else None)
-      for text, fn in (("Bericht als PDF …", _bericht), ("Etikett …", _etikett)):
+      for text, fn in ((_T.t("c_akkudb.bericht_knopf"), _bericht), (_T.t("c_akkudb.etikett_knopf"), _etikett)):
          b = QtWidgets.QPushButton(text); b.clicked.connect(fn); oben.addWidget(b)
       oben.addWidget(hilfeknopf(self, lambda: ("gesundheit", "akkus", "akkus")[self.tabs.currentIndex()]))
       lay.addLayout(oben)
@@ -1609,8 +1973,10 @@ class AkkusDialog(QtWidgets.QDialog):
       # Akkutyp-Suche und „Wo steckt …?“ / filters like web page and app, type search and "where is …?"
       lay.addLayout(self._filterzeile())
       self.tab = QtWidgets.QTableWidget(0, 15)
-      self.tab.setHorizontalHeaderLabels(["Nummer", "Bezeichnung", "Hersteller", "Akkutyp", "Datum", "Status",
-                                          "Zuletzt", "Programm", "Kapazität", "Gesundheit", "Nächste Ladung",
+      self.tab.setHorizontalHeaderLabels([_T.t("c_akkudb." + s_) for s_ in (
+                                             "sp_nummer", "sp_bezeichnung", "sp_hersteller", "sp_akkutyp", "sp_datum",
+                                             "sp_status", "sp_zuletzt", "sp_programm", "sp_kapazitaet", "gesundheit",
+                                             "sp_naechste_ladung")] + [
                                           _T.t("liste.einsatzort"), _T.t("liste.zustand"), _T.t("liste.ri") + " (mΩ)",
                                           _T.t("liste.zyklen")])
       self._tabelle(self.tab)
@@ -1625,67 +1991,67 @@ class AkkusDialog(QtWidgets.QDialog):
       self.ges.anchorClicked.connect(self._ges_link)        # Mac-App 3.5.1: Links erst auf Klick öffnen
       glay.addWidget(self.ges)
       gk = QtWidgets.QHBoxLayout()
-      self.pflege_los = QtWidgets.QPushButton("Pflegeprogramm starten …"); self.pflege_los.clicked.connect(self.pflege_starten)
-      self.pflege_stop = QtWidgets.QPushButton("Pflege abbrechen"); self.pflege_stop.clicked.connect(self.pflege_abbrechen)
-      self.lsd_los = QtWidgets.QPushButton("LSD bestimmen …"); self.lsd_los.clicked.connect(self.lsd_bestimmen)
-      self.lsd_los.setToolTip("Prüfen, ob dieser NiMH-Akku geringe Selbstentladung hat (Referenz – Wartezeit – Restmessung)")
+      self.pflege_los = QtWidgets.QPushButton(_T.t("c_akkudb.pflege_starten_knopf")); self.pflege_los.clicked.connect(self.pflege_starten)
+      self.pflege_stop = QtWidgets.QPushButton(_T.t("c_akkudb.pflege_abbrechen_knopf")); self.pflege_stop.clicked.connect(self.pflege_abbrechen)
+      self.lsd_los = QtWidgets.QPushButton(_T.t("c_akkudb.lsd_knopf")); self.lsd_los.clicked.connect(self.lsd_bestimmen)
+      self.lsd_los.setToolTip(_T.t("c_akkudb.lsd_nimh_tip"))
       # Mac-App 3.3: Selbstentladungstest (alle Chemien) und Vergleich gleicher Modelle
-      self.se_los = QtWidgets.QPushButton("Selbstentladung messen …")
-      self.se_los.setToolTip("Geführter Ablauf: laden – ruhen – Restkapazität messen → Verlust in % je Monat")
+      self.se_los = QtWidgets.QPushButton(_T.t("c_selbstentladung.menue"))
+      self.se_los.setToolTip(_T.t("c_akkudb.se_tip"))
       self.se_los.clicked.connect(self.se_messen)
-      self.vgl_los = QtWidgets.QPushButton("Mit gleichen Akkus vergleichen …")
+      self.vgl_los = QtWidgets.QPushButton(_T.t("c_akkudb.vergleichen_knopf"))
       self.vgl_los.clicked.connect(self.vergleichen)
       gk.addWidget(self.pflege_los); gk.addWidget(self.pflege_stop); gk.addWidget(self.lsd_los)
       # Mac-App 0.7.0: Erstaufnahme anzeigen/messen/eintragen / first check-in
-      self.erst_los = QtWidgets.QPushButton("Erstaufnahme …")
-      self.erst_los.setToolTip("Neuen Akku aufnehmen: mit dem Ladelotsen messen oder Werte eintragen, Vergleich mit der "
-                               "Nennkapazität, Reklamationshinweis")
+      self.erst_los = QtWidgets.QPushButton(_T.t("c_akkudb.erstaufnahme_knopf"))
+      self.erst_los.setToolTip(_T.t("c_akkudb.erstaufnahme_tip"))
       self.erst_los.clicked.connect(self.erstaufnahme)
       # Mac-App 0.8.0: Auswertung (Läufe übereinander, Statistik, Trend) / analysis
-      self.ausw_los = QtWidgets.QPushButton("Auswertung …")
-      self.ausw_los.setToolTip("Läufe dieses Akkus übereinanderlegen, Zweipunktmessung, Statistik, Kapazitätstrend")
+      self.ausw_los = QtWidgets.QPushButton(_T.t("c_akkudb.auswertung_knopf"))
+      self.ausw_los.setToolTip(_T.t("c_akkudb.auswertung_tip"))
       self.ausw_los.clicked.connect(self.auswertung)
       gk.addWidget(self.se_los); gk.addWidget(self.vgl_los); gk.addWidget(self.erst_los); gk.addWidget(self.ausw_los)
       gk.addStretch(1)
       glay.addLayout(gk)
-      self.tabs.addTab(gseite, "Gesundheit")
+      self.tabs.addTab(gseite, _T.t("c_akkudb.gesundheit"))
       vseite = QtWidgets.QWidget(); vlay = QtWidgets.QVBoxLayout(vseite); vlay.setContentsMargins(0, 6, 0, 0)
-      self.tabs.addTab(vseite, "Verlauf")
+      self.tabs.addTab(vseite, _T.t("c_akkudb.verlauf"))
       lseite = QtWidgets.QWidget(); llay = QtWidgets.QVBoxLayout(lseite); llay.setContentsMargins(0, 6, 0, 0)
-      self.tabs.addTab(lseite, "Logbuch")
+      self.tabs.addTab(lseite, _T.t("c_akkudb.logbuch"))
       self.log = QtWidgets.QTableWidget(0, 4)
-      self.log.setHorizontalHeaderLabels(["Zeit", "Kanal", "Art", "Eintrag"])
+      self.log.setHorizontalHeaderLabels([_T.t("c_akkudb." + s_) for s_ in ("sp_zeit", "sp_kanal", "sp_art", "sp_eintrag")])
       _spalten_en(self.log, (2, 3))                    # Mac-App 0.9.0: Art, Eintrag
       self._tabelle(self.log)
       self.log.setWordWrap(True)
       llay.addWidget(self.log)
       lk = QtWidgets.QHBoxLayout()
-      self.notiz = QtWidgets.QLineEdit(); self.notiz.setPlaceholderText("Eigene Notiz zu diesem Akku …")
+      self.notiz = QtWidgets.QLineEdit(); self.notiz.setPlaceholderText(_T.t("c_akkudb.notiz_tip"))
       self.notiz.returnPressed.connect(self.notiz_speichern)
-      b = QtWidgets.QPushButton("Notiz eintragen"); b.clicked.connect(self.notiz_speichern)
+      b = QtWidgets.QPushButton(_T.t("c_akkudb.notiz_knopf")); b.clicked.connect(self.notiz_speichern)
       lk.addWidget(self.notiz, 1); lk.addWidget(b)
       llay.addLayout(lk)
       lay.addWidget(self.tabs, 3)
       lay = vlay
       self.ver = QtWidgets.QTableWidget(0, 8)
-      self.ver.setHorizontalHeaderLabels(["Ende", "Kanal", "Programm", "Geladen", "Entladen",
-                                          "U max", "Delta-Peak", "Ergebnis"])
+      self.ver.setHorizontalHeaderLabels([_T.t("c_akkudb.sp_ende"), _T.t("c_akkudb.sp_kanal"), _T.t("c_akkudb.sp_programm"),
+                                          _T.t("c_akkudb.sp_geladen"), _T.t("c_akkudb.sp_entladen"),
+                                          "U max", "Delta-Peak", _T.t("c_akkudb.sp_ergebnis")])
       _spalten_en(self.ver, (2, 7))                    # Mac-App 0.9.0: Programm, Ergebnis
       self._tabelle(self.ver)
       self.ver.doubleClicked.connect(self.kurve_zeigen)
       lay.addWidget(self.ver, 2)
       knz = QtWidgets.QHBoxLayout()
-      b = QtWidgets.QPushButton("Kurve zeigen"); b.clicked.connect(lambda: self.kurve_zeigen(self.ver.currentIndex()))
+      b = QtWidgets.QPushButton(_T.t("c_akkudb.kurve_knopf")); b.clicked.connect(lambda: self.kurve_zeigen(self.ver.currentIndex()))
       knz.addWidget(b)
       def _verlauf():
          from . import verlauf
          verlauf.verlauf_zeigen(self, self.gewaehlt())
-      b = QtWidgets.QPushButton("Verlauf und Alterung …"); b.clicked.connect(_verlauf)   # Mac-App 3.0
+      b = QtWidgets.QPushButton(_T.t("c_akkudb.verlauf_alterung_knopf")); b.clicked.connect(_verlauf)   # Mac-App 3.0
       knz.addWidget(b)
-      b = QtWidgets.QPushButton("Messdatei im " + plattform.dateimanager()); b.clicked.connect(lambda: self.messdatei_zeigen(self.ver.currentIndex()))
+      b = QtWidgets.QPushButton(_T.t("c_akkudb.messdatei_im", ort=plattform.dateimanager())); b.clicked.connect(lambda: self.messdatei_zeigen(self.ver.currentIndex()))
       knz.addWidget(b); knz.addStretch(1)
       lay.addLayout(knz)
-      unten = QtWidgets.QLabel("Doppelklick auf einen Verlaufseintrag zeigt seine Kurve.")
+      unten = QtWidgets.QLabel(_T.t("c_akkudb.doppelklick_hinweis"))
       unten.setStyleSheet("color: gray")
       lay.addWidget(unten)
       self.laden()
@@ -1694,7 +2060,7 @@ class AkkusDialog(QtWidgets.QDialog):
          for r in range(self.tab.rowCount()):
             if self.tab.item(r, 0).text() == auswahl:
                self.tab.selectRow(r); self.tab.scrollToItem(self.tab.item(r, 0))
-               self.setWindowTitle("Akkus – Akku %s" % auswahl)
+               self.setWindowTitle(_T.t("c_akkudb.akkus_akku_titel", nr=auswahl))
                break
          self.tabs.setCurrentIndex(0)
 
@@ -1711,7 +2077,7 @@ class AkkusDialog(QtWidgets.QDialog):
       """Merkt „Gastakkus zeigen“ in der Einstellung und lädt neu. / stores "show guest batteries" in the settings and reloads."""
       try:
          ALCCONFIG.put("pyalc7t", "gaeste_zeigen", bool(an))
-      except Exception:
+      except _AlcConfigError:
          pass
       self.laden()
 
@@ -1740,12 +2106,14 @@ class AkkusDialog(QtWidgets.QDialog):
          alc = _ALC[0]
          bild = alc.schnittstellen.zustand.bild() if getattr(alc, "schnittstellen", None) else None
       except Exception:
+         _plog.debug("AkkusDialog.laden: Schnittstellen-Zustandsbild optional", exc_info=True)
          bild = None
       f = self._filter_werte()
       f.update(herkunft="alle", ausgemustert="1")         # diese zwei regeln die Ankreuzfelder / checkboxes
       try:
          self._zusatz = {x["nummer"]: x for x in AL.filtern(AL.zeilen(bild), f)}
       except Exception:
+         _plog.exception("AkkusDialog.laden: Filter fällt ohne Hinweis aus, Liste zeigt dann alles")
          self._zusatz = None
       rows = sorted((r for r in rows if _passt(t, r["nummer"], r["bezeichnung"], r["vname"], r["hersteller"],
                                                r["typbez"], r["bauform"], r["herkunft"], r["notiz"], r["besitzer"],
@@ -1761,12 +2129,14 @@ class AkkusDialog(QtWidgets.QDialog):
       for i, r in enumerate(rows):
          kap = ""
          if r["ent"]:
-            kap = "%.3f Ah entladen" % r["ent"]
+            kap = _T.t("c_akkudb.ah_entladen", "de") % r["ent"]
          elif r["gel"]:
-            kap = "%.3f Ah geladen" % r["gel"]
-         status = "Gastakku" if ("gast" in r.keys() and r["gast"]) else "in Gebrauch"
+            kap = _T.t("c_akkudb.ah_geladen", "de") % r["gel"]
+         # Mac-App 0.9.3.1: Zellen deutsch, die Anzeige übersetzt _spalten_en / cells German, _spalten_en translates
+         status = _T.t("c_akkudb.st_gastakku" if ("gast" in r.keys() and r["gast"]) else "c_akkudb.st_in_gebrauch", "de")
          if r["ausgemustert"]:
-            status = "ausgemustert" + ((" seit " + _tag(r["ausgemustert_seit"])) if r["ausgemustert_seit"] else "")
+            status = (_T.t("c_akkudb.st_ausgemustert_seit", "de") % _tag(r["ausgemustert_seit"])
+                      if r["ausgemustert_seit"] else _T.t("c_akkudb.st_ausgemustert", "de"))
          gst, gwort, gfarbe, _ = GES.kurzbewertung(r["nummer"])
          # Mac-App 0.9.3: Flachkopf dezent als „· FT“ hinter dem Akkutyp / flat top subtly as "· FT" after the type
          fk = bool(((self._zusatz or {}).get(r["nummer"]) or {}).get("flachkopf"))
@@ -1788,8 +2158,8 @@ class AkkusDialog(QtWidgets.QDialog):
          es = ERI.status(r["nummer"], jetzt, laufend=laufend) if eri_an else None
          it = ERI._SortItem("")
          if es:
-            w = {"aus": "aus", "unbekannt": "unbekannt", "ausgemustert": "", "laeuft": "lädt gerade",
-                 "lsd": "LSD-Prüfung"}.get(
+            w = {"aus": "aus", "unbekannt": "unbekannt", "ausgemustert": "", "laeuft": _T.t("c_akkudb.laedt_gerade", "de"),
+                 "lsd": _T.t("c_akkudb.lsd_pruefung", "de")}.get(
                es["art"], ERI._tag(es["faellig"]))
             # Mac-App 0.9.0: Anzeige in der Programmsprache (sortiert wird über UserRole) / display language
             # (0.9.3: _T kommt aus dem Modulkopf – ein lokaler Import machte _T in ganz laden() lokal)
@@ -1897,11 +2267,12 @@ class AkkusDialog(QtWidgets.QDialog):
          for o in AL.einsatzorte()[:100]:
             self.f_einsatzort.addItem(o, o)
       except Exception:
-         pass
+         _plog.debug("AkkusDialog._filterzeile: Einsatzorte fehlen nur in der Auswahlliste", exc_info=True)
       gemerkt = {}
       try:
          gemerkt = json.loads(ALCCONFIG.get("pyalc7t", "akkuliste_filter", "{}") or "{}")
-      except Exception:
+      except (ValueError, TypeError):
+         _plog.debug("AkkusDialog._filterzeile", exc_info=True)
          gemerkt = {}
       for n in self._FILTER_FELDER:
          cb = getattr(self, "f_" + n)
@@ -1993,14 +2364,14 @@ class AkkusDialog(QtWidgets.QDialog):
       assigns a finished measurement file to the selected battery (running measurements excluded)."""
       nr = self.gewaehlt()
       if not nr:
-         QtWidgets.QMessageBox.information(self, "Zuordnen", "Bitte zuerst einen Akku in der Liste wählen."); return
+         QtWidgets.QMessageBox.information(self, _T.t("c_akkudb.zuordnen_knopf"), _T.t("c_akkudb.akku_zuerst_waehlen")); return
       laufend = ()
       try:
          from .alccore import KSTAT_AKTIV
          alc = getattr(self.parent(), "alc7t", None) or _ALC[0]
-         laufend = tuple(k for k, kan in alc.kanaele.items() if getattr(kan, "Aufz", False))
+         laufend = tuple(k for k, kan in alc.kanaele.items() if getattr(kan, _T.kennung("Aufz"), False))
       except Exception:
-         pass
+         _plog.exception("AkkusDialog.messung_zuordnen: laufende Kanäle bleiben leer")
       if MessungZuordnen(self, nr, laufend).exec():
          self.laden()
 
@@ -2026,7 +2397,7 @@ class AkkusDialog(QtWidgets.QDialog):
       if not nr or alc is None:
          return
       if PFL.laufende_pflege(nr):
-         QtWidgets.QMessageBox.information(self, "Pflege", "Für Akku %s läuft schon eine Pflege." % nr); return
+         QtWidgets.QMessageBox.information(self, _T.t("c_akkudb.pflege_titel"), _T.t("c_akkudb.pflege_laeuft", nr=nr)); return
       if PFL.PflegeStart(nr, alc, self).exec():
          self.verlauf_laden()
 
@@ -2074,8 +2445,8 @@ class AkkusDialog(QtWidgets.QDialog):
       nr = self.gewaehlt(); d = PFL.laufende_pflege(nr) if nr else None
       if not d:
          return
-      if QtWidgets.QMessageBox.question(self, "Pflege", "Pflege von Akku %s auf Kanal %d abbrechen?\n\n"
-            "Das laufende Geräteprogramm läuft weiter; es wird nur kein weiterer Schritt gestartet." % (nr, d["kanal"])) == QtWidgets.QMessageBox.Yes:
+      if QtWidgets.QMessageBox.question(self, _T.t("c_akkudb.pflege_titel"), _T.t("c_akkudb.pflege_abbrechen_frage", nr=nr, kanal=d["kanal"])) \
+            == QtWidgets.QMessageBox.Yes:
          PFL.abbrechen(d["kanal"]); self.verlauf_laden()
 
    def gewaehlt(self):
@@ -2100,8 +2471,9 @@ class AkkusDialog(QtWidgets.QDialog):
          return
       with db() as c:
          rows = c.execute("SELECT * FROM logbuch WHERE nummer=? ORDER BY id DESC", (nr,)).fetchall()
-      namen = {"start": "Start", "aufzeichnung": "Aufzeichnung", "phase": "Phase", "info": "Info", "warnung": "WARNUNG",
-               "ende": "Ende", "notiz": "Notiz", "pflege": "Pflege", "lsd": "LSD-Prüfung"}
+      namen = {a_: _T.t("c_akkudb.lb_art_" + a_) for a_ in ("start", "aufzeichnung", "phase", "info", "warnung",
+                                                            "ende", "notiz", "pflege")}
+      namen["lsd"] = _T.t("c_akkudb.lsd_pruefung")
       farben = {"warnung": QtGui.QColor(220, 40, 40, 90), "ende": QtGui.QColor(40, 170, 70, 60),
                 "start": QtGui.QColor(240, 200, 0, 60), "notiz": QtGui.QColor(70, 130, 220, 50),
                 "phase": QtGui.QColor(128, 128, 128, 35), "pflege": QtGui.QColor(60, 110, 230, 45),
@@ -2111,7 +2483,7 @@ class AkkusDialog(QtWidgets.QDialog):
       for i, r in enumerate(rows):
          try:
             zeit = datetime.datetime.strptime(r["zeit"], "%Y-%m-%d %H:%M:%S").strftime("%d.%m.%Y %H:%M:%S")
-         except Exception:
+         except (ValueError, TypeError, IndexError):
             zeit = r["zeit"]
          g = r["geraet"] if "geraet" in r.keys() else 1
          for j, w in enumerate((zeit, kanal_text(r["kanal"], g), namen.get(r["art"], r["art"]), r["text"])):
@@ -2138,6 +2510,7 @@ class AkkusDialog(QtWidgets.QDialog):
          try:
             return modul.html(nr)
          except Exception:
+            _plog.exception("AkkusDialog.verlauf_laden.teil: Verlaufsabschnitt verschwindet still")
             return ""
       from . import sollist as SOI
       # Mac-App 0.7.0: Erstaufnahme (auffällig → Reklamationshinweis) und Gast-Kennzeichen ganz oben
@@ -2148,18 +2521,19 @@ class AkkusDialog(QtWidgets.QDialog):
             from . import lotse as LOT
             oben = LOT.erstaufnahme_html(nr)
          except Exception:
+            _plog.debug("AkkusDialog.verlauf_laden: Zusatzabschnitt Erstaufnahme", exc_info=True)
             oben = ""
          try:
             from . import gast as GAST
             if GAST.ist_gast(nr):
                a = akku(nr)
-               oben = ("<p style='background:#eef3fa;padding:4px'><b>Gastakku</b>%s – nicht in Statistik und "
-                       "Fälligkeiten.</p>" % ((" von %s" % a["besitzer"]) if a is not None and "besitzer" in a.keys()
-                                               and a["besitzer"] else "")) + oben
+               von = a["besitzer"] if a is not None and "besitzer" in a.keys() and a["besitzer"] else ""
+               oben = ("<p style='background:#eef3fa;padding:4px'>%s</p>" % (
+                  _T.t("c_akkudb.gast_hinweis_von", besitzer=von) if von else _T.t("c_akkudb.gast_hinweis"))) + oben
          except Exception:
-            pass
+            _plog.debug("AkkusDialog.verlauf_laden: Gast-Hinweis fehlt still", exc_info=True)
       self.ges.setHtml(oben + GES.html(nr, PFL.html(nr) + ERI.html(nr) + LSD.html(nr) + teil(VER) + teil(SOI) + teil(LL) + teil(EIN))
-                       if nr else "<p style='color:gray'>%s</p>" % _T.uebersetzen("Bitte oben einen Akku wählen."))
+                       if nr else "<p style='color:gray'>%s</p>" % _T.t("c_akkudb.akku_oben_waehlen"))
       self.erst_los.setEnabled(bool(nr))
       self.ausw_los.setEnabled(bool(nr))
       self.pflege_los.setEnabled(bool(nr))
@@ -2208,7 +2582,7 @@ class AkkusDialog(QtWidgets.QDialog):
          return
       pfad = self.ver.item(idx.row(), 0).data(QtCore.Qt.UserRole)
       if not pfad or not os.path.exists(pfad):
-         QtWidgets.QMessageBox.information(self, "Kurve", "Keine Messdatei vorhanden."); return
+         QtWidgets.QMessageBox.information(self, _T.t("c_akkudb.kurve_titel"), _T.t("c_akkudb.keine_messdatei")); return
       KurveDialog(pfad, self).exec()
 
    def messdatei_zeigen(self, idx):
@@ -2219,12 +2593,12 @@ class AkkusDialog(QtWidgets.QDialog):
       if pfad and os.path.exists(pfad):
          plattform.im_dateimanager_zeigen(pfad)   # Mac-App: Finder/Explorer/Dateimanager
       else:
-         QtWidgets.QMessageBox.information(self, "Messdatei", "Keine Messdatei vorhanden.")
+         QtWidgets.QMessageBox.information(self, _T.t("c_akkudb.messdatei_titel"), _T.t("c_akkudb.keine_messdatei"))
 
    def neu(self):
       """Legt einen neuen Akku an (Hinweis, wenn noch kein Akkutyp existiert). / creates a new battery (hint if no battery type exists yet)."""
       if not vorlagen():
-         QtWidgets.QMessageBox.information(self, "Akku", "Lege bitte zuerst unter „Akkus → Akkutypen …“ mindestens einen Akkutyp an.")
+         QtWidgets.QMessageBox.information(self, _T.t("c_akkudb.akku_titel"), _T.t("c_akkudb.zuerst_typ_anlegen"))
       d = AkkuBearbeiten(self)
       if d.exec():
          self.laden()
@@ -2233,7 +2607,7 @@ class AkkusDialog(QtWidgets.QDialog):
             from . import etiketten_bauform_dialog
             etiketten_bauform_dialog.nach_anlegen(self, getattr(d, "ergebnis", None))
          except Exception as e:
-            print("Etikett nach Anlegen: %s" % e, file=__import__("sys").stderr)
+            print(_T.t("c_akkudb.etikett_nach_anlegen", fehler=e), file=__import__("sys").stderr)
 
    def bearbeiten(self, *a):
       """Öffnet den gewählten Akku zum Bearbeiten. / opens the selected battery for editing."""
@@ -2246,12 +2620,12 @@ class AkkusDialog(QtWidgets.QDialog):
       nr = self.gewaehlt()
       if not nr:
          return
-      if QtWidgets.QMessageBox.question(self, "Akku", "Akku %s samt Verlauf löschen?\n(Messdateien bleiben erhalten.)" % nr) != QtWidgets.QMessageBox.Yes:
+      if QtWidgets.QMessageBox.question(self, _T.t("c_akkudb.akku_titel"), _T.t("c_akkudb.loeschen_frage", nr=nr)) != QtWidgets.QMessageBox.Yes:
          return
       from . import lsd as LSD
       r = LSD.laufend(nr)
       if r is not None:
-         LSD.abbrechen(r["id"], "Akku gelöscht")
+         LSD.abbrechen(r["id"], _T.t("c_akkudb.akku_geloescht", "de"))
       with db() as c:
          c.execute("DELETE FROM lsd_pruefung WHERE nummer=?", (nr,))
          c.execute("DELETE FROM einsatz WHERE nummer=?", (nr,))
@@ -2267,12 +2641,12 @@ class Schnellstart(QtWidgets.QGroupBox):
 
    def __init__(self, alc7t):
       """Baut die Felder der Leiste auf (Kanal, Nummer mit Vorschlägen, Funktion, Profil). / builds the fields of the bar (channel, number with suggestions, function, profile)."""
-      super().__init__("Schnellstart")
+      super().__init__(_T.t("c_akkudb.schnellstart"))
       self.alc7t = alc7t
       lay = QtWidgets.QGridLayout(self)
       self.kanal = QtWidgets.QComboBox()
       self.kanaele_laden()
-      self.nummer = QtWidgets.QLineEdit(); self.nummer.setPlaceholderText("Akku-Nr. oder Suchbegriff")
+      self.nummer = QtWidgets.QLineEdit(); self.nummer.setPlaceholderText(_T.t("c_akkudb.schnell_nr_tip"))
       akku_vervollstaendiger(self.nummer)
       self.nummer.setMaximumWidth(170)
       self.nummer.textChanged.connect(self.info)
@@ -2280,16 +2654,18 @@ class Schnellstart(QtWidgets.QGroupBox):
       self.funktion = QtWidgets.QComboBox()
       self._programme_laden()
       self.profil = QtWidgets.QComboBox()
-      self.profil.addItem("Profil des Akkutyps", None)
+      self.profil.addItem(_T.t("c_akkudb.profil_typ"), None)
       for k, n in EMP.PROFILE:
-         self.profil.addItem(n.replace("Automatisch – ", "").replace(" (unten eingetragen)", ""), k)
-      self.profil.setToolTip("Lade-/Entladeströme: automatisch nach Akkutyp, Kanal und Belegung von Kanal 3+4")
+         # Profilnamen sind deutsch (EMP.PROFILE); die Anzeige übersetzt qt_sprache / German names, qt_sprache translates
+         self.profil.addItem(n.replace(_T.t("c_akkudb.profil_auto_praefix", "de"), "")
+                             .replace(_T.t("c_akkudb.profil_unten", "de"), ""), k)
+      self.profil.setToolTip(_T.t("c_akkudb.profil_tip"))
       self.profil.currentIndexChanged.connect(self.info)
       self.kanal.currentIndexChanged.connect(self._kanal_von_hand)
       self.kanal_auto = True
-      self.start = QtWidgets.QPushButton("Programmieren und starten")
+      self.start = QtWidgets.QPushButton(_T.t("c_akkudb.start_knopf"))
       self.start.clicked.connect(self.starten)
-      self.infotext = QtWidgets.QLabel("Akku-Nummer eingeben.")
+      self.infotext = QtWidgets.QLabel(_T.t("c_akkudb.nr_eingeben"))
       self.infotext.setTextFormat(QtCore.Qt.RichText)
       self.infotext.setWordWrap(True)
       lay.addWidget(self.kanal, 0, 0)
@@ -2299,7 +2675,7 @@ class Schnellstart(QtWidgets.QGroupBox):
       lay.addWidget(self.start, 0, 4)
       lay.addWidget(hilfeknopf(self, "schnellstart"), 0, 5)
       lay.addWidget(self.infotext, 1, 0, 1, 5)
-      polung = QtWidgets.QLabel("⚠︎ Akku immer richtig gepolt anschließen (+ an +) – verpolt wird der Gerätekanal sofort beschädigt!")
+      polung = QtWidgets.QLabel(_T.t("c_akkudb.polung"))
       polung.setStyleSheet("color: #c33")
       lay.addWidget(polung, 2, 0, 1, 6)
       lay.setColumnStretch(5, 1)
@@ -2325,7 +2701,8 @@ class Schnellstart(QtWidgets.QGroupBox):
       """Das Kanalobjekt zum gewählten Kanal oder None. / the channel object for the selected channel, or None."""
       try:
          return self.alc7t.kanaele[self.kanal.currentData()]
-      except Exception:
+      except (KeyError, AttributeError):
+         _plog.debug("Schnellstart._kanal_obj", exc_info=True)
          return None
 
    def _programme_laden(self):
@@ -2360,7 +2737,7 @@ class Schnellstart(QtWidgets.QGroupBox):
       shows the short info and current recommendation for the battery; may pick the best free channel itself."""
       nr = self.nummer.text().strip()
       if not nr:
-         self.akku = None; self.infotext.setText("Akku-Nummer eingeben."); return
+         self.akku = None; self.infotext.setText(_T.t("c_akkudb.nr_eingeben")); return
       self.akku, text = akku_kurzinfo(nr)
       if self.akku is not None and self.akku["vorlage_id"] is not None and self.akku["vname"] is not None:
          prof = self.profil.currentData()
@@ -2373,10 +2750,10 @@ class Schnellstart(QtWidgets.QGroupBox):
                self._programme_laden()
          k = self.kanal.currentData()
          e = EMP.empfehlen(self.akku, k, self.alc7t, prof)
-         text += "<br>%s: <b>Laden %s A · Entladen %s A</b> (%s%s)<br><span style='color:gray'>Empfehlung (★ = bester freier Kanal): %s</span>" % (
-            self.kanal.currentText(), EMP._z(e["ilad"]), EMP._z(e["ientl"]), e["grund"],
-            ("; " + "; ".join(e["hinweise"])) if e["hinweise"] else "",
-            EMP.uebersicht(self.akku, self.alc7t, prof))
+         text += "<br>%s<br><span style='color:gray'>%s</span>" % (
+            _T.t("c_akkudb.info_empf", kanal=self.kanal.currentText(), laden=EMP._z(e["ilad"]), entladen=EMP._z(e["ientl"]),
+                 grund=e["grund"], hinweise=("; " + "; ".join(e["hinweise"])) if e["hinweise"] else ""),
+            _T.t("c_akkudb.info_uebersicht", liste=EMP.uebersicht(self.akku, self.alc7t, prof)))
       self.infotext.setText(text)
 
    def starten(self):
@@ -2387,57 +2764,80 @@ class Schnellstart(QtWidgets.QGroupBox):
       nr = self.nummer.text().strip()
       self.info()
       if self.akku is None:
-         if nr and QtWidgets.QMessageBox.question(self, "Schnellstart",
-               "Akku %s ist nicht erfaßt. Jetzt anlegen?" % nr) == QtWidgets.QMessageBox.Yes:
+         if nr and QtWidgets.QMessageBox.question(self, _T.t("c_akkudb.schnellstart"),
+               _T.t("c_akkudb.nicht_erfasst_frage", nr=nr)) == QtWidgets.QMessageBox.Yes:
             d = AkkuBearbeiten(self); d.nummer.setText(nr)
             if d.exec():
                self.info()
          return
-      if self.akku["ausgemustert"] and QtWidgets.QMessageBox.question(self, "Schnellstart",
-            "Akku %s ist als ausgemustert vermerkt. Trotzdem starten?" % nr) != QtWidgets.QMessageBox.Yes:
+      if self.akku["ausgemustert"] and QtWidgets.QMessageBox.question(self, _T.t("c_akkudb.schnellstart"),
+            _T.t("c_akkudb.ausgemustert_frage", nr=nr)) != QtWidgets.QMessageBox.Yes:
          return
       if self.akku["vorlage_id"] is None or self.akku["vname"] is None:
-         QtWidgets.QMessageBox.warning(self, "Schnellstart", "Diesem Akku ist kein Akkutyp zugeordnet."); return
+         QtWidgets.QMessageBox.warning(self, _T.t("c_akkudb.schnellstart"), _T.t("c_akkudb.kein_typ_zugeordnet")); return
       # laufende LSD-Prüfung nicht versehentlich verfälschen
       from . import lsd as LSD
       warn = LSD.stoert(self.akku["nummer"], PROGNAME.get(self.funktion.currentData(), ""))
-      if warn and QtWidgets.QMessageBox.question(self, "Schnellstart – LSD-Prüfung", warn,
+      if warn and QtWidgets.QMessageBox.question(self, _T.t("c_akkudb.schnellstart_lsd"), warn,
             QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No, QtWidgets.QMessageBox.No) != QtWidgets.QMessageBox.Yes:
          return
       k = self._kanal_obj()
       if k is None:
-         QtWidgets.QMessageBox.warning(self, "Schnellstart", "Kein Kanal gewählt."); return
+         QtWidgets.QMessageBox.warning(self, _T.t("c_akkudb.schnellstart"), _T.t("c_akkudb.kein_kanal")); return
       geraet = getattr(k, "alc7t", None) or self.alc7t
       gname = getattr(geraet, "name", "") or getattr(getattr(geraet, "info", None), "name", "") or "ALC 7000"
       if getattr(geraet, "status", None) != STAT_ENABLED:
-         QtWidgets.QMessageBox.warning(self, "Schnellstart", "Keine Verbindung zu %s." % gname); return
+         QtWidgets.QMessageBox.warning(self, _T.t("c_akkudb.schnellstart"), _T.t("c_akkudb.keine_verbindung", geraet=gname)); return
       # Akkutyp muß vom Gerät unterstützt werden / battery type must be supported by the device
       typen = getattr(getattr(geraet, "info", None), "akkutypen", None)
       if typen is not None and self.akku["akkutyp"] not in typen:
-         QtWidgets.QMessageBox.warning(self, "Schnellstart", "%s kann den Akkutyp „%s“ nicht laden.\n"
-               "Bitte einen Kanal eines passenden Geräts wählen." % (gname, dict_akku_typ.get(self.akku["akkutyp"], "?"))); return
-      ktitel = getattr(k, "titel", None) or "Kanal %d" % k.kanalnummer
+         QtWidgets.QMessageBox.warning(self, _T.t("c_akkudb.schnellstart"), _T.t("c_akkudb.typ_nicht_ladbar", geraet=gname,
+               typ=dict_akku_typ.get(self.akku["akkutyp"], "?"))); return
+      ktitel = getattr(k, "titel", None) or _T.t("c_akkudb.kanal_n", n=k.kanalnummer)
       erst_stoppen = False
       if k.KanStatus == KSTAT_AKTIV and not EMP.belegt(k):
          # Gerät meldet „aktiv“, aber ohne Akku und ohne Aufzeichnung: erst stoppen, dann neu starten
-         if QtWidgets.QMessageBox.question(self, "Schnellstart",
-               "%s steht im Gerät auf „aktiv“, meldet aber keinen Akku.\n\n"
-               "Den Kanal beenden und für Akku %s neu programmieren und starten?" % (ktitel, nr)) != QtWidgets.QMessageBox.Yes:
+         if QtWidgets.QMessageBox.question(self, _T.t("c_akkudb.schnellstart"),
+               _T.t("c_akkudb.aktiv_ohne_akku", titel=ktitel, nr=nr)) != QtWidgets.QMessageBox.Yes:
             return
          erst_stoppen = True
       elif k.KanStatus == KSTAT_AKTIV:
-         QtWidgets.QMessageBox.warning(self, "Schnellstart", "%s läuft gerade. Bitte erst beenden." % ktitel); return
+         QtWidgets.QMessageBox.warning(self, _T.t("c_akkudb.schnellstart"), _T.t("c_akkudb.laeuft_beenden", titel=ktitel)); return
+      # DE: Mac-App 0.9.3.1: gemeinsame Endstufe (Gerätebeschreibung endstufen_paare): lädt der Partner, startet der
+      #     Kanal und wartet (das Gerät bedient ihn danach, Kachel „wartet“). Ist der Partner fertig, rückt er nie
+      #     nach → Rückfrage, Partner beenden, Hinweis „Akku aus dem Partner entnehmen“.
+      # EN: 0.9.3.1: shared output stage (device description endstufen_paare): if the partner charges, the channel
+      #     starts and waits (the device serves it afterwards, tile "waiting"). If the partner has finished it never
+      #     moves up → question, end the partner, note "remove the battery from the partner".
+      from . import texte as _TX
+      # Mac-App 0.9.3.1: offener Plan eines anderen Akkus auf diesem Kanal/Partner → Rückfrage / plan conflict
+      from . import lotse_dialog as _LD
+      if not _LD.plan_konflikt_fragen(self, k, nr):
+         return
+      partner, part_art = EMP.ladeteil_lage(k)
+      ptitel = (getattr(partner, "titel", None) or _T.t("c_akkudb.kanal_n", n=partner.kanalnummer)) if partner is not None else ""
+      zusatz = ""
+      if part_art == "fertig":
+         schl = "lotse_dlg.partner_frage" if partner.AkStatus == AKSTAT_AKKU_VOLL else "lotse_dlg.partner_frage_aktiv"
+         if QtWidgets.QMessageBox.question(self, _T.t("c_akkudb.schnellstart"), _TX.t(schl, titel=ktitel, partner=ptitel)) \
+               != QtWidgets.QMessageBox.Yes:
+            return
+         zusatz = " " + _TX.t("lotse_dlg.entnehmen", partner=ptitel)
+      elif part_art == "laeuft":
+         zusatz = " " + _TX.t("kachel0931.wartet_text", titel=ktitel, partner=ptitel) + "."
+      else:
+         partner = None
       a = self.akku
       e = EMP.empfehlen(a, getattr(k, "schluessel", k.kanalnummer), self.alc7t, self.profil.currentData())
       if e["ilad"] < 0.05 or e["ientl"] < 0.05:
-         QtWidgets.QMessageBox.warning(self, "Schnellstart", "Auf %s ist zu wenig Strom frei (%s).\nBitte einen anderen Kanal wählen."
-                                       % (ktitel, "; ".join(e["hinweise"]))); return
+         QtWidgets.QMessageBox.warning(self, _T.t("c_akkudb.schnellstart"), _T.t("c_akkudb.zu_wenig_strom", titel=ktitel,
+                                                         hinweise="; ".join(e["hinweise"]))); return
       config = {'AKTyp': a["akkutyp"], 'AnzZellen': a["zellen"], 'CNenn': a["cnenn"],
                 'ILad': e["ilad"], 'IEntl': e["ientl"], 'Beschreibung': ""}
       prog = self.funktion.currentData()
       nr = a["nummer"]
       self.start.setEnabled(False)
-      self.infotext.setText("%s: programmiere für Akku %s … (das Gerät ist langsam, bitte etwas Geduld)" % (ktitel, nr))
+      self.infotext.setText(_T.t("c_akkudb.programmiere", titel=ktitel, nr=nr))
 
       def ende(ok, text):
          """Schlußschritt: Knopf wieder frei, Text zeigen; bei Fehler die Akkuzuordnung des Kanals lösen.
@@ -2457,50 +2857,60 @@ class Schnellstart(QtWidgets.QGroupBox):
       def nach_start(ok):
          """Nach dem Start: Ereignis ins Logbuch, dann ende(). / after the start: event into the log, then ende()."""
          if ok:
-            ereignis(nr, k.kanalnummer, "start", "%s gestartet (%s, %d Zelle(n), %.3f Ah, Laden %.3f A, Entladen %.3f A, %s)" % (
+            ereignis(nr, k.kanalnummer, "start", _T.t("c_akkudb.lb_gestartet", "de") % (     # deutsch gespeichert
                PROGNAME[prog], a["vname"], a["zellen"], a["cnenn"], e["ilad"], e["ientl"], e["grund"]), geraet_von(k))
-         ende(ok, "%s: %s für Akku %s gestartet." % (ktitel, PROGNAME[prog], nr) if ok
-              else "%s: Start fehlgeschlagen." % ktitel)
+         ende(ok, _T.t("c_akkudb.fuer_akku_gestartet", titel=ktitel, programm=_T.uebersetzen(PROGNAME[prog]), nr=nr) + zusatz if ok
+              else _T.t("c_akkudb.start_fehlgeschlagen", titel=ktitel))
 
       def starten():
          """Verknüpft den Kanal mit dem Akku und sendet den Start. / links the channel to the battery and sends the start."""
-         k.Beschreibung = "Akku %s" % nr
+         k.Beschreibung = _T.t("c_lotse_quelle.akku_n", "de") % nr    # wie alckanal (deutsch) / like alckanal
          k.akku_anzeige = nr
          k.akku_nr = nr
          k.show_conf()
          if not k.do_start(nach_start):
-            ende(False, "%s: Start abgebrochen." % ktitel)
+            ende(False, _T.t("c_akkudb.start_abgebrochen", titel=ktitel))
 
       def nach_programm(ok):
          """Programm eingestellt → starten, sonst abbrechen. / program set → start, else abort."""
          if ok:
             starten()
          else:
-            ende(False, "%s: Programm konnte nicht eingestellt werden." % ktitel)
+            ende(False, _T.t("c_akkudb.programm_nicht", titel=ktitel))
 
       def nach_konfig(ok):
          """Kanal programmiert → bei „Laden“ gleich starten, sonst erst das Programm einstellen.
          channel programmed → for "charge" start at once, else set the program first."""
          if not ok:
-            ende(False, "%s: Programmieren fehlgeschlagen." % ktitel); return
+            ende(False, _T.t("c_akkudb.programmieren_fehler", titel=ktitel)); return
          if prog != PROG_LADEN:
             if not k.do_config_program(prog, nach_programm):
-               ende(False, "%s: abgebrochen." % ktitel)
+               ende(False, _T.t("c_akkudb.abgebrochen", titel=ktitel))
          else:
             starten()
 
       def programmieren(ok=True):
          """Schreibt Akkutyp, Zellen, Kapazität und Ströme in den Kanal. / writes battery type, cells, capacity and currents to the channel."""
          if not ok:
-            ende(False, "%s: konnte nicht beendet werden." % ktitel); return
+            ende(False, _T.t("c_akkudb.nicht_beendet", titel=ktitel)); return
          if not k.kanal_programmieren(config, nach_konfig):
-            ende(False, "%s: nicht programmiert." % ktitel)
+            ende(False, _T.t("c_akkudb.nicht_programmiert", titel=ktitel))
 
-      if erst_stoppen:
-         if not k.do_stop(programmieren):
-            ende(False, "%s: konnte nicht beendet werden." % ktitel)
+      def los(ok=True):
+         """Nach dem Beenden des Partners (falls nötig) weiter wie bisher. / after ending the partner, go on as before."""
+         if not ok:
+            ende(False, _T.t("c_akkudb.nicht_beendet", titel=ptitel)); return
+         if erst_stoppen:
+            if not k.do_stop(programmieren):
+               ende(False, _T.t("c_akkudb.nicht_beendet", titel=ktitel))
+         else:
+            programmieren()
+
+      if part_art == "fertig":                       # Mac-App 0.9.3.1: erst den Partner / the partner first
+         if not partner.do_stop(los):
+            ende(False, _T.t("c_akkudb.nicht_beendet", titel=ptitel))
       else:
-         programmieren()
+         los()
 
 
 # --------------------------------------------------------------------------- Vorgangsergebnis mit Hinweis
@@ -2512,6 +2922,7 @@ def _vorgang_hinweis(r):
       e = GES.letzte(r["nummer"])
       return (e or {}).get("hinweise", {}).get(r["id"])
    except Exception:
+      _plog.debug("_vorgang_hinweis: Hinweis fehlt", exc_info=True)
       return None
 
 
@@ -2547,7 +2958,7 @@ class KurveDialog(QtWidgets.QDialog):
                werte.append((float(t) / 60.0, float(u), float(i)))
             except ValueError:
                pass
-      for spalte, titel, farbe in ((1, "Spannung (V)", "#1f5fbf"), (2, "Strom (A)", "#2e8b3d")):
+      for spalte, titel, farbe in ((1, _T.t("c_akkudb.spannung_v"), "#1f5fbf"), (2, _T.t("c_akkudb.strom_a"), "#2e8b3d")):
          chart = QtCharts.QChart(); chart.legend().hide(); chart.setTitle(titel)
          # Mac-App: Titel in Kurvenfarbe, fett / title in curve colour, bold
          tf = QtGui.QFont(); tf.setPointSize(13); tf.setBold(True); chart.setTitleFont(tf); chart.setTitleBrush(QtGui.QBrush(QtGui.QColor(farbe)))
@@ -2555,7 +2966,7 @@ class KurveDialog(QtWidgets.QDialog):
          pen = QtGui.QPen(QtGui.QColor(farbe)); pen.setWidth(2); serie.setPen(pen)
          serie.replace([QtCore.QPointF(w[0], w[spalte]) for w in werte])
          chart.addSeries(serie)
-         ax = QtCharts.QValueAxis(); ax.setTitleText("Minuten"); ax.setLabelFormat("%.0f")
+         ax = QtCharts.QValueAxis(); ax.setTitleText(_T.t("c_akkudb.minuten")); ax.setLabelFormat("%.0f")
          ay = QtCharts.QValueAxis(); ay.setLabelFormat("%.2f")
          chart.addAxis(ax, QtCore.Qt.AlignBottom); chart.addAxis(ay, QtCore.Qt.AlignLeft)
          serie.attachAxis(ax); serie.attachAxis(ay)
@@ -2576,7 +2987,7 @@ class KurveDialog(QtWidgets.QDialog):
       from .diagramm import ZoomAnsicht, gradient_chart
       gv = ZoomAnsicht(gradient_chart([(w[0], w[1]) for w in werte])); gv.setVisible(False)
       lay.addWidget(gv, 1)
-      gk = QtWidgets.QCheckBox("Gradient dU/dt zeigen (Ladeende-Erkennung nachvollziehen)")
+      gk = QtWidgets.QCheckBox(_T.t("c_akkudb.gradient"))
       gk.toggled.connect(gv.setVisible)
       lay.addWidget(gk)
       # Mac-App 0.9.1: Umax/Umin unter Last zusätzlich zum Kopf der Meßdatei (der bleibt unverändert)

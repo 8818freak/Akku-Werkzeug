@@ -1,6 +1,139 @@
-# Mathias Akku-Werkzeug (Mathias' battery tool) – Changes · Ver. 0.9.3 · as of 27.12.2026
+# Mathias Akku-Werkzeug (Mathias' battery tool) – Changes · Ver. 0.9.3.1 · as of 29.12.2026
 
 [Deutsch](CHANGELOG.md)
+
+## 0.9.3.1 – 29.12.2026 – clean-up version
+
+No new features: fixes from the device tests and continuous operation, texts and error handling tidied up.
+
+### Fixes: charging pilot and channels
+
+- A channel whose run has finished and which only keeps the trickle charge (or is still active after discharging) no
+  longer counts as busy for the charging pilot. The pilot offers it and asks before the start whether the trickle charge
+  should be ended; in the alternatives it is called “finished” instead of “free”. ALC 7000: finished after charging or
+  discharge/charge with “full” and after discharging with “empty” (test, refresh, cycle, maintenance, forming and storage
+  stay busy); ALC 8xxx: charging stage “trickle”.
+- The charging pilot window and the web page re-evaluate the channels continuously (before only when choosing the
+  purpose); the selection and currents changed by hand are kept.
+- **Shared output stage** (ALC 7000, ALM 7010 and ALM 9010: channels 1 and 2) is now part of the device description and
+  works the same everywhere: if the partner is charging, the channel waits with a clear hint and starts by itself as soon
+  as the partner is ended. If the partner has finished, the program asks “End the trickle charge on channel 1 and start
+  channel 2?”; if both have finished, one is offered with a hint.
+- Suggestions always begin with the best channel for the task, even if its device is switched off – then with the hint
+  “device off” and the best channel on a switched-on device.
+- **“Remove the battery from channel X”:** if a run is ended so that the partner channel can run, or a finished battery is
+  no longer charged, this hint is shown clearly on the tile, in the notifications and in the interface. It can be
+  acknowledged and disappears by itself on removal, a new assignment or another battery in the plan.
+- Waiting plans start by themselves as soon as the output-stage partner has finished – in the program and in the service
+  (Raspberry Pi).
+- Starting a channel that a waiting plan of another battery has reserved now asks first (charging pilot, tile, simple
+  interface and API).
+- Tile and interface show the same state, also in the first minutes of a run without measurable current; a trickle
+  charge is no longer called “charging” but “trickle/pause”.
+- A run started from the program via a confirmation no longer shows “started on the device”.
+- After a program restart the charging pilot took a running channel that had not been read yet for finished and wrongly
+  reported “re-plug”. An unread channel now counts as unknown.
+- If a plan is waiting and the channel detects no battery (0 V), the tile shows “No battery detected …” or a
+  deep-discharge note per cell chemistry with another suitable channel and the button “Switch to refresh”.
+- ALC 7000 in the program “Refresh”: the device does not count the charge while charging. The program now adds up the
+  current itself; the charge counter and the remaining time keep running.
+- Channel stopped and restarted right away: the recording is now closed at the stop itself (after an end on the device
+  at the latest before the new start), always in the polling thread. The run is no longer missing from the battery
+  database, and the connection of all channels no longer breaks, not even under load with several channels.
+- Stop and start again at once on the tile: the battery stays assigned, as with a longer pause. Before, the program
+  asked for the battery, and without an answer the new run was missing from database and archive.
+- An error on one channel no longer stops the others. On a file error (measurement file locked or cannot be created)
+  the channel keeps measuring in memory, current and capacity limits stay monitored, and a message appears. Once the
+  file is free again it continues writing and adds the missing readings, without a restart. The run is stored in any
+  case. An unexpected program error of one channel is reported once and logged; the other channels stay monitored.
+- Battery archive: two runs with the same battery, program and channel within the same minute overwrote the earlier
+  measurement file. The names now contain the seconds and get a suffix like “(2)” if equal; nothing is overwritten.
+  This also applies to “Assign measurement”.
+
+### Fixes: data and operation
+
+- If a run cannot be written to the battery database, it is no longer lost silently: it is noted and added later.
+- Converting the database for a new version only with a backup and in one step (if it aborts, the old state stays). The
+  backup goes to the first location with enough space; if the backup fails, the program asks.
+- Service: after a connection loss it retries with a growing pause (up to 60 s) instead of a tight loop.
+- User settings are saved so that a crash leaves no half-written file.
+- Scheduled installation of an update: if the check “are runs still active?” cannot answer, this now counts as busy
+  (before as free).
+- New program log (file, oldest parts are deleted automatically): errors that were silently passed over before are now
+  recorded there.
+
+### Raspberry Pi
+
+- **No separate image any more:** the card is written with the official Raspberry Pi Imager (Raspberry Pi OS Lite,
+  64 bit, with customisation such as user and host name). Then a double-click on “Auf Pi-Karte kopieren” (copy to Pi
+  card; Mac and Windows, without Python) copies the folder “Akku-Werkzeug-Pi” to the drive “bootfs”, verifies the
+  checksums and adds the first-start setup to the Imager's user-data file without overwriting its settings. New in the
+  release: the zip “Pi-Karte”. The first-start setup no longer switches SSH on by itself; the Imager setting applies.
+- **USB storage:** the service works directly on the drive. If it is missing, it works in an emergency storage with a
+  warning. If data from the SD card and the drive meet on the first start after the update, during setup or on the way
+  back, the newer state wins; the older one is put aside with a time stamp, never deleted. Before,
+  “akkuwerkzeug-netzablage sd” could copy back an outdated state; now only if the storage is newer (otherwise a question
+  or deliberately with `--trotzdem`).
+- **SMB/NFS:** if the data are larger than 25 % of the RAM, the service works directly on the network drive (with a
+  warning) instead of on an outdated state on the SD card. Synchronisation at start as with USB.
+- An update no longer backs up the USB or network storage and the emergency storage – a restore could otherwise have
+  deleted the content of the drive.
+- The service's error log follows the data: on the drive with USB storage, otherwise in RAM (with SMB/NFS backed up during
+  synchronisation); `akkuwerkzeug-dienst --orte` shows the location.
+- The service converts the database protected in one step and reports it.
+- Setup page: the device search speaks the language of the page, the Bluetooth search line no longer has a preselected
+  model, and the API token is shown hidden (with “Show” and “Copy”).
+
+### Language and texts
+
+- All visible texts now live in the text files (German and English), none in the source code any more; a test makes sure
+  it stays that way. Remaining German spots in the English interface were translated on the way.
+- English interface: “Fill up” instead of “Charge full” in the charging pilot; the English translation of window texts is
+  about ten times faster.
+- A tile without a battery name no longer shows “– ·”; the legend of the small curve fits into the tile; a write error on
+  the serial port is no longer called “cannot read …”.
+- ALC 8500 and ALC 8500-2 can only be told apart reliably by the type plate and the start-up display with the firmware
+  version; the channel LEDs are only a hint. Firmware help and manuals were corrected accordingly.
+- The language chosen in the settings was ignored at start-up; the system language always applied (also for the
+  interface without a language given). The setting applies again now.
+- Tile: notes with a clickable link (“end channel 1 …”, “done (battery removed)”) were cut off at a normal window size;
+  the note line now grows with the text.
+- English interface, last German leftovers: right half of the battery template catalogue (field names, battery type,
+  collection, use, form factor, device notes), note column and decimal sign in the comparison of identical models, write
+  test and check points in the driver test, cross-check level in the list of charging drivers, kind and “yes/no” when
+  restoring a backup, names and column headings of the AGFEO list (the direction stays the word of the AGFEO interface).
+- Charging pilot: after a start from the pilot it no longer says “channel … is busy now – new suggestion … no suitable
+  channel is free”.
+- Window title “Kanal-Konfiguration” with a hyphen (German); the README of the Pi card also mentions the Windows warning
+  “Open File – Security Warning” (“Run”).
+- Battery template catalogue: battery type, lead-acid technique and origin of the values appear by name instead of as an
+  identifier (“agm”, “datenblatt”); numbers carry the decimal sign of the program language. English interface: example
+  texts in the field “System” (interfaces → AGFEO) and “Manufacturer” (create battery type) in English; size and date
+  in the list of backups in the form of the program language.
+- Tile: the remaining-time line (“Program takes approx. … (at most …, state of charge unknown)”) was cut off; it now
+  grows up to four lines without jumping on every update. The note line also gets lower again after a long text.
+
+### Interface
+
+- With `?lang=en` all answer texts now come in English. On the way, a good twenty English wordings changed (e.g.
+  “Permission “…” missing” instead of “Right “…” missing”); the list is in the manual “Interfaces and drivers”,
+  section 4.2.
+- New fields (existing fields and paths of /api/v1 stay unchanged): `vorgang_fertig` per channel in `status` and in
+  `lotse/vorschlag`; a finished channel in trickle charge reports numeric code 4 instead of 2. `lotse/start` and
+  `einfach/start`: plan conflict → 409 with `code` “plan_konflikt”, `rueckfrage` and `konflikte`, confirmation with
+  `plan_konflikt_bestaetigt`; a finished output-stage partner is ended, the answer names it in `partner_beendet` and
+  `entnehmen`; a target channel that has finished itself is refused (“end the maintenance charge first”).
+- With `?lang=en` now in English too: `lotse/vorschlag` (`vorschlaege[].name` and `grund`), `lotse/meldungen` (`text`,
+  the original additionally in `text_de`), `lotse/warten` (`plan.kanal_text`, `zweck_name`, `status_text` as in
+  `lotse/plaene`), `akkus/auswahl` (names of battery types and profiles) and `akkus/<Nr>` (`faellig.aufgabe` and
+  `text`). `akkus/auswahl` additionally returns `bauformen_text` (display per form factor; the values in `bauformen`
+  stay).
+- With `?lang=en` also in English: the reason in “Channel unsuitable: …” (`lotse/start`), `akkutyp_name` of the quick
+  templates in `akkus/auswahl`, `akkutypen` in `geraete` and in `gast/typen` (display names only, codes and keys stay).
+
+### Android
+
+- No new app version: the existing app 0.9.3 keeps running and takes over the new texts from the computer.
 
 ## 0.9.3 – 27.12.2026
 

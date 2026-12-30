@@ -31,6 +31,7 @@ Datei „Aktualisierung.json“ im Datenordner / file "Aktualisierung.json" in t
      "teile": {"programm": true, "app": true, "bedienung_de": false, …},
      "letzte_pruefung": null|"…", "ergebnis": {…}, "geladen": {"app": "/Pfad/zur.apk", …}}
 """
+from . import texte as T
 import datetime
 import json
 import os
@@ -42,7 +43,7 @@ import urllib.request
 
 # DE: Repository-Adresse (bestätigt am 26.12.2026).
 # EN: repository address (confirmed on 26.12.2026).
-REPO = "8818freak/Akku-Werkzeug"
+REPO = T.kennung("8818freak/Akku-Werkzeug")
 API_URL = "https://api.github.com/repos/%s/releases?per_page=10" % REPO
 SEITE_URL = "https://github.com/%s/releases" % REPO
 UMGEBUNG_URL = "AKKU_WERKZEUG_UPDATE_URL"          # nur für Tests / for tests only
@@ -59,25 +60,25 @@ ERLAUBTE_HOSTS = ("github.com", "api.github.com", "objects.githubusercontent.com
 # EN: selectable parts: key → (German text, English text, asset name pattern, default). Asset names without
 #     spaces (GitHub turns spaces into dots).
 TEILE = (
-   ("programm", "Programm (diese Fassung für Mac bzw. Windows)", "Program (this edition for Mac or Windows)",
+   ("programm", T.t("c_updatepruefung.teil_programm", "de"), T.t("c_updatepruefung.teil_programm", "en"),
     None, True),
-   ("app", "Android-App (Hinweis an verbundene Handys)", "Android app (notice to connected phones)",
+   ("app", T.t("c_updatepruefung.teil_app", "de"), T.t("c_updatepruefung.teil_app", "en"),
     r"\.apk$", True),
-   ("bedienung_de", "Bedienungsanleitung (Deutsch, PDF)", "User manual (German, PDF)",
+   ("bedienung_de", T.t("c_updatepruefung.teil_bedienung_de", "de"), T.t("c_updatepruefung.teil_bedienung_de", "en"),
     r"Bedienungsanleitung-DE\.pdf$", False),
-   ("bedienung_en", "Bedienungsanleitung (Englisch, PDF)", "User manual (English, PDF)",
+   ("bedienung_en", T.t("c_updatepruefung.teil_bedienung_en", "de"), T.t("c_updatepruefung.teil_bedienung_en", "en"),
     r"Bedienungsanleitung-EN\.pdf$", False),
-   ("einrichtung_de", "Einrichtung und Verwaltung (Deutsch, PDF)", "Setup and administration (German, PDF)",
+   ("einrichtung_de", T.t("c_updatepruefung.teil_einrichtung_de", "de"), T.t("c_updatepruefung.teil_einrichtung_de", "en"),
     r"Einrichtung-und-Verwaltung-DE\.pdf$", False),
-   ("einrichtung_en", "Einrichtung und Verwaltung (Englisch, PDF)", "Setup and administration (English, PDF)",
+   ("einrichtung_en", T.t("c_updatepruefung.teil_einrichtung_en", "de"), T.t("c_updatepruefung.teil_einrichtung_en", "en"),
     r"Einrichtung-und-Verwaltung-EN\.pdf$", False),
-   ("schnittstellen_de", "Schnittstellen und Treiber (Deutsch, PDF)", "Interfaces and drivers (German, PDF)",
+   ("schnittstellen_de", T.t("c_updatepruefung.teil_schnittstellen_de", "de"), T.t("c_updatepruefung.teil_schnittstellen_de", "en"),
     r"Schnittstellen-und-Treiber-DE\.pdf$", False),
-   ("schnittstellen_en", "Schnittstellen und Treiber (Englisch, PDF)", "Interfaces and drivers (English, PDF)",
+   ("schnittstellen_en", T.t("c_updatepruefung.teil_schnittstellen_en", "de"), T.t("c_updatepruefung.teil_schnittstellen_en", "en"),
     r"Schnittstellen-und-Treiber-EN\.pdf$", False),
-   ("kurz_de", "Kurzbeschreibung (Deutsch, PDF)", "Short description (German, PDF)",
+   ("kurz_de", T.t("c_updatepruefung.teil_kurz_de", "de"), T.t("c_updatepruefung.teil_kurz_de", "en"),
     r"Kurzbeschreibung-DE\.pdf$", False),
-   ("kurz_en", "Kurzbeschreibung (Englisch, PDF)", "Short description (English, PDF)",
+   ("kurz_en", T.t("c_updatepruefung.teil_kurz_en", "de"), T.t("c_updatepruefung.teil_kurz_en", "en"),
     r"Kurzbeschreibung-EN\.pdf$", False),
 )
 SCHLUESSEL = tuple(t[0] for t in TEILE)
@@ -151,7 +152,7 @@ def einstellen(automatisch=None, teile=None):
    d = lesen()
    if automatisch is not None:
       if automatisch and not d.get("einwilligung"):
-         raise ValueError("Ohne Einwilligung keine automatische Prüfung / no automatic check without consent")
+         raise ValueError("%s / %s" % T.beide("c_updatepruefung.einwilligung_fehlt"))
       d["automatisch"] = bool(automatisch)
    if teile:
       for k, v in teile.items():
@@ -263,7 +264,7 @@ def pruefen(oeffnen=None):
    from .alccore import MAC_VERSION
    d = lesen()
    if not d.get("einwilligung"):
-      return {"ok": False, "fehler": "keine Einwilligung / no consent", "neu": False, "teile": []}
+      return {"ok": False, "fehler": "%s / %s" % T.beide("c_updatepruefung.keine_einwilligung"), "neu": False, "teile": []}
    try:
       roh = _holen(_adresse(), oeffnen)
       releases = json.loads(roh.decode("utf-8"))
@@ -306,10 +307,10 @@ def herunterladen(eintrag, ordner, oeffnen=None, fortschritt=None):
       Checks host and size; writes *.teil first, then renames. Returns the path."""
    d = lesen()
    if not d.get("einwilligung"):
-      raise PermissionError("keine Einwilligung / no consent")
+      raise PermissionError("%s / %s" % T.beide("c_updatepruefung.keine_einwilligung"))
    url, name = eintrag.get("url") or "", os.path.basename(eintrag.get("name") or "")
    if not name or not _host_erlaubt(url):
-      raise ValueError("Adresse nicht erlaubt / address not allowed: %s" % url)
+      raise ValueError("%s / %s: %s" % (T.beide("c_updatepruefung.adresse_nicht_erlaubt") + (url,)))
    os.makedirs(ordner, exist_ok=True)
    ziel = os.path.join(ordner, name)
    tmp = ziel + ".teil"
@@ -322,21 +323,21 @@ def herunterladen(eintrag, ordner, oeffnen=None, fortschritt=None):
       # EN: after a redirect the final host must be allowed as well.
       end_url = a.geturl() if hasattr(a, "geturl") else url
       if not _host_erlaubt(end_url):
-         raise ValueError("Weiterleitung nicht erlaubt / redirect not allowed: %s" % end_url)
+         raise ValueError("%s / %s: %s" % (T.beide("c_updatepruefung.weiterleitung_nicht_erlaubt") + (end_url,)))
       while True:
          b = a.read(65536)
          if not b:
             break
          n += len(b)
          if n > 400 * 1024 * 1024:
-            raise ValueError("Datei zu groß / file too large")
+            raise ValueError("%s / %s" % T.beide("c_updatepruefung.datei_zu_gross"))
          f.write(b)
          if fortschritt:
             fortschritt(n, eintrag.get("groesse") or 0)
    soll = int(eintrag.get("groesse") or 0)
    if soll and n != soll:
       os.remove(tmp)
-      raise ValueError("Größe stimmt nicht / size mismatch (%d != %d)" % (n, soll))
+      raise ValueError("%s / %s (%d != %d)" % (T.beide("c_updatepruefung.groesse_stimmt_nicht") + (n, soll)))
    os.replace(tmp, ziel)
    d = lesen()
    d["geladen"][eintrag.get("teil") or name] = ziel

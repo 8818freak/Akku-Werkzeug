@@ -1,0 +1,113 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3.1: Ladelotse (fertiger Kanal in Erhaltungsladung, Kanäle aktualisieren) – Deutsch
+# Mathias Akku-Werkzeug – supplement 0.9.3.1: charging pilot (finished channel in trickle charge, refresh channels) – German
+#
+# [lotse_dlg] wie in nachtrag093_vmbefunde9.toml (Fenster des Ladelotsen, lotse_dialog._t).
+# [lotse0931] wird rückwärts gesucht (deutscher Text → Übersetzung): Hinweise und Ablehnungen aus lotse.py.
+# [w_lotse] wie in web.toml (Weboberfläche Ladelotse). / [w_lotse] as in web.toml (web page charging pilot).
+# [lotse_dlg] as in nachtrag093_vmbefunde9.toml (pilot window, lotse_dialog._t).
+# [lotse0931] is looked up in reverse (German text → translation): hints and refusals from lotse.py.
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[lotse_dlg]
+erhaltung_frage = "Auf {titel} läuft noch die Erhaltungsladung (der Vorgang ist fertig).\n\nErhaltungsladung beenden und hier starten?"
+fertig_frage = "{titel} ist noch aktiv, es läuft aber kein Vorgang mehr.\n\nKanal beenden und hier starten?"
+wahl_belegt = "{titel} ist inzwischen belegt – neuer Vorschlag:"
+wahl_weg = "{titel} ist inzwischen nicht mehr verfügbar – neuer Vorschlag:"
+# Gemeinsame Endstufe (Kanal 1/2 beim ALC 7000, ALM 7010/9010) / shared output stage
+partner_frage = "{titel} und {partner} teilen sich eine Endstufe. Auf {partner} läuft noch die Erhaltungsladung (der Vorgang ist fertig) – {titel} würde sonst nie starten.\n\nErhaltungsladung auf {partner} beenden und {titel} starten?\n\nDanach bitte den Akku aus {partner} entnehmen – er wird nicht mehr geladen."
+partner_frage_aktiv = "{titel} und {partner} teilen sich eine Endstufe. {partner} ist noch aktiv, sein Vorgang aber fertig – {titel} würde sonst nie starten.\n\n{partner} beenden und {titel} starten?\n\nDanach bitte den Akku aus {partner} entnehmen."
+beide_frage = "{titel} und {partner} teilen sich eine Endstufe und sind beide fertig (Erhaltungsladung).\n\nErhaltungsladung auf beiden beenden und auf {titel} starten?\n\nDanach bitte den Akku aus {partner} entnehmen – er wird nicht mehr geladen."
+entnehmen = "Akku aus {partner} entnehmen – er wird nicht mehr geladen."
+nv_auch = "An einem eingeschalteten Gerät geht auch:"
+auf_auffrischen = "Auf Auffrischen umstellen"
+plan_auffrischen = "Gewählten Plan auf Auffrischen umstellen"
+
+[lotse0931]
+h_erhaltung = "Erhaltungsladung läuft – vor dem Start beenden"
+h_entladen = "Entladen fertig, Kanal noch aktiv – vor dem Start beenden"
+ab_erhaltung = "%s: Erhaltungsladung läuft – erst Erhaltungsladung beenden"
+ab_entladen = "%s: Entladen fertig, Kanal noch aktiv – erst Kanal beenden"
+stopp_fehler = "%s: konnte nicht beendet werden."
+ladeteil_laeuft = "%s teilt sich eine Endstufe mit %s, der gerade lädt – startet erst, wenn %s fertig ist"
+ladeteil_erhaltung = "%s teilt sich eine Endstufe mit %s, der in Erhaltungsladung ist – erst beenden"
+ladeteil_entladen = "%s teilt sich eine Endstufe mit %s, der noch aktiv ist (Entladen fertig) – erst beenden"
+ladeteil_h_erhaltung = "%s teilt sich eine Endstufe mit %s (Erhaltungsladung) – sie wird vor dem Start beendet, danach Akku aus %s entnehmen"
+ladeteil_h_entladen = "%s teilt sich eine Endstufe mit %s (Entladen fertig, noch aktiv) – wird vor dem Start beendet, danach Akku aus %s entnehmen"
+ladeteil_beide = "%s und %s teilen sich eine Endstufe und sind beide fertig – vor dem Start wird auf beiden beendet, danach Akku aus %s entnehmen"
+ladeteil_beide_anderer = "%s und %s teilen sich eine Endstufe und sind beide fertig – angeboten wird nur %s"
+# Nachbarkanal 3/4 (empfehlung.nachbar_belegung), bisher ohne Übersetzung / neighbour channel 3/4, untranslated so far
+nb_laeuft = "%s läuft mit bis zu %s A"
+nb_haelfte = "an %s hängt ein Akku – Hälfte freigehalten"
+# Gleichwertige Kanäle (gemeinsame Endstufe bzw. Stromgrenze), lotse.PAAR_TEXT / equivalent channels
+paar_endstufe_voll = "%s oder %s (gleichwertig, gemeinsame Endstufe): Erhaltungsladung auf %s wird beendet, Akku %s entnehmen"
+paar_endstufe_leer = "%s oder %s (gleichwertig, gemeinsame Endstufe): %s wird beendet, Akku %s entnehmen"
+paar_endstufe_voll_ohne = "%s oder %s (gleichwertig, gemeinsame Endstufe): Erhaltungsladung auf %s wird beendet, Akku entnehmen"
+paar_endstufe_leer_ohne = "%s oder %s (gleichwertig, gemeinsame Endstufe): %s wird beendet, Akku entnehmen"
+paar_strom_voll_ohne = "%s oder %s (gleichwertig, gemeinsame Stromgrenze): Erhaltungsladung auf %s wird beendet, Akku entnehmen"
+paar_strom_leer_ohne = "%s oder %s (gleichwertig, gemeinsame Stromgrenze): %s wird beendet, Akku entnehmen"
+paar_endstufe_steckt = "%s oder %s (gleichwertig, gemeinsame Endstufe): Akku %s steckt schon in %s"
+paar_strom_voll = "%s oder %s (gleichwertig, gemeinsame Stromgrenze): Erhaltungsladung auf %s wird beendet, Akku %s entnehmen"
+paar_strom_leer = "%s oder %s (gleichwertig, gemeinsame Stromgrenze): %s wird beendet, Akku %s entnehmen"
+paar_strom_steckt = "%s oder %s (gleichwertig, gemeinsame Stromgrenze): Akku %s steckt schon in %s"
+# Planbelegung (lotse._ziele_pruefen, Meldungen) / plan reservations (messages)
+ziel_neu = "Ladelotse: Akku %s – %s ist belegt – neuer Vorschlag: %s."
+ziel_wartet = "Ladelotse: Akku %s – %s ist belegt – der Plan wartet auf einen freien Kanal."
+ziel_laeuft = "Ladelotse: Akku %s – %s arbeitet noch – der Schritt ist nicht fertig, kein Umstecken."
+auto_einlegen = "Ladelotse: Akku %s in %s einlegen – %s ist fertig, danach startet der Plan von selbst."
+auto_entnehmen = "Ladelotse: Akku %s aus %s entnehmen – er wird nicht mehr geladen."
+auto_entnehmen_ohne = "Ladelotse: Akku aus %s entnehmen – er wird nicht mehr geladen."
+auto_start = "Ladelotse: %s ist fertig – wird beendet, Akku %s startet auf %s."
+auto_stopp_fehler = "Ladelotse: %s: konnte nicht beendet werden."
+tief_auffrischen = "Kein Akku erkannt – oder Akku %s ist tiefentladen bzw. hat schlechten Kontakt. Bitte Sitz und Kontakt prüfen. Ist er eingelegt: Auffrischen wäre statt „%s“ besser (bei ALC-Geräten)."
+tief_kontakt = "Kein Akku erkannt – oder Akku %s ist tiefentladen bzw. hat schlechten Kontakt. Bitte Sitz und Kontakt prüfen."
+tief_nicht_laden = "Spannung zu niedrig – Akku %s ist tiefentladen: nicht laden (Sicherheit), Akku prüfen bzw. aussondern."
+tief_blei = "Spannung zu niedrig – Bleiakku %s ist tiefentladen, möglicherweise sulfatiert: nur mit der geräteeigenen Regenerierung behandeln."
+plan_umgestellt = "Ladelotse: Akku %s – Plan auf %s umgestellt."
+alt_keiner = "Besser Auffrischen – zur Zeit kein passender Kanal."
+alt_eins = "Besser Auffrischen – geht auf %s (%s)."
+alt_zwei = "Besser Auffrischen – geht auf %s (%s) oder %s (%s)."
+alt_drei = "Besser Auffrischen – geht auf %s (%s) oder %s (%s) oder %s (%s)."
+z_hier = "hier"
+z_frei = "frei"
+z_belegt = "belegt"
+z_aus = "Gerät aus"
+z_fertig = "fertig"
+alt_m_keiner = "Ladelotse: Besser Auffrischen – zur Zeit kein passender Kanal."
+alt_m_eins = "Ladelotse: Besser Auffrischen – geht auf %s (%s)."
+alt_m_zwei = "Ladelotse: Besser Auffrischen – geht auf %s (%s) oder %s (%s)."
+alt_m_drei = "Ladelotse: Besser Auffrischen – geht auf %s (%s) oder %s (%s) oder %s (%s)."
+# Dienst ohne Bildschirm: Autostart bei fertigem Endstufen-Partner (lotse_quelle.DienstQuelle.auto_starten)
+dienst_nicht_auto = "Ladelotse: Akku %s – %s ist fertig, %s startet aber nicht von selbst: %s"
+
+# Kachel: gemeinsame Endstufe und Akku-Entnahme (kachel.py, Mac-App 0.9.3.1) / tile: shared output stage, removal
+[kachel0931]
+wartet = "wartet"
+wartet_text = "{titel} wartet: {partner} und {titel} teilen sich eine Endstufe – startet von selbst, sobald {partner} fertig ist"
+wartet_tip = "{titel} und {partner} teilen sich im Gerät eine Leistungsendstufe; das Gerät bedient sie nacheinander. Solange {partner} lädt, bekommt {titel} keinen Strom."
+vergeblich_text = "{titel} wartet vergeblich: {partner} ist in Erhaltungsladung und gibt die Endstufe nicht frei – <a href='partner_beenden'>{partner} beenden …</a>"
+vergeblich_tip = "Geht {partner} in die Erhaltungsladung, rückt {titel} nicht nach (am Gerät bestätigt). Erst wenn {partner} beendet ist, kann {titel} laufen."
+beenden_frage = "Erhaltungsladung auf {partner} beenden und {titel} starten lassen?\n\nDanach bitte den Akku aus {partner} entnehmen – er wird nicht mehr geladen."
+entnehmen = "Akku aus {titel} entnehmen – er wird nicht mehr geladen"
+entnehmen_tip = "Der Vorgang auf {titel} ist beendet, der Akku steckt aber noch. Viele Anleitungen empfehlen, ihn dann zu entnehmen (über einen inaktiven Kanal kann er sich entladen)."
+entnommen_link = "erledigt (Akku entnommen)"
+entnommen_tip = "Klick auf „erledigt“: der Hinweis verschwindet. Er verschwindet auch von selbst, wenn die Spannung auf etwa 0 fällt (Akku entnommen) oder dem Kanal ein anderer Akku zugeordnet wird."
+plan_vorgesehen = "Ladelotse: Akku {akku} ({zweck}) ist für diesen Kanal vorgesehen"
+pause = "Pause"
+
+[w_lotse]
+wahl_belegt = "{titel} ist inzwischen belegt – neuer Vorschlag."
+
+# Planbelegung beim Start (lotse.start_konflikt_frage, Mac-App 0.9.3.1) / plan reservation at start
+[plan0931]
+konflikt_eins = "Plan Akku {akku} ({zweck}) wollte {kanal} nutzen"
+konflikt_frage = "Ein wartender Plan des Ladelotsen hat diesen Kanal (bzw. seinen Endstufen-Partner) vorgesehen:\n\n{liste}\n\nTrotzdem starten? Der Plan wird danach neu bewertet (anderer Kanal bzw. wartet)."
+konflikt_api = "Ein wartender Plan des Ladelotsen hat diesen Kanal (bzw. seinen Endstufen-Partner) vorgesehen:\n\n{liste}\n\nNicht gestartet. Trotzdem starten: noch einmal mit Bestätigung (plan_konflikt_bestaetigt); sonst zuerst den Plan beenden."
+
+# Start über die Schnittstelle mit fertigem Endstufen-Partner (lotse_quelle, Mac-App 0.9.3.1) / interface start with
+# finished output-stage partner
+[api0931]
+entnehmen = "Akku {akku} aus {partner} entnehmen – er wird nicht mehr geladen."
+entnehmen_ohne = "Akku aus {partner} entnehmen – er wird nicht mehr geladen."
+partner_start = "{partner} ist fertig und wird beendet, danach: {start}. {entnehmen}"

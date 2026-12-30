@@ -31,6 +31,18 @@ import time
 from .alccore import *
 from .alcrs232 import Rs232Error
 from . import treiberdatei
+from . import texte as _T   # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+
+
+def _de(k):
+   """Mac-App 0.9.3.1: Meldung aus dem Katalog, deutsch gespeichert (Anzeige übersetzt). / message from the
+      catalogue, stored in German (translated for display)."""
+   return _T.t("c_treiber_skyrc." + k, "de")
+
+
+def _j(n):
+   """Gemeinsame Treiber-Fehlermeldung vm093j.fe_<n> (deutsch). / shared driver error message (German)."""
+   return _T.t("vm093j.fe_%03d" % n, "de")
 
 START = 0x0F
 QUITTUNG_USB = 0xF0
@@ -54,9 +66,8 @@ UPDATE_MODUS = 0x88
 ERLAUBT_USB = frozenset({MESSWERTE, PROGRAMM_LESEN, PROGRAMM_SCHREIBEN, SYSTEM_USB, STARTEN, STOPPEN})
 ERLAUBT_BLE = frozenset({MESSWERTE, KURVE, VERSION_BLE, GRUNDDATEN, GRUNDDATEN_SCHREIBEN, STARTEN, STOPPEN,
                          PROGRAMM_SCHREIBEN, WERKSRESET})
-GESPERRT = {("usb", UPDATE_MODUS): "0x88 schaltet das MC3000 in den Firmware-Update-Modus – wird nie gesendet",
-            ("ble", KALIBRIER_RESET): "0x66 löscht die Kalibrierung des MC3000 – gesperrt"}
-NUR_MIT_RUECKFRAGE = {("ble", WERKSRESET): "0x65 setzt das MC3000 auf Werkseinstellungen zurück"}
+GESPERRT = {("usb", UPDATE_MODUS): _j(211), ("ble", KALIBRIER_RESET): _j(212)}
+NUR_MIT_RUECKFRAGE = {("ble", WERKSRESET): _j(213)}
 SCHREIBEND = frozenset({PROGRAMM_SCHREIBEN, STARTEN, STOPPEN, GRUNDDATEN_SCHREIBEN, WERKSRESET})
 
 USB_BESTAETIGUNG_S = 120.0       # so lange gilt eine Rückfrage zum USB-Start/-Stopp / validity of the confirmation
@@ -69,15 +80,12 @@ EINHEIT_C = 0
 EINHEIT_F = 1
 # Mac-App 0.8.8 (M2): Per USB schweigt das MC3000, solange die SkyRC-App per Bluetooth verbunden ist.
 # 0.8.8 (M2): over USB the MC3000 stays silent while the SkyRC app is connected via Bluetooth.
-USB_STUMM_TEXT = ("Keine Antwort vom MC3000 per USB – ist es per Bluetooth verbunden (SkyRC-App am Handy)? Dann "
-                  "ist USB gesperrt: Bluetooth in der SkyRC-App trennen und erneut verbinden.")
+USB_STUMM_TEXT = _de("usb_stumm")
 # Mac-App 0.8.8 (M1): Rückvergleich nach dem Programmschreiben / read-back after writing a program
-NICHT_UEBERNOMMEN_TEXT = ("Schacht %d: Das Gerät hat das Programm nicht übernommen (womöglich still auf Li-Ion-"
-                          "Vorgaben zurückgesetzt) – nicht starten. Abweichend: %s. Bitte Programm neu schreiben.")
-VERGLEICH_FELDER = (("typ", "Akkutyp", ""), ("modus", "Betriebsart", ""), ("ilad", "Ladestrom", " mA"),
-                    ("ientl", "Entladestrom", " mA"), ("u_lade", "Ladeschluß", " mV"),
-                    ("u_entl", "Entladeschluß", " mV"), ("kap", "Kapazitätsgrenze", " mAh"))
-BEDIENMODUS = {0: "Advanced", 1: "Simple", 2: "Dummy"}      # Mac-App 0.8.8 (S33): 0x5A Byte 7, nur Anzeige
+NICHT_UEBERNOMMEN_TEXT = _de("nicht_uebernommen")
+VERGLEICH_FELDER = tuple((f, _de("f_" + f), e) for f, e in (("typ", ""), ("modus", ""), ("ilad", " mA"), ("ientl", " mA"),
+                                                          ("u_lade", " mV"), ("u_entl", " mV"), ("kap", " mAh")))
+BEDIENMODUS = {0: _T.kennung("Advanced"), 1: _T.kennung("Simple"), 2: _T.kennung("Dummy")}      # Mac-App 0.8.8 (S33): 0x5A Byte 7, nur Anzeige
 
 
 def programm_vergleich(soll, ist):
@@ -90,9 +98,7 @@ def programm_vergleich(soll, ist):
    return ab
 
 
-EINHEIT_UNBEKANNT_TEXT = ("Temperatureinheit des MC3000 unbekannt – Abschalttemperatur wird nicht geschrieben, "
-                          "darum wird kein Programm geschrieben. Bitte per USB verbinden oder die Firmware auf "
-                          "1.14 oder neuer bringen (dann liest die App die Einheit per Bluetooth).")
+EINHEIT_UNBEKANNT_TEXT = _de("einheit_unbekannt")
 
 
 def einheit_pruefen(e):
@@ -143,9 +149,9 @@ def befehl_pruefen(art, befehl, bestaetigt=False):
       raise BefehlGesperrt(GESPERRT[(art, befehl)])
    erlaubt = ERLAUBT_USB if art == "usb" else ERLAUBT_BLE
    if befehl not in erlaubt:
-      raise BefehlGesperrt("Befehl 0x%02X ist für %s nicht freigegeben" % (befehl, art.upper()))
+      raise BefehlGesperrt(_de("nicht_freigegeben") % (befehl, art.upper()))
    if (art, befehl) in NUR_MIT_RUECKFRAGE and not bestaetigt:
-      raise BefehlGesperrt(NUR_MIT_RUECKFRAGE[(art, befehl)] + " – nur nach ausdrücklicher Rückfrage")
+      raise BefehlGesperrt(NUR_MIT_RUECKFRAGE[(art, befehl)] + _de("nur_rueckfrage"))
 
 
 # ---------------------------------------------------------------------------- USB-Rahmen / USB frames
@@ -159,7 +165,7 @@ def usb_rahmen(befehl, daten=b""):
    summe = sum(kopf[2:]) & 0xFF
    r = kopf + bytes([summe, 0xFF, 0xFF])
    if len(r) > 64:
-      raise ValueError("USB-Rahmen zu lang")
+      raise ValueError(_j(105))
    return r + bytes(64 - len(r))
 
 
@@ -168,13 +174,13 @@ def usb_antwort(roh, befehl):
    check a reply; returns bytes."""
    r = bytes(roh or b"")
    if len(r) < 64:
-      raise Rs232Error("USB-Antwort zu kurz (%d Byte)" % len(r))
+      raise Rs232Error(_j(104) % len(r))
    r = r[:64]
    if (sum(r[:63]) & 0xFF) != r[63]:
-      raise Rs232Error("USB-Antwort mit falscher Prüfsumme")
+      raise Rs232Error(_j(103))
    soll = QUITTUNG_USB if befehl == PROGRAMM_SCHREIBEN else befehl
    if r[0] != soll:
-      raise Rs232Error("USB-Antwort 0x%02X statt 0x%02X" % (r[0], soll))
+      raise Rs232Error(_de("usb_anders") % (r[0], soll))
    return r
 
 
@@ -252,7 +258,7 @@ def usb_programm(p, fw):
       assert len(d) == 29           # Byte 4…32 (LL = 0x20)
    else:
       if p["kap"] > 25500:
-         raise Rs232Error("Firmware bis 1.11: Kapazitätsgrenze höchstens 25 500 mAh")
+         raise Rs232Error(_j(43))
       d = (bytes([p["schacht"], p["typ"], p["kap"] // 100, p["modus"]]) + _b16(p["ilad"]) + _b16(p["ientl"]) +
            _b16(p["u_entl"]) + _b16(p["u_lade"]) + _b16(p["i_end"]) + _b16(p["i_reduce"]) +
            bytes([p["zyklen"], p["ruhe_laden"], p["zyklusart"], p["delta_peak"], p["trickle"] // 10, p["t_ab"]]) +
@@ -275,11 +281,11 @@ def ble_pruefen(r, befehl):
    checks length, start byte, checksum and command echo of a BLE reply; returns the bytes or raises."""
    r = bytes(r or b"")
    if len(r) < 20 or r[0] != START:
-      raise Rs232Error("BLE-Antwort ungültig")
+      raise Rs232Error(_j(23))
    if (sum(r[:19]) & 0xFF) != r[19] and befehl != VERSION_BLE:   # 0x57: Byte 19 keine gültige Summe (B)
-      raise Rs232Error("BLE-Antwort mit falscher Prüfsumme")
+      raise Rs232Error(_j(22))
    if r[1] != befehl:
-      raise Rs232Error("BLE-Antwort 0x%02X statt 0x%02X" % (r[1], befehl))
+      raise Rs232Error(_de("ble_anders") % (r[1], befehl))
    return r[:20]
 
 
@@ -330,12 +336,12 @@ class HidTransport(object):
       from .hidhilfe import hid_laden
       hid = hid_laden()
       if hid is None:
-         raise Rs232Error("hidapi fehlt (pip install hidapi) / hidapi missing")
+         raise Rs232Error(_de("hidapi"))
       self.frist = frist
       if pfad in ("", "auto"):
          kand = geraete_usb()
          if not kand:
-            raise Rs232Error("Kein SkyRC MC3000 am USB gefunden (VID 0000 / PID 0001)")
+            raise Rs232Error(_j(71))
          pfad = kand[0]["pfad"]
       # Mac-App 0.8.8 (S2): Produkttext merken (nur zur Warnung) / remember the product string (warning only)
       self.produkt = next((k["produkt"] for k in geraete_usb() if k["pfad"] == pfad), "")
@@ -354,7 +360,7 @@ class HidTransport(object):
          r = self.dev.read(64, max(1, int((ende - time.monotonic()) * 1000)))
          if r and len(r) >= 64 and r[0] in (befehl, QUITTUNG_USB):
             return bytes(r)
-      raise Rs232Error("Keine Antwort vom MC3000 (USB, Befehl 0x%02X)" % befehl)
+      raise Rs232Error(_j(74) % ("0x%02X" % befehl))
 
    def close(self):
       """USB-Gerät schließen; Fehler dabei werden ignoriert. / closes the USB device; errors are ignored."""
@@ -387,7 +393,7 @@ class BleTransport(object):
 
    art = "ble"
 
-   def __init__(self, adresse="auto", namen=("Charger", "SimpleBLEPeripheral", "HitecCharger"),
+   def __init__(self, adresse="auto", namen=(_T.kennung("Charger"), "SimpleBLEPeripheral", "HitecCharger"),
                 dienst="0000ffe0-0000-1000-8000-00805f9b34fb", merkmal="0000ffe1-0000-1000-8000-00805f9b34fb",
                 frist=2.0):
       """Eigene asyncio-Schleife in einem Hintergrund-Thread starten und das Gerät suchen/verbinden (bis 20 s).
@@ -413,7 +419,7 @@ class BleTransport(object):
       if adresse in ("", "auto"):
          dev = await self.bleak.BleakScanner.find_device_by_filter(lambda d, ad: (d.name or "") in namen, timeout=10.0)
          if dev is None:
-            raise Rs232Error("Kein SkyRC MC3000 per Bluetooth gefunden (Namen %s)" % ", ".join(namen))
+            raise Rs232Error(_j(72) % ", ".join(namen))
          adresse = dev
       c = self.bleak.BleakClient(adresse)
       await c.connect()
@@ -440,7 +446,7 @@ class BleTransport(object):
             if len(p) >= 20 and p[0] == START and p[1] == befehl:
                return p[:20]
          self.signal.wait(0.05); self.signal.clear()
-      raise Rs232Error("Keine Antwort vom MC3000 (Bluetooth, Befehl 0x%02X)" % befehl)
+      raise Rs232Error(_j(73) % ("0x%02X" % befehl))
 
    def close(self):
       """Verbindung trennen und die Ereignisschleife anhalten. / disconnects and stops the event loop."""
@@ -505,7 +511,7 @@ class Mc3000Treiber(object):
             from .emulator_skyrc import Mc3000Emulator
             self.tr = Mc3000Emulator(zeitraffer=60.0).transport(self.art)
          elif d.startswith("ble:"):
-            self.tr = BleTransport(d[4:] or "auto", self.daten.get("erkennung", {}).get("ble_namen", ["Charger"]),
+            self.tr = BleTransport(d[4:] or "auto", self.daten.get("erkennung", {}).get("ble_namen", [_T.kennung("Charger")]),
                                    self.ble.get("dienst", "0000ffe0-0000-1000-8000-00805f9b34fb"),
                                    self.ble.get("merkmal", "0000ffe1-0000-1000-8000-00805f9b34fb"))
          else:
@@ -515,7 +521,7 @@ class Mc3000Treiber(object):
       except Rs232Error:
          raise
       except Exception as e:
-         raise Rs232Error("Kann das MC3000 an „%s“ nicht öffnen: %s" % (d, e))
+         raise Rs232Error(_j(66) % (d, e))
 
    def close(self):
       """Transport schließen; danach gilt der Treiber in jedem Fall als geschlossen.
@@ -562,13 +568,13 @@ class Mc3000Treiber(object):
       if self.art == "usb":
          s = system_usb(self._austausch(SYSTEM_USB, b"\x00"))
          self.t_einheit = einheit_pruefen(s["t_einheit"])
-         hinweis = "" if s["kennung_ok"] else "Kennungsprüfsumme stimmt nicht – ist das wirklich ein MC3000?"
+         hinweis = "" if s["kennung_ok"] else _de("kennung_falsch")
          self.fw = s["fw"]
          # Mac-App 0.8.8 (S2): HID-Produkttext nur prüfen, bei Abweichung warnen / product string: warn only
          soll = str(self.daten.get("erkennung", {}).get("produkttext", "") or "")
          ist = getattr(self.tr, "produkt", None)
          if soll and ist is not None and ist != soll:
-            hinweis += (" " if hinweis else "") + "USB-Produkttext „%s“ statt „%s“ – bitte melden." % (ist, soll)
+            hinweis += (" " if hinweis else "") + _de("produkttext") % (ist, soll)
          # Mac-App 0.8.8 (S33): Bedienmodus nur anzeigen / operating mode display only
          self.bedienmodus = BEDIENMODUS.get(s.get("bedienmodus"), "")
       else:
@@ -583,15 +589,14 @@ class Mc3000Treiber(object):
          except Rs232Error:
             self.t_einheit = None
       if self.t_einheit is None:
-         hinweis += (" " if hinweis else "") + ("Temperatureinheit unbekannt: Temperaturen werden nicht angezeigt, "
-                                                "Programme werden nicht geschrieben.")
+         hinweis += (" " if hinweis else "") + _de("einheit_unbekannt_kurz")
       elif self.t_einheit == EINHEIT_F:
-         hinweis += (" " if hinweis else "") + "Gerät steht auf °F – die App rechnet in °C um."
+         hinweis += (" " if hinweis else "") + _de("fahrenheit")
       self.version = "FW %s, HW %s" % (s["fw_text"], s["hw"])
       self.kennung = "SkyRC MC3000"
       self.seriennummer = s.get("maschinen_id", "")
       if self.fw < (1, 12):
-         hinweis += (" " if hinweis else "") + "Firmware vor 1.12: Programmsatz ohne getrennte Ruhezeiten."
+         hinweis += (" " if hinweis else "") + _de("fw_alt")
       return dict(kennung=self.kennung, version=self.version, modell=self.b.name, kanaele=self.b.kanaele,
                   hinweis=hinweis)
 
@@ -618,7 +623,7 @@ class Mc3000Treiber(object):
             if d["schacht"] == kanal - 1:
                break
          else:
-            raise Rs232Error("MC3000 antwortet für Schacht %d statt %d" % (d["schacht"] + 1, kanal))
+            raise Rs232Error(_j(84) % (d["schacht"] + 1, kanal))
       except BefehlGesperrt:
          raise
       except Rs232Error:
@@ -726,7 +731,7 @@ class Mc3000Treiber(object):
    def zustand_text(self, kanal):
       z = self.messung(kanal)["zustand"]
       # Mac-App 0.8.8 (S27): nicht belegte Werte ≥ 128 = „unbekannter Fehler“ / unlisted values ≥ 128 = unknown error
-      t = str(self.daten.get("zustaende", {}).get(str(z), "fehler:unbekannter Fehler (%d)" % z if z >= 128 else ""))
+      t = str(self.daten.get("zustaende", {}).get(str(z), _T.kennung("fehler:") + _de("fehler_unbekannt") % z if z >= 128 else ""))
       return t.split(":", 1)[1] if t.startswith("fehler:") else t
 
    def temperaturen(self, frisch=False):
@@ -745,15 +750,15 @@ class Mc3000Treiber(object):
       notes the battery type for the slot; unknown types or too old firmware are rejected."""
       g = self.b.typ_nach_app(typ, chemie)
       if g is None:
-         raise Rs232Error("Akkutyp „%s“ kann das %s nicht laden" % (dict_akku_typ.get(typ, typ), self.b.name))
+         raise Rs232Error(_j(14) % (dict_akku_typ.get(typ, typ), self.b.name))
       ab = self._typ(g).get("ab_firmware")
       if ab and self.fw != (0, 0) and self.fw < fw_zahl(ab):
-         raise Rs232Error("Akkutyp „%s“ braucht Firmware %s oder neuer" % (self._typ(g)["name"], ab))
+         raise Rs232Error(_j(12) % (self._typ(g)["name"], ab))
       self._vormerken(kanal, "typ", g)
 
    def write_AnzZellen(self, kanal, n):
       if int(n) > 1:
-         raise Rs232Error("Das MC3000 lädt einen Akku je Schacht")
+         raise Rs232Error(_j(31))
 
    def write_CNenn(self, kanal, ah):
       self._vormerken(kanal, "nenn", int(round(float(ah) * 1000)))
@@ -771,15 +776,15 @@ class Mc3000Treiber(object):
       app = next((a for a, c in treiberdatei.PROGRAMM_APP.items() if c == programm), None)
       ba = t.get("betriebsarten") or {}
       if app not in ba:
-         raise Rs232Error("Programm „%s“ gibt es beim MC3000 für %s nicht" % (dict_programme.get(programm, programm), t["name"]))
+         raise Rs232Error(_de("programm_fehlt") % (dict_programme.get(programm, programm), t["name"]))
       ni = t["app"] in ("nimh", "nicd", "eneloop")
       li = t["app"] in ("liion", "lifepo4", "li435", "lto")
       nenn = int(werte.get("nenn", 0))
       ilad = int(werte.get("ilad", 0)); ientl = int(werte.get("ientl", 0))
       if app != "entladen" and not ilad:
-         raise Rs232Error("Ladestrom fehlt")
+         raise Rs232Error(_j(78))
       if app in ("entladen", "test", "zyklisch") and not ientl:
-         raise Rs232Error("Entladestrom fehlt")
+         raise Rs232Error(_j(39))
       ilad = ilad or 50; ientl = ientl or 50
       kap = 0
       if nenn:
@@ -809,7 +814,7 @@ class Mc3000Treiber(object):
          raise Rs232Error(grenz)
       if werte.get("trickle"):
          if not ni or t.get("ohne_erhaltung"):
-            raise Rs232Error("Erhaltungsladung nur für NiMH/NiCd/Eneloop")
+            raise Rs232Error(_j(42))
          p["trickle"] = min(int(werte["trickle"]) // 10 * 10, TRICKLE_MAX_MA)
          p["trickle_zeit"] = 1
       return p
@@ -822,14 +827,14 @@ class Mc3000Treiber(object):
       lo, hi = [int(x) for x in tg.get("temp_abschaltung", [20, 70])]
       c = int(tg.get("temp_abschaltung_vorgabe", 45))
       if not lo <= c <= hi:
-         raise Rs232Error("Abschalttemperatur %d °C außerhalb %d–%d °C" % (c, lo, hi))
+         raise Rs232Error(_j(9) % (c, lo, hi))
       if self.t_einheit == EINHEIT_C:
          return c
       if self.t_einheit == EINHEIT_F:
          f = c_nach_f_ab(c)
          f_lo, f_hi = int(math.ceil(lo * 9.0 / 5.0 + 32.0 - 1e-9)), c_nach_f_ab(hi)
          if not f_lo <= f <= f_hi:      # z. B. 20 °C → 68 °F, unter 68 °F wäre AUS / below 68 °F would be OFF
-            raise Rs232Error("Abschalttemperatur %d °F außerhalb %d–%d °F" % (f, f_lo, f_hi))
+            raise Rs232Error(_j(10) % (f, f_lo, f_hi))
          return f
       raise Rs232Error(EINHEIT_UNBEKANNT_TEXT)
 
@@ -841,14 +846,14 @@ class Mc3000Treiber(object):
       if "typ" not in werte:
          werte["typ"] = self.messung(kanal)["typ"]
       if self.messung(kanal, frisch=True)["zustand"] in (1, 2, 3):
-         raise Rs232Error("Schacht %d arbeitet noch – erst beenden" % kanal)
+         raise Rs232Error(_j(97) % kanal)
       p = self.programmsatz(kanal, programm, werte)
       if self.art == "usb":
          if self.programm(kanal, frisch=True).get("busy"):
-            raise Rs232Error("Schacht %d ist belegt – erst beenden" % kanal)
+            raise Rs232Error(_j(99) % kanal)
          # Mac-App 0.8.8 (M1): bis der Rückvergleich stimmt, ist der Start dieses Schachts gesperrt
          # 0.8.8 (M1): start of this slot is locked until the read-back matches
-         self._startsperre[kanal] = "Schacht %d: Programm wird noch geschrieben bzw. geprüft – nicht starten." % kanal
+         self._startsperre[kanal] = _de("schreibt_noch") % kanal
          self._soll.pop(kanal, None)
          fehler = None
          try:
@@ -871,7 +876,7 @@ class Mc3000Treiber(object):
             q = self.tr.austausch([r1, r2], PROGRAMM_SCHREIBEN, True, float(self.ble.get("programm_pause_ms", 50)) / 1000.0)
          q = ble_pruefen(q, PROGRAMM_SCHREIBEN)
          if q[2] != maske:
-            raise Rs232Error("Quittung für falschen Schacht (Maske %d)" % q[2])
+            raise Rs232Error(_j(96) % q[2])
          # Kein Selbststart (selbststart_nach_programm = false) / no self-start
       werte["nenn"] = werte.get("nenn", 0)
       if self.art != "usb":
@@ -889,8 +894,7 @@ class Mc3000Treiber(object):
       try:
          ist = self.programm(kanal, frisch=True)
       except Rs232Error as e:
-         text = "Schacht %d: Programm ließ sich nach dem Schreiben nicht zurücklesen (%s) – nicht starten." % (
-            kanal, fehler or e)
+         text = _de("nicht_lesbar") % (kanal, fehler or e)
          self._startsperre[kanal] = text
          raise Rs232Error(text)
       ab = programm_vergleich(p, ist)
@@ -914,11 +918,10 @@ class Mc3000Treiber(object):
       try:
          ist = self.programm(k, frisch=True)
       except Rs232Error as e:
-         return "fremd", "Schacht %d (Programm nicht lesbar: %s)" % (k, e)
+         return "fremd", _de("fremd_nicht_lesbar") % (k, e)
       if soll is None:
          t = self._typ(ist.get("typ"))
-         return "fremd", "Schacht %d (fremdes Programm, nicht von dieser App geschrieben: %s)" % (
-            k, (t or {}).get("name", "Typ %s" % ist.get("typ")))
+         return "fremd", _de("fremd") % (k, (t or {}).get("name", _de("typ_n") % ist.get("typ")))
       ab = programm_vergleich(soll, ist)
       if ab:
          return "falsch", NICHT_UEBERNOMMEN_TEXT % (k, ", ".join(ab))
@@ -943,10 +946,9 @@ class Mc3000Treiber(object):
       ni = t["app"] in ("nimh", "nicd", "eneloop", "nizn", "ram")
       li = t["app"] in ("liion", "lifepo4", "li435", "lto", "naion")
       if ni and u > 2.0:
-         return "Schacht %d: %s V paßt nicht zu %s (über 2,0 V – Lithium-Akku eingelegt?)" % (kanal, _z(u), t["name"])
+         return _de("ruhe_hoch") % (kanal, _z(u), t["name"])
       if li and 0.3 < u < 2.0 and not self.leer_unsicher(kanal, m):
-         return "Schacht %d: %s V paßt nicht zu %s (unter 2,0 V – tiefentladen oder Ni-Akku?)" % (
-            kanal, _z(u), t["name"])
+         return _de("ruhe_tief") % (kanal, _z(u), t["name"])
       return ""
 
    # USB: Start/Stopp betrifft alle bereiten Schächte / USB start/stop affects all ready slots
@@ -959,7 +961,7 @@ class Mc3000Treiber(object):
          if w:
             warn.append(w)
       if self.art != "usb":
-         return ("Achtung:\n• " + "\n• ".join(warn) + "\nTrotzdem starten?") if warn else ""
+         return (_de("achtung") + "\n• ".join(warn) + _de("trotzdem")) if warn else ""
       andere = []
       for k in range(1, self.b.kanaele + 1):
          try:
@@ -968,33 +970,29 @@ class Mc3000Treiber(object):
             continue
          if starten and self.leer_unsicher(k, m):
             # Mac-App 0.8.8 (M3): per USB meldet ein leerer Schacht ≈ 1 V / an empty slot reports ≈ 1 V over USB
-            warn.append("Schacht %d möglicherweise leer (%s V ohne Strom – per USB meldet auch ein leerer Schacht "
-                        "etwa 1 V)" % (k, _z(m["u"] / 1000.0)))
+            warn.append(_de("leer_lang") % (k, _z(m["u"] / 1000.0)))
             if k != kanal:
-               andere.append("Schacht %d (möglicherweise leer)" % k)
+               andere.append(_de("leer") % k)
             continue
          if k == kanal:
             continue
          if starten and m["zustand"] == 0 and m["u"] >= 200:
             art, text = self._fremd_oder_falsch(k)
-            andere.append(text if art == "fremd" else "Schacht %d (Akku eingelegt, bereit)" % k)
+            andere.append(text if art == "fremd" else _de("bereit") % k)
             w = self.ruhe_warnung(k, m)
             if w:
                warn.append(w)
          if not starten and m["zustand"] in (1, 2, 3):
-            andere.append("Schacht %d (läuft)" % k)
+            andere.append(_de("laeuft") % k)
       if starten:
-         t = ("Über USB startet das MC3000 immer ALLE bereiten Schächte gleichzeitig – einzeln geht es nur per "
-              "Bluetooth.\n")
-         t += ("Mit Schacht %d starten auch: %s.\n" % (kanal, ", ".join(andere))) if andere else \
-            "Zur Zeit ist kein anderer Schacht bereit.\n"
+         t = _de("usb_start_alle") + "\n"
+         t += (_de("starten_auch") % (kanal, ", ".join(andere)) if andere else _de("keiner_bereit")) + "\n"
          if warn:
-            t += "Achtung:\n• " + "\n• ".join(warn) + "\n"
+            t += _de("achtung") + "\n• ".join(warn) + "\n"
       else:
-         t = "Über USB stoppt das MC3000 immer ALLE Schächte gleichzeitig.\n"
-         t += ("Mit Schacht %d stoppen auch: %s.\n" % (kanal, ", ".join(andere))) if andere else \
-            "Zur Zeit läuft kein anderer Schacht.\n"
-      return t + "Fortfahren?"
+         t = _de("usb_stopp_alle") + "\n"
+         t += (_de("stoppen_auch") % (kanal, ", ".join(andere)) if andere else _de("keiner_laeuft")) + "\n"
+      return t + _de("fortfahren")
 
    def usb_bestaetigen(self):
       self._usb_ok_bis = time.monotonic() + USB_BESTAETIGUNG_S
@@ -1005,7 +1003,7 @@ class Mc3000Treiber(object):
       if self.art == "usb":
          # Start nur nach Rückfrage; Stopp immer (Sicherheitsabbruch geht vor) / start only when confirmed; stop always
          if aktion and time.monotonic() > self._usb_ok_bis:
-            raise Rs232Error("USB-Start startet alle bereiten Schächte – bitte in der App bestätigen")
+            raise Rs232Error(_j(106))
          self._usb_ok_bis = 0.0
          if aktion:
             # Mac-App 0.8.8 (M1/2): vor dem Start alle bereiten Schächte mit dem gemerkten Stand vergleichen; ein von
@@ -1035,8 +1033,7 @@ class Mc3000Treiber(object):
             # 0.8.8 (M5): after "done" or an error stop first – no automatic stop
             z = self.messung(kanal, frisch=True)["zustand"]
             if z == 4 or z >= 128:
-               raise Rs232Error("Schacht %d ist %s – erst stoppen (am Gerät oder mit Stopp), dann neu starten." % (
-                  kanal, "fertig" if z == 4 else "im Fehlerzustand"))
+               raise Rs232Error(_j(98) % (kanal, _de("fertig") if z == 4 else _de("fehlerzustand")))
          self._austausch(STARTEN if aktion else STOPPEN, bytes([1 << (kanal - 1)]))
       self._mess.clear()
 
@@ -1070,16 +1067,16 @@ class Mc3000Treiber(object):
       """Systemeinstellungen des Geräts lesen (nur Bluetooth, erst ab der Firmware aus der Treiberdatei).
       reads the device's system settings (Bluetooth only, from the firmware named in the driver file)."""
       if self.art != "ble":
-         raise Rs232Error("Grunddaten nur per Bluetooth")
+         raise Rs232Error(_j(48))
       if self.fw < fw_zahl(self.ble.get("system_ab_fw", "1.14")):
-         raise Rs232Error("Grunddaten erst ab Firmware %s" % self.ble.get("system_ab_fw", "1.14"))
+         raise Rs232Error(_j(47) % self.ble.get("system_ab_fw", "1.14"))
       r = self._austausch(GRUNDDATEN)
       return dict(t_einheit=r[2], ton=r[3], display=r[4], schoner=r[5], luefter=r[6], u_eingang_min=_u16(r, 7))
 
    def werksreset(self, bestaetigt=False):
       """Nur mit bestaetigt=True (Rückfrage in der App). / only with bestaetigt=True."""
       if self.art != "ble" or self.fw < fw_zahl(self.ble.get("system_ab_fw", "1.14")):
-         raise Rs232Error("Werksreset nur per Bluetooth ab Firmware 1.14")
+         raise Rs232Error(_j(111))
       r = self._austausch(WERKSRESET, b"", True, bestaetigt=bestaetigt)
       return r[2] == 1
 
@@ -1102,9 +1099,9 @@ class Mc3000Treiber(object):
       code = self.b.typ_nach_app(kanal.AKTyp)
       t = self._typ(code) if code is not None else None
       if t is None:
-         return "Das %s kennt den Akkutyp „%s“ nicht.\n" % (self.b.name, dict_akku_typ.get(kanal.AKTyp, "?"))
+         return _de("typ_unbekannt") % (self.b.name, dict_akku_typ.get(kanal.AKTyp, "?")) + "\n"
       if kanal.AnzZellen and kanal.AnzZellen > 1:
-         m += "Das MC3000 lädt einen Akku je Schacht (eingestellt: %d Zellen).\n" % kanal.AnzZellen
+         m += _de("ein_akku") % kanal.AnzZellen + "\n"
       # Mac-App 0.8.8 (M1): Startsperre nach mißlungenem Rückvergleich / start lock after a failed read-back
       if self._startsperre.get(nr):
          m += self._startsperre[nr] + "\n"
@@ -1118,33 +1115,33 @@ class Mc3000Treiber(object):
          if ist is not None:
             ti = self._typ(ist.get("typ"))
             if ti is None:
-               m += "Im Gerät steht ein unbekannter Akkutyp (%s) – Programm neu schreiben.\n" % ist.get("typ")
+               m += _de("geraet_unbekannt") % ist.get("typ") + "\n"
             else:
                if ti["code"] != t["code"]:
-                  m += "Im Gerät steht %s, gewählt ist %s – Programm neu schreiben.\n" % (ti["name"], t["name"])
+                  m += _de("geraet_anders") % (ti["name"], t["name"]) + "\n"
                g = spannung_grenzen_fehler(ti, ist)
                if g:
-                  m += "Programm im Gerät: %s.\n" % g
+                  m += _de("programm_geraet") % g + "\n"
       u = float(getattr(kanal, "UMess", 0) or 0)
       if u > 5.0:
-         m += "Spannung über 5,0 V – unzulässig.\n"
+         m += _de("ueber_5v") + "\n"
       if u and u > float(t.get("u_lade_max", 5.0)) + 0.05:
-         m += "Akkuspannung %s V über dem Ladeschluß von %s.\n" % (_z(u), t["name"])
+         m += _de("ueber_ladeschluss") % (_z(u), t["name"]) + "\n"
       kd = self.daten.get("kanaele", {})
       lo, hi = (kd.get("kapazitaet") or [[0.1, 50.0]])[0]
       if kanal.CNenn and not lo - 1e-9 <= kanal.CNenn <= hi + 1e-9:
-         m += "Nennkapazität außerhalb %s–%s Ah.\n" % (_z(float(lo)), _z(float(hi)))
-      for wert, art, laden in ((kanal.ILad, "Ladestrom", True), (kanal.IEntl, "Entladestrom", False)):
+         m += _j(89) % (_z(float(lo)), _z(float(hi))) + "\n"
+      for wert, art, laden in ((kanal.ILad, _de("f_ilad"), True), (kanal.IEntl, _de("f_ientl"), False)):
          if not wert:
             continue
          if wert < 0.05 - 1e-6:
-            m += "%s unter 0,05 A.\n" % art
+            m += _de("unter_005") % art + "\n"
          g = self.kanalgrenze(nr, 0, laden)
          if wert > g + 0.0005:
-            m += "%s größer %s A.\n" % (art, _z(g))
+            m += _de("groesser") % (art, _z(g)) + "\n"
       un = float(t.get("u_nenn", 1200)) / 1000.0
       if kanal.ILad and un * kanal.ILad > 50.0:
-         m += "Ladeleistung über 50 W.\n"
+         m += _de("ladeleistung") + "\n"
       # Mac-App 0.8.8 (S22): Ladeleistung aller Schächte zusammen (leistung_gemeinsam, 50 W) – dieser Schacht mit
       # u_lade_max × Ladestrom (vorsichtig), die übrigen mit der gemessenen Ladeleistung
       # 0.8.8 (S22): charging power of all slots together – this slot with u_lade_max × current, others measured
@@ -1156,7 +1153,7 @@ class Mc3000Treiber(object):
             if k != nr and z and z[1]["zustand"] == 1:
                p += z[1]["u"] / 1000.0 * z[1]["i"] / 1000.0
          if p > float(lg["va"]) + 0.01:
-            m += "Ladeleistung aller Schächte zusammen %s W über %s W.\n" % (_z(round(p, 1)), _z(float(lg["va"])))
+            m += _de("ladeleistung_alle") % (_z(round(p, 1)), _z(float(lg["va"]))) + "\n"
       if kanal.IEntl:
          p = un * kanal.IEntl
          for k in range(1, self.b.kanaele + 1):
@@ -1165,7 +1162,7 @@ class Mc3000Treiber(object):
                p += z[1]["u"] / 1000.0 * z[1]["i"] / 1000.0
          wmax = float(kd.get("entladeleistung_gemeinsam_w", 15.0))
          if p > wmax + 0.01:
-            m += "Entladeleistung aller Schächte zusammen %s W über %s W.\n" % (_z(round(p, 1)), _z(wmax))
+            m += _de("entladeleistung_alle") % (_z(round(p, 1)), _z(wmax)) + "\n"
       return m
 
 
@@ -1180,11 +1177,11 @@ def spannung_grenzen_fehler(t, p, app=None):
    umax = int(round(float(t.get("u_lade_max", 0)) * 1000))
    umin = int(round(float(t.get("u_entl_min", 0)) * 1000))
    if ul and umax and ul > umax:
-      m.append("Ladeschluß %s V über %s V (Höchstwert für %s)" % (_z(ul / 1000.0), _z(umax / 1000.0), t["name"]))
+      m.append(_j(77) % (_z(ul / 1000.0), _z(umax / 1000.0), t["name"]))
    if ue and umin and ue < umin:
-      m.append("Entladeschluß %s V unter %s V (Mindestwert für %s)" % (_z(ue / 1000.0), _z(umin / 1000.0), t["name"]))
+      m.append(_j(38) % (_z(ue / 1000.0), _z(umin / 1000.0), t["name"]))
    if ul and ue and ue >= ul:
-      m.append("Entladeschluß %s V nicht unter dem Ladeschluß %s V" % (_z(ue / 1000.0), _z(ul / 1000.0)))
+      m.append(_j(37) % (_z(ue / 1000.0), _z(ul / 1000.0)))
    return "; ".join(m)
 
 

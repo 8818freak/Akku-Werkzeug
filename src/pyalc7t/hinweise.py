@@ -6,16 +6,25 @@
 # Settings "notifications and reminders": notifications per kind on/off, optional sound (local system sounds),
 # storage reminder per chemistry in days, ageing warning thresholds.
 #
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import os
 
+from . import texte as T
+
 NAME = "pyalc7t"
-ARTEN = (("fertig", "Kanal fertig bzw. beendet"), ("fehler", "Fehler, Warnung, Verbindung verloren"),
-         ("erinnerung", "Erinnerungen (Lagerladung, Aufgaben, Selbstentladung/LSD)"))
-TOENE = ("Glass", "Ping", "Pop", "Purr", "Hero", "Submarine", "Funk", "Tink", "Morse", "Bottle", "Frog", "Sosumi", "Basso", "Blow")
+# Mac-App 0.9.3.1: Anzeigenamen über den Katalog [c_hinweise] art_* / fam_* (Abruf beim Anzeigen)
+# 0.9.3.1: display names via the catalogue [c_hinweise] art_* / fam_* (fetched when shown)
+ARTEN = (("fertig", "c_hinweise.art_fertig"), ("fehler", "c_hinweise.art_fehler"),
+         ("erinnerung", "c_hinweise.art_erinnerung"))
+# Namen der macOS-Systemtöne (Dateinamen in /System/Library/Sounds) / names of the macOS system sounds (file names)
+TOENE = T.kennung(("Glass", "Ping", "Pop", "Purr", "Hero", "Submarine", "Funk", "Tink", "Morse", "Bottle", "Frog",
+                   "Sosumi", "Basso", "Blow"))
+TON_VORGABE = T.kennung("Glass")
 # Familien wie erinnerung.familie / families as erinnerung.familie
-FAMILIEN = (("nimh", "NiMH"), ("lsd", "NiMH mit geringer Selbstentladung (LSD)"), ("nicd", "NiCd"),
-            ("blei", "Blei/AGM"), ("liion", "Li-Ion"), ("lipo", "LiPo"), ("lifepo4", "LiFePO4"), ("nizn", "NiZn"),
-            ("lto", "LTO (Lithiumtitanat)"))
+FAMILIEN = (("nimh", "c_hinweise.fam_nimh"), ("lsd", "c_hinweise.fam_lsd"), ("nicd", "c_hinweise.fam_nicd"),
+            ("blei", "c_hinweise.fam_blei"), ("liion", "c_hinweise.fam_liion"), ("lipo", "c_hinweise.fam_lipo"),
+            ("lifepo4", "c_hinweise.fam_lifepo4"), ("nizn", "c_hinweise.fam_nizn"), ("lto", "c_hinweise.fam_lto"))
 
 
 def _get(schl, vorgabe):
@@ -59,8 +68,8 @@ def ton():
    """Name des System-Tons oder "" (kein Ton). / system sound name or ""."""
    if not bool(_get("mitteilungen_ton", True)):
       return ""
-   t = str(_get("mitteilungen_tonname", "Glass") or "Glass")
-   return t if t in TOENE else "Glass"
+   t = str(_get("mitteilungen_tonname", TON_VORGABE) or TON_VORGABE)
+   return t if t in TOENE else TON_VORGABE
 
 
 def setzen(an=None, arten=None, mit_ton=None, tonname=None):
@@ -81,11 +90,14 @@ def ton_probe(name):
    """Ton einmal abspielen (lokal, /System/Library/Sounds), ohne auf das Ende zu warten.
       Plays the sound once (local, /System/Library/Sounds) without waiting for it to end."""
    p = "/System/Library/Sounds/%s.aiff" % name
+   from . import plattform as _P
+   if not _P.nach_aussen("ton", name):          # Mac-App 0.9.3.1: nie im Testlauf / never in a test run
+      return
    if os.path.exists(p):
       import subprocess
       try:
          subprocess.Popen(["afplay", p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-      except Exception:
+      except (OSError, ValueError):
          pass
 
 
@@ -119,46 +131,45 @@ def Dialog(parent=None):
          """Legt Mitteilungen, Lager-Erinnerung und Alterungswarnung mit den aktuellen Werten an.
             Creates notifications, storage reminder and ageing warning with the current values."""
          super().__init__(parent)
-         self.setWindowTitle("Mitteilungen und Erinnerungen")
+         self.setWindowTitle(T.t("c_hinweise.titel"))
          lay = QtWidgets.QVBoxLayout(self)
-         g = QtWidgets.QGroupBox("Mitteilungen (Mitteilungszentrale, lokal – kein Netz)")
+         g = QtWidgets.QGroupBox(T.t("c_hinweise.mitteilungen_gruppe"))
          gl = QtWidgets.QVBoxLayout(g)
-         self.an = QtWidgets.QCheckBox("Mitteilungen anzeigen"); self.an.setChecked(mitteilungen_an())
+         self.an = QtWidgets.QCheckBox(T.t("c_hinweise.anzeigen")); self.an.setChecked(mitteilungen_an())
          gl.addWidget(self.an)
          self.arten = {}
          d = _get("mitteilungen_arten", {}) or {}
          for k, t in ARTEN:
-            c = QtWidgets.QCheckBox(t); c.setChecked(bool(d.get(k, True)) if isinstance(d, dict) else True)
+            c = QtWidgets.QCheckBox(T.t(t)); c.setChecked(bool(d.get(k, True)) if isinstance(d, dict) else True)
             c.setContentsMargins(20, 0, 0, 0); gl.addWidget(c); self.arten[k] = c
          zt = QtWidgets.QHBoxLayout()
-         self.mit_ton = QtWidgets.QCheckBox("mit Ton:"); self.mit_ton.setChecked(bool(_get("mitteilungen_ton", True)))
+         self.mit_ton = QtWidgets.QCheckBox(T.t("c_hinweise.mit_ton")); self.mit_ton.setChecked(bool(_get("mitteilungen_ton", True)))
          self.tonname = QtWidgets.QComboBox(); self.tonname.addItems(TOENE)
-         self.tonname.setCurrentText(str(_get("mitteilungen_tonname", "Glass") or "Glass"))
-         probe = QtWidgets.QPushButton("Anhören"); probe.clicked.connect(lambda: ton_probe(self.tonname.currentText()))
+         self.tonname.setCurrentText(str(_get("mitteilungen_tonname", TON_VORGABE) or TON_VORGABE))
+         probe = QtWidgets.QPushButton(T.t("c_hinweise.anhoeren_knopf")); probe.clicked.connect(lambda: ton_probe(self.tonname.currentText()))
          zt.addWidget(self.mit_ton); zt.addWidget(self.tonname); zt.addWidget(probe); zt.addStretch(1)
          gl.addLayout(zt)
          self.an.toggled.connect(self._grau); self.mit_ton.toggled.connect(self._grau)
          lay.addWidget(g)
 
-         g2 = QtWidgets.QGroupBox("Lager-Erinnerung je Zellchemie (Tage unbenutzt bis „nachladen bzw. auf Lagerspannung“)")
+         g2 = QtWidgets.QGroupBox(T.t("c_hinweise.lager_gruppe"))
          f2 = QtWidgets.QFormLayout(g2)
          self.tage = {}
          for k, t in FAMILIEN:
-            s = QtWidgets.QSpinBox(); s.setRange(0, 1095); s.setSuffix(" Tage")
+            s = QtWidgets.QSpinBox(); s.setRange(0, 1095); s.setSuffix(T.t("c_hinweise.tage_suffix"))
             std = ERI.INTERVALLE.get((k, False), ERI.INTERVALLE[("nimh", False)])[0]
-            s.setSpecialValueText("Standard (%d Tage)" % std)
-            s.setValue(lager_tage(k)); f2.addRow(t + ":", s); self.tage[k] = s
-         hin = QtWidgets.QLabel("Gilt für Akkus mit „automatisch“; ein Intervall am Akku oder Akkutyp geht vor. "
-                                "Liegt ein Akku leer, erinnert die App früher (Tiefentladeschutz).")
+            s.setSpecialValueText(T.t("c_hinweise.standard_tage", n=std))
+            s.setValue(lager_tage(k)); f2.addRow(T.t("c_hinweise.familie_zeile", name=T.t(t)), s); self.tage[k] = s
+         hin = QtWidgets.QLabel(T.t("c_hinweise.lager_hinweis"))
          hin.setWordWrap(True); hin.setStyleSheet("color: gray"); f2.addRow(hin)
          lay.addWidget(g2)
 
-         g3 = QtWidgets.QGroupBox("Alterungswarnung (Lebenslauf, Kachel, Akku-Seite)")
+         g3 = QtWidgets.QGroupBox(T.t("c_hinweise.alterung_gruppe"))
          f3 = QtWidgets.QFormLayout(g3)
          sk, sr = VER.schwellen()
-         self.sk = QtWidgets.QSpinBox(); self.sk.setRange(30, 100); self.sk.setSuffix(" % der Nennkapazität"); self.sk.setValue(int(round(sk)))
-         self.sr = QtWidgets.QSpinBox(); self.sr.setRange(10, 500); self.sr.setSuffix(" % Anstieg"); self.sr.setValue(int(round(sr)))
-         f3.addRow("Kapazität unter:", self.sk); f3.addRow("Innenwiderstand gestiegen um mehr als:", self.sr)
+         self.sk = QtWidgets.QSpinBox(); self.sk.setRange(30, 100); self.sk.setSuffix(T.t("c_hinweise.nenn_suffix")); self.sk.setValue(int(round(sk)))
+         self.sr = QtWidgets.QSpinBox(); self.sr.setRange(10, 500); self.sr.setSuffix(T.t("c_hinweise.anstieg_suffix")); self.sr.setValue(int(round(sr)))
+         f3.addRow(T.t("c_hinweise.kapazitaet_unter"), self.sk); f3.addRow(T.t("c_hinweise.ri_gestiegen"), self.sr)
          lay.addWidget(g3)
          bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
          bb.accepted.connect(self.ok); bb.rejected.connect(self.reject)

@@ -26,6 +26,7 @@ import serial
 from .alccore import *
 from .alcrs232 import Rs232Error, _rohlog
 from . import treiberdatei
+from . import texte as _T   # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 
 SOH, EOT, ETX, ACK = 0x01, 0x04, 0x03, 0x06
 SCHREIBBEFEHLE = "FTPISAM"           # Großbuchstaben, die etwas im Gerät ändern / letters that change the device
@@ -41,15 +42,15 @@ def messwert_lesen(text):
    ihre Deutung am Gerät nicht geklärt ist (Prüfpunkt „praefix-20v“) – lieber kein Meßwert als ein falscher.
    parse the "w" reply with fixed width (5 digits each); prefixed records are rejected until verified."""
    if not text:
-      raise ValueError("leere Meßwertantwort")
+      raise ValueError(_T.t("vm093j.fe_116", "de"))
    st = text[0]
    if st not in ZUSTAENDE_W:
-      raise ValueError("Meßwertantwort mit unbekanntem Zustand: %r" % text)
+      raise ValueError(_T.t("vm093j.fe_086", "de") % repr(text))
    teile = text[1:].split(",")
    if any(t[:1] in (":", "@") for t in teile) or text[1:2] in (":", "@"):
-      raise ValueError("Meßwertsatz mit Präfix verworfen (Deutung offen, Prüfpunkt praefix-20v): %r" % text)
+      raise ValueError(_T.t("vm093j.fe_087", "de") % repr(text))
    if len(teile) != 3 or not all(len(t) == 5 and t.isdigit() for t in teile):
-      raise ValueError("Meßwertsatz nicht in fester Breite (3 × 5 Ziffern), verworfen: %r" % text)
+      raise ValueError(_T.t("vm093j.fe_088", "de") % repr(text))
    return st, int(teile[0]), int(teile[1]), int(teile[2])
 
 
@@ -123,7 +124,7 @@ class AlmTreiber(object):
          self._offen = True
          time.sleep(0.2)
       except Exception:
-         raise Rs232Error("Kann serielle Schnittstelle " + str(self.__device__) + " nicht öffnen")
+         raise Rs232Error(_T.t("vm093j.fe_208", "de") % self.__device__)
 
    def close(self):
       """Schnittstelle schließen; gilt danach immer als geschlossen. / closes the port; it always counts as closed then."""
@@ -131,7 +132,7 @@ class AlmTreiber(object):
          if self.ser is not None:
             self.ser.close()
       except Exception:
-         raise Rs232Error("Kann serielle Schnittstelle nicht schließen")
+         raise Rs232Error(_T.t("vm093j.fe_070", "de"))
       finally:
          self._offen = False
 
@@ -152,7 +153,7 @@ class AlmTreiber(object):
          if b < 0x20 and b != ACK:
             continue                   # Steuerzeichen überlesen (auch ein führendes 02) / skip control chars
          text.append(b)
-      raise Rs232Error("Timeout beim Lesen von serieller Schnittstelle")
+      raise Rs232Error(_T.t("vm093j.fe_100", "de"))
 
    def anfrage(self, befehl, parameter="", schreiben=False, frist=None, versuche=2):
       """Befehl senden. Lesen: Antworttext ohne ETX; Schreiben: True bei 06 03.
@@ -170,7 +171,7 @@ class AlmTreiber(object):
             raise Rs232Error(sammlungen.sperrtext(self.b, self.seriennummer))
       rahmen = bytes([SOH]) + (befehl + parameter).encode("ascii") + bytes([EOT])
       frist = frist or self.ANTWORT_S
-      letzter = "keine Antwort"
+      letzter = _T.t("c_treiber_alm.keine_antwort", "de")
       for versuch in range(versuche):
          t0 = time.monotonic()
          try:
@@ -180,7 +181,7 @@ class AlmTreiber(object):
          try:
             self.ser.write(rahmen)
          except Exception:
-            raise Rs232Error("Kann nicht auf serielle Schnittstelle schreiben")
+            raise Rs232Error(_T.t("vm093j.fe_068", "de"))
          try:
             text, roh = self._lesen_bis_etx(frist)
          except Rs232Error as e:
@@ -193,11 +194,11 @@ class AlmTreiber(object):
                self._letzter_schreib = time.monotonic()
                if text[:1] == bytes([ACK]):
                   return True
-               letzter = "keine Bestätigung (Antwort %r)" % text
+               letzter = _T.t("c_treiber_alm.keine_bestaetigung", "de") % text
             else:
                return text.decode("latin-1").rstrip(" ")
          time.sleep(0.1)
-      raise Rs232Error("Befehl %s: %s" % (befehl, letzter))
+      raise Rs232Error(_T.t("vm093j.fe_024", "de") % (befehl, letzter))
 
    def _waehlen(self, kanal):
       """Kanal vorwählen (K), nur bei mehreren Kanälen. / preselect the channel (K), only with several."""
@@ -214,21 +215,20 @@ class AlmTreiber(object):
       f = self.anfrage("f")
       erlaubt = self.b.erkennung.get("antworten_f", ["A", "E", "F", "L", "T", "W", "Z"])
       if f[:1] not in erlaubt:
-         raise Rs232Error("An der Schnittstelle meldet sich kein ALM (Antwort auf „f“: %r)" % f)
+         raise Rs232Error(_T.t("vm093j.fe_018", "de") % repr(f))
       v = self.anfrage("v", frist=max(0.5, self.ANTWORT_S)).strip()
       var = self.b.variante(v[:1]) if v else None
       if not var:
-         raise Rs232Error("Unbekannte ALM-Kennung „%s“" % v)
+         raise Rs232Error(_T.t("vm093j.fe_108", "de") % v)
       self.variante = v[:1]
       self.kennung = var["name"]
       self.version = ""
       hinweis = ""
       soll = str(self.b.erkennung.get("variante", ""))
       if soll and soll != self.variante:
-         hinweis = ("Eingestellt ist „%s“, das Gerät meldet sich aber als %s (Kennung %s). "
-                    "Bitte in den Einstellungen das passende Modell wählen." % (self.b.name, var["name"], v))
+         hinweis = _T.t("c_treiber_alm.falsches_modell", "de") % (self.b.name, var["name"], v)
       self._kanal = None
-      return dict(kennung=var["name"], version="Kennung %s" % v, modell=var["name"], kanaele=self.b.kanaele,
+      return dict(kennung=var["name"], version=_T.kennung("Kennung %s") % v, modell=var["name"], kanaele=self.b.kanaele,
                   hinweis=hinweis)
 
    def read_ident(self):
@@ -348,7 +348,7 @@ class AlmTreiber(object):
       EN: notes the battery type (it is sent with the program); locked types are refused."""
       g = self.b.typ_nach_app(typ, chemie)
       if g is None:
-         raise Rs232Error("Akkutyp „%s“ kann das %s nicht laden" % (dict_akku_typ.get(typ, typ), self.b.name))
+         raise Rs232Error(_T.t("vm093j.fe_014", "de") % (dict_akku_typ.get(typ, typ), self.b.name))
       self._typ_gesperrt(self.b.typ_nach_code(g))
       self._vormerken(kanal, "typ", g)
 
@@ -356,7 +356,8 @@ class AlmTreiber(object):
       """Mac-App 0.4.0: Akkutyp mit akkutypen[].schreiben_gesperrt – Schreibbefehle auch nach der allgemeinen Freigabe
       gesperrt, bis der Gerätetest die Frage klärt. / type locked for writing even after the general unlock."""
       if t and t.get("schreiben_gesperrt"):
-         raise Rs232Error("%s am %s: %s" % (t.get("name"), self.b.name, t["schreiben_gesperrt"]))
+         raise Rs232Error(_T.t("c_treiber_alm.typ_gesperrt_am", "de", typ=t.get("name"), geraet=self.b.name,
+                                grund=t["schreiben_gesperrt"]))
 
    def write_AnzZellen(self, kanal, n):
       self._vormerken(kanal, "zellen", int(n))
@@ -379,7 +380,7 @@ class AlmTreiber(object):
          if m in modi and kap and abs(a - kap / n) <= max(0.0005, 0.005 * a):
             return "I", "C%d" % n
       if "manuell" not in modi:
-         raise Rs232Error("Das %s kann %s A nicht einstellen (nur %s)" % (self.b.name, _z(a), ", ".join(modi)))
+         raise Rs232Error(_T.t("vm093j.fe_028", "de") % (self.b.name, _z(a), ", ".join(modi)))
       return "I", "M%d" % max(1, int(round(a * 1000)))
 
    def write_Progr(self, kanal, programm):
@@ -387,10 +388,10 @@ class AlmTreiber(object):
       send battery data, current, function and type (P, I, F, T); only when idle."""
       pr = self.b.prog_nach_app(programm)
       if pr is None:
-         raise Rs232Error("Programm wird von diesem Gerät nicht unterstützt")
+         raise Rs232Error(_T.KText("c_treiber_alm.programm_nicht"))
       self._waehlen(kanal)
       if self.anfrage("s").strip()[:1] == "1":
-         raise Rs232Error("Kanal %d arbeitet noch – erst beenden" % kanal)
+         raise Rs232Error(_T.t("vm093j.fe_056", "de") % kanal)
       st = dict(self._st(kanal))
       offen = self._offen_werte.pop(kanal, {})
       st.update(offen)
@@ -405,7 +406,7 @@ class AlmTreiber(object):
       self._typ_gesperrt(t)
       erlaubt = t.get("programme")
       if erlaubt and pr["app"] not in erlaubt:
-         raise Rs232Error("Programm „%s“ ist für %s nicht erlaubt" % (pr["name"], t.get("name")))
+         raise Rs232Error(_T.t("c_treiber_alm.programm_nicht_erlaubt", "de") % (pr["name"], t.get("name")))
       korr = []
       kap10 = int(round(st["kap"] * 100))             # Nennkapazität in 10 mAh / capacity in 10 mAh
       n = stufen(st["zellen"] or 1, t.get("u_nenn", 1200), t.get("stufe_v", 1.2))
@@ -418,7 +419,7 @@ class AlmTreiber(object):
          # one shared current for charge and discharge; for discharge only the discharge current counts
          a = st["ientl"] if pr["app"] == "entladen" else st["ilad"]
          if pr["app"] not in ("laden", "entladen") and st["ientl"] and abs(st["ientl"] - st["ilad"]) > 0.0005:
-            korr.append("ein gemeinsamer Strom für Laden und Entladen: %s A" % _z(a))
+            korr.append(_T.t("c_treiber_alm.gemeinsamer_strom", "de") % _z(a))
          c, p = self.strom_befehl(a, st["kap"])
          self.anfrage(c, p, schreiben=True)
       self.anfrage("F", chr(int(pr["code"])), schreiben=True)
@@ -426,7 +427,7 @@ class AlmTreiber(object):
          # T nur an Geräte mit mehreren Akkutypen (ALMWIN 1.20 schickt T nur an das ALM 7010)
          self.anfrage("T", chr(int(t["code"])), schreiben=True)
       self._stand[kanal] = st
-      self._korrektur[kanal] = ("Hinweis: " + ", ".join(korr)) if korr else ""
+      self._korrektur[kanal] = (_T.t("c_treiber_alm.hinweis", "de") % ", ".join(korr)) if korr else ""
 
    def write_KanAktivieren(self, kanal, aktion):
       """Kanal starten („S 1“, vorgemerkte Werte vorher senden) oder stoppen („S 0“).
@@ -467,47 +468,48 @@ class AlmTreiber(object):
       code = self.b.typ_nach_app(kanal.AKTyp)
       t = self.b.typ_nach_code(code) if code is not None else None
       if t is None:
-         return "Das %s kennt den Akkutyp „%s“ nicht.\n" % (self.b.name, dict_akku_typ.get(kanal.AKTyp, "?"))
+         return _T.t("c_treiber_alm.typ_unbekannt", "de") % (self.b.name, dict_akku_typ.get(kanal.AKTyp, "?")) + "\n"
       if t.get("schreiben_gesperrt"):
          m += "%s: %s\n" % (t.get("name"), t["schreiben_gesperrt"])
       zm = t.get("zellen_max")
       if isinstance(zm, list) and zm:
          zm = zm[min(nr, len(zm)) - 1]
       if zm and kanal.AnzZellen and kanal.AnzZellen > int(zm):
-         m += "Höchstens %d Zellen %s an Kanal %d.\n" % (int(zm), t["name"], nr)
+         m += _T.t("vm093j.fe_049", "de") % (int(zm), t["name"], nr) + "\n"
       umax = dict_akku_uzelle_max.get(kanal.AKTyp, 1.6)
       if kanal.AnzZellen and kanal.UMess > umax * kanal.AnzZellen:
-         m += "Akkuspannung zu hoch.\n"
+         m += _T.t("vm093j.fe_011", "de") + "\n"
       kd = self.b.daten.get("kanaele", {})
       kap = kd.get("kapazitaet")
       if kap and kanal.CNenn:
          lo, hi = kap[min(nr, len(kap)) - 1]
          if not lo - 1e-9 <= kanal.CNenn <= hi + 1e-9:
-            m += "Nennkapazität außerhalb %s–%s Ah.\n" % (_z(float(lo)), _z(float(hi)))
+            m += _T.t("c_treiber_alm.kapazitaet", "de") % (_z(float(lo)), _z(float(hi))) + "\n"
       unenn = getattr(kanal, "UNenn", 0) or 0
       if not unenn and kanal.AnzZellen:
          # Mac-App 0.8.7 (P12): ohne Nennspannung aus Zellen × Zellennennspannung rechnen, damit die Stromstufe
          # (i_stufen) auch dann greift / 0.8.7: without nominal voltage use cells × cell voltage so i_stufen applies
          unenn = int(kanal.AnzZellen) * float(t.get("u_nenn", 1200)) / 1000.0
       smin = kd.get("strom_min")
-      for wert, art, laden in ((kanal.ILad, "Ladestrom", True), (kanal.IEntl, "Entladestrom", False)):
+      for wert, art, laden in ((kanal.ILad, _T.t("c_treiber.ladestrom", "de"), True),
+                                (kanal.IEntl, _T.t("c_treiber.entladestrom", "de"), False)):
          if not wert:
             continue
          if smin and wert < smin[min(nr, len(smin)) - 1] - 1e-6:
-            m += "%s unter dem Mindeststrom des Kanals (%s A).\n" % (art, _z(float(smin[min(nr, len(smin)) - 1])))
+            m += _T.t("vm093j.fe_002", "de") % (art, _z(float(smin[min(nr, len(smin)) - 1]))) + "\n"
          g = self.kanalgrenze(nr, unenn, laden)
          if wert > g + 0.0005:
-            m += "%s größer %s A.\n" % (art, _z(g))
+            m += _T.t("c_treiber_alm.groesser", "de") % (art, _z(g)) + "\n"
          # Über C/1 nur „Super schnell“ mit Temperaturfühler – das stellt man am Gerät ein (PMess4Win bricht ab)
          # above C/1 only "super fast" with a temperature sensor – set at the device (PMess4Win aborts)
          if kanal.CNenn and wert > kanal.CNenn + 0.0005:
-            m += "%s über C/1 – beim ALM nur als „Super schnell“ mit Temperaturfühler, am Gerät einzustellen.\n" % art
+            m += _T.t("c_treiber_alm.ueber_c1", "de") % art + "\n"
       # Mac-App 0.4.1: Entladeleistung (ALM 9010: höchstens 150 W, LogView-Forum) / discharge power limit
       pmax = kd.get("entladeleistung_max_w")
       u_akku = max(float(unenn or 0), float(getattr(kanal, "UMess", 0) or 0))
       if pmax and kanal.IEntl and u_akku * kanal.IEntl > float(pmax) + 0.01:
-         m += "Entladeleistung %s W über %s W – Entladestrom höchstens %s A.\n" % (
-            _z(round(u_akku * kanal.IEntl, 1)), _z(float(pmax)), _z(round(float(pmax) / u_akku, 2)))
+         m += _T.t("c_treiber_alm.entladeleistung", "de") % (
+            _z(round(u_akku * kanal.IEntl, 1)), _z(float(pmax)), _z(round(float(pmax) / u_akku, 2))) + "\n"
       return m
 
 

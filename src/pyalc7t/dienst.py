@@ -11,8 +11,10 @@
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 
+from . import texte as T
 import argparse
 import datetime
+import logging
 import os
 import queue
 import signal
@@ -27,8 +29,13 @@ if __name__ == "__main__" or "pyalc7t.alccore" not in sys.modules:
    os.environ.setdefault("AKKUWERKZEUG_OHNE_QT", "1")
 from .alccore import *
 from . import zustand as Z
+from .protokoll import Drossel as _Drossel
 
-BEISPIEL = """# Dienst-Konfiguration – Mathias Akku-Werkzeug (headless service configuration)
+_plog = logging.getLogger(__name__)    # Mac-App 0.9.3.1: Programmprotokoll / program log
+
+# Dateivorlage (Dienst.toml, zweisprachige Kommentare) – Datenformat, kein Anzeigetext
+# file template (Dienst.toml, bilingual comments) – data format, not a display text
+BEISPIEL = T.kennung("""# Dienst-Konfiguration – Mathias Akku-Werkzeug (headless service configuration)
 # Ab Werk sind alle Schnittstellen aus. Zum Einschalten einwilligung setzen und den Abschnitt auf an = true stellen.
 # All interfaces are off by default.
 
@@ -70,7 +77,7 @@ praefix = "akkuwerkzeug"
 ha_discovery = true
 einheiten = "si"                # "si" = V/A, "milli" = mV/mA
 steuern = false
-"""
+""")
 
 
 def konfig_laden(pfad):
@@ -99,12 +106,12 @@ def konfig_pruefen(dienst, geraete, cfg, einrichtung=False):
    f = []
    schl = {m.schluessel for m in treiber.modelle(True)}
    if not geraete and not einrichtung:      # bei der Browser-Einrichtung dürfen Geräte noch fehlen / may be empty
-      f.append("Kein [[geraet]] eingetragen")
+      f.append(T.t("c_dienst.kein_geraet", "de"))
    for i, g in enumerate(geraete, 1):
       if g.get("modell") not in schl:
-         f.append("Gerät %d: modell „%s“ unbekannt (bekannt: %s)" % (i, g.get("modell"), ", ".join(sorted(schl))))
+         f.append(T.t("c_dienst.modell_unbekannt", "de") % (i, g.get("modell"), ", ".join(sorted(schl))))
       if not g.get("port"):
-         f.append("Gerät %d: port fehlt" % i)
+         f.append(T.t("c_dienst.port_fehlt", "de") % i)
    f += [x for x in S.pruefen(cfg) if not x.startswith("Ohne Einwilligung")]
    return f
 
@@ -159,7 +166,7 @@ class Geraetefaden(threading.Thread):
 
    def __init__(self, nr, eintrag, dienst, melden, oeffnen=None):
       """Merkt Geräteeintrag und Einstellungen; verbunden wird erst in run(). / keeps the device entry and settings; connecting happens in run()."""
-      super().__init__(name="Gerät %d" % nr, daemon=True)
+      super().__init__(name=T.kennung("Gerät %d") % nr, daemon=True)   # Thread-Name / thread name
       from . import plattform
       self.nr = nr
       self.gid = "g%d" % nr
@@ -178,6 +185,26 @@ class Geraetefaden(threading.Thread):
       self.temperatur = {}
       self.befehle = queue.Queue()
       self.lauf = True
+      # Mac-App 0.9.3.1: gleiche Verbindungsmeldung höchstens einmal je Minute / same connection message once a minute
+      self.drossel = _Drossel(60)
+
+   def _melden_gedrosselt(self, text, stufe=logging.WARNING):
+      """Meldung über melden() und ins Protokoll, Wiederholungen derselben Meldung höchstens einmal je Minute
+      (Zahl der unterdrückten wird angehängt). / message via melden() and to the log, repetitions of the same message
+      at most once a minute (number suppressed is appended)."""
+      if not self.drossel.erlaubt(text):
+         return
+      n = self.drossel.wiederholungen(text)
+      zeile = text + ((" (%d× %s / %s)" % ((n,) + T.beide("c_dienst.wiederholt"))) if n else "")
+      _plog.log(stufe, "%s", zeile)
+      self.melden(zeile)
+
+   def _pause(self, sekunden):
+      """Wartet in 0,1-s-Schritten, bricht bei Stopp ab. / waits in 0.1 s steps, stops early on shutdown."""
+      for _ in range(int(sekunden * 10)):
+         if not self.lauf:
+            break
+         time.sleep(0.1)
 
    def _verbinden(self):
       """Öffnet das Gerät über den Treiber (oder die Testöffnung) und liest Kennung und Kanäle.
@@ -229,10 +256,9 @@ class Geraetefaden(threading.Thread):
          if vorgabe in GM.WERTE and g.get("merken") != vorgabe:
             GM.setzen(g["id"], vorgabe)
          elif g.get("merken") is None and g.get("neu"):
-            self.melden("%s: neues Gerät – als eigenes Gerät merken oder Leih-/Testgerät? (Webseite, API "
-                        "geraete/merken oder merken = \"eigen\" in Dienst.toml)" % self.eintrag.get("name", self.gid))
+            self.melden(T.t("c_dienst.neues_geraet", "de") % self.eintrag.get("name", self.gid))
       except Exception as e:
-         self.melden("%s: Gerät merken nicht möglich – %s" % (self.eintrag.get("name", self.gid), e))
+         self.melden(T.t("c_dienst.merken_fehler", "de") % (self.eintrag.get("name", self.gid), e))
 
    def _kanal_lesen(self, k):
       """Liest Meßwerte und Status eines Kanals und führt die Meßdatei. / reads the measurements and status of one channel and keeps the measurement file."""
@@ -248,7 +274,7 @@ class Geraetefaden(threading.Thread):
          from . import letztes_ergebnis as _LE
          _LE.pruefen(_LE.kanal_schluessel(self.nr, k), w.KanStatus, w.AkStatus)
       except Exception:
-         pass
+         _plog.debug("Geraetefaden._kanal_lesen: letztes Ergebnis, im Takt", exc_info=True)
       # Einstellungen seltener lesen (alle 30 s oder beim Statuswechsel) / settings less often
       if time.monotonic() - w.einst_zeit > 30 or w.Progr == PROG_UNKNOWN:
          w.Progr = co.read_Progr(k); w.AKTyp = co.read_AKTyp(k); w.AnzZellen = co.read_AnzZellen(k)
@@ -265,23 +291,29 @@ class Geraetefaden(threading.Thread):
             w.eigener_stopp = False   # Mac-App 0.9.3: neuer Lauf / new run
             self.kurven[k] = []
          except OSError as e:
-            self.fehler = "Meßdatei: %s" % e
+            self.fehler = T.t("c_dienst.messdatei", "de") % e
       if k in self.dateien:
          d = self.dateien[k]
          try:
             from . import fuehler as FU
             fz = FU.fuer_kanal(self.gid, k)
          except Exception:
+            _plog.debug("Geraetefaden._kanal_lesen: Fühler optional, im Takt", exc_info=True)
             fz = None
          d.schreiben(w.UMess, w.IMess, self.temperatur if k == 1 else None, fz)
          self.kurven.setdefault(k, []).append((int(time.monotonic() - d.start), w.UMess, w.IMess))
          w.messwerte.append(["%06d" % int(time.monotonic() - d.start), "%6.3f" % w.UMess, "%5.3f" % w.IMess])
          if len(w.messwerte) > 20000:
             w.messwerte = w.messwerte[::2]
+         # Mac-App 0.9.3.1: zählt das Gerät in dieser Phase nicht (ALC 7000 beim Auffrischen), den gemessenen Strom
+         # selbst aufaddieren (zustand.Ladezaehler) – sonst standen Ladezähler und Restzeit.
+         # 0.9.3.1: if the device does not count in this phase (ALC 7000 when refreshing), add up the measured current
+         # itself – otherwise charge counter and remaining time stood still.
+         c_ah = Z.zaehler_von(w).wert(w.KanStatus == KSTAT_AKTIV, w.IRichtg, w.CMess, w.IMess)
          if w.IRichtg == STRR_ENTLADEN:
-            w.CEntl = w.CMess
+            w.CEntl = c_ah
          else:
-            w.CLad = w.CMess
+            w.CLad = c_ah
          if len(self.kurven[k]) > 4000:
             self.kurven[k] = self.kurven[k][::2]                 # Speicher begrenzen / limit memory
          w.umax = max(getattr(w, "umax", 0.0), w.UMess)
@@ -316,10 +348,10 @@ class Geraetefaden(threading.Thread):
                       (w.akku_nr, w.kanalnummer, prog, w.TStart.strftime("%Y-%m-%d %H:%M"),
                        datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), round(w.CLad, 3), round(w.CEntl, 3),
                        umax, umin, ergebnis, d.pfad, self.nr))
-         akkudb.ereignis(w.akku_nr, w.kanalnummer, "ende", "%s beendet: %s (Dienst ohne Bildschirm)" % (prog, ergebnis),
+         akkudb.ereignis(w.akku_nr, w.kanalnummer, "ende", T.t("vm093e.beendet_dienst", "de") % (prog, ergebnis),
                          self.nr)
       except Exception as e:
-         self.melden("Akkudatenbank: %s" % e)
+         self.melden(T.t("c_dienst.akkudatenbank", "de") % e)
       w.umax, w.umin = 0.0, 99.0
 
    def _befehl(self, k, aktion):
@@ -327,20 +359,20 @@ class Geraetefaden(threading.Thread):
       in the device thread: start only with set program, detected battery and passed start check."""
       w = self.kanaele.get(k)
       if w is None:
-         return False, "Kanal unbekannt"
+         return False, T.t("vm093k.da_001", "de")
       if aktion == "stopp":
          w.eigener_stopp = True    # Mac-App 0.9.3: eigener Stopp / own stop
          self.co.write_KanAktivieren(k, 0)
-         return True, "Stopp gesendet"
+         return True, T.t("vm093k.da_002", "de")
       if w.KanStatus == KSTAT_AKTIV:
-         return True, "Kanal läuft schon"
+         return True, T.t("vm093k.da_003", "de")
       if w.AkStatus != AKSTAT_AKKU_ANG or not w.CNenn or w.Progr in (None, PROG_UNKNOWN):
-         return False, "Kein Akku erkannt oder kein Programm eingestellt"
+         return False, T.t("vm093k.da_004", "de")
       m = self.co.start_pruefen(w)
       if m:
          # Mac-App 0.9.3: Zeilen mit „; “ verbinden – so übersetzt der Katalog jede Zeile
          # 0.9.3: join lines with "; " so the catalogue translates each line
-         return False, "Startprüfung: " + "; ".join(z_.strip() for z_ in m.strip().splitlines() if z_.strip())
+         return False, T.t("vm093i.u_startpruefung", "de") % "; ".join(z_.strip() for z_ in m.strip().splitlines() if z_.strip())
       rf = self.co.start_rueckfrage(k, True) if hasattr(self.co, "start_rueckfrage") else ""
       if rf:
          # Mac-App 0.5.0: MC3000 über USB startet alle Schächte – ohne Rückfrage im Dienst nicht
@@ -348,10 +380,10 @@ class Geraetefaden(threading.Thread):
          # Mac-App 0.8.8: per Bluetooth nur bei einer Warnung (Ruhespannung paßt nicht) – dann ebenfalls nicht
          # 0.8.8: via Bluetooth only with a warning (resting voltage does not fit) – then not either
          if getattr(self.co, "art", "") == "usb":
-            return False, "Über USB startet das Gerät alle bereiten Schächte – im Dienst nur per Bluetooth möglich"
-         return False, "Nicht gestartet – bitte am Programm bestätigen: " + rf.replace("\n", " ").strip()
+            return False, T.t("vm093k.da_005", "de")
+         return False, T.t("vm093k.da_006", "de") % rf.replace("\n", " ").strip()
       self.co.write_KanAktivieren(k, 1)
-      return True, "Start gesendet (%s)" % dict_programme.get(w.Progr, "?")
+      return True, T.t("vm093k.da_007", "de") % dict_programme.get(w.Progr, "?")
 
    def befehl(self, k, aktion, frist=10):
       """Reicht einen Befehl in den Gerätefaden und wartet höchstens frist Sekunden auf (ok, Text).
@@ -361,7 +393,7 @@ class Geraetefaden(threading.Thread):
       try:
          return antwort.get(timeout=frist)
       except queue.Empty:
-         return False, "Zeitüberschreitung"
+         return False, T.t("c_api_texte.zeitueberschreitung", "de")
 
    def abbild(self):
       """Momentaufnahme des Geräts mit allen Kanälen als dict (für Zustand/Webseite). / snapshot of the device with all channels as a dict (for state/web page)."""
@@ -370,22 +402,26 @@ class Geraetefaden(threading.Thread):
       for k, w in sorted(self.kanaele.items()):
          dauer = (time.monotonic() - w.start) if w.start else 0
          c_ah = w.CMess
+         if w.Aufz:          # Mac-App 0.9.3.1: wie CLad/CEntl gezählt (Ladezaehler) / counted as CLad/CEntl
+            c_ah = w.CEntl if w.IRichtg == STRR_ENTLADEN else w.CLad
          rz, rz_ermitteln = None, False
          if w.Aufz:
             try:
                from . import restzeit
                rz, rz_ermitteln = restzeit.fuer_bild(w)     # Mac-App 0.9.3: Anlauf → „wird ermittelt“
             except Exception:
+               _plog.debug("Geraetefaden.abbild: Restzeit optional, im Takt", exc_info=True)
                rz = None
          kan.append(Z.kanal_aus_werten(k, self.verbunden, w.KanStatus, w.AkStatus, w.IRichtg, w.Progr, w.AKTyp,
                                        w.AnzZellen, w.CNenn, w.UMess, w.IMess, c_ah, dauer, rz,
                                        self.temperatur.get("akku") if k == 1 else None, w.akku_nr))
+         Z.vorgang_fertig_setzen(kan[-1], w, self.verbunden)     # Mac-App 0.9.3.1
          # Mac-App 0.9.3: Ergebnis des letzten Vorgangs statt „bereit“ (dauerhaft gemerkt) / last result instead of "ready"
          try:
             from . import letztes_ergebnis as _LE
             _LE.feld_setzen(kan[-1], _LE.kanal_schluessel(self.nr, k), w.KanStatus, w.AkStatus)
          except Exception:
-            pass
+            _plog.debug("Geraetefaden.abbild: Zusatzfeld, im Takt", exc_info=True)
          # Mac-App 0.9.3: Flachkopf-Akku und „aktiv, kein Akku“ → Kontakt-Hinweis (sonst kein Feld, wie bisher)
          # 0.9.3: flat-top battery and "active, no battery" → contact hint (otherwise no field, as before)
          from . import flachkopf as FK
@@ -406,25 +442,27 @@ class Geraetefaden(threading.Thread):
    def run(self):
       """Fadenschleife: verbinden (Wartezeit verdoppelt sich bis 60 s), Befehle zuerst, dann alle Kanäle lesen.
       thread loop: connect (back-off doubles up to 60 s), commands first, then read all channels."""
+      # DE: Mac-App 0.9.3.1: Die Wartezeit wird erst nach einer GELUNGENEN Leserunde zurückgesetzt, und auch nach
+      #     „Verbindung verloren“ wird gewartet. Vorher lief die Schleife ohne Pause, wenn das Verbinden gelang, jedes
+      #     Lesen aber scheiterte, und füllte die Meldungen (Pi-Dienst). Meldungen gedrosselt (_melden_gedrosselt).
+      # EN: 0.9.3.1: the back-off is reset only after a SUCCESSFUL read round, and "connection lost" waits as well.
+      #     Before, the loop ran without a pause when connecting worked but every read failed, flooding the messages.
       warten = 2
       while self.lauf:
          if not self.verbunden:
             try:
                self._verbinden()
-               self.melden("%s: verbunden (%s)" % (self.eintrag.get("name", self.gid), self.kennung))
+               self._melden_gedrosselt(T.t("c_dienst.verbunden", "de") % (self.eintrag.get("name", self.gid), self.kennung),
+                                       logging.INFO)
                self._merken()
-               warten = 2
-            except Exception as e:
+            except Exception as e:     # noqa: BLE001 – jeder Treiberfehler = keine Verbindung / any driver error
                self.fehler = getattr(e, "value", None) or str(e)
-               self.melden("%s: keine Verbindung – %s" % (self.eintrag.get("name", self.gid), self.fehler))
+               self._melden_gedrosselt(T.t("c_dienst.keine_verbindung", "de") % (self.eintrag.get("name", self.gid), self.fehler))
                # Mac-App 0.9.2: bei Stopp in der Wartezeit nicht mehr direkt „return“, sondern die Schleife
                # verlassen – so werden unten offene Meßdateien (z. B. nach Verbindungsverlust) sauber geschlossen.
                # Mac app 0.9.2: on stop during the wait no longer "return" directly but leave the loop – so open
                # measurement files (e.g. after a lost connection) are closed properly below.
-               for _ in range(int(warten * 10)):
-                  if not self.lauf:
-                     break
-                  time.sleep(0.1)
+               self._pause(warten)
                warten = min(60, warten * 2)
                continue
          t0 = time.monotonic()
@@ -442,23 +480,28 @@ class Geraetefaden(threading.Thread):
                try:
                   self.temperatur = self.co.temperaturen() or {}     # im Treiber höchstens alle 30 s / cached 30 s
                except Exception:
+                  _plog.debug("Geraetefaden.run: Temperaturen optional", exc_info=True)
                   self.temperatur = {}
-         except Exception as e:
+         except Exception as e:        # noqa: BLE001 – jeder Lesefehler = Verbindung verloren / any read error
             self.fehler = getattr(e, "value", None) or str(e)
-            self.melden("%s: Verbindung verloren – %s" % (self.eintrag.get("name", self.gid), self.fehler))
+            self._melden_gedrosselt(T.t("c_dienst.verbindung_verloren", "de") % (self.eintrag.get("name", self.gid), self.fehler))
+            _plog.debug("Lesefehler Gerät %s / read error", self.gid, exc_info=True)
             self.verbunden = False
             try:
                self.co.close()
-            except Exception:
-               pass
+            except Exception:          # noqa: BLE001 – Schließen nach Fehler / close after an error
+               _plog.debug("Schließen nach Lesefehler / close after read error", exc_info=True)
+            self._pause(warten)
+            warten = min(60, warten * 2)
             continue
+         warten = 2                    # Leserunde gelungen / read round succeeded
          # Wartezeit bis zur nächsten Runde; Befehle sofort / wait until the next round; commands at once
          while self.lauf and time.monotonic() - t0 < self.intervall:
             if not self.befehle.empty():
                break
             time.sleep(0.05)
       for d in self.dateien.values():
-         d.schliessen("Dienst beendet")
+         d.schliessen(T.t("c_dienst.dienst_beendet_grund", "de"))
       try:
          if self.co:
             self.co.close()
@@ -480,8 +523,12 @@ class Dienst(object):
       # 0.7.0: charging pilot (the service programs nothing; start only if the device setting matches)
       from . import lotse as L, lotse_quelle as LQ
       self.zustand.lotse = LQ.DienstQuelle(self)
+      # Mac-App 0.9.3.1 (Mathias 29.12.2026): wartender Plan, Endstufen-Partner fertig → wie im Programmfenster von
+      # selbst starten (DienstQuelle.auto_starten, gleiche Bedingungen) / 0.9.3.1: waiting plan, partner finished →
+      # start by itself as in the window (same conditions)
       self.zustand.beobachter.append(
-         lambda bild: L.beobachten(bild, lambda: L.aus_dienst(self)) if L.einstellungen()["an"] else None)
+         lambda bild: L.beobachten(bild, lambda: L.aus_dienst(self), self.zustand.lotse.auto_starten)
+         if L.einstellungen()["an"] else None)
       self.verwaltung = S.Verwaltung(self.zustand, cfg, einrichtung)
       self.lauf = False
       self.neu = False                     # Mac-App 0.6.0: Einstellungen neu laden / reload settings
@@ -489,7 +536,7 @@ class Dienst(object):
 
    def _befehl(self, gid, k, aktion):
       f = next((x for x in self.faeden if x.gid == gid), None)
-      return f.befehl(k, aktion) if f else (False, "Gerät unbekannt")
+      return f.befehl(k, aktion) if f else (False, T.t("c_api_texte.geraet_unbekannt", "de"))
 
    def aktualisieren(self):
       self.zustand.setzen([f.abbild() for f in self.faeden],
@@ -517,7 +564,7 @@ class Dienst(object):
       try:
          from . import geraetemerker
          for g in geraetemerker.leih_vergessen():
-            self.melden("%s: Leih-/Testgerät vergessen" % (g.get("name") or g.get("modellname") or g.get("id")))
+            self.melden(T.t("c_api_texte.m_leih_testgeraet_vergessen", "de") % (g.get("name") or g.get("modellname") or g.get("id")))
       except Exception:
          pass
 
@@ -535,20 +582,28 @@ def konfig_fehlertext(pfad, x):
    """Mac-App 0.8.7: Fehlertext für eine fehlende oder kaputte Dienst.toml (DE und EN, Pfad ohne doppelte
    Backslashes). / error text for a missing or broken Dienst.toml (DE and EN, path without doubled backslashes)."""
    if isinstance(x, FileNotFoundError):
-      de = "Keine Konfiguration gefunden: %s" % pfad
-      en = "No configuration found: %s" % pfad
+      k, w = "c_dienst.keine_konfiguration", (pfad,)
    elif isinstance(x, tomllib.TOMLDecodeError):
-      de = "Konfiguration fehlerhaft (%s): %s" % (pfad, x)
-      en = "Configuration invalid (%s): %s" % (pfad, x)
+      k, w = "c_dienst.konfiguration_fehlerhaft", (pfad, x)
    elif isinstance(x, PermissionError):
-      de = "Konfiguration nicht lesbar (keine Berechtigung): %s" % pfad
-      en = "Configuration not readable (no permission): %s" % pfad
+      k, w = "c_dienst.konfiguration_keine_berechtigung", (pfad,)
    else:
-      grund = getattr(x, "strerror", None) or str(x)
-      de = "Konfiguration nicht lesbar (%s): %s" % (pfad, grund)
-      en = "Configuration not readable (%s): %s" % (pfad, grund)
-   return ("%s\n  / %s\nBeispiel anlegen / create an example: --beispiel \"%s\"\n"
-           "Oder im Browser einrichten / or set up in the browser: --einrichtung" % (de, en, pfad))
+      k, w = "c_dienst.konfiguration_nicht_lesbar", (pfad, getattr(x, "strerror", None) or str(x))
+   de, en = (t_ % w for t_ in T.beide(k))
+   # zweisprachige Ausgabe „deutsch / englisch“ wie bisher / bilingual output "German / English" as before
+   return ("%s\n  / %s\n%s / %s: %s \"%s\"\n%s / %s: %s" % ((de, en) + T.beide("c_dienst.beispiel_anlegen") + (
+      T.kennung("--beispiel"), pfad) + T.beide("c_dienst.im_browser_einrichten") + (T.kennung("--einrichtung"),)))
+
+_TICK_DROSSEL = _Drossel(60)
+
+
+def _tick_melden(d, text):
+   """Mac-App 0.9.3.1: dauerhafte Tick-Fehler höchstens einmal je Minute melden, mit Traceback ins Protokoll.
+   0.9.3.1: report permanent tick errors at most once a minute, with traceback in the log."""
+   if _TICK_DROSSEL.erlaubt(text):
+      _plog.warning("%s", text, exc_info=True)
+      d.melden(text)
+
 
 def main(argv=None):
    """Einstieg für „--dienst“: Aufrufparameter auswerten, Einstellungen laden, Dienst starten.
@@ -556,23 +611,25 @@ def main(argv=None):
    argv = list(sys.argv[1:] if argv is None else argv)
    argv = [a for a in argv if a != "--dienst"]
    from . import plattform
-   ap = argparse.ArgumentParser(prog="akkuwerkzeug-dienst", description="%s – Dienst ohne Bildschirm" % APP_NAME)
+   ap = argparse.ArgumentParser(prog="akkuwerkzeug-dienst", description=T.t("c_dienst.beschreibung", "de") % APP_NAME)
    ap.add_argument("--config", default=os.path.join(plattform.daten_ordner(), "Dienst.toml"))
-   ap.add_argument("--beispiel", metavar="DATEI", help="Beispielkonfiguration schreiben / write example configuration")
-   ap.add_argument("--pruefen", action="store_true", help="nur die Konfiguration prüfen / only check the configuration")
-   ap.add_argument("--dauer", type=float, default=None, help="nach N Sekunden beenden (Tests) / stop after N seconds")
+   ap.add_argument("--beispiel", metavar="DATEI", help="%s / %s" % T.beide("c_dienst.hilfe_beispiel"))
+   ap.add_argument("--pruefen", action="store_true", help="%s / %s" % T.beide("c_dienst.hilfe_pruefen"))
+   ap.add_argument("--dauer", type=float, default=None, help="%s / %s" % T.beide("c_dienst.hilfe_dauer"))
    ap.add_argument("--einrichtung", action="store_true",
-                   help="Einrichtung im Browser: ohne Konfiguration startet nur die Einrichtungsseite im Heimnetz "
-                        "(Port 8657, eigenes Paßwort zuerst) / browser setup")
+                   help="%s / %s" % T.beide("c_dienst.hilfe_einrichtung"))
    a = ap.parse_args(argv)
+   # Mac-App 0.9.3.1: zentrales Protokoll des Dienstes (eigene Datei) / central service log (own file)
+   from . import protokoll as _protokoll
+   _protokoll.einrichten("dienst")
    if a.beispiel:
       if os.path.exists(a.beispiel):
-         print("Datei gibt es schon – nichts überschrieben: %s" % a.beispiel)
+         print(T.t("c_dienst.datei_gibt_es_schon", "de") % a.beispiel)
          return 1
       os.makedirs(os.path.dirname(os.path.abspath(a.beispiel)), exist_ok=True)
       with open(a.beispiel, "w", encoding="utf-8") as f:
          f.write(BEISPIEL)
-      print("Beispiel geschrieben: %s" % a.beispiel)
+      print(T.t("c_dienst.beispiel_geschrieben", "de") % a.beispiel)
       return 0
    e = None
    if a.einrichtung:
@@ -602,12 +659,12 @@ def main(argv=None):
       fehler = konfig_pruefen(dienst, geraete, cfg, e is not None)
       if a.pruefen or (fehler and e is None):
          for x in fehler:
-            print("Fehler:", x)
+            print(T.t("c_dienst.fehler", "de"), x)
          if not fehler:
-            print("Konfiguration in Ordnung.")
+            print(T.t("c_dienst.konfiguration_in_ordnung", "de"))
          return 1 if fehler else 0
       for x in fehler:
-         print("Hinweis:", x, flush=True)
+         print(T.t("c_dienst.hinweis", "de"), x, flush=True)
       d = Dienst(dienst, geraete, cfg, einrichtung=e)
       if e is not None:
          e.neu_laden = lambda d=d: setattr(d, "neu", True)
@@ -616,9 +673,9 @@ def main(argv=None):
          e.belegt = lambda d=d: _EI.belegte_kanaele(d.zustand.bild())
       d.starten()
       if erstes:
-         d.melden("Dienst läuft (%s %s). Beenden mit Strg-C bzw. SIGTERM." % (APP_NAME, MAC_VERSION))
+         d.melden(T.t("c_dienst.dienst_laeuft", "de") % (APP_NAME, MAC_VERSION))
          if e is not None and not e.konto.einrichtung_fertig():
-            d.melden("Einrichtung im Browser: http://%s.local:%s/ oder http://<Adresse>:%s/" % (
+            d.melden(T.t("c_dienst.einrichtung_im_browser", "de") % (
                __import__("socket").gethostname().split(".")[0], cfg["http"]["port"], cfg["http"]["port"]))
       erstes = False
       try:
@@ -630,14 +687,14 @@ def main(argv=None):
                try:
                   e.automatik_tick()
                except Exception as x:          # noqa: BLE001 – darf den Dienst nie stören / never disturb
-                  d.melden("Updatesuche: %s" % x)
+                  _tick_melden(d, T.t("c_dienst.updatesuche", "de") % x)
                # Mac-App 0.9.3: vorgemerktes Einspielen starten, sobald alle Kanäle frei sind
                # 0.9.3: start the queued install once all channels are free
                try:
                   if e.vormerkung_tick():
-                     d.melden("Aktualisierung: vorgemerktes Einspielen beginnt (alle Kanäle frei).")
+                     d.melden(T.t("c_dienst.vorgemerkt_beginnt", "de"))
                except Exception as x:          # noqa: BLE001
-                  d.melden("Aktualisierung: %s" % x)
+                  _tick_melden(d, T.t("c_dienst.aktualisierung", "de") % x)
             if a.dauer:
                zustand_alt["lauf"] = False
       except KeyboardInterrupt:
@@ -645,10 +702,10 @@ def main(argv=None):
       neu = d.neu
       d.stoppen()
       if neu and zustand_alt["lauf"]:
-         d.melden("Einstellungen werden neu geladen …")
+         d.melden(T.t("c_dienst.neu_laden", "de"))
          continue
       break
-   d.melden("Dienst beendet.")
+   d.melden(T.t("c_dienst.dienst_beendet", "de"))
    return 0
 
 

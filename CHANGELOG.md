@@ -1,6 +1,141 @@
-# Mathias Akku-Werkzeug – Änderungen · Ver. 0.9.3 · Stand 27.12.2026
+# Mathias Akku-Werkzeug – Änderungen · Ver. 0.9.3.1 · Stand 29.12.2026
 
 [English](CHANGELOG.en.md)
+
+## 0.9.3.1 – 29.12.2026 – Aufräumversion
+
+Keine neuen Funktionen: Fehler aus den Gerätetests und dem Dauerbetrieb behoben, Texte und Fehlerbehandlung aufgeräumt.
+
+### Fehlerbehebungen: Ladelotse und Kanäle
+
+- Ein Kanal, dessen Vorgang fertig ist und der nur noch die Erhaltungsladung hält (bzw. nach dem Entladen noch aktiv
+  ist), gilt für den Ladelotsen nicht mehr als belegt. Der Lotse bietet ihn an und fragt vor dem Start, ob die
+  Erhaltungsladung beendet werden soll; in den Alternativen heißt er „fertig“ statt „frei“. ALC 7000: fertig nach Laden
+  bzw. Entladen/Laden mit „voll“ und nach Entladen mit „leer“ (Test, Auffrischen, Zyklisch, Wartung, Formieren und Lagern
+  bleiben belegt); ALC 8xxx: Ladestufe „Erhaltung“.
+- Das Ladelotse-Fenster und die Webseite bewerten die Kanäle laufend neu (vorher nur bei der Wahl des Zwecks); Auswahl
+  und von Hand geänderte Ströme bleiben dabei erhalten.
+- **Gemeinsame Endstufe** (ALC 7000, ALM 7010 und ALM 9010: Kanal 1 und 2) steht jetzt in der Gerätebeschreibung und
+  gilt überall gleich: Lädt der Partner, wartet der Kanal mit deutlichem Hinweis und startet von selbst, sobald der
+  Partner beendet wird. Ist der Partner fertig, fragt das Programm „Erhaltungsladung auf Kanal 1 beenden und Kanal 2
+  starten?“; sind beide fertig, wird einer mit Hinweis angeboten.
+- Vorschläge beginnen immer mit dem besten Kanal für die Aufgabe, auch wenn dessen Gerät ausgeschaltet ist – dann mit
+  dem Hinweis „Gerät aus“ und dem besten Kanal an einem eingeschalteten Gerät.
+- **„Akku aus Kanal X entnehmen“:** Wird ein Vorgang beendet, damit der Partnerkanal laufen kann, oder wird ein fertiger
+  Akku nicht mehr geladen, steht dieser Hinweis deutlich in Kachel, Meldungen und Schnittstelle. Er läßt sich
+  quittieren und verschwindet von selbst bei Entnahme, neuer Zuordnung oder einem anderen Akku im Plan.
+- Wartende Pläne starten von selbst, sobald der Endstufen-Partner fertig ist – im Programm und im Dienst (Raspberry Pi).
+- Startet man einen Kanal, den ein wartender Plan eines anderen Akkus vorgesehen hat, fragt das Programm nach
+  (Ladelotse, Kachel, einfache Oberfläche und Schnittstelle).
+- Kachel und Schnittstelle zeigen denselben Zustand, auch in den ersten Minuten eines Vorgangs ohne meßbaren Strom; eine
+  Erhaltungsladung heißt nicht mehr „lädt“, sondern „Erhaltung/Pause“.
+- Ein per Rückfrage aus dem Programm gestarteter Vorgang zeigt nicht mehr „am Gerät gestartet“.
+- Nach einem Neustart des Programms hielt der Ladelotse einen noch nicht gelesenen, laufenden Kanal für fertig und
+  meldete fälschlich „umstecken“. Ein ungelesener Kanal gilt jetzt als unbekannt.
+- Wartet ein Plan und erkennt der Kanal keinen Akku (0 V), zeigt die Kachel „Kein Akku erkannt …“ bzw. einen
+  Tiefentlade-Hinweis je Zellchemie mit einem anderen geeigneten Kanal und dem Knopf „Auf Auffrischen umstellen“.
+- ALC 7000 im Programm „Auffrischen“: Das Gerät zählt beim Laden keine Ladung. Das Programm zählt den Strom jetzt selbst,
+  Ladezähler und Restzeit laufen weiter.
+- Kanal gestoppt und sofort neu gestartet: Die Aufzeichnung wird jetzt gleich beim Stopp abgeschlossen (bei einem Ende am
+  Gerät spätestens vor dem neuen Start), immer im Abfragefaden. Der Lauf fehlt nicht mehr in der Akkudatenbank, und
+  die Verbindung aller Kanäle bricht nicht mehr ab, auch nicht unter Last mit mehreren Kanälen.
+- Stopp und gleich wieder Start in der Kachel: Der Akku bleibt zugeordnet, wie bei längerem Abstand. Vorher fragte das
+  Programm nach dem Akku, und ohne Antwort fehlte der neue Lauf in Datenbank und Archiv.
+- Ein Fehler an einem Kanal legt die anderen nicht mehr still. Bei einem Dateifehler (Meßdatei gesperrt oder nicht
+  anzulegen) mißt der Kanal im Speicher weiter, Strom- und Kapazitätsgrenzen bleiben überwacht, und es kommt eine
+  Meldung. Ist die Datei wieder frei, schreibt er weiter und trägt die fehlenden Meßwerte nach, ohne Neustart. Der
+  Lauf wird in jedem Fall gespeichert. Ein unerwarteter Programmfehler eines Kanals wird einmal gemeldet und
+  protokolliert, die übrigen Kanäle werden weiter überwacht.
+- Akku-Archiv: Zwei Läufe mit gleichem Akku, Programm und Kanal in derselben Minute überschrieben die frühere Meßdatei.
+  Die Namen enthalten jetzt die Sekunden und bekommen bei Gleichheit einen Zusatz wie „(2)“; nichts wird überschrieben.
+  Das gilt auch für „Messung zuordnen“.
+
+### Fehlerbehebungen: Daten und Betrieb
+
+- Läßt sich ein Vorgang nicht in die Akkudatenbank schreiben, geht er nicht mehr still verloren: Er wird vorgemerkt und
+  später nachgetragen.
+- Umbau der Datenbank bei einer neuen Fassung nur noch mit Sicherung und in einem Schritt (bricht er ab, bleibt der alte
+  Stand). Gesichert wird am ersten Ort mit genug Platz; mißlingt die Sicherung, fragt das Programm nach.
+- Dienst: Nach einem Verbindungsabbruch versucht er es mit wachsender Pause (bis 60 s) statt in einer Dauerschleife.
+- Benutzereinstellungen werden so gespeichert, daß ein Absturz keine halbe Datei hinterläßt.
+- Vorgemerktes Einspielen einer Aktualisierung: Kann die Prüfung „laufen noch Vorgänge?“ nicht antworten, gilt das jetzt
+  als belegt (vorher als frei).
+- Neues Programmprotokoll (Datei, älteste Teile werden selbsttätig gelöscht): Fehler, die bisher still übergangen
+  wurden, stehen jetzt dort.
+
+### Raspberry Pi
+
+- **Kein eigenes Abbild mehr:** Die Karte schreibt man mit dem offiziellen Raspberry Pi Imager (Raspberry Pi OS Lite,
+  64 Bit, mit Anpassungen wie Benutzer und Rechnername). Danach kopiert ein Doppelklick auf „Auf Pi-Karte kopieren“
+  (Mac und Windows, ohne Python) den Ordner „Akku-Werkzeug-Pi“ auf das Laufwerk „bootfs“, prüft die Prüfsummen und
+  trägt die Ersteinrichtung in die Imager-Datei user-data ein, ohne deren Angaben zu überschreiben. Neu im Release:
+  das Zip „Pi-Karte“. SSH schaltet die Ersteinrichtung nicht mehr selbst ein; es gilt die Einstellung aus dem Imager.
+- **USB-Ablage:** Der Dienst arbeitet direkt auf dem Laufwerk. Fehlt es, arbeitet er mit Warnung in einer Notablage.
+  Treffen beim ersten Start nach der Aktualisierung, beim Einrichten oder beim Rückweg Daten von SD-Karte und Laufwerk
+  aufeinander, gewinnt der neuere Stand; der ältere wird mit Zeitstempel weggelegt, nie gelöscht. Vorher konnte
+  „akkuwerkzeug-netzablage sd“ einen veralteten Stand zurückkopieren; jetzt nur noch, wenn die Ablage neuer ist (sonst
+  Rückfrage bzw. bewußt mit `--trotzdem`).
+- **SMB/NFS:** Sind die Daten größer als 25 % des Arbeitsspeichers, arbeitet der Dienst direkt auf dem Netzlaufwerk (mit
+  Warnung) statt auf einem veralteten Stand der SD-Karte. Abgleich beim Start wie bei USB.
+- Eine Aktualisierung sichert USB- bzw. Netzablage und Notablage nicht mehr mit – ein Wiederherstellen hätte sonst den
+  Inhalt des Laufwerks löschen können.
+- Das Fehlerprotokoll des Dienstes folgt den Daten: bei USB-Ablage auf das Laufwerk, sonst in den Arbeitsspeicher (bei
+  SMB/NFS beim Abgleich mitgesichert); `akkuwerkzeug-dienst --orte` zeigt den Ort.
+- Der Dienst baut die Datenbank geschützt in einem Schritt um und meldet es.
+- Einrichtungsseite: Die Gerätesuche spricht die Sprache der Seite, die Bluetooth-Suchzeile hat kein vorgewähltes Modell
+  mehr, und das API-Token steht verdeckt da (mit „Anzeigen“ und „Kopieren“).
+
+### Sprache und Texte
+
+- Alle sichtbaren Texte stehen jetzt in den Textdateien (deutsch und englisch), keine mehr im Quelltext; ein Test sorgt
+  dafür, daß es so bleibt. Dabei wurden übriggebliebene deutsche Stellen der englischen Oberfläche übersetzt.
+- Englische Oberfläche: „Fill up“ statt „Charge full“ im Ladelotsen; die englische Übersetzung von Fenstertexten ist
+  etwa zehnmal schneller.
+- Kachel ohne Akkunamen zeigt kein „– ·“ mehr; die Legende der kleinen Kurve paßt in die Kachel; ein Schreibfehler an der
+  seriellen Schnittstelle heißt nicht mehr „Kann nicht … lesen“.
+- ALC 8500 und ALC 8500-2 erkennt man sicher nur an Typenschild und Einschaltanzeige mit dem Firmwarestand; die Kanal-LEDs
+  sind nur ein Hinweis. Firmware-Hilfe und Handbücher sind entsprechend berichtigt.
+- Die in den Einstellungen gewählte Sprache wurde beim Start übergangen; es galt immer die Systemsprache (auch für die
+  Schnittstelle ohne Sprachangabe). Jetzt gilt wieder die Einstellung.
+- Kachel: Hinweise mit anklickbarem Verweis („Kanal 1 beenden …“, „erledigt (Akku entnommen)“) wurden bei normaler
+  Fenstergröße abgeschnitten; die Hinweiszeile wächst jetzt mit dem Text.
+- Englische Oberfläche, letzte deutsche Reste: rechte Hälfte des Akkuvorlagen-Katalogs (Feldnamen, Akkutyp, Sammlung,
+  Einsatz, Bauform, Gerätehinweise), Hinweisspalte und Dezimalzeichen im Vergleich gleicher Modelle, Schreibtest und
+  Prüfpunkte im Treibertest, Stand der Gegenprüfung in der Liste der Ladetreiber, Art und „ja/nein“ beim Wiederherstellen
+  einer Sicherung, Namen und Spaltenköpfe der AGFEO-Liste (die Richtung bleibt das Wort der AGFEO-Oberfläche).
+- Ladelotse: Nach einem Start aus dem Lotsen heißt es nicht mehr „Kanal … ist inzwischen belegt – neuer Vorschlag … kein
+  passender Kanal frei“.
+- Fenstertitel „Kanal-Konfiguration“ mit Bindestrich; LIESMICH der Pi-Karte nennt auch die Windows-Warnung „Datei öffnen –
+  Sicherheitswarnung“ („Ausführen“).
+- Akkuvorlagen-Katalog: Akkutyp, Blei-Technik und Herkunft der Werte erscheinen mit Namen statt als Kennung („agm“,
+  „datenblatt“); Zahlen tragen das Dezimalzeichen der Programmsprache. Englische Oberfläche: Beispieltexte im Feld
+  „System“ (Schnittstellen → AGFEO) und „Hersteller“ (Akkutyp anlegen) englisch; Größe und Datum in der Liste der
+  Sicherungen in der Form der Programmsprache.
+- Kachel: Die Restzeit-Zeile („Programm dauert ca. … (höchstens …, Ladezustand unbekannt)“) wurde abgeschnitten; sie
+  wächst jetzt bis vier Zeilen, ohne bei jeder Aktualisierung zu springen. Die Hinweiszeile wird nach einem langen Text
+  auch wieder niedriger.
+
+### Schnittstelle
+
+- Mit `?lang=en` kommen jetzt alle Antworttexte englisch. Dabei haben sich gut zwanzig englische Wortlaute geändert
+  (z. B. „Permission “…” missing“ statt „Right “…” missing“); die Liste steht im Handbuch „Schnittstellen und Treiber“,
+  Abschnitt 4.2.
+- Neue Felder (bestehende Felder und Pfade von /api/v1 bleiben unverändert): `vorgang_fertig` je Kanal in `status` und
+  in `lotse/vorschlag`; ein fertiger Kanal in Erhaltungsladung meldet Zahlcode 4 statt 2. `lotse/start` und
+  `einfach/start`: Plan-Konflikt → 409 mit `code` „plan_konflikt“, `rueckfrage` und `konflikte`, Bestätigung mit
+  `plan_konflikt_bestaetigt`; fertiger Endstufen-Partner wird beendet, die Antwort nennt ihn in `partner_beendet` und
+  `entnehmen`; ein selbst fertiger Zielkanal wird abgelehnt („erst Erhaltungsladung beenden“).
+- Mit `?lang=en` jetzt auch englisch: `lotse/vorschlag` (`vorschlaege[].name` und `grund`), `lotse/meldungen` (`text`,
+  das Original zusätzlich in `text_de`), `lotse/warten` (`plan.kanal_text`, `zweck_name`, `status_text` wie bei
+  `lotse/plaene`), `akkus/auswahl` (Namen der Akkutypen und Profile) und `akkus/<Nr>` (`faellig.aufgabe` und `text`).
+  `akkus/auswahl` liefert zusätzlich `bauformen_text` (Anzeige je Bauform; die Werte in `bauformen` bleiben).
+- Mit `?lang=en` außerdem englisch: der Grund in „Channel unsuitable: …“ (`lotse/start`), `akkutyp_name` der
+  Schnellvorlagen in `akkus/auswahl`, `akkutypen` in `geraete` und in `gast/typen` (nur die Anzeigenamen, Codes und
+  Schlüssel bleiben).
+
+### Android
+
+- Keine neue App-Fassung: Die vorhandene App 0.9.3 läuft weiter und übernimmt die neuen Texte vom Rechner.
 
 ## 0.9.3 – 27.12.2026
 

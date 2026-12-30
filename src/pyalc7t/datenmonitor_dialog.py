@@ -12,6 +12,7 @@ import os
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from . import datenmonitor as DM
+from . import texte as _T   # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 
 
 class _Bote(QtCore.QObject):
@@ -29,49 +30,47 @@ class DatenmonitorDialog(QtWidgets.QDialog):
       super().__init__(parent)
       self.alc = alc
       self.setObjectName("datenmonitor")
-      self.setWindowTitle("Datenmonitor")
+      self.setWindowTitle(_T.t("c_datenmonitor_dialog.titel"))
       self.resize(900, 560)
       self.mit = DM.Mitschnitt()
       self.bote = _Bote()
       self.bote.zeile.connect(self._zeile, QtCore.Qt.QueuedConnection)
       self.mit.rueckruf = self.bote.zeile.emit
       lay = QtWidgets.QVBoxLayout(self)
-      hinweis = QtWidgets.QLabel("Zeigt jeden Befehl an die Geräte mit gesendeten (tx) und empfangenen (rx) Bytes. "
-                                 "Senden ist nur mit Lesebefehlen des Treibers möglich – Schreibbefehle und "
-                                 "gefährliche Befehle (z. B. MC3000 Firmware-Update 0x88) sind gesperrt.")
+      hinweis = QtWidgets.QLabel(_T.t("c_datenmonitor_dialog.hinweis"))
       hinweis.setWordWrap(True)
       lay.addWidget(hinweis)
       z = QtWidgets.QHBoxLayout()
-      z.addWidget(QtWidgets.QLabel("Filter:"))
-      self.filter = QtWidgets.QLineEdit(); self.filter.setPlaceholderText("z. B. K2 oder read_Mess")
+      z.addWidget(QtWidgets.QLabel(_T.t("c_datenmonitor_dialog.filter")))
+      self.filter = QtWidgets.QLineEdit(); self.filter.setPlaceholderText(_T.t("c_datenmonitor_dialog.filter_tip"))
       self.filter.textChanged.connect(self._neu_zeigen)
       z.addWidget(self.filter, 1)
       self.halt = QtWidgets.QCheckBox("anhalten"); self.halt.toggled.connect(self._halt)
       z.addWidget(self.halt)
-      b = QtWidgets.QPushButton("Leeren"); b.clicked.connect(self.leeren); z.addWidget(b)
+      b = QtWidgets.QPushButton(_T.t("c_datenmonitor_dialog.leeren_knopf")); b.clicked.connect(self.leeren); z.addWidget(b)
       # Mac-App 0.9.3: ohne das Häkchen-Argument von clicked/triggered (sonst landet False im ersten Parameter)
       # 0.9.3: without the checked argument of clicked/triggered (otherwise False ends up in the first parameter)
-      b = QtWidgets.QPushButton("Sichern …"); b.clicked.connect(lambda *_: self.sichern()); z.addWidget(b)
+      b = QtWidgets.QPushButton(_T.t("c_datenmonitor_dialog.sichern_knopf")); b.clicked.connect(lambda *_: self.sichern()); z.addWidget(b)
       lay.addLayout(z)
       self.text = QtWidgets.QPlainTextEdit(); self.text.setReadOnly(True)
       self.text.setMaximumBlockCount(5000)
       f = QtGui.QFontDatabase.systemFont(QtGui.QFontDatabase.FixedFont); self.text.setFont(f)
       lay.addWidget(self.text, 1)
       s = QtWidgets.QHBoxLayout()
-      s.addWidget(QtWidgets.QLabel("Gerät:"))
+      s.addWidget(QtWidgets.QLabel(_T.t("c_datenmonitor_dialog.geraet")))
       self.geraet = QtWidgets.QComboBox()
       for g in getattr(alc, "geraete", []) or []:
          self.geraet.addItem(g.name, g.nr)
       self.geraet.currentIndexChanged.connect(self._befehle_fuellen)
       s.addWidget(self.geraet)
-      s.addWidget(QtWidgets.QLabel("Lesebefehl:"))
+      s.addWidget(QtWidgets.QLabel(_T.t("c_datenmonitor_dialog.lesebefehl")))
       self.befehl = QtWidgets.QComboBox(); self.befehl.setMinimumWidth(220)
       self.befehl.currentIndexChanged.connect(self._kanal_an)
       s.addWidget(self.befehl)
-      s.addWidget(QtWidgets.QLabel("Kanal:"))
+      s.addWidget(QtWidgets.QLabel(_T.t("c_datenmonitor_dialog.kanal")))
       self.kanal = QtWidgets.QSpinBox(); self.kanal.setRange(1, 4)
       s.addWidget(self.kanal)
-      self.senden_knopf = QtWidgets.QPushButton("Senden"); self.senden_knopf.clicked.connect(self.senden)
+      self.senden_knopf = QtWidgets.QPushButton(_T.t("c_datenmonitor_dialog.senden_knopf")); self.senden_knopf.clicked.connect(self.senden)
       s.addWidget(self.senden_knopf)
       s.addStretch(1)
       lay.addLayout(s)
@@ -120,7 +119,7 @@ class DatenmonitorDialog(QtWidgets.QDialog):
       kanal = self.kanal.value() if mit_kanal else None
       th = getattr(g, "commthread", None)
       if th is None:
-         self.mit.eintrag("— %s: nicht verbunden" % g.name)
+         self.mit.eintrag(_T.t("c_datenmonitor_dialog.nicht_verbunden", name=g.name))
          return False
 
       def auftrag():
@@ -157,7 +156,7 @@ class DatenmonitorDialog(QtWidgets.QDialog):
          # Mac-App 0.9.3 (achter Windows-Test): vorgeschlagener Dateiname in der Programmsprache
          # 0.9.3 (eighth Windows test): suggested file name in the program language
          from . import texte as _TXT
-         pfad, oeffnen = speichern_unter(self, "Mitschnitt sichern", os.path.join(
+         pfad, oeffnen = speichern_unter(self, _T.t("c_datenmonitor_dialog.sichern_titel"), os.path.join(
             plattform.dokumente_ordner(), _TXT.t("dateiname.datenmonitor")), "Text (*.txt)", "txt")
          if not pfad:
             return None
@@ -185,7 +184,7 @@ def oeffnen(alc):
 
 def einrichten(alc, menu):
    """Menüpunkt „Datenmonitor“ anlegen. / adds the menu item for the data monitor."""
-   a = menu.addAction("Datenmonitor (Gerätekommunikation) …")
+   a = menu.addAction(_T.t("c_datenmonitor_dialog.menue"))
    a.setMenuRole(QtGui.QAction.NoRole)
    a.triggered.connect(lambda: oeffnen(alc))
    alc.datenmonitor_aktion = a

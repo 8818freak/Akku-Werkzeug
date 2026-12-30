@@ -3,17 +3,123 @@
 # Starts the Akku-Werkzeug service (called by systemd; can be run by hand for checks).
 #   akkuwerkzeug-dienst                 Dienst mit Browser-Einrichtung / service with browser setup
 #   akkuwerkzeug-dienst --pruefen       Konfiguration prüfen / check configuration
-: "${XDG_DATA_HOME:=/var/lib/akkuwerkzeug/daten}"
+#   akkuwerkzeug-dienst --orte          nur Daten- und Protokollort ausgeben / only print data and log location
+#                                       (0.9.3.1: „hinweis=“ bei Betrieb direkt auf dem Netzlaufwerk)
+# AKKUWERKZEUG_PI_CONF/_BASIS/_RAM wie in ram_abgleich.py (nur für Prüfungen) / as in ram_abgleich.py (checks only)
+KONF=${AKKUWERKZEUG_PI_CONF:-/etc/akkuwerkzeug/pi.conf}
+BASIS=${AKKUWERKZEUG_BASIS:-/var/lib/akkuwerkzeug}
+RAM=${AKKUWERKZEUG_RAM:-/run/akkuwerkzeug}
+: "${XDG_DATA_HOME:=$BASIS/daten}"
 export XDG_DATA_HOME
 # 0.9.3: Zertifikate (privater CA-Schlüssel) nur lokal auf der SD-Karte, nicht im RAM-Puffer/auf der Netzablage
 # 0.9.3: certificates (private CA key) only locally on the SD card, not in the RAM buffer / on the share
 : "${AKKUWERKZEUG_ZERTIFIKATE_ORDNER:=/var/lib/akkuwerkzeug/zertifikate}"
 export AKKUWERKZEUG_ZERTIFIKATE_ORDNER
 export AKKUWERKZEUG_OHNE_QT=1
+wert() {
+    sed -n "s/^$1=//p" "$KONF" 2>/dev/null | tail -n1
+}
+# 0.9.3.1: Wirklich eingehängt? Mit x-systemd.automount ist der Punkt auch ohne Laufwerk ein autofs-Einhängepunkt –
+# erst zugreifen (löst das Einhängen aus), dann einen Eintrag in /proc/mounts suchen, der nicht autofs ist.
+# 0.9.3.1: really mounted? With x-systemd.automount the point is an autofs mount even without a drive.
+eingehaengt() {
+    if [ -n "${AKKUWERKZEUG_TEST_EINGEHAENGT:-}" ]; then [ "$AKKUWERKZEUG_TEST_EINGEHAENGT" = 1 ]; return; fi
+    ls "$1/" >/dev/null 2>&1
+    if [ -r /proc/mounts ]; then
+        awk -v p="$1" '$2 == p && $3 != "autofs" { f = 1 } END { exit !f }' /proc/mounts
+    else
+        mountpoint -q "$1" 2>/dev/null
+    fi
+}
+nutzbar() {
+    mkdir -p "$1" 2>/dev/null && [ -w "$1" ]
+}
+ablage=$(wert ABLAGE)
 # RAM-Puffer an: Daten liegen in /run/akkuwerkzeug (siehe akkuwerkzeug-sd-schonen)
 # RAM buffer on: data lives in /run/akkuwerkzeug
-if [ -f /run/akkuwerkzeug/ram-puffer-aktiv ]; then
-    XDG_DATA_HOME=/run/akkuwerkzeug/daten
+if [ -f "$RAM/ram-puffer-aktiv" ]; then
+    XDG_DATA_HOME=$RAM/daten
+fi
+# 0.9.3.1: Ablage auf USB ohne RAM-Puffer – der Dienst arbeitet direkt auf dem USB-Laufwerk (bisher blieb er auf der
+# SD-Karte, die USB-Kopie veraltete). Gleiches gilt für smb/nfs, wenn der RAM-Puffer aus ist (Daten größer als 25 %
+# des RAM, siehe ram_abgleich.py holen): dann direkt auf dem Netzlaufwerk, mit deutlicher Warnung, weil ein hängendes
+# Netzlaufwerk den Dienst ausbremsen kann. Den einmaligen Abgleich SD/Ablage macht „ram_abgleich.py vorbereiten“
+# (ExecStartPre). Fehlt das Laufwerk: deutlich melden und in der Notablage auf der SD-Karte arbeiten (wie der
+# RAM-Puffer); beim nächsten Start mit Laufwerk wird der neuere Stand übernommen, der ältere weggelegt.
+# 0.9.3.1: USB storage without RAM buffer – the service works directly on the USB drive. The same applies to smb/nfs
+# when the RAM buffer is off (data larger than 25 % of RAM): then directly on the share, with a clear warning that a
+# hanging share can slow the service down. Drive missing: report it clearly and work in the SD fallback folder; the
+# next start with the drive takes the newer state.
+netz_direkt=""; art_text=""
+if [ ! -f "$RAM/ram-puffer-aktiv" ]; then
+    case "$ablage" in
+        usb) art_text="USB-Ablage" ;;
+        smb|nfs) art_text="Netzlaufwerk ($ablage)" ;;
+        *) art_text="" ;;
+    esac
+fi
+if [ -n "$art_text" ]; then
+    if eingehaengt "$BASIS/ablage" && nutzbar "$BASIS/ablage/daten"; then
+        XDG_DATA_HOME=$BASIS/ablage/daten
+        # Sicherheitsnetz: ohne Merker des Abgleichs und mit Daten auf der SD-Karte nicht starten (sonst könnte ein
+        # veralteter Ablage-Stand benutzt werden) / safety net: no comparison marker and data on SD → do not start
+        if [ ! -e "$BASIS/ablage/.akkuwerkzeug-uebergang-0.9.3.1" ] && [ -n "$(ls -A "$BASIS/daten" 2>/dev/null)" ]; then
+            echo "FEHLER: Abgleich SD-Karte/$art_text noch nicht gemacht – Dienst startet nicht. Bitte" \
+                 "sudo systemctl restart akkuwerkzeug (macht den Abgleich). / ERROR: SD/storage comparison missing." >&2
+            [ "${1:-}" = "--orte" ] || exit 1
+        fi
+        if [ "$ablage" != usb ]; then
+            netz_direkt=1
+            # SQLite direkt auf dem Netzlaufwerk: Hinweis an die Datenbankschicht (kein WAL, siehe pi/LIESMICH.md)
+            # SQLite directly on the share: hint to the database layer (no WAL)
+            AKKUWERKZEUG_DB_NETZLAUFWERK=1
+            export AKKUWERKZEUG_DB_NETZLAUFWERK
+            echo "WARNUNG: Daten zu groß für den RAM-Puffer – der Dienst arbeitet DIREKT auf dem $art_text" \
+                 "($XDG_DATA_HOME). Hängt oder fehlt das Netzlaufwerk, kann der Dienst langsam werden oder stehenbleiben." \
+                 "Abhilfe: Daten verkleinern oder USB-Ablage (sudo akkuwerkzeug-netzablage usb …)." \
+                 "/ WARNING: data too large for the RAM buffer – working DIRECTLY on the network share; a hanging" \
+                 "share can slow down or stall the service." >&2
+            logger -t akkuwerkzeug "WARNUNG: Dienst arbeitet direkt auf dem $art_text ($XDG_DATA_HOME) – ein" \
+                   "hängendes Netzlaufwerk kann den Dienst ausbremsen" 2>/dev/null || true
+        fi
+    elif nutzbar "$BASIS/notablage"; then
+        XDG_DATA_HOME=$BASIS/notablage
+        echo "WARNUNG: $art_text $BASIS/ablage nicht eingehängt oder nicht beschreibbar – arbeite ersatzweise in der" \
+             "Notablage $XDG_DATA_HOME auf der SD-Karte. Laufwerk prüfen (sudo akkuwerkzeug-netzablage pruefen)," \
+             "danach Dienst neu starten. / WARNING: storage missing – working in the SD fallback folder." >&2
+        logger -t akkuwerkzeug "WARNUNG: $art_text fehlt – Dienst arbeitet in der Notablage $XDG_DATA_HOME" 2>/dev/null || true
+    else
+        echo "FEHLER: $art_text $BASIS/ablage fehlt und Notablage $BASIS/notablage nicht beschreibbar – Dienst startet" \
+             "nicht. / ERROR: storage missing and fallback folder not writable." >&2
+        [ "${1:-}" = "--orte" ] || exit 1
+    fi
+fi
+
+# 0.9.3.1: Das Fehlerprotokoll folgt dem Datenort (plattform.log_ordner liest AKKUWERKZEUG_PROTOKOLL_ORDNER):
+#   Ablage auf USB-Laufwerk (eingehängt, beschreibbar)  → <Ablage>/protokoll (wandert mit, schont die SD-Karte)
+#   smb/nfs ohne RAM-Puffer (Dienst direkt auf dem Netz) → <Ablage>/protokoll (sonst sicherte es niemand dorthin)
+#   sonst RAM-Puffer aktiv, SD-Schonung an oder smb/nfs  → $RAM/protokoll (nach einem Neustart weg; bei smb/nfs
+#                                                         sichert ram_abgleich.py es mit auf das Netzlaufwerk)
+#   sonst                                               → wie bisher $XDG_STATE_HOME/pyalc7t auf der SD-Karte
+#   Ein von außen gesetzter Wert (Einheit/Drop-in) hat Vorrang; ist der Ordner nicht beschreibbar, bleibt es beim
+#   bisherigen Ort.
+# 0.9.3.1: the error log follows the data location: USB storage or smb/nfs without RAM buffer → <storage>/protokoll; RAM buffer, SD protection or
+#   smb/nfs → $RAM/protokoll (gone after a reboot; with smb/nfs ram_abgleich.py copies it to the share); otherwise
+#   as before on the SD card. A value set from outside wins; an unwritable folder keeps the previous place.
+if [ -z "${AKKUWERKZEUG_PROTOKOLL_ORDNER:-}" ]; then
+    if { [ "$ablage" = usb ] || [ -n "$netz_direkt" ]; } && eingehaengt "$BASIS/ablage" && nutzbar "$BASIS/ablage/protokoll"; then
+        AKKUWERKZEUG_PROTOKOLL_ORDNER=$BASIS/ablage/protokoll
+    elif { [ -f "$RAM/ram-puffer-aktiv" ] || [ "$(wert SD_SCHONEN)" = an ] || [ "$ablage" = smb ] || [ "$ablage" = nfs ]; } \
+         && nutzbar "$RAM/protokoll"; then
+        AKKUWERKZEUG_PROTOKOLL_ORDNER=$RAM/protokoll
+    fi
+fi
+[ -n "${AKKUWERKZEUG_PROTOKOLL_ORDNER:-}" ] && export AKKUWERKZEUG_PROTOKOLL_ORDNER
+if [ "${1:-}" = "--orte" ]; then
+    echo "daten=$XDG_DATA_HOME"
+    echo "protokoll=${AKKUWERKZEUG_PROTOKOLL_ORDNER:-${XDG_STATE_HOME:-$HOME/.local/state}/pyalc7t}"
+    [ -n "$netz_direkt" ] && echo "hinweis=direkt auf dem Netzlaufwerk (RAM-Puffer aus) / directly on the share"
+    exit 0
 fi
 exec /usr/bin/python3 -X utf8 /usr/lib/akkuwerkzeug/start.py --dienst --einrichtung \
      --config "$XDG_DATA_HOME/pyalc7t/Dienst.toml" "$@"

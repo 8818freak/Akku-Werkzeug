@@ -36,8 +36,8 @@ naechster_schritt = "Next step: {zweck}"
 belegt = ", busy"
 # DE: , belegt (frei in {dauer})
 belegt_frei = ", busy (free in {dauer})"
-# DE: <span style='color:#c60'>Am besten wäre <b>{titel}</b> ({programm}, {dauer}), aber das Gerät ist nicht verbunden. <b>{aufforderung}</b></span>
-nv_besser = "<span style='color:#c60'><b>{titel}</b> would be best ({programm}, {dauer}), but the device is not connected. <b>{aufforderung}</b></span>"
+# DE: <span style='color:#c60'>Am besten wäre <b>{titel}</b> ({programm}, {dauer}), aber das Gerät ist aus (nicht verbunden). <b>{aufforderung}</b></span>
+nv_besser = "<span style='color:#c60'><b>{titel}</b> would be best ({programm}, {dauer}), but the device is off (not connected). <b>{aufforderung}</b></span>"
 # DE: Am besten wäre <b>{titel}</b>, aber belegt{frei}.
 belegt_besser = "<b>{titel}</b> would be best, but it is busy{frei}."
 # DE:  – frei in {dauer}

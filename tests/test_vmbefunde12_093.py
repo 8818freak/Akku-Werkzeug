@@ -45,7 +45,33 @@ def _literal(n):
       return (links if links is not None else "%s") + (rechts if rechts is not None else "%s")
    if isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "uebersetzen" and n.args:
       return _literal(n.args[0])
+   if isinstance(n, ast.Call):
+      return _katalog(n)
    return None
+
+
+_KATALOG = {"t", "_t", "tt", "KText"}
+_DATEI = [None]          # gerade gelesene Datei (für _de("k") = c_<modul>.k) / file being read
+
+
+def _katalog(n):
+   """Mac-App 0.9.3.1: Katalogabruf. T.t(k, "de") und _de(k) (deutsch gespeichert, Anzeige übersetzt über die
+   Rückwärtssuche) → deutscher Katalogwert; T.t(k, sprache)/KText(k) → "schluessel:k" (braucht nur einen englischen
+   Eintrag). / catalogue access: stored German → German value; by language/KText → "schluessel:k"."""
+   if not (isinstance(n, ast.Call) and n.args and isinstance(n.args[0], ast.Constant)
+           and isinstance(n.args[0].value, str)):
+      return None
+   f = n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", "")
+   k = n.args[0].value
+   if f == "_de" and _DATEI[0]:
+      k = "c_%s.%s" % (_DATEI[0][:-3], k)
+      return T.t(k, "de") if T.hat(k) else None
+   if f not in _KATALOG or not T.hat(k):
+      return None
+   if f != "KText" and len(n.args) > 1 and isinstance(n.args[1], ast.Constant) and n.args[1].value == "de" \
+         and not n.keywords:
+      return T.t(k, "de")
+   return "schluessel:" + k
 
 
 def mitteilungsvorlagen():
@@ -54,6 +80,7 @@ def mitteilungsvorlagen():
    for f in sorted(os.listdir(SRC)):
       if not f.endswith(".py"):
          continue
+      _DATEI[0] = f
       for n in ast.walk(ast.parse(_lesen(f))):
          if isinstance(n, ast.Call) and (getattr(n.func, "id", "") in ("mitteilung", "_mitteilung")
                                          or getattr(n.func, "attr", "") == "mitteilung"):
@@ -81,9 +108,15 @@ class A_Statuszeile(unittest.TestCase):
       every KanalError text × read/write errors of the port: fully English."""
       kanal = set()
       for n in ast.walk(ast.parse(_lesen("alckanal.py"))):
-         if (isinstance(n, ast.Call) and getattr(n.func, "id", "") == "KanalError" and n.args
-               and isinstance(n.args[0], ast.Constant)):
-            kanal.add(n.args[0].value)
+         if isinstance(n, ast.Call) and getattr(n.func, "id", "") in ("KanalError", "KanalDateiError") and n.args:
+            # Mac-App 0.9.3.1: Text aus dem Katalog, deutsch gespeichert / text from the catalogue, stored in German
+            w = _literal(n.args[0])
+            if w is not None and not w.startswith("schluessel:"):
+               kanal.add(w)
+      # Mac-App 0.9.3.1 (dritter Windows-Test): Dateifehler entstehen jetzt in cls_kanal._datei_fehler aus dem Schlüssel
+      # 0.9.3.1 (third Windows test): file errors are now built in cls_kanal._datei_fehler from the key
+      for s in ("logdatei_oeffnen", "logdatei_schreiben", "logdatei_abschliessen"):
+         kanal.add(T.t("c_alckanal2." + s, "de"))
       self.assertGreaterEqual(len(kanal), 6)
       ursachen = ("Timeout beim Lesen von serieller Schnittstelle", "Kann nicht auf serielle Schnittstelle schreiben")
       for k in sorted(kanal):
@@ -158,8 +191,13 @@ class D_Mitteilungen(unittest.TestCase):
       self.assertGreaterEqual(len(funde), 25, funde)
       from pyalc7t import lsd
       fehlt = []
+      en = T.roh("en")
       for s, wo in sorted(funde.items()):
          if s in u:
+            continue
+         if s.startswith("schluessel:"):                     # Mac-App 0.9.3.1: Abruf über Schlüssel / by key
+            if s[11:] not in en:
+               fehlt.append((s, wo))
             continue
          # lsd: Name der Prüfung + „ fertig“/„ abgebrochen“ / name of the test + suffix
          if wo.startswith("lsd.py") and s.startswith("%s ") and all(

@@ -38,7 +38,11 @@ class Zustandsbild(unittest.TestCase):
       self.assertEqual(Z.statuscode(False, 1, 1, 1), 0)
       self.assertEqual(Z.statuscode(True, KSTAT_AKTIV, AKSTAT_AKKU_ANG, STRR_LADEN, 1.0), 2)
       self.assertEqual(Z.statuscode(True, KSTAT_AKTIV, AKSTAT_AKKU_ANG, STRR_ENTLADEN, 1.0), 3)
-      self.assertEqual(Z.statuscode(True, KSTAT_AKTIV, AKSTAT_AKKU_ANG, STRR_LADEN, 0.0), 4)
+      # Mac-App 0.9.3.1 (Gerätetest 28.12.): aktiv mit Richtung zählt die Richtung, nicht der Strom (Anfangsphase
+      # Auffrischen); 4 nur ohne Richtung und Strom bzw. bei Erhaltung/Pause (zustand.kanal_code)
+      # 0.9.3.1: active with a direction counts the direction, not the current; 4 only without direction and current
+      self.assertEqual(Z.statuscode(True, KSTAT_AKTIV, AKSTAT_AKKU_ANG, STRR_LADEN, 0.0), 2)
+      self.assertEqual(Z.statuscode(True, KSTAT_AKTIV, AKSTAT_AKKU_ANG, STRR_UNDEF, 0.0), 4)
       self.assertEqual(Z.statuscode(True, KSTAT_INAKTIV, AKSTAT_AKKU_VOLL, 0), 5)
       self.assertEqual(Z.statuscode(True, KSTAT_INAKTIV, AKSTAT_FEHLER, 0), 6)
       self.assertEqual(Z.statuscode(True, KSTAT_INAKTIV, AKSTAT_AKKU_ANG, 0), 1)

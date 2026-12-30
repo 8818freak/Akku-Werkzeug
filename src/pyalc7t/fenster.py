@@ -9,6 +9,9 @@
 # „Bericht speichern?“) und wird dann geschlossen.
 # principle: at most one window per kind; calling again raises it. Only real questions stay modal.
 #
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
+from .alcconfig import AlcConfigError as _AlcConfigError
 _offen = {}                      # Schlüssel → Fenster / key → window
 
 
@@ -28,7 +31,7 @@ def zeigen(schluessel, fabrik, danach=None):
       return None
    try:
       d.setModal(False)
-   except Exception:
+   except (RuntimeError, AttributeError):
       pass
    d.setAttribute(QtCore.Qt.WA_DeleteOnClose, True)
    _offen[schluessel] = d
@@ -138,7 +141,7 @@ def _bildschirm_von(w):
    """Bildschirm des Fensters oder None (alte Qt-Fassungen / gelöschte Objekte). / screen of the window or None."""
    try:
       return w.screen()
-   except Exception:
+   except (RuntimeError, AttributeError):
       return None
 
 
@@ -267,6 +270,7 @@ def lage_gemerkt(w_oder_schluessel):
    try:
       z = _speicher().get("pyalc7t", k, {}) or {}
    except Exception:
+      _plog.debug("lage_gemerkt: Fensterspeicher lesen", exc_info=True)
       return False
    return bool(z.get("rahmen") or z.get("geo")) and not rahmen_kaputt(z)
 
@@ -620,7 +624,7 @@ def merken(w):
                z[k] = alt[k]
       _speicher().put("pyalc7t", schluessel(w), z)
    except Exception:
-      pass
+      _plog.debug("merken: Fensterzustand merken", exc_info=True)
 
 
 def _laden(w):
@@ -628,6 +632,7 @@ def _laden(w):
    try:
       return _speicher().get("pyalc7t", schluessel(w), {}) or {}
    except Exception:
+      _plog.debug("_laden: Fensterspeicher lesen", exc_info=True)
       return {}
 
 
@@ -721,8 +726,8 @@ def jetzt_speichern():
          pass
    try:
       _speicher().save()
-   except Exception:
-      pass
+   except (_AlcConfigError, AttributeError, OSError):
+      _plog.debug("jetzt_speichern", exc_info=True)
 
 
 def _speicher_bereit():
@@ -735,6 +740,7 @@ def _speicher_bereit():
       cfg = _speicher()
       return getattr(cfg, "__userconfig__", True) is not None
    except Exception:
+      _plog.debug("_speicher_bereit: Prüfung Speicherbereitschaft", exc_info=True)
       return True
 
 
@@ -796,8 +802,8 @@ def alle_merken(speichern=False):
    if speichern:
       try:
          _speicher().save()
-      except Exception:
-         pass
+      except (_AlcConfigError, AttributeError, OSError):
+         _plog.debug("alle_merken", exc_info=True)
 
 
 def gemerkt(w_oder_schluessel):
@@ -808,6 +814,7 @@ def gemerkt(w_oder_schluessel):
    try:
       return bool(_speicher().get("pyalc7t", k, {}) or {})
    except Exception:
+      _plog.debug("gemerkt: Fensterspeicher lesen", exc_info=True)
       return False
 
 
@@ -830,5 +837,5 @@ def zuruecksetzen():
          pass
    try:
       cfg.save()
-   except Exception:
-      pass
+   except (_AlcConfigError, AttributeError, OSError):
+      _plog.debug("zuruecksetzen", exc_info=True)

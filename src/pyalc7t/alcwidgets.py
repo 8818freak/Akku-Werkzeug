@@ -54,6 +54,9 @@
 # 05.02.2024 jsi
 # - removed deprecation warnings
 #
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import os
 import glob
 import sys
@@ -93,7 +96,7 @@ def zahl_feld(wert, stellen=3):
       if _T.sprache() != "de":
          return t
    except Exception:
-      pass
+      _plog.debug("zahl_feld: Zahlformat je Sprache", exc_info=True)
    return t.replace(".", ",")
 
 #
@@ -155,42 +158,15 @@ class cls_AboutWindow(QtWidgets.QDialog):
       self.view.setOpenExternalLinks(True)
       # Mac-App: Texte je System (Mac unverändert) / texts per OS (Mac unchanged)
       _sys= plattform.systemname()
-      _mz= "Mitteilungszentrale" if plattform.ist_mac() else "Benachrichtigung des Systems"
-      _hk= plattform.taste("⌘?") + ("" if plattform.ist_mac() else " oder F1")
-      _fs= "" if plattform.ist_mac() else ", für Windows und Linux angepaßt"
       # Mac-App 0.9.2: gemeinsamer Über-Text (Dank und Ursprung mit Links, Beta, Prüfstand) aus ueber.py, in der
       # Programmsprache; der alte deutsche Funktionsüberblick unten wird nicht mehr gezeigt.
       # 0.9.2: shared about text (thanks and origin with links, beta, test status) from ueber.py in the program
       # language; the old German feature overview below is no longer shown.
       from . import ueber as _UE
-      _neu = _UE.html_text(None, "%s · pyalc7t %s · Python %s · Qt %s" % (_sys, version, self.pyversion,
+      _neu = _UE.html_text(None, T.kennung("%s · pyalc7t %s · Python %s · Qt %s") % (_sys, version, self.pyversion,
                                                                           self.qtversion))
-      self.view.setText(
-         "<h2 style='margin-bottom:0'>"+APP_NAME+" für %s</h2>"
-         "<p style='margin-top:2px'>Version %s · %s<br>Steuerung, Datenlogger und Akkuverwaltung für die Akku-Lade-Center "
-         "ELV ALC 7000 Expert – und, noch ungetestet, ALC 8500-2, ALC 8500, ALC 8000 Plus, ALC 3000 PC, ALC 5000 Mobile. "
-         "Bis Fassung 2.0 hieß die App „ALC 7000“.</p>"
-         "<p><b>Was die App kann</b></p><ul style='margin-left:-20px'>"
-         "<li>mehrere Ladegeräte gleichzeitig (je Gerät eine Registerkarte, gemeinsame Datenbank)</li>"
-         "<li>alle Kanäle als farbige Kacheln mit Füllstand, Kurve und Meßwerten</li>"
-         "<li>Restlaufzeit je Schritt und Programm, mit voraussichtlicher Endzeit</li>"
-         "<li>Schnellstart: Akkunummer eingeben – Ströme und Kanal werden vorgeschlagen</li>"
-         "<li>Akku-Datenbank mit Typen, Logbuch, Verlauf und Suche</li>"
-         "<li>Gesundheit: Kapazität, Innenwiderstand, Auffälligkeiten</li>"
-         "<li>Pflege: Empfehlungen und Ketten (Auffrischen → Zyklus …), für NiMH, NiCd und Blei</li>"
-         "<li>Ladeerinnerung für gelagerte Akkus (nach Zellchemie, Ladezustand, Gesundheit)</li>"
-         "<li>LSD bestimmen: geringe Selbstentladung messen, mit Kalendereintrag</li>"
-         "<li>Fällig-Übersicht (Lagerladung, Pflege, Formierung, Test) mit Erinnerungen; Verlauf und Alterungswarnung</li>"
-         "<li>Lebenslauf, Einsatzgeräte, Zellen-Paarung, Ausmusterungs-Vorschläge, Energiekosten</li>"
-         "<li>QR-Etiketten, PDF-Bericht je Akku oder Satz, Import aus ChargeProfessional, Logview und CSV</li>"
-         "<li>Sicherung der Akku-Datenbank (täglich, Ordner wählbar), Export und Import (Ergänzen/Ersetzen)</li>"
-         "<li>Überwachung mit verständlichen Meldungen in der %s</li>"
-         "<li>Hintergrundbetrieb; Aufzeichnungen laufen über Neustarts weiter</li></ul>"
-         "<p>Anleitung: Menü <b>Hilfe → Anleitung</b> (%s)</p>"
-         "<p style='color:gray'>Beruht auf <i>pyalc7t</i> %s – Python-Fassung © 2015–2017 Joachim Siebold, "
-         "abgeleitet von Alc7t für DOS © 2006 Frank Steinberg. Mac-Fassung 2026%s.<br>"
-         "Lizenz: GNU General Public License Version 2.<br>"
-         "Python %s · Qt %s</p>" % (_sys, MAC_VERSION, MAC_STAND, _mz, _hk, version, _fs, self.pyversion, self.qtversion))
+      # Mac-App 0.9.3.1: der alte, sofort überschriebene deutsche Funktionsüberblick ist entfernt (toter Text).
+      # 0.9.3.1: the old German feature overview, overwritten at once, is removed (dead text).
       self.view.setText(_neu)
 
 
@@ -206,7 +182,7 @@ class cls_AboutWindow(QtWidgets.QDialog):
             _bild.setPixmap(_pm.scaled(96, 96, QtCore.Qt.KeepAspectRatio, QtCore.Qt.SmoothTransformation))
             self.vlayout.addWidget(_bild, 0, QtCore.Qt.AlignHCenter)
       except Exception:
-         pass
+         _plog.debug("cls_AboutWindow.__init__: nur Programmsymbol im Über-Fenster", exc_info=True)
       self.vlayout.addWidget(self.view)
       self.hlayout = QtWidgets.QHBoxLayout()
       # Mac-App 0.8.10: GPL-Text erreichbar / GPL text reachable
@@ -238,7 +214,7 @@ class cls_HelpWindow(QtWidgets.QDialog):
       picks WebKit, WebEngine or (Mac app) the lightweight QTextBrowser and builds the buttons."""
 #
       super().__init__()
-      self.setWindowTitle(APP_NAME+' – Hilfe')
+      self.setWindowTitle(APP_NAME+T.t("c_alcwidgets.hilfe"))
 
       self.vlayout = QtWidgets.QVBoxLayout()
       self.setLayout(self.vlayout)
@@ -256,11 +232,11 @@ class cls_HelpWindow(QtWidgets.QDialog):
          self.setMinimumHeight(600)
       self.view.setMinimumWidth(600)
       self.vlayout.addWidget(self.view)
-      self.buttonExit = QtWidgets.QPushButton('Schließen')
+      self.buttonExit = QtWidgets.QPushButton(T.t("knopf.schliessen"))
       self.buttonExit.clicked.connect(self.do_exit)
-      self.buttonBack = QtWidgets.QPushButton('‹ Zurück')
-      self.buttonForward = QtWidgets.QPushButton('Vor ›')
-      self.buttonInhalt = QtWidgets.QPushButton('Inhalt')
+      self.buttonBack = QtWidgets.QPushButton(T.t("c_alcwidgets.zurueck"))
+      self.buttonForward = QtWidgets.QPushButton(T.t("c_alcwidgets.vor"))
+      self.buttonInhalt = QtWidgets.QPushButton(T.t("c_alcwidgets.inhalt"))
       # 0.9.0: Inhalt = Bedienungsanleitung in der Programmsprache / contents = user manual in the program language
       self.buttonInhalt.clicked.connect(lambda: self.loadDocument("bedienung", __import__("pyalc7t.pyalc7tmain", fromlist=["x"]).hilfe_datei()))
       self.hlayout = QtWidgets.QHBoxLayout()
@@ -312,12 +288,12 @@ class cls_TtyWindow(QtWidgets.QDialog):
       fills the box with the system's ports; typing an own entry is possible."""
       super().__init__()
 
-      self.setWindowTitle("Serielle Schnittstelle")
+      self.setWindowTitle(T.t("c_alcwidgets.serielle_schnittstelle"))
       self.vlayout= QtWidgets.QVBoxLayout()
       self.setLayout(self.vlayout)
 
       self.label= QtWidgets.QLabel()
-      self.label.setText("Serielle Schnittstelle auswählen oder eingeben")
+      self.label.setText(T.t("c_alcwidgets.serielle_schnittstelle_auswaehlen_eingeb"))
       self.label.setAlignment(QtCore.Qt.AlignCenter)
 
       self.__ComboBox__ = QtWidgets.QComboBox()
@@ -405,7 +381,7 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
 
 
       self.win = QtWidgets.QWidget()
-      self.setWindowTitle(APP_NAME+" – Einstellungen")
+      self.setWindowTitle(APP_NAME+T.t("c_alcwidgets.einstellungen_2"))
       self.vbox0= QtWidgets.QVBoxLayout()
       # DE: Mac-App 0.9.2: Inhalt in einem Rollbereich, OK/Abbrechen bleiben darunter immer sichtbar; so paßt der
       #     Dialog auch auf kleine Bildschirme, und lange (umbrochene) Hinweise werden nicht abgeschnitten.
@@ -428,13 +404,14 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
       from .geraet import geraeteliste
       self.gboxtty= QtWidgets.QGroupBox()
       self.gboxtty.setFlat(True)
-      self.gboxtty.setTitle("Ladegeräte: ")
+      self.gboxtty.setTitle(T.t("c_alcwidgets.ladegeraete"))
       self.vboxgboxt= QtWidgets.QVBoxLayout()
       self.gboxtty.setLayout(self.vboxgboxt)
       self.lbltty=QtWidgets.QLabel(self.__tty__)    # bleibt für Altaufrufer, unsichtbar / kept, hidden
       self.lbltty.hide()
       self.tab_geraete= QtWidgets.QTableWidget(0, 3)
-      self.tab_geraete.setHorizontalHeaderLabels(["Modell", "Schnittstelle", "Name (frei)"])
+      self.tab_geraete.setHorizontalHeaderLabels([T.t("w_einr.modell"), T.t("c_alcwidgets.schnittstelle"),
+                                                  T.t("c_alcwidgets.name_frei")])
       self.tab_geraete.horizontalHeader().setStretchLastSection(True)
       self.tab_geraete.verticalHeader().setVisible(True)
       self.tab_geraete.setMinimumWidth(620)
@@ -444,9 +421,10 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
       for e in geraeteliste():
          self._geraet_zeile(e)
       self.hboxtty= QtWidgets.QHBoxLayout()
-      for text, fn in (("Gerät hinzufügen", self._geraet_neu), ("Entfernen", self._geraet_weg),
-                       ("Schnittstelle wählen …", self.do_config_Interface), ("Suchen …", self._geraet_suchen),
-                       ("Treiberdateien …", self._treiberdateien)):
+      for text, fn in ((T.KText("w_einr.geraet_dazu"), self._geraet_neu), (T.KText("c_alcwidgets.entfernen"), self._geraet_weg),
+                       (T.KText("c_alcwidgets.schnittstelle_waehlen"),
+                        self.do_config_Interface), (T.KText("c_alcwidgets.suchen"), self._geraet_suchen),
+                       (T.KText("c_alcwidgets.treiberdateien_2"), self._treiberdateien)):
          b= QtWidgets.QPushButton(text); b.clicked.connect(fn); self.hboxtty.addWidget(b)
       self.hboxtty.addStretch(1)
       self.vboxgboxt.addLayout(self.hboxtty)
@@ -461,7 +439,7 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
 #
       self.gboxw = QtWidgets.QGroupBox()
       self.gboxw.setFlat(True)
-      self.gboxw.setTitle("Arbeitsverzeichnis")
+      self.gboxw.setTitle(T.t("c_alcwidgets.arbeitsverzeichnis"))
       self.vboxgboxw= QtWidgets.QVBoxLayout()
       self.gboxw.setLayout(self.vboxgboxw)
       self.hboxwdir= QtWidgets.QHBoxLayout()
@@ -471,7 +449,7 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
       self.hboxwdir.setAlignment(self.lblwdir,QtCore.Qt.AlignLeft)
       self.hboxwdir.addStretch(1)
       self.butwdir=QtWidgets.QPushButton()
-      self.butwdir.setText("Ändern")
+      self.butwdir.setText(T.t("w_konto.aendern"))
       self.butwdir.pressed.connect(self.do_config_Workdir)
       self.hboxwdir.addWidget(self.butwdir)
       self.hboxwdir.setAlignment(self.butwdir,QtCore.Qt.AlignRight)
@@ -482,7 +460,7 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
 #
       self.gboxd = QtWidgets.QGroupBox()
       self.gboxd.setFlat(True)
-      self.gboxd.setTitle("Wartezeit zwischen Messungen")
+      self.gboxd.setTitle(T.t("c_alcwidgets.wartezeit_zwischen_messungen"))
       self.spindelay=QtWidgets.QSpinBox()
       self.spindelay.setMinimum(0)
       self.spindelay.setMaximum(5)
@@ -498,7 +476,7 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
 #
       self.gboxg = QtWidgets.QGroupBox()
       self.gboxg.setFlat(True)
-      self.gboxg.setTitle("Gnuplot Pfad")
+      self.gboxg.setTitle(T.t("c_alcwidgets.gnuplot_pfad"))
       self.vboxgboxg= QtWidgets.QVBoxLayout()
       self.gboxg.setLayout(self.vboxgboxg)
       self.hboxgdir= QtWidgets.QHBoxLayout()
@@ -508,7 +486,7 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
       self.hboxgdir.setAlignment(self.lblwdir,QtCore.Qt.AlignLeft)
       self.hboxgdir.addStretch(1)
       self.butgdir=QtWidgets.QPushButton()
-      self.butgdir.setText("Ändern")
+      self.butgdir.setText(T.t("w_konto.aendern"))
       self.butgdir.pressed.connect(self.do_config_Gnuplot)
       self.hboxgdir.addWidget(self.butgdir)
       self.hboxgdir.setAlignment(self.butwdir,QtCore.Qt.AlignRight)
@@ -520,7 +498,7 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
 #
       self.gboxp = QtWidgets.QGroupBox()
       self.gboxp.setFlat(True)
-      self.gboxp.setTitle("Diagrammgröße")
+      self.gboxp.setTitle(T.t("c_alcwidgets.diagrammgroesse"))
       self.spinplotsize=QtWidgets.QSpinBox()
       self.spinplotsize.setMinimum(300)
       self.spinplotsize.setMaximum(600)
@@ -538,9 +516,9 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
       self.gboxs.setFlat(True)
       self.gboxs.setTitle("Akku-Datenbank")
       self.hboxs= QtWidgets.QHBoxLayout()
-      self.hboxs.addWidget(QtWidgets.QLabel("Sicherung, Export/Import, LSD-Prüfung"))
+      self.hboxs.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.sicherung_export_import_lsd")))
       self.hboxs.addStretch(1)
-      self.butsich= QtWidgets.QPushButton("Einstellungen …")
+      self.butsich= QtWidgets.QPushButton(T.t("c_alcwidgets.einstellungen"))
       def _sich():
          from .sicherung import EinstellungenDialog
          EinstellungenDialog(self).exec()
@@ -554,11 +532,11 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
 #
       self.gboxm = QtWidgets.QGroupBox()
       self.gboxm.setFlat(True)
-      self.gboxm.setTitle("Mitteilungen und Erinnerungen")
+      self.gboxm.setTitle(T.t("c_alcwidgets.mitteilungen_erinnerungen"))
       hm = QtWidgets.QHBoxLayout()
-      hm.addWidget(QtWidgets.QLabel("Mitteilungen und Ton, Lager-Erinnerung je Chemie, Alterungswarnung"))
+      hm.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.mitteilungen_ton_lager_erinnerung")))
       hm.addStretch(1)
-      bm = QtWidgets.QPushButton("Einstellen …")
+      bm = QtWidgets.QPushButton(T.t("c_alcwidgets.einstellen"))
       def _hinw():
          from . import hinweise
          hinweise.Dialog(self).exec()
@@ -576,13 +554,13 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
       self.gboxspr.setTitle("Sprache / Language")
       hs = QtWidgets.QHBoxLayout()
       self.cb_sprache = QtWidgets.QComboBox()
-      self.cb_sprache.addItem("Wie das System / same as the system", "system")
+      self.cb_sprache.addItem("%s / %s" % T.beide("c_alcwidgets.wie_system"), "system")
       # Mac-App 0.9.1: Sprachen aus den vorhandenen Sprachordnern texte/<code>/ / languages from the language folders
       for _code, _name in _T.sprachen_liste(_T.sprache()):
          self.cb_sprache.addItem(_name, _code)
       self.cb_sprache.setCurrentIndex(max(0, self.cb_sprache.findData(_T.einstellung())))
       hs.addWidget(self.cb_sprache)
-      hs.addWidget(QtWidgets.QLabel("gilt nach dem Neustart / applies after restart"))
+      hs.addWidget(QtWidgets.QLabel("%s / %s" % T.beide("c_alcwidgets.gilt_nach_neustart")))
       hs.addStretch(1)
       self.gboxspr.setLayout(hs)
       self.vbox0.addWidget(self.gboxspr)
@@ -592,26 +570,27 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
 #
       from . import sammlungen
       self.gboxs= QtWidgets.QGroupBox()
-      self.gboxs.setTitle("Sammlungen (Akkuvorlagen und Ladetreiber)")
+      self.gboxs.setTitle(T.t("c_alcwidgets.sammlungen_akkuvorlagen_ladetreiber"))
       fs= QtWidgets.QFormLayout()
-      self.cb_sammlungen= QtWidgets.QCheckBox("„Sammlungen aktualisieren …“ darf auf Knopfdruck ins Internet (nie automatisch)")
+      self.cb_sammlungen= QtWidgets.QCheckBox(T.t("c_alcwidgets.sammlungen_aktualisieren_darf_knopfdruck"))
       self.cb_sammlungen.setChecked(sammlungen.einwilligung())
       fs.addRow(self.cb_sammlungen)
       self.le_sammlungsquelle= QtWidgets.QLineEdit(sammlungen.quelle())
-      self.le_sammlungsquelle.setToolTip("GitHub-Archiv (ZIP-Adresse), lokaler Ordner, file://-Adresse oder ZIP-Datei mit index.toml")
-      fs.addRow("Quelle:", self.le_sammlungsquelle)
+      self.le_sammlungsquelle.setToolTip(T.t("c_alcwidgets.github_archiv_zip_adresse"))
+      fs.addRow(T.t("c_alcwidgets.quelle"), self.le_sammlungsquelle)
       # Mac-App 3.5.1: optionaler Basisordner des Datenblatt-Archivs (ab Werk leer, nur lesen, kein Netz)
       # optional base folder of the data sheet archive (empty by default, read only, no network)
       from . import akkukatalog
       zdb = QtWidgets.QHBoxLayout()
       self.le_datenblatt = QtWidgets.QLineEdit(akkukatalog.datenblatt_basis())
-      self.le_datenblatt.setPlaceholderText("leer = aus")
-      self.le_datenblatt.setToolTip("Ordner, der „Ladegeräte und Akkus/_Akkus/…“ enthält (z. B. eine Freigabe). Ist er gesetzt und "
-                                    "erreichbar, öffnen Katalog und Akku-Seite das lokale Datenblatt. Nur lesen, kein Netz.")
-      kdb = QtWidgets.QPushButton("Wählen …")
+      self.le_datenblatt.setPlaceholderText(T.t("c_alcwidgets.leer_aus"))
+      self.le_datenblatt.setToolTip(T.t("c_alcwidgets.datenblatt_ordner_tip",
+                                        pfad=T.kennung("Ladegeräte und Akkus/_Akkus/…")))
+      kdb = QtWidgets.QPushButton(T.t("c_alcwidgets.waehlen"))
       def _db_waehlen():
          """Basisordner des Datenblatt-Archivs wählen. / chooses the base folder of the data sheet archive."""
-         d = QtWidgets.QFileDialog.getExistingDirectory(self, "Basisordner des Datenblatt-Archivs", self.le_datenblatt.text())
+         d = QtWidgets.QFileDialog.getExistingDirectory(self, T.t("c_alcwidgets.basisordner_datenblatt_archivs"),
+                                                        self.le_datenblatt.text())
          if d:
             self.le_datenblatt.setText(d)
       kdb.clicked.connect(_db_waehlen)
@@ -688,56 +667,56 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
       """Mac-App 3.1: zeigt die Treiberdateien, öffnet den eigenen Ordner, lädt neu und zeigt Fehler.
       shows the driver files, opens the own folder, reloads and shows errors."""
       from . import treiberdatei, treiber
-      d= QtWidgets.QDialog(self); d.setWindowTitle("Treiberdateien")
+      d= QtWidgets.QDialog(self); d.setWindowTitle(T.t("c_alcwidgets.treiberdateien"))
       lay= QtWidgets.QVBoxLayout(d)
       ordner= treiberdatei.eigener_ordner()
-      lay.addWidget(QtWidgets.QLabel("Eigene Ladetreiber (*.ladetreiber, ältere *.toml) liegen in:<br><code>%s</code><br>"
-                                     "Sie ersetzen eingebaute und heruntergeladene Dateien mit demselben Schlüssel. "
-                                     "Anleitung: Kapitel „Treiberdateien“." % ordner))
+      lay.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.eigene_ladetreiber_ladetreiber_aeltere") % ordner))
       txt= QtWidgets.QTextBrowser(); lay.addWidget(txt)
       def zeigen(neu=False):
          """Liste der geladenen Treiber und Fehler zeigen; neu=True liest alle Dateien neu ein.
          shows the list of loaded drivers and errors; neu=True rereads all files."""
          bs, fehler= treiberdatei.alle(neu)
-         z= ["<b>Geladen:</b><ul>"]
-         herk = {"eigen": "eigene Datei", "eingebaut": "eingebaut", "sammlung": "heruntergeladen"}
+         z= [T.t("c_alcwidgets.geladen_kopf")]
+         herk = {"eigen": T.t("c_alcwidgets.herkunft_eigen"), "eingebaut": T.t("c_alcwidgets.herkunft_eingebaut"),
+                 "sammlung": T.t("c_alcwidgets.herkunft_sammlung")}
          for b in bs:
             # Mac-App 3.6: Stand der Gegenprüfung / cross-check level
-            gp = b.gegenprueft_text() if hasattr(b, "gegenprueft_text") else ""
-            z.append("<li>%s – <code>%s</code> (%s%s%s, %d Kanäle%s)</li>" % (b.name, b.schluessel, herk.get(b.herkunft, b.herkunft),
-                                                                          ", <b>ungeprüft</b>" if b.ungeprueft else "",
-                                                                          "" if b.getestet else ", ungetestet", b.kanaele,
+            # DE: Mac-App 0.9.3.1 (erster Windows-Test): in der Programmsprache / EN: in the program language
+            gp = T.uebersetzen(b.gegenprueft_text()) if hasattr(b, "gegenprueft_text") else ""
+            z.append(T.t("c_alcwidgets.treiber_zeile") % (b.name, b.schluessel, herk.get(b.herkunft, b.herkunft),
+                                                                          T.t("c_alcwidgets.ungeprueft") if b.ungeprueft else "",
+                                                                          "" if b.getestet else T.t("c_alcwidgets.ungetestet"), b.kanaele,
                                                                           (", " + gp) if gp else ""))
          z.append("</ul>")
          if fehler:
-            z.append("<b style='color:#c00'>Fehler:</b><ul>")
+            z.append(T.t("c_alcwidgets.fehler_kopf"))
             for f in fehler:
                z.append("<li><pre>%s</pre></li>" % str(f).replace("&", "&amp;").replace("<", "&lt;"))
             z.append("</ul>")
          else:
-            z.append("Keine Fehler.")
+            z.append(T.t("c_alcwidgets.keine_fehler"))
          txt.setHtml("".join(z))
          if neu:
             treiber.modelle(True)
             self._modelle= treiber.modelle()
       zeigen()
       hb= QtWidgets.QHBoxLayout()
-      b1= QtWidgets.QPushButton("Ordner öffnen")
+      b1= QtWidgets.QPushButton(T.t("c_alcwidgets.ordner_oeffnen"))
       def oeffnen():
          """Eigenen Treiberordner anlegen und im Finder öffnen. / creates the own driver folder and opens it in Finder."""
          os.makedirs(ordner, exist_ok=True)
          from PySide6 import QtGui as _QtGui
          _QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(ordner))
       b1.clicked.connect(oeffnen)
-      b2= QtWidgets.QPushButton("Neu laden"); b2.clicked.connect(lambda: zeigen(True))
-      b3= QtWidgets.QPushButton("Schließen"); b3.clicked.connect(d.accept)
+      b2= QtWidgets.QPushButton(T.t("c_alcwidgets.neu_laden")); b2.clicked.connect(lambda: zeigen(True))
+      b3= QtWidgets.QPushButton(T.t("knopf.schliessen")); b3.clicked.connect(d.accept)
       # Mac-App 3.4: Ladetreiber exportieren/importieren / export/import drivers
-      b4= QtWidgets.QPushButton("Exportieren …")
+      b4= QtWidgets.QPushButton(T.t("c_alcwidgets.exportieren"))
       m4= QtWidgets.QMenu(b4)
-      m4.addAction("Als Datei (.ladetreiber) …", lambda: self._treiber_export(d, "datei"))
-      m4.addAction("Teilen (AirDrop, Mail …) …", lambda: self._treiber_export(d, "teilen", b4))
-      m4.addAction("Per Mail senden …", lambda: self._treiber_export(d, "mail"))
-      m4.addAction("Zur Prüfung einreichen …", lambda: self._treiber_export(d, "einreichen"))
+      m4.addAction(T.t("c_alcwidgets.als_datei_ladetreiber"), lambda: self._treiber_export(d, "datei"))
+      m4.addAction(T.t("c_alcwidgets.teilen_airdrop_mail"), lambda: self._treiber_export(d, "teilen", b4))
+      m4.addAction(T.t("c_alcwidgets.per_mail_senden"), lambda: self._treiber_export(d, "mail"))
+      m4.addAction(T.t("c_alcwidgets.pruefung_einreichen"), lambda: self._treiber_export(d, "einreichen"))
       b4.setMenu(m4)
       def assistent():
          """Treiber-Assistent öffnen; nach dem Speichern die Liste neu laden. / opens the driver assistant, reloads after saving."""
@@ -747,13 +726,13 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
       b6= QtWidgets.QPushButton("Treiber-Assistent …"); b6.clicked.connect(assistent)
       def importieren():
          """Ladetreiber-Datei wählen und über austausch.oeffnen übernehmen. / picks a driver file and imports it."""
-         pfad, _f= QtWidgets.QFileDialog.getOpenFileName(d, "Ladetreiber importieren", os.path.expanduser("~"),
-                                                          "Ladetreiber (*.ladetreiber *.toml)")
+         pfad, _f= QtWidgets.QFileDialog.getOpenFileName(d, T.t("c_alcwidgets.ladetreiber_importieren"), os.path.expanduser("~"),
+                                                          T.t("c_alcwidgets.ladetreiber_ladetreiber_toml"))
          if pfad:
             from . import austausch
             if austausch.oeffnen(d, pfad):
                zeigen(True)
-      b5= QtWidgets.QPushButton("Importieren …"); b5.clicked.connect(importieren)
+      b5= QtWidgets.QPushButton(T.t("c_alcwidgets.importieren")); b5.clicked.connect(importieren)
       for b in (b1, b2, b5, b4, b6): hb.addWidget(b)
       hb.addStretch(1); hb.addWidget(b3); lay.addLayout(hb)
       d.resize(620, 420)
@@ -765,15 +744,15 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
       from . import treiberdatei
       bs= treiberdatei.alle()[0]
       d= QtWidgets.QDialog(parent)
-      d.setWindowTitle({"datei": "Ladetreiber exportieren", "teilen": "Ladetreiber teilen", "mail": "Ladetreiber per Mail senden",
-                        "einreichen": "Ladetreiber zur Prüfung einreichen"}[wie])
+      d.setWindowTitle({"datei": T.t("c_alcwidgets.ladetreiber_exportieren"), "teilen": T.t("c_alcwidgets.treiber_teilen"), "mail": T.t("c_alcwidgets.treiber_mail"),
+                        "einreichen": T.t("c_alcwidgets.treiber_einreichen")}[wie])
       form= QtWidgets.QFormLayout(d)
       cb= QtWidgets.QComboBox()
       for b in bs:
          cb.addItem("%s (%s)" % (b.name, b.schluessel), b.schluessel)
-      form.addRow("Treiber:", cb)
-      r1= QtWidgets.QRadioButton("basiert_auf erhalten (kleine Datei, braucht den Basistreiber)")
-      r2= QtWidgets.QRadioButton("basiert_auf auflösen (eigenständige Datei)")
+      form.addRow(T.t("c_alcwidgets.treiber"), cb)
+      r1= QtWidgets.QRadioButton(T.t("c_alcwidgets.basiert_erhalten_kleine_datei"))
+      r2= QtWidgets.QRadioButton(T.t("c_alcwidgets.basiert_aufloesen_eigenstaendige_datei"))
       r1.setChecked(True)
       form.addRow(r1); form.addRow(r2)
       info= QtWidgets.QLabel(); info.setStyleSheet("color:gray"); info.setWordWrap(True); form.addRow(info)
@@ -783,7 +762,7 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
          b= treiberdatei.beschreibung(cb.currentData())
          hat= bool(b and b.daten.get("basis"))
          r1.setEnabled(hat); r2.setEnabled(hat)
-         info.setText(("Basiert auf „%s“." % b.daten["basis"]) if hat else "Dieser Treiber ist schon eigenständig.")
+         info.setText((T.t("c_alcwidgets.basiert") % b.daten["basis"]) if hat else T.t("c_alcwidgets.dieser_treiber_schon_eigenstaendig"))
       cb.currentIndexChanged.connect(gewechselt); gewechselt()
       bb= QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Save | QtWidgets.QDialogButtonBox.Cancel)
       bb.accepted.connect(d.accept); bb.rejected.connect(d.reject); form.addRow(bb)
@@ -800,18 +779,21 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
             ziel= treiberdatei.exportieren(b, os.path.join(einreichen.tauschordner(), b.schluessel + treiberdatei.ENDUNG), aufl)
             einreichen.teilen_oder_mailen(parent, knopf or parent, "ladetreiber", [ziel], wie)
          except Exception as e:
-            QtWidgets.QMessageBox.warning(parent, "Ladetreiber", "Fehlgeschlagen: %s" % e)
+            QtWidgets.QMessageBox.warning(parent, T.t("c_alcwidgets.ladetreiber"),
+                                          T.t("c_alcwidgets.fehlgeschlagen") % e)
          return
-      pfad, _f= QtWidgets.QFileDialog.getSaveFileName(parent, "Ladetreiber exportieren",
+      pfad, _f= QtWidgets.QFileDialog.getSaveFileName(parent, T.t("c_alcwidgets.ladetreiber_exportieren"),
                                                        os.path.join(os.path.expanduser("~"), b.schluessel + treiberdatei.ENDUNG),
-                                                       "Ladetreiber (*.ladetreiber)")
+                                                       T.t("c_alcwidgets.ladetreiber_ladetreiber"))
       if not pfad:
          return
       try:
          ziel= treiberdatei.exportieren(b, pfad, aufloesen=aufl)
       except Exception as e:
-         QtWidgets.QMessageBox.warning(parent, "Ladetreiber exportieren", "Fehlgeschlagen: %s" % e); return
-      QtWidgets.QMessageBox.information(parent, "Ladetreiber exportieren", "Gespeichert:\n%s" % ziel)
+         QtWidgets.QMessageBox.warning(parent, T.t("c_alcwidgets.ladetreiber_exportieren"),
+                                       T.t("c_alcwidgets.fehlgeschlagen") % e); return
+      QtWidgets.QMessageBox.information(parent, T.t("c_alcwidgets.ladetreiber_exportieren"),
+                                        T.t("c_alcwidgets.gespeichert") % ziel)
 
    def _geraet_weg(self):
       """Gewählte Gerätezeile entfernen; ein Gerät bleibt immer stehen. / removes the selected row; one device always stays."""
@@ -832,19 +814,19 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
       # DE: Mac-App 0.9.2: Satzbausteine in der Programmsprache / EN: Mac app 0.9.2: phrases in the program language
       from . import texte as _T
       _ue= _T.uebersetzen
-      t= _ue("%s: %d Kanäle, %s. Protokollquelle: %s.") % (m.name, m.kanaele, _ue(m.schnittstelle),
+      t= _ue(T.KText("c_alcwidgets.kanaele_protokollquelle")) % (m.name, m.kanaele, _ue(m.schnittstelle),
                                                             treiber.quelle_text(m.quelle))   # 0.9.3
       if not m.getestet:
-         t= "<b>%s</b> " % _ue("Ungetestet – bitte Rückmeldung.") + t
+         t= "<b>%s</b> " % _ue(T.KText("c_alcwidgets.ungetestet_rueckmeldung")) + t
       if m.hinweis:
          t+= " " + _ue(m.hinweis)
       try:
          from . import treiberdatei
          gp= treiberdatei.beschreibung(cb.currentData()).gegenprueft_text()
          if gp:
-            t+= _ue(" Treiberdatei: %s.") % _ue(gp)
+            t+= _ue(T.KText("c_alcwidgets.treiberdatei")) % _ue(gp)
       except Exception:
-         pass
+         _plog.debug("cls_AlcConfigWindow._modellinfo: Zusatztext zur Treiberdatei", exc_info=True)
       self.lblmodell.setText(t)
       # DE: Mac-App 0.9.2: Höhe nach dem umbrochenen Text (sonst überlagert der Hinweis die Tabelle).
       # EN: Mac app 0.9.2: height from the wrapped text (otherwise the note overlaps the table).
@@ -891,7 +873,7 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
       """Ordnerdialog für das Arbeitsverzeichnis; liefert die Auswahl oder None.
       folder dialog for the working directory; returns the selection or None."""
       dialog=QtWidgets.QFileDialog()
-      dialog.setWindowTitle("pyALC7T Arbeitsverzeichnis auswählen")
+      dialog.setWindowTitle(T.t("c_alcwidgets.pyalc7t_arbeitsverzeichnis_auswaehlen"))
       dialog.setAcceptMode(QtWidgets.QFileDialog.AcceptOpen)
       dialog.setFileMode(QtWidgets.QFileDialog.Directory)
       dialog.setOptions(QtWidgets.QFileDialog.DontUseNativeDialog)
@@ -911,7 +893,7 @@ class cls_AlcConfigWindow(QtWidgets.QDialog):
       """Dateidialog für das gnuplot-Programm; liefert die Auswahl oder None.
       file dialog for the gnuplot program; returns the selection or None."""
       dialog=QtWidgets.QFileDialog()
-      dialog.setWindowTitle("Gnuplot Programm auswählen")
+      dialog.setWindowTitle(T.t("c_alcwidgets.gnuplot_programm_auswaehlen"))
       dialog.setAcceptMode(QtWidgets.QFileDialog.AcceptOpen)
       dialog.setFileMode(QtWidgets.QFileDialog.ExistingFile)
       dialog.setOptions(QtWidgets.QFileDialog.DontUseNativeDialog)
@@ -979,7 +961,7 @@ class cls_KanalWidget(QtWidgets.QFrame):
       self.setLayout(self.vbox)
       self.vbox.setAlignment(QtCore.Qt.AlignTop)
 
-      self.lh=QtWidgets.QLabel("Kanal "+str(kanalnummer))
+      self.lh=QtWidgets.QLabel(T.t("c_alcwidgets.kanal")+str(kanalnummer))
       self.lh.setFont(FONT_BOLD)
       self.lh.setAlignment(QtCore.Qt.AlignRight)
       self.vbox.addWidget(self.lh)
@@ -1104,24 +1086,24 @@ class cls_ui(QtWidgets.QMainWindow):
 #
       self.menubar = self.menuBar()
       self.menubar.setNativeMenuBar(isMACOS())   # Mac-App: echte Menüleiste
-      self.menuFile= self.menubar.addMenu('Datei')
+      self.menuFile= self.menubar.addMenu(T.t("c_alcwidgets.datei"))
       # Mac-App 3.0: Kanalmenüs legt jedes Gerät selbst an (geraet.py) / channel menus are created per device
-      self.menuHelp= self.menubar.addMenu('Hilfe')
+      self.menuHelp= self.menubar.addMenu(T.t("nav.hilfe"))
 
-      self.actionConfig=self.menuFile.addAction("pyALC7T Konfiguration")
-      self.actionReconnect=self.menuFile.addAction("Neu verbinden")
-      self.actionExit=self.menuFile.addAction("Beenden")
+      self.actionConfig=self.menuFile.addAction(T.t("c_alcwidgets.pyalc7t_konfiguration"))
+      self.actionReconnect=self.menuFile.addAction(T.t("c_alcwidgets.neu_verbinden"))
+      self.actionExit=self.menuFile.addAction(T.t("c_alcwidgets.beenden"))
 
-      self.actionAbout=self.menuHelp.addAction("Über")
-      self.actionHelp=self.menuHelp.addAction("Anleitung (Hilfe)")
-      self.actionPdf=self.menuHelp.addAction("Anleitung als PDF öffnen")
+      self.actionAbout=self.menuHelp.addAction(T.t("c_alcwidgets.ueber"))
+      self.actionHelp=self.menuHelp.addAction(T.t("c_alcwidgets.anleitung_hilfe"))
+      self.actionPdf=self.menuHelp.addAction(T.t("c_alcwidgets.anleitung_als_pdf_oeffnen"))
       # Mac-App 0.8.9: altes englisches pyILPER/pyalc7t-Handbuch entfernt (Hilfe zeigt nur die aktuelle Anleitung)
       # 0.8.9: old English pyILPER/pyalc7t manual removed (help shows the current manual only)
       # Mac-App: Einstellungen/Über/Beenden ins App-Menü, Tastenkürzel
-      self.actionConfig.setText("Einstellungen …")
+      self.actionConfig.setText(T.t("c_alcwidgets.einstellungen"))
       self.actionConfig.setMenuRole(QtGui.QAction.PreferencesRole)
       self.actionConfig.setShortcut(QtGui.QKeySequence("Ctrl+,"))
-      self.actionAbout.setText("Über "+APP_NAME)
+      self.actionAbout.setText(T.t("c_alcwidgets.ueber_2")+APP_NAME)
       self.actionAbout.setMenuRole(QtGui.QAction.AboutRole)
       self.actionExit.setText(APP_NAME+" beenden")
       self.actionExit.setMenuRole(QtGui.QAction.QuitRole)
@@ -1163,38 +1145,38 @@ class cls_ui(QtWidgets.QMainWindow):
       self.vlbox= QtWidgets.QVBoxLayout()
       self.lframe.setLayout(self.vlbox)
       self.vlbox.setAlignment(QtCore.Qt.AlignTop)
-      self.lh=QtWidgets.QLabel("Einstallungen")
+      self.lh=QtWidgets.QLabel(T.t("c_alcwidgets.einstallungen"))
       self.lh.setFont(FONT_BOLD)
       self.vlbox.addWidget(self.lh)
  
       self.vlbox.addSpacing(10)
 
-      self.vlbox.addWidget(QtWidgets.QLabel("Programm"))
-      self.vlbox.addWidget(QtWidgets.QLabel("Akkutyp"))
-      self.vlbox.addWidget(QtWidgets.QLabel("Zellenzahl"))
-      self.vlbox.addWidget(QtWidgets.QLabel("Nennspannung"))
-      self.vlbox.addWidget(QtWidgets.QLabel("Nennkapazität"))
-      self.vlbox.addWidget(QtWidgets.QLabel("Ladestrom"))
-      self.vlbox.addWidget(QtWidgets.QLabel("Entladestrom"))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("detail.v_programm")))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.akkutyp")))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("typsuche.zellen")))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("detail.nennspannung")))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.nennkapazitaet")))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.ladestrom")))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.entladestrom")))
       
       self.vlbox.addSpacing(10)
-      self.mw=QtWidgets.QLabel("Messwerte")
+      self.mw=QtWidgets.QLabel(T.t("c_alcwidgets.messwerte"))
       self.mw.setFont(FONT_BOLD)
       self.vlbox.addWidget(self.mw)
       self.vlbox.addSpacing(10)
      
-      self.vlbox.addWidget(QtWidgets.QLabel("Kanalstatus"))
-      self.vlbox.addWidget(QtWidgets.QLabel("Akkustatus"))
-      self.vlbox.addWidget(QtWidgets.QLabel("Dauer der Aufzeichnung"))
-      self.vlbox.addWidget(QtWidgets.QLabel("Aktuelle Spannung"))
-      self.vlbox.addWidget(QtWidgets.QLabel("Maximalspannung"))
-      self.vlbox.addWidget(QtWidgets.QLabel("Mininalspannung"))
-      self.vlbox.addWidget(QtWidgets.QLabel("Delta-Peak des letzten Ladens"))
-      self.vlbox.addWidget(QtWidgets.QLabel("Aktueller Strom"))
-      self.vlbox.addWidget(QtWidgets.QLabel("Stromrichtung"))
-      self.vlbox.addWidget(QtWidgets.QLabel("Letzte geladene Kapazität"))
-      self.vlbox.addWidget(QtWidgets.QLabel("Letzte entladene Kapazität"))
-      self.vlbox.addWidget(QtWidgets.QLabel("Messwertdatei"))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.kanalstatus")))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.akkustatus")))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.dauer_aufzeichnung")))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.aktuelle_spannung")))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.maximalspannung")))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.mininalspannung")))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.delta_peak_letzten_ladens")))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.aktueller_strom")))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.stromrichtung")))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.letzte_geladene_kapazitaet")))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.letzte_entladene_kapazitaet")))
+      self.vlbox.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.messwertdatei")))
       self.hbox.addWidget(self.lframe)
       # Mac-App: Kacheln statt Zahlentabelle
       self.lframe.hide()
@@ -1246,7 +1228,7 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
       self.geprueft= False
       self.config= { 'AKTyp' : self.kanal.AKTyp, 'AnzZellen' : self.kanal.AnzZellen, 'CNenn' :  self.kanal.CNenn, 'ILad' : self.kanal.ILad, 'IEntl': self.kanal.IEntl, 'Beschreibung': self.kanal.Beschreibung }
 
-      self.setWindowTitle("Kanal Konfiguration")
+      self.setWindowTitle(T.t("c_alcwidgets.kanal_konfiguration"))
       self.vLayout0= QtWidgets.QVBoxLayout()
       self.setLayout(self.vLayout0)
       self.vLayout0.setContentsMargins(20,20,20,20)
@@ -1270,7 +1252,7 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
 #
 #     Titel
 #
-      self.lbl_titel = QtWidgets.QLabel ("Konfiguration für Kanal "+str(self.kanalnr))
+      self.lbl_titel = QtWidgets.QLabel (T.t("c_alcwidgets.konfiguration_kanal")+str(self.kanalnr))
       self.lbl_titel.setFont(FONT_BOLD)
       self.vLayout0.addWidget(self.lbl_titel)
       self.vLayout0.setAlignment(self.lbl_titel,QtCore.Qt.AlignTop)
@@ -1285,12 +1267,12 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
       self.gridLayout2= QtWidgets.QGridLayout()
       self.hLayout1.addLayout(self.gridLayout2)
       self.gridLayout2.setSpacing(10)
-      self.gridLayout2.addWidget(QtWidgets.QLabel("Akkutyp"),1,0)
-      self.gridLayout2.addWidget(QtWidgets.QLabel("Zellenzahl"),2,0)
-      self.gridLayout2.addWidget(QtWidgets.QLabel("Nennspannung (V)"),3,0)
-      self.gridLayout2.addWidget(QtWidgets.QLabel("Nennkapazität (Ah oder mAh)"),4,0)
-      self.gridLayout2.addWidget(QtWidgets.QLabel("Ladestrom (A oder mA)"),5,0)
-      self.gridLayout2.addWidget(QtWidgets.QLabel("Entladestrom (A oder mA)"),6,0)
+      self.gridLayout2.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.akkutyp")),1,0)
+      self.gridLayout2.addWidget(QtWidgets.QLabel(T.t("typsuche.zellen")),2,0)
+      self.gridLayout2.addWidget(QtWidgets.QLabel(T.t("typsuche.spannung")),3,0)
+      self.gridLayout2.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.nennkapazitaet_ah_mah")),4,0)
+      self.gridLayout2.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.ladestrom_ma")),5,0)
+      self.gridLayout2.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.entladestrom_ma")),6,0)
 
       self.comboBox_akkutyp = QtWidgets.QComboBox()
       self.gridLayout2.addWidget(self.comboBox_akkutyp,1,1)
@@ -1315,18 +1297,18 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
 #     additional values of the ALC 8xxx family
       self.zusatz= hasattr(self.kanal.alc7t.commobject, "write_Zusatz")
       if self.zusatz:
-         self.gridLayout2.addWidget(QtWidgets.QLabel("Formierstrom (A, 0 = 0,1 C)"),7,0)
+         self.gridLayout2.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.formierstrom_c")),7,0)
          self.spin_IForm= QtWidgets.QDoubleSpinBox(); self.spin_IForm.setDecimals(3); self.spin_IForm.setRange(0, 5)
          self.spin_IForm.setValue(self.config.get('IForm', 0.0)); self.gridLayout2.addWidget(self.spin_IForm,7,1)
-         self.gridLayout2.addWidget(QtWidgets.QLabel("Pause Laden/Entladen (min)"),8,0)
+         self.gridLayout2.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.pause_laden_entladen_min")),8,0)
          self.spin_Pause= QtWidgets.QSpinBox(); self.spin_Pause.setRange(0, 60)
          self.spin_Pause.setValue(self.config.get('Pause', 1)); self.gridLayout2.addWidget(self.spin_Pause,8,1)
-         self.gridLayout2.addWidget(QtWidgets.QLabel("Maximale Ladung (Vollfaktor)"),9,0)
+         self.gridLayout2.addWidget(QtWidgets.QLabel(T.t("c_alcwidgets.maximale_ladung_vollfaktor")),9,0)
          self.spin_Voll= QtWidgets.QSpinBox(); self.spin_Voll.setRange(0, 150); self.spin_Voll.setSuffix(" %")
-         self.spin_Voll.setSpecialValueText("aus"); self.spin_Voll.setValue(self.config.get('Vollfaktor', 0))
-         self.spin_Voll.setToolTip("10–150 % der Nennkapazität (Lagerladung z. B. 40–70 %), „aus“ = Gerät entscheidet")
+         self.spin_Voll.setSpecialValueText(T.t("c_alcwidgets.vollfaktor_aus")); self.spin_Voll.setValue(self.config.get('Vollfaktor', 0))
+         self.spin_Voll.setToolTip(T.t("c_alcwidgets.nennkapazitaet_lagerladung_z_b"))
          self.gridLayout2.addWidget(self.spin_Voll,9,1)
-         self.check_Aktivator= QtWidgets.QCheckBox("Bleiakku-Aktivator (nur Kanal 2, Blei)")
+         self.check_Aktivator= QtWidgets.QCheckBox(T.t("c_alcwidgets.bleiakku_aktivator_kanal_blei"))
          self.check_Aktivator.setChecked(bool(self.config.get('Aktivator', False)))
          self.check_Aktivator.setEnabled(self.kanalnr == 2)
          self.gridLayout2.addWidget(self.check_Aktivator,10,0,1,2)
@@ -1334,7 +1316,7 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
          # temperature sensor (flag bit 1, channel 1 only)
          _b= getattr(self.kanal.alc7t.commobject, "b", None)
          _fk= [int(x) for x in (_b.daten.get("kanaele", {}).get("fuehler", []) if _b is not None else [])]
-         self.check_Fuehler= QtWidgets.QCheckBox("Temperaturfühler angeschlossen (nur Kanal 1, NiCd/NiMH/LiFePO4)")
+         self.check_Fuehler= QtWidgets.QCheckBox(T.t("c_alcwidgets.temperaturfuehler_angeschlossen_kanal_ni"))
          self.check_Fuehler.setChecked(bool(self.config.get('Fuehler', False)))
          self.check_Fuehler.setEnabled(self.kanalnr in _fk)
          self.gridLayout2.addWidget(self.check_Fuehler,11,0,1,2)
@@ -1355,28 +1337,28 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
       self.vLayout3.setContentsMargins(20,0,0,0)
       self.hLayout1.addLayout(self.vLayout3)
 
-      self.button_Neu = QtWidgets.QPushButton("Neu")
+      self.button_Neu = QtWidgets.QPushButton(T.t("knopf.neu"))
       self.button_Neu.setAutoDefault(False)
       self.vLayout3.addWidget(self.button_Neu)
 
-      self.button_Laden = QtWidgets.QPushButton("Laden")
+      self.button_Laden = QtWidgets.QPushButton(T.t("c_alcwidgets.laden"))
       self.button_Laden.setAutoDefault(False)
       self.vLayout3.addWidget(self.button_Laden)
 
-      self.button_Pruefen = QtWidgets.QPushButton("Prüfen")
+      self.button_Pruefen = QtWidgets.QPushButton(T.t("c_alcwidgets.pruefen"))
       self.button_Pruefen.setAutoDefault(False)
       self.vLayout3.addWidget(self.button_Pruefen)
 
-      self.button_Speichern = QtWidgets.QPushButton("Speichern")
+      self.button_Speichern = QtWidgets.QPushButton(T.t("knopf.speichern"))
       self.button_Speichern.setAutoDefault(False)
       self.vLayout3.addWidget(self.button_Speichern)
 
-      self.button_Programmieren = QtWidgets.QPushButton("Programmieren")
+      self.button_Programmieren = QtWidgets.QPushButton(T.t("c_alcwidgets.programmieren"))
       self.button_Programmieren.setAutoDefault(False)
       self.vLayout3.addWidget(self.button_Programmieren)
 
 
-      self.button_Abbruch = QtWidgets.QPushButton("Ende")
+      self.button_Abbruch = QtWidgets.QPushButton(T.t("detail.v_ende"))
       self.button_Abbruch.setAutoDefault(False)
       self.vLayout3.addWidget(self.button_Abbruch)
 
@@ -1403,7 +1385,7 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
       # Mac-App: freie Eingabe statt starrer Maske; Komma erlaubt, große Zahlen = mAh/mA
       _val= QtGui.QRegularExpressionValidator(QtCore.QRegularExpression(r"\d{0,5}([.,]\d{0,3})?"))
       self.lineEdit_Nennkapazitaet.setValidator(_val)
-      self.lineEdit_Nennkapazitaet.setPlaceholderText("z. B. 2,3 oder 2300")
+      self.lineEdit_Nennkapazitaet.setPlaceholderText(T.t("c_alcwidgets.z_b"))
       self.lineEdit_Nennkapazitaet.editingFinished.connect(self.do_lineEdit_Nennkapazitaet)
 
       self.lineEdit_Ladestrom.setValidator(_val)
@@ -1504,7 +1486,7 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
       self.lineEdit_Ladestrom.setText(zahl_feld(self.config['ILad']))
       self.lineEdit_Entladestrom.setText(zahl_feld(self.config['IEntl']))
       self.spinBox_Zellenzahl.setValue(self.config['AnzZellen'])
-      self.lbl_titel.setText("Konfiguration für Kanal %d" % self.kanalnr)
+      self.lbl_titel.setText(T.t("c_alcwidgets.konfiguration_kanal_2") % self.kanalnr)
       self.button_Programmieren.setEnabled(True)   # Mac-App: Prüfen passiert beim Programmieren automatisch
       self._laufzeit_zeigen()
 
@@ -1522,6 +1504,7 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
                            iform=(self.spin_IForm.value() or None) if zus else None,
                            pause_min=self.spin_Pause.value() if zus else None)
       except Exception:
+         _plog.debug("cls_KanalConfigWindow._laufzeit_zeigen: Laufzeitschätzung optional", exc_info=True)
          e= None
       if not e or e.get("zustand") != "laeuft":
          self.lbl_laufzeit.setText(""); self.lbl_laufzeit.setToolTip(""); return
@@ -1531,7 +1514,8 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
       u= _T.uebersetzen
       teile= " → ".join("%s %s" % (u(n), restzeit._kurz(t)) if t > 0 else u(n) for n, t in e.get("schritte", []))
       self.lbl_laufzeit.setText("<b>⏱ %s</b><br><span style='color:gray'>%s</span>" % (
-         u("%s dauert %s" % (restzeit.NAME.get(prog, "Programm"), restzeit.vorab_text(e))), teile))
+         u(T.KText("vm093b.dauert") % (restzeit.NAME.get(prog, T.KText("detail.v_programm")),
+                                       restzeit.vorab_text(e))), teile))
       self.lbl_laufzeit.setToolTip(e["tooltip"])
 #
 #  Action Script: Fenster schließen ---
@@ -1555,10 +1539,10 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
       """Dateidialog zum Öffnen einer Kanalkonfiguration; liefert die Auswahl oder None.
       file dialog for opening a channel configuration; returns the selection or None."""
       dialog=QtWidgets.QFileDialog()
-      dialog.setWindowTitle("pyALC7T Kanalkonfigurationsdatei")
+      dialog.setWindowTitle(T.t("c_alcwidgets.pyalc7t_kanalkonfigurationsdatei"))
       dialog.setAcceptMode(QtWidgets.QFileDialog.AcceptOpen)
       dialog.setFileMode(QtWidgets.QFileDialog.ExistingFile)
-      dialog.setNameFilters(["Kanalkonfiguration (*.alc)"])
+      dialog.setNameFilters([T.t("c_alcwidgets.filter_alc")])
       dialog.setOptions(QtWidgets.QFileDialog.DontUseNativeDialog)
       if dialog.exec():
          return dialog.selectedFiles()
@@ -1576,9 +1560,11 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
          f= open(s,"r")
          self.config= json.load(f)
       except json.JSONDecodeError as e:
-         reply=QtWidgets.QMessageBox.critical(self,'Fehler',"Kanalkonfiguration kann nicht dekodiert werden. "+e.msg,QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
+         reply=QtWidgets.QMessageBox.critical(self,T.t("c_alcwidgets.fehler_2"),
+                                              T.t("c_alcwidgets.kanalkonfiguration_kann_dekodiert")+e.msg,QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
       except OSError as e:
-         reply=QtWidgets.QMessageBox.critical(self,'Fehler',"Kanalkonfiguration kann nicht geladen werden. "+e.strerror,QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
+         reply=QtWidgets.QMessageBox.critical(self,T.t("c_alcwidgets.fehler_2"),
+                                              T.t("c_alcwidgets.kanalkonfiguration_kann_geladen")+e.strerror,QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
       finally:
          if f is not None:
             f.close()
@@ -1594,21 +1580,21 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
 #     Kapazität, Lade und Entladestrom muessen größer als 0.01 sein
 #
       if self.config['ILad'] < 0.01:
-         meldungen=meldungen+"Ladestrom < 0.01, Wert wurde korrigiert.\n"
+         meldungen=meldungen+T.KText("c_alcwidgets.ilad_klein")
          self.config['ILad']= 0.01
 
       if self.config['IEntl'] < 0.01:
-         meldungen=meldungen+"Entladestrom < 0.01, Wert wurde korrigiert.\n"
+         meldungen=meldungen+T.KText("c_alcwidgets.ientl_klein")
          self.config['IEntl']= 0.01
 
       if self.config['CNenn'] < 0.01:
-         meldungen=meldungen+"Nennkapazität < 0.01, Wert wurde korrigiert.\n"
+         meldungen=meldungen+T.KText("c_alcwidgets.cnenn_klein")
          self.config['CNenn']= 0.01
 #
 #     Ladestrom maximal doppelte Nennkapazität
 #
       if self.config['ILad'] > self.config['CNenn']*2 :
-         meldungen=meldungen+"Ladestrom höher als doppelte Nennkapazität. Wert wurde korrigiert\n"
+         meldungen=meldungen+T.KText("c_alcwidgets.ilad_doppelt")
          self.config['ILad']= self.config['CNenn']*2
 #
 #     Zellenzahl an gemessene Spannung anpassen
@@ -1617,23 +1603,24 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
       if self.kanal.UMess > MaxZellenspannung* self.config['AnzZellen']:
          # Mac-App 3.0: früher UMess*(Max-0,4) – ergab zu viele Zellen; jetzt aufgerundet U/Umax
          self.config['AnzZellen']= max(1, int(-(-self.kanal.UMess // MaxZellenspannung)))
-         meldungen=meldungen+"Akkuspannung zu hoch. Anzahl Zellen wurde korrigiert\n"
+         meldungen=meldungen+T.KText("c_alcwidgets.zellen_korrigiert")
 #
 #     Mac-App 3.0: Höchstströme je Kanal liefert der Treiber (ALC 7000: K1/2 28,8 W bzw. 3,5 A, K3/4 1 A)
 #     max. currents per channel come from the driver
       co= self.kanal.alc7t.commobject
-      for feld, laden, name in (('ILad', True, "Ladestrom"), ('IEntl', False, "Entladestrom")):
+      for feld, laden, name in (('ILad', True, T.KText("c_alcwidgets.ladestrom")), ('IEntl', False,
+                                                                                    T.KText("c_alcwidgets.entladestrom"))):
          IMax= co.kanalgrenze(self.kanalnr, self.UNenn, laden)
          if self.config[feld] > IMax + 0.0004:
             self.config[feld]= IMax
-            meldungen=meldungen+"%s größer %4.2f A. Wert wurde korrigiert\n" % (name, IMax)
+            meldungen=meldungen+T.KText("c_alcwidgets.strom_groesser") % (name, IMax)
 
 #
 #     Meldungen anzeigen
 #
       if not meldungen == "" :
          mb = cls_AlcMessageBox()
-         mb.setText("Fehler bei der Prüfung")
+         mb.setText(T.t("c_alcwidgets.fehler_pruefung"))
          mb.setDetailedText(meldungen)
          mb.exec()
       else:
@@ -1646,14 +1633,14 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
       """Dateidialog zum Speichern einer Kanalkonfiguration (Endung .alc); liefert die Auswahl oder None.
       file dialog for saving a channel configuration (suffix .alc); returns the selection or None."""
       dialog=QtWidgets.QFileDialog()
-      dialog.setWindowTitle("pyALC7T Kanalkonfigurationsdatei")
+      dialog.setWindowTitle(T.t("c_alcwidgets.pyalc7t_kanalkonfigurationsdatei"))
       # Mac-App 0.9.2: Speichern-Dialog (AcceptSave) statt Öffnen-Dialog; die Überschreib-Rückfrage stellt weiter
       # do_speichern, darum DontConfirmOverwrite (sonst doppelt). / save dialog instead of open dialog; do_speichern
       # still asks before overwriting, hence DontConfirmOverwrite (otherwise twice).
       dialog.setAcceptMode(QtWidgets.QFileDialog.AcceptSave)
       dialog.setDefaultSuffix(".alc")
       dialog.setFileMode(QtWidgets.QFileDialog.AnyFile)
-      dialog.setNameFilters(["Kanalkonfiguration (*.alc)"])
+      dialog.setNameFilters([T.t("c_alcwidgets.filter_alc")])
       dialog.setOptions(QtWidgets.QFileDialog.DontUseNativeDialog | QtWidgets.QFileDialog.DontConfirmOverwrite)
       if dialog.exec():
          return dialog.selectedFiles()
@@ -1665,7 +1652,8 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
          return
       s=flist[0]
       if os.access(s,os.W_OK):
-         reply=QtWidgets.QMessageBox.warning(self,'Warnung',"Möchten Sie folgende Datei überschfreiben: "+s,QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Cancel)
+         reply=QtWidgets.QMessageBox.warning(self,T.t("c_alcwidgets.warnung"),
+                                             T.t("c_alcwidgets.moechten_folgende_datei_ueberschfreiben")+s,QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Cancel)
          if reply== QtWidgets.QMessageBox.Cancel:
             return
       f= None
@@ -1673,9 +1661,11 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
          f= open(s,"w")
          json.dump(self.config,f,sort_keys=True,indent=3)
       except json.JSONDecodeError as e:
-         reply=QtWidgets.QMessageBox.critical(self,'Fehler',"Kanalkonfiguration kann nicht in JSON umgewandelt werden."+e.msg,QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
+         reply=QtWidgets.QMessageBox.critical(self,T.t("c_alcwidgets.fehler_2"),
+                                              T.t("c_alcwidgets.kanalkonfiguration_kann_json_umgewandelt")+e.msg,QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
       except OSError as e:
-         reply=QtWidgets.QMessageBox.critical(self,'Fehler',"Kanalkonfiguration kann nicht gespeichert werden."+e.strerror,QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
+         reply=QtWidgets.QMessageBox.critical(self,T.t("c_alcwidgets.fehler_2"),
+                                              T.t("c_alcwidgets.kanalkonfiguration_kann_gespeichert")+e.strerror,QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
       finally:
          if f is not None:
             f.close()
@@ -1708,7 +1698,8 @@ class cls_KanalConfigWindow(QtWidgets.QDialog):
          g=QtWidgets.QApplication.restoreOverrideCursor()
       except KanalError as e:
          g=QtWidgets.QApplication.restoreOverrideCursor()
-         reply=QtWidgets.QMessageBox.critical(self,'Fehler',"Kanalkonfiguration kann nicht eingestellt werden. "+e.msg,QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
+         reply=QtWidgets.QMessageBox.critical(self,T.t("c_alcwidgets.fehler_2"),
+                                              T.t("c_alcwidgets.kanalkonfiguration_kann_eingestellt")+e.msg,QtWidgets.QMessageBox.Ok,QtWidgets.QMessageBox.Ok)
 
    @staticmethod
    def getKanalConfig(kanal):

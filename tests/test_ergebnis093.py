@@ -113,7 +113,8 @@ class A_Endursache(unittest.TestCase):
       self.assertTrue(warte(lambda: not k.Aufz, 20))
       self.assertEqual(len(_a_befehle(2)), vorher)                 # kein A-Befehl des Programms / no own A command
       self.assertEqual(LE.holen("g1/k2")["ergebnis"], "vom Gerät beendet")
-      self.assertIn((2, "vom Gerät beendet"), PFLEGE)
+      # Mac-App 0.9.3.1: Rückruf kommt über ui_call (Ereignisschleife) → warten / callback via ui_call → wait
+      self.assertTrue(warte(lambda: (2, "vom Gerät beendet") in PFLEGE, 10), PFLEGE)
       self.assertTrue(warte(lambda: (k.kwidget.refresh() or True) and k.kwidget.zustand.text() == "vom Gerät beendet"))
 
    def test_2_stopp_per_app(self):
@@ -123,7 +124,8 @@ class A_Endursache(unittest.TestCase):
       self.assertTrue(warte(lambda: not k.Aufz and not k.busy, 20))
       self.assertTrue(_a_befehle(3))
       self.assertEqual(LE.holen("g1/k3")["ergebnis"], "von Hand beendet")
-      self.assertIn((3, "von Hand beendet"), PFLEGE)
+      # Mac-App 0.9.3.1: Rückruf kommt über ui_call (Ereignisschleife) → warten / callback via ui_call → wait
+      self.assertTrue(warte(lambda: (3, "von Hand beendet") in PFLEGE, 10), PFLEGE)
 
 
 class B_Anzeige(unittest.TestCase):

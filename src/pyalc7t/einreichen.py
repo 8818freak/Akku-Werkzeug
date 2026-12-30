@@ -13,6 +13,8 @@ import subprocess
 import sys
 import urllib.parse
 
+from . import texte as _T   # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+
 NAME = "pyalc7t"
 URL_MAX = 7500                      # GitHub verträgt etwa 8 KB Adresse / GitHub accepts about 8 KB URLs
 VORLAGEN = {"akkuvorlage": "akkuvorlage.yml", "ladetreiber": "ladetreiber.yml",
@@ -52,8 +54,9 @@ def issue_url(art, titel, felder, basis=None):
    if len(url) <= URL_MAX:
       return url, False, []
    q2 = [(k, v) for k, v in q if k != "datei"]
-   q2.append(("datei", "(Inhalt ist in der Zwischenablage bzw. als Datei angehängt – bitte hier einfügen / "
-                       "content is on the clipboard – please paste here)"))
+   # Mac-App 0.9.3.1: Feldinhalt für das Archiv wie bisher deutsch / englisch / field content German / English as before
+   q2.append(("datei", "(%s / %s)" % (_T.t("c_einreichen.datei_zwischenablage", "de"),
+                                      _T.t("c_einreichen.datei_zwischenablage", "en"))))
    return basis.rstrip("/") + "/issues/new?" + urllib.parse.urlencode(q2, quote_via=urllib.parse.quote), True, ["datei"]
 
 
@@ -69,18 +72,19 @@ def pruefen_text(art, text, name="eingereicht"):
          t += " … (%d)" % len(vs)
       fehler = list(s["fehler"])
       if not vs and not fehler:
-         fehler.append("keine Vorlage in der Datei")
+         fehler.append(_T.t("c_einreichen.keine_vorlage"))
       try:
          kopf = tomllib.loads(text)
          if kopf.get("lizenz") != "CC BY 4.0":
-            fehler.append("lizenz muß „CC BY 4.0“ sein (beim Export aus dem Programm automatisch)")
+            fehler.append(_T.t("c_einreichen.lizenz_pflicht"))
       except Exception:
          pass
-      return fehler, s["hinweise"], "Akkuvorlage: " + (t or name)
+      # Mac-App 0.9.3.1: Titel für das (deutsche) Archiv / title for the (German) archive
+      return fehler, s["hinweise"], _T.t("c_einreichen.titel_akkuvorlage", "de", name=t or name)
    try:
       d = tomllib.loads(text)
    except tomllib.TOMLDecodeError as e:
-      return ["kein gültiges TOML: %s" % e], [], "Ladetreiber: " + name
+      return [_T.t("c_einreichen.kein_toml", fehler=e)], [], _T.t("c_einreichen.titel_ladetreiber", "de", name=name)
    try:
       erg = T._aufloesen(d, name, T._alle_roh()[0]) if d.get("basiert_auf") else d
       fehler = T.pruefen(erg, name)
@@ -88,8 +92,8 @@ def pruefen_text(art, text, name="eingereicht"):
       fehler = e.meldungen
    hinweise = []
    if not d.get("quelle"):
-      hinweise.append("Feld „quelle“ (Protokollquelle) fehlt in der Datei – bitte im Formular angeben")
-   return fehler, hinweise, "Ladetreiber: %s" % (d.get("name") or d.get("schluessel") or name)
+      hinweise.append(_T.t("c_einreichen.quelle_fehlt"))
+   return fehler, hinweise, _T.t("c_einreichen.titel_ladetreiber", "de", name=d.get("name") or d.get("schluessel") or name)
 
 
 # --------------------------------------------------------------------------- Teilen / share (macOS)
@@ -145,7 +149,7 @@ def teilen(widget, pfade):
          objc, arr, n = ns_urls(pfade)
          view = ctypes.c_void_p(int(widget.winId()))
          if not n or not view.value:
-            raise RuntimeError("keine Ansicht")
+            raise RuntimeError(_T.kennung("keine Ansicht"))
          P = objc.objc_getClass(b"NSSharingServicePicker")
          picker = _msg(objc, _msg(objc, P, "alloc"), "initWithItems:", arr, argtypes=(ctypes.c_void_p,))
          _PICKER.append(picker)            # festhalten, solange das Menü offen ist / keep alive
@@ -154,7 +158,7 @@ def teilen(widget, pfade):
               restype=ctypes.c_void_p, argtypes=(NSRect, ctypes.c_void_p, ctypes.c_ulong))
          return True
       except Exception as e:
-         print("Teilen-Menü nicht verfügbar: %s" % e, file=sys.stderr)
+         print(_T.t("c_einreichen.teilen_fehlt", fehler=e), file=sys.stderr)
    zeigen_im_dateimanager(pfade[0])
    return False
 
@@ -180,17 +184,20 @@ def mail_skript(pfade, betreff, text):
    z = ['tell application "Mail"',
         '   set m to make new outgoing message with properties {subject:%s, content:%s, visible:true}' % (
            _as_text(betreff), _as_text(text + "\n\n")),
-        '   tell content of m']
+        _T.kennung('   tell content of m')]
    for p in pfade:
-      z.append('      make new attachment with properties {file name:(POSIX file %s) as alias} at after the last paragraph'
-               % _as_text(os.path.abspath(p)))
-   z += ['   end tell', '   activate', 'end tell']
+      z.append(_T.kennung('      make new attachment with properties {file name:(POSIX file %s) as alias} at after the last '
+                          'paragraph') % _as_text(os.path.abspath(p)))
+   z += [_T.kennung('   end tell'), '   activate', _T.kennung('end tell')]
    return "\n".join(z)
 
 
 def per_mail(pfade, betreff, text):
    """Mail-Entwurf mit Anhang öffnen (macOS: Mail.app; sonst mailto: ohne Anhang + Datei zeigen).
    open a mail draft with attachment."""
+   from . import plattform as _P
+   if not _P.nach_aussen("mail", betreff):     # Mac-App 0.9.3.1: nie im Testlauf / never in a test run
+      return True
    if sys.platform == "darwin":
       r = subprocess.run(["osascript", "-e", mail_skript(pfade, betreff, text)], capture_output=True, text=True, timeout=60)
       if r.returncode == 0:
@@ -198,20 +205,17 @@ def per_mail(pfade, betreff, text):
       print("Mail-Entwurf: %s" % r.stderr.strip(), file=sys.stderr)
    from PySide6 import QtGui, QtCore
    QtGui.QDesktopServices.openUrl(QtCore.QUrl("mailto:?subject=%s&body=%s" % (
-      urllib.parse.quote(betreff), urllib.parse.quote(text + "\n\n(Datei bitte anhängen: %s)" % pfade[0]))))
+      urllib.parse.quote(betreff), urllib.parse.quote(text + "\n\n" + _T.t("c_einreichen.mail_anhaengen", datei=pfade[0])))))
    zeigen_im_dateimanager(pfade[0])
    return False
 
 
+# Mac-App 0.9.3.1: Katalogschlüssel (Betreff, Text) statt fester Texte / catalogue keys (subject, text)
 MAILTEXT = {
-   "akkuvorlage": ("Akkuvorlage", "Anbei eine Akkuvorlage für „Mathias Akku-Werkzeug“ (CC BY 4.0).\n"
-                   "Öffnen: Doppelklick auf die Datei oder ins Programmfenster ziehen – es erscheint eine Vorschau."),
-   "ladetreiber": ("Ladetreiber", "Anbei ein Ladetreiber für „Mathias Akku-Werkzeug“.\n"
-                   "Öffnen: Doppelklick auf die Datei oder ins Programmfenster ziehen – es erscheint eine Vorschau.\n"
-                   "Neue Treiber gelten als ungeprüft: Schreibbefehle erst nach Freigabe je Gerät."),
+   "akkuvorlage": ("c_einreichen.mail_akkuvorlage_betreff", "c_einreichen.mail_akkuvorlage_text"),
+   "ladetreiber": ("c_einreichen.mail_ladetreiber_betreff", "c_einreichen.mail_ladetreiber_text"),
    # Mac-App 3.9
-   "treibertest": ("Treibertest", "Anbei ein Treibertest-Bericht aus „Mathias Akku-Werkzeug“ (ohne persönliche "
-                   "Daten, Seriennummer nur als Hash).\nEr zeigt, welche Werte des Ladetreibers am echten Gerät stimmen."),
+   "treibertest": ("c_einreichen.mail_treibertest_betreff", "c_einreichen.mail_treibertest_text"),
 }
 
 
@@ -222,59 +226,66 @@ def einreichen_dialog(parent, art, text, name):
    from PySide6 import QtWidgets, QtGui, QtCore
    fehler, hinweise, titel = pruefen_text(art, text, name)
    d = QtWidgets.QDialog(parent)
-   d.setWindowTitle("Zur Prüfung einreichen – %s" % ("Akkuvorlage" if art == "akkuvorlage" else "Ladetreiber"))
+   art_text = _T.t("c_einreichen.art_akkuvorlage") if art == "akkuvorlage" else _T.t("c_einreichen.art_ladetreiber")
+   d.setWindowTitle(_T.t("c_einreichen.titel", art=art_text))
    d.resize(640, 560)
    lay = QtWidgets.QVBoxLayout(d)
-   info = QtWidgets.QLabel(
-      "Das Programm lädt nichts hoch. Es füllt das Formular „%s einreichen“ des Archivs <code>%s</code> vor und "
-      "öffnet es nach Rückfrage im Browser; dort schicken Sie es selbst ab (GitHub-Konto nötig). "
-      "Bitte keine Mailadresse eintragen." % ("Akkuvorlage" if art == "akkuvorlage" else "Ladetreiber", archiv()))
+   info = QtWidgets.QLabel(_T.t("c_einreichen.info", art=art_text, archiv=archiv()))
    info.setWordWrap(True)
    lay.addWidget(info)
    pb = QtWidgets.QTextBrowser()
    z = []
    if fehler:
-      z.append("<b style='color:#c00'>Fehler – so nicht einreichbar:</b><ul>%s</ul>" % "".join(
-         "<li>%s</li>" % str(f).replace("<", "&lt;") for f in fehler))
+      z.append("<b style='color:#c00'>%s</b><ul>%s</ul>" % (_T.t("c_einreichen.fehler_kopf"), "".join(
+         "<li>%s</li>" % _T.uebersetzen(str(f)).replace("<", "&lt;") for f in fehler)))
    else:
-      z.append("<b style='color:#080'>Prüfung bestanden.</b>")
+      z.append("<b style='color:#080'>%s</b>" % _T.t("c_einreichen.bestanden"))
    if hinweise:
-      z.append("<b>Hinweise:</b><ul>%s</ul>" % "".join("<li>%s</li>" % str(h).replace("<", "&lt;") for h in hinweise[:20]))
+      z.append("<b>%s</b><ul>%s</ul>" % (_T.t("c_einreichen.hinweise"), "".join(
+         "<li>%s</li>" % _T.uebersetzen(str(h)).replace("<", "&lt;") for h in hinweise[:20])))
    pb.setHtml("".join(z)); pb.setMaximumHeight(160)
    lay.addWidget(pb)
    form = QtWidgets.QFormLayout()
-   e_titel = QtWidgets.QLineEdit(titel); form.addRow("Titel:", e_titel)
+   e_titel = QtWidgets.QLineEdit(titel); form.addRow(_T.t("c_einreichen.feld_titel"), e_titel)
    e_quelle = QtWidgets.QPlainTextEdit(); e_quelle.setPlaceholderText(
-      "Link zum Datenblatt / zur Herstellerseite" if art == "akkuvorlage" else "Anleitung, Protokollbeschreibung, eigene Mitschnitte")
+      _T.t("c_einreichen.quelle_tip_akku") if art == "akkuvorlage" else _T.t("c_einreichen.quelle_tip_treiber"))
    e_quelle.setMaximumHeight(70)
-   form.addRow("Quelle/Datenblatt (Pflicht):", e_quelle)
+   form.addRow(_T.t("c_einreichen.feld_quelle"), e_quelle)
    e_ausgabe = QtWidgets.QLineEdit()
-   form.addRow("Ausgabe/Datum:" if art == "akkuvorlage" else "Firmware:", e_ausgabe)
+   form.addRow(_T.t("c_einreichen.feld_ausgabe") if art == "akkuvorlage" else _T.t("c_einreichen.feld_firmware"), e_ausgabe)
    if art == "akkuvorlage":
       c_herk = QtWidgets.QComboBox()
-      for t in ("Datenblatt / data sheet", "Herstellerseite / manufacturer page", "Händlerangabe / dealer information",
-                "eigene Messung / own measurement"):
-         c_herk.addItem(t)
-      form.addRow("Herkunft der Werte:", c_herk)
+      # Mac-App 0.9.3.1: Anzeige in der Programmsprache, Wert fürs Archiv wie bisher „deutsch / englisch“
+      # display in the program language, value for the archive "German / English" as before
+      # (Werte = Auswahlpunkte der Issue-Vorlage im Archiv / values = options of the issue form in the archive)
+      for t, w in (("herk_datenblatt", _T.kennung("Datenblatt / data sheet")),
+                   ("herk_herstellerseite", _T.kennung("Herstellerseite / manufacturer page")),
+                   ("herk_haendler", _T.kennung("Händlerangabe / dealer information")),
+                   ("herk_messung", _T.kennung("eigene Messung / own measurement"))):
+         c_herk.addItem(_T.t("c_einreichen." + t), w)
+      form.addRow(_T.t("c_einreichen.feld_herkunft"), c_herk)
       try:
          from .alcconfig import ALCCONFIG
          nn = ALCCONFIG.get(NAME, "akkuvorlage_nennung", "")
       except Exception:
          nn = ""
-      e_nenn = QtWidgets.QLineEdit(nn); form.addRow("Namensnennung:", e_nenn)
+      e_nenn = QtWidgets.QLineEdit(nn); form.addRow(_T.t("c_einreichen.feld_nennung"), e_nenn)
    else:
       c_herk = QtWidgets.QComboBox()
-      for t in ("nein / no", "nur Lesen (Meßwerte, Einstellungen) / reading only",
-                "Lesen und Schreiben (Einstellungen, Programme starten) / reading and writing"):
-         c_herk.addItem(t)
-      form.addRow("Am echten Gerät erprobt:", c_herk)
-      e_nenn = QtWidgets.QPlainTextEdit(); e_nenn.setMaximumHeight(60); form.addRow("Hinweise:", e_nenn)
-   lizenz = QtWidgets.QCheckBox("Ich stelle die Datei unter CC BY 4.0 zur Verfügung.")
+      # Mac-App 0.9.3.1: Anzeige in der Programmsprache, Wert = Auswahlpunkt der Issue-Vorlage wie bisher
+      # display in the program language, value = option of the issue form as before
+      for t, w in (("erprobt_nein", _T.kennung("nein / no")),
+                   ("erprobt_lesen", _T.kennung("nur Lesen (Meßwerte, Einstellungen) / reading only")),
+                   ("erprobt_schreiben", _T.kennung("Lesen und Schreiben (Einstellungen, Programme starten) / reading and writing"))):
+         c_herk.addItem(_T.t("c_einreichen." + t), w)
+      form.addRow(_T.t("c_einreichen.feld_erprobt"), c_herk)
+      e_nenn = QtWidgets.QPlainTextEdit(); e_nenn.setMaximumHeight(60); form.addRow(_T.t("c_einreichen.hinweise"), e_nenn)
+   lizenz = QtWidgets.QCheckBox(_T.t("c_einreichen.lizenz_haken"))
    form.addRow(lizenz)
    lay.addLayout(form)
    bb = QtWidgets.QDialogButtonBox()
-   ok = bb.addButton("Formular im Browser öffnen …", QtWidgets.QDialogButtonBox.AcceptRole)
-   bb.addButton("Abbrechen", QtWidgets.QDialogButtonBox.RejectRole)
+   ok = bb.addButton(_T.t("c_einreichen.browser_knopf"), QtWidgets.QDialogButtonBox.AcceptRole)
+   bb.addButton(_T.t("knopf.abbrechen"), QtWidgets.QDialogButtonBox.RejectRole)
    ok.setEnabled(not fehler)
    bb.accepted.connect(d.accept); bb.rejected.connect(d.reject)
    lay.addWidget(bb)
@@ -282,30 +293,29 @@ def einreichen_dialog(parent, art, text, name):
       if d.exec() != QtWidgets.QDialog.Accepted:
          return None
       if not e_quelle.toPlainText().strip():
-         QtWidgets.QMessageBox.information(d, "Einreichen", "Bitte die Quelle angeben (Datenblatt, Anleitung …)."); continue
+         QtWidgets.QMessageBox.information(d, _T.t("c_einreichen.einreichen_titel"), _T.t("c_einreichen.quelle_angeben")); continue
       if not lizenz.isChecked():
-         QtWidgets.QMessageBox.information(d, "Einreichen", "Ohne CC BY 4.0 kann die Datei nicht ins Archiv."); continue
+         QtWidgets.QMessageBox.information(d, _T.t("c_einreichen.einreichen_titel"), _T.t("c_einreichen.ohne_lizenz")); continue
       break
    if art == "akkuvorlage":
-      felder = dict(modell=e_titel.text().replace("Akkuvorlage: ", ""), quelle=e_quelle.toPlainText().strip(),
+      felder = dict(modell=e_titel.text().replace(_T.t("c_einreichen.titel_akkuvorlage", "de", name=""), ""), quelle=e_quelle.toPlainText().strip(),
                     ausgabe=e_ausgabe.text().strip(), datei=text, namensnennung=e_nenn.text().strip(),
-                    sicherheit=c_herk.currentText())
+                    sicherheit=c_herk.currentData())
    else:
-      felder = dict(geraet=e_titel.text().replace("Ladetreiber: ", ""), quelle=e_quelle.toPlainText().strip(),
+      felder = dict(geraet=e_titel.text().replace(_T.t("c_einreichen.titel_ladetreiber", "de", name=""), ""), quelle=e_quelle.toPlainText().strip(),
                     firmware=e_ausgabe.text().strip(), datei=text, hinweise=e_nenn.toPlainText().strip(),
-                    erprobt=c_herk.currentText())
+                    erprobt=c_herk.currentData())
       try:
          import tomllib
          felder["basis"] = tomllib.loads(text).get("basiert_auf", "")
       except Exception:
          pass
    url, zu_lang, _w = issue_url(art, e_titel.text().strip(), felder)
-   t = "Jetzt den Browser mit dem vorausgefüllten Formular öffnen?\n\n%s" % (url[:200] + ("…" if len(url) > 200 else ""))
+   t = _T.t("c_einreichen.browser_frage", url=url[:200] + ("…" if len(url) > 200 else ""))
    if zu_lang:
       QtWidgets.QApplication.clipboard().setText(text)
-      t += ("\n\nDie Datei ist zu groß für die Adresse: Ihr Inhalt liegt jetzt in der Zwischenablage – im Formular "
-            "beim Feld „Datei“ einfügen (oder die Datei anhängen).")
-   if QtWidgets.QMessageBox.question(parent, "Zur Prüfung einreichen", t) != QtWidgets.QMessageBox.Yes:
+      t += _T.t("c_einreichen.zu_gross")
+   if QtWidgets.QMessageBox.question(parent, _T.t("c_einreichen.pruefung_titel"), t) != QtWidgets.QMessageBox.Yes:
       return None
    QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromEncoded(url.encode("ascii")))
    return url
@@ -315,8 +325,8 @@ def teilen_oder_mailen(parent, widget, art, pfade, wie):
    """wie: "teilen" | "mail". / share or mail exported files."""
    if wie == "teilen":
       return teilen(widget, pfade)
-   betreff, text = MAILTEXT[art]
-   return per_mail(pfade, "%s: %s" % (betreff, os.path.basename(pfade[0])), text)
+   betreff, text = (_T.t(x) for x in MAILTEXT[art])
+   return per_mail(pfade, _T.t("c_einreichen.mail_betreff", art=betreff, datei=os.path.basename(pfade[0])), text)
 
 
 def tauschordner():

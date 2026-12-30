@@ -91,26 +91,27 @@ class cls_userconfig:
 #  read configuration, if no configuration exists write default configuration
 #  Liest die Konfiguration; fehlt sie, wird die Vorgabe geschrieben und zurückgegeben.
    def read(self,default):
+      from . import texte as T     # Mac-App 0.9.3.1: hier, sonst Kreisimport (texte → alcconfig → userconfig)
       f=None
       if not os.path.isfile(self.__configfile__):
          if not os.path.exists(self.__configpath__):
             try:
                os.makedirs(self.__configpath__)
             except OSError as e:
-               raise ConfigError("Kann das Verzeichnis für die Konfigurationsdatei nicht anlegen", e.strerror)
+               raise ConfigError(T.KText("vm093j.fe_202"), e.strerror)
          try:
             self.write(default)
          except OSError as e:
-            raise ConfigError("Kann die Konfigurationsdatei nicht anlegen", e.strerror)
+            raise ConfigError(T.KText("vm093j.fe_203"), e.strerror)
          return default
       try:
          f=None
          f= open(self.__configfile__,"r")
          config= json.load(f)
       except json.JSONDecodeError as e:
-         raise ConfigError("Kanalkonfiguration kann nicht dekodiert werden")
+         raise ConfigError(T.KText("vm093j.fe_204"))
       except OSError as e:
-         raise ConfigError("Konfigurationsdatei kann nicht gelesen werden", e.strerror)
+         raise ConfigError(T.KText("vm093j.fe_205"), e.strerror)
       finally:
          if f is not None:
             f.close()
@@ -119,16 +120,31 @@ class cls_userconfig:
 #
 #  Store configuration, create file if it does not exist
 #  Speichert die Konfiguration als JSON; die Datei wird bei Bedarf angelegt.
+#  Mac-App 0.9.3.1: atomar – erst in <datei>.tmp schreiben (mit fsync), dann os.replace. Ein Absturz oder Stromausfall
+#  (Pi!) mitten im Schreiben hinterläßt so keine halbe Datei mehr. JSON-Fehler beim Schreiben sind TypeError/ValueError
+#  (JSONDecodeError gibt es nur beim Lesen); dann bleibt die alte Datei unverändert.
+#  0.9.3.1: atomic – write <file>.tmp first (with fsync), then os.replace. A crash or power cut (Pi!) while writing
+#  no longer leaves half a file. JSON errors when writing are TypeError/ValueError; the old file stays unchanged.
    def write(self,config):
-      f= None
+      from .texte import KText
+      tmp= self.__configfile__+".tmp"
       try:
-         f= open(self.__configfile__,"w")
-         json.dump(config,f,sort_keys=True,indent=3)
-      except json.JSONDecodeError as e:
-         raise ConfigError("Kann Konfiguration nicht in JSON umwandeln")
+         text= json.dumps(config,sort_keys=True,indent=3)
+      except (TypeError, ValueError) as e:
+         raise ConfigError(KText("aufr0931.konfig_json"), str(e))
+      try:
+         with open(tmp,"w") as f:
+            f.write(text)
+            f.flush()
+            try:
+               os.fsync(f.fileno())
+            except OSError:
+               pass
+         os.replace(tmp,self.__configfile__)
       except OSError as e:
-         raise ConfigError("Konfigurationsdatei kann nicht geschrieben werden", e.strerror)
-      finally:
-         if f is not None:
-            f.close()
+         try:
+            os.remove(tmp)
+         except OSError:
+            pass
+         raise ConfigError(KText("aufr0931.konfig_schreiben"), e.strerror)
 

@@ -5,8 +5,12 @@
 # kopiert in den eigenen Ordner. Ältere .toml-Dateien werden am Inhalt erkannt.
 # File exchange: .akkuvorlage (battery templates) and .ladetreiber (charger drivers), content TOML.
 # Double click, drag into the window or "open with" → preview with check → "install" copies into the own folder.
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import os
 import tomllib
+
+from . import texte as TX                   # Mac-App 0.9.3.1: Texte aus dem Katalog (T = treiberdatei hier)
 
 ENDUNGEN = (".akkuvorlage", ".ladetreiber", ".toml")
 
@@ -46,34 +50,40 @@ def vorschau(pfad):
    if art == "akkuvorlage":
       s = K.sammlung_lesen(pfad, True)
       vorh = K.alle()["vorlagen"]
-      z = ["<b>Akkuvorlagen: %s</b> (%d Vorlagen)<br>" % (esc(s["kopf"].get("sammlung") or os.path.basename(pfad)), len(s["vorlagen"]))]
+      z = [TX.t("c_austausch.vorlagen_kopf") % (esc(s["kopf"].get("sammlung") or os.path.basename(pfad)),
+                                                len(s["vorlagen"]))]
       if s["kopf"].get("lizenz"):
-         z.append("Lizenz: %s · Namensnennung: %s<br>" % (esc(s["kopf"].get("lizenz")), esc(s["kopf"].get("namensnennung", "–"))))
+         z.append(TX.t("c_austausch.lizenz") % (esc(s["kopf"].get("lizenz")), esc(s["kopf"].get("namensnennung", "–"))))
       z.append("<ul>")
       for v in s["vorlagen"]:
          alt = vorh.get(v["id"])
-         zus = "neu" if alt is None else ("ersetzt eigene Fassung" if alt.get("_eigen") else "überdeckt mitgelieferte Fassung")
+         zus = TX.t("c_austausch.neu") if alt is None else (TX.t("c_austausch.ersetzt_eigene") if alt.get("_eigen")
+                                                             else TX.t("c_austausch.ueberdeckt_mitgelieferte"))
          z.append("<li>%s – %s, %s mAh <i>(%s)</i></li>" % (esc(v.get("bezeichnung") or v["id"]), esc(K.TYP_LANG.get(v["akkutyp"], v["akkutyp"])),
                                                          esc(K.kapazitaet_mah(v) or "?"), zus))
       z.append("</ul>")
-      fehler = s["fehler"] + ["Hinweis: " + h for h in s["hinweise"]]
-      return dict(art=art, titel="Akkuvorlagen übernehmen", html="".join(z), fehler=fehler, ok=bool(s["vorlagen"]))
+      fehler = s["fehler"] + [TX.t("c_austausch.hinweis", text=h) for h in s["hinweise"]]
+      return dict(art=art, titel=TX.t("c_austausch.vorlagen_titel"), html="".join(z), fehler=fehler,
+                  ok=bool(s["vorlagen"]))
    if art == "ladetreiber":
       b, f = T.vorschau(pfad)
       if b is None:
-         return dict(art=art, titel="Ladetreiber übernehmen", html="<b>Ladetreiber %s</b>" % esc(os.path.basename(pfad)),
+         return dict(art=art, titel=TX.t("c_austausch.treiber_titel"),
+                     html=TX.t("c_austausch.treiber_kopf_kurz") % esc(os.path.basename(pfad)),
                      fehler=[f], ok=False)
       alt = T.beschreibung(b.schluessel)
-      z = ["<b>Ladetreiber: %s</b> (<code>%s</code>)<br>" % (esc(b.name), esc(b.schluessel)),
-           "Hersteller: %s · Kanäle: %d · Protokoll: %s · %s<br>" % (esc(b.hersteller or "–"), b.kanaele, esc(b.protokoll),
-                                                                  "am Gerät erprobt" if b.getestet else "ungetestet"),
-           "Quelle: %s<br>" % esc(b.quelle or "–")]
+      z = [TX.t("c_austausch.treiber_kopf") % (esc(b.name), esc(b.schluessel)),
+           TX.t("c_austausch.treiber_daten") % (esc(b.hersteller or "–"), b.kanaele, esc(b.protokoll),
+                                                TX.t("c_austausch.erprobt") if b.getestet else TX.t("c_austausch.ungetestet")),
+           TX.t("c_austausch.quelle") % esc(b.quelle or "–")]
       if b.daten.get("basis"):
-         z.append("Basiert auf: <code>%s</code><br>" % esc(b.daten["basis"]))
+         z.append(TX.t("c_austausch.basiert") % esc(b.daten["basis"]))
       if alt is not None:
-         z.append("<br><i>Ersetzt den vorhandenen Treiber mit diesem Schlüssel (%s).</i>" % ("eigene Datei" if alt.eigen else "eingebaut/Sammlung"))
-      return dict(art=art, titel="Ladetreiber übernehmen", html="".join(z), fehler=[], ok=True)
-   return dict(art=None, titel="Datei öffnen", html="Unbekannter Dateityp: %s" % esc(os.path.basename(pfad)),
+         z.append(TX.t("c_austausch.ersetzt_treiber") % (TX.t("c_austausch.eigene_datei") if alt.eigen
+                                                         else TX.t("c_austausch.eingebaut")))
+      return dict(art=art, titel=TX.t("c_austausch.treiber_titel"), html="".join(z), fehler=[], ok=True)
+   return dict(art=None, titel=TX.t("c_austausch.datei_oeffnen"),
+               html=TX.t("c_austausch.dateityp_unbekannt_name") % esc(os.path.basename(pfad)),
                fehler=[], ok=False)
 
 
@@ -90,9 +100,9 @@ def uebernehmen(pfad):
          from . import treiber
          treiber.modelle(True)
       except Exception:
-         pass
+         _plog.warning("uebernehmen: Treiberliste neu lesen fehlgeschlagen", exc_info=True)
       return ziel
-   raise ValueError("Unbekannter Dateityp")
+   raise ValueError(TX.KText("c_austausch.dateityp_unbekannt"))
 
 
 def oeffnen(parent, pfad):
@@ -103,18 +113,18 @@ def oeffnen(parent, pfad):
    d.setWindowTitle(v["titel"])
    d.resize(640, 460)
    lay = QtWidgets.QVBoxLayout(d)
-   lay.addWidget(QtWidgets.QLabel("Datei: <code>%s</code>" % pfad.replace("&", "&amp;").replace("<", "&lt;")))
+   lay.addWidget(QtWidgets.QLabel(TX.t("c_austausch.datei") % pfad.replace("&", "&amp;").replace("<", "&lt;")))
    tb = QtWidgets.QTextBrowser()
    html = v["html"]
    if v["fehler"]:
-      html += "<br><b style='color:#c00'>Fehler/Hinweise:</b><ul>%s</ul>" % "".join(
-         "<li><pre>%s</pre></li>" % str(f).replace("&", "&amp;").replace("<", "&lt;") for f in v["fehler"])
+      html += "<br><b style='color:#c00'>%s</b><ul>%s</ul>" % (TX.t("c_austausch.fehler_hinweise"), "".join(
+         "<li><pre>%s</pre></li>" % str(f).replace("&", "&amp;").replace("<", "&lt;") for f in v["fehler"]))
    tb.setHtml(html)
    lay.addWidget(tb, 1)
    bb = QtWidgets.QDialogButtonBox()
-   ok = bb.addButton("Übernehmen", QtWidgets.QDialogButtonBox.AcceptRole)
+   ok = bb.addButton(TX.t("knopf.uebernehmen"), QtWidgets.QDialogButtonBox.AcceptRole)
    ok.setEnabled(v["ok"])
-   bb.addButton("Abbrechen", QtWidgets.QDialogButtonBox.RejectRole)
+   bb.addButton(TX.t("knopf.abbrechen"), QtWidgets.QDialogButtonBox.RejectRole)
    bb.accepted.connect(d.accept); bb.rejected.connect(d.reject)
    lay.addWidget(bb)
    if d.exec() != QtWidgets.QDialog.Accepted:
@@ -122,9 +132,9 @@ def oeffnen(parent, pfad):
    try:
       ziel = uebernehmen(pfad)
    except Exception as e:
-      QtWidgets.QMessageBox.warning(parent, v["titel"], "Übernahme fehlgeschlagen: %s" % e)
+      QtWidgets.QMessageBox.warning(parent, v["titel"], TX.t("c_austausch.fehlgeschlagen") % e)
       return None
-   QtWidgets.QMessageBox.information(parent, v["titel"], "Übernommen nach\n%s" % ziel)
+   QtWidgets.QMessageBox.information(parent, v["titel"], TX.t("c_austausch.uebernommen") % ziel)
    return ziel
 
 

@@ -625,12 +625,12 @@ empfehlung = "Von ELV seit 29.03.2017 als aktuelle Firmware angeboten (zusammen 
 empfehlung_en = "Offered by ELV as the current firmware since 29.03.2017 (together with ChargeProfessional 3.0); adds the battery types Li-4.35, NiZn and AGM/CA."
 treiber_geprueft = []
 treiber_unterlagen = ["2.01", "2.08"]
-warnungen = ["Die Firmware für ALC 8xxx (1. Generation) und ALC 8xxx-2 ist verschieden – das -2-Gerät erkennt man an den Kanal-LEDs auf der Frontplatte.",
+warnungen = ["Die Firmware für ALC 8xxx (1. Generation) und ALC 8xxx-2 ist verschieden – welches Gerät vorliegt, zeigen sicher nur Typenschild und Einschaltanzeige (Firmware 2.x oder 1.05 = -2, 1.5 = 1. Generation); die Kanal-LEDs sind nur ein Hinweis.",
              "Update-Modus: Gerät ausschalten, beide Pfeiltasten gedrückt halten und einschalten, bis „Display Test“ erscheint; die Anzeige muß bis zum Ende des Updates stehen bleiben.",
              "Während des Updates nur das Gerät am Netzschalter bedienen, das USB-Kabel keinesfalls trennen.",
              "Bricht die Übertragung ab (z. B. Stromausfall), ist das Gerät womöglich nicht mehr betriebsbereit – das Update dann mit Update.bat im entpackten Ordner wiederholen.",
              "Dauer laut ELV-Hinweistext etwa 7 Minuten."]
-warnungen_en = ["The firmware for the ALC 8xxx (1st generation) and the ALC 8xxx-2 differs – the -2 device has channel LEDs on the front panel.",
+warnungen_en = ["The firmware for the ALC 8xxx (1st generation) and the ALC 8xxx-2 differs – only the type plate and the start-up display reliably show which device you have (firmware 2.x or 1.05 = -2, 1.5 = 1st generation); the channel LEDs are only a hint.",
                 "Update mode: switch the device off, hold both arrow keys and switch on until \"Display Test\" appears; it must stay until the update has finished.",
                 "During the update only use the device's mains switch, never disconnect the USB cable.",
                 "If the transfer breaks off (e.g. power failure) the device may no longer work – then repeat the update with Update.bat in the unpacked folder.",

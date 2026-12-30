@@ -19,6 +19,9 @@ pre code { background: none; padding: 0; }
 .tip { background: #e8f3ff; border-left: 4px solid #3a7bd5; padding: 4pt 8pt; margin: 6pt 0; }
 .ungeprueft { background: #f1ecff; border-left: 4px solid #7a5bc7; padding: 4pt 8pt; margin: 6pt 0; }
 img { max-width: 100%; height: auto; }
+.bild { margin: 8pt 0 2pt 0; }
+.bild img { border: 1px solid #ccc; }
+.bu { color: #555; font-size: 9.5pt; margin-bottom: 10pt; }
 .inhalt a { text-decoration: none; }
 .inhalt ol { list-style: none; counter-reset: nr; padding-left: 1.6em; }
 .inhalt li { counter-increment: nr; }
@@ -26,8 +29,9 @@ img { max-width: 100%; height: auto; }
 @media print {
   h2 { page-break-before: always; }
   h2.erste { page-break-before: avoid; }
-  table.t, pre, .hinweis, .warnung, .ungeprueft { page-break-inside: avoid; }
+  .bild, table.t, pre, .hinweis, .warnung, .ungeprueft { page-break-inside: avoid; }
   h2, h3 { page-break-after: avoid; break-after: avoid; }
+  .bu { page-break-before: avoid; break-before: avoid; }
   a { color: #1f4f8f; }
 }
 </style>
@@ -37,7 +41,7 @@ img { max-width: 100%; height: auto; }
 <p class="kopf"><img src="../gemeinsam/kopf.png" alt="" style="height:22mm;width:auto"></p>
 <h1>Mathias Akku-Werkzeug</h1>
 <p style="margin-top:-8px;color:#555">(Mathias' battery tool) · Manual “Setup and Administration” · for macOS, Windows, Linux, Raspberry Pi and Android</p>
-<p>Version <span class="fassung">0.9.3</span> · as of 27.12.2026<br>
+<p>Version <span class="fassung">0.9.3.1</span> · as of 29.12.2026<br>
 Licence: GNU General Public License, version 2 or later (GPL v2+), like the original. The program grew out of pyALC7T by Joachim Siebold, which is based on ALC7t by Frank Steinberg (<a href="#dank">Thanks and origin</a>). There is no warranty.</p>
 <p class="download" style="font-size:12pt;margin:6pt 0;padding:4pt 8pt;background:#eef5ec;border-left:4px solid #3a8a3a"><b>Download:</b> <a href="https://github.com/8818freak/Akku-Werkzeug/releases">github.com/8818freak/Akku-Werkzeug/releases</a></p>
 
@@ -63,7 +67,7 @@ Licence: GNU General Public License, version 2 or later (GPL v2+), like the orig
   </ol></li>
 <li><a href="#pi">Raspberry Pi</a>
   <ol>
-  <li><a href="#pi-karte">Writing the card</a></li>
+  <li><a href="#pi-karte">Preparing the card</a></li>
   <li><a href="#pi-erststart">First start without internet</a></li>
   <li><a href="#pi-assistent">Setup assistant in the browser</a></li>
   <li><a href="#pi-netzdienste">Network services that are switched off</a></li>
@@ -171,14 +175,14 @@ as described in the manual “Interfaces and drivers” (<a href="../schnittstel
 <tr><td><b>Headless service</b></td><td>The same without a window and without Qt: polls chargers, writes measurement files, serves the interfaces. Started with <code>--dienst</code>.</td><td>Anyone who wants to run the charger on a Raspberry Pi, in a VM or as a background service (<a href="#dienst">chapter 6</a>).</td></tr>
 <tr><td><b>Web page</b></td><td>Served by the program or the service itself (port 8657). Overview, charging pilot, batteries, analysis, notifications, settings/account.</td><td>Anyone who wants to watch or operate from a browser, tablet or control panel in the home network.</td></tr>
 <tr><td><b>Android app</b></td><td>Companion app: overview, charging pilot, batteries, label scanning, notifications.</td><td>Anyone who wants notifications on the phone and to scan labels (<a href="#android">chapter 4</a>).</td></tr>
-<tr><td><b>Raspberry Pi</b> (image or Debian package)</td><td>Ready-made service with a setup assistant in the browser.</td><td>Anyone who wants a small, always-on computer at the charger (<a href="#pi">chapter 3</a>).</td></tr>
+<tr><td><b>Raspberry Pi</b> (Raspberry Pi OS Lite with the folder “Akku-Werkzeug-Pi” or Debian package)</td><td>Ready-made service with a setup assistant in the browser.</td><td>Anyone who wants a small, always-on computer at the charger (<a href="#pi">chapter 3</a>).</td></tr>
 </table>
 <p>Web page and app have the same structure: <b>Overview – Charging pilot – Batteries – Analysis – Notifications – Settings/Account</b>. The program keeps its menu bar.</p>
 <p>Typical setups:</p>
 <ul>
 <li><b>Program only:</b> charger on the Mac or PC, start the program, done. No interface needed.</li>
 <li><b>Program plus phone:</b> turn on the web page for the home network in the program and pair the phone by code (<a href="#kopplung">chapter 8</a>).</li>
-<li><b>Raspberry Pi at the charger:</b> Pi with image, chargers via USB, operation via browser and app. The program on a computer is then not needed.</li>
+<li><b>Raspberry Pi at the charger:</b> Pi with Raspberry Pi OS Lite and Akku-Werkzeug, chargers via USB, operation via browser and app. The program on a computer is then not needed.</li>
 <li><b>With home automation:</b> additionally MQTT to Home Assistant, IP-Symcon or an AGFEO phone system (<a href="#schnittstellen">chapter 10</a>).</li>
 </ul>
 <div class="hinweis">A charger can only be opened by <b>one</b> program at a time. The program window and the service must therefore not serve the same device simultaneously.</div>
@@ -186,7 +190,7 @@ as described in the manual “Interfaces and drivers” (<a href="../schnittstel
 <h3 id="hardware">1.2 Hardware recommendation</h3>
 <table class="t">
 <tr><th>Part</th><th>Recommendation</th></tr>
-<tr><td>Raspberry Pi</td><td><b>At least Raspberry Pi 3 Model B V1.2</b> (1 GB RAM, 100 Mbit LAN). The service is designed for it; without Qt it needs only about 32 MB of memory. Pi 3 B+, Zero 2 W, 4 and 5 work as well (one image for all, 64 bit). For many chargers a Pi 4 has more headroom.</td></tr>
+<tr><td>Raspberry Pi</td><td><b>At least Raspberry Pi 3 Model B V1.2</b> (1 GB RAM, 100 Mbit LAN). The service is designed for it; without Qt it needs only about 32 MB of memory. Pi 3 B+, Zero 2 W, 4 and 5 work as well (one system for all, 64 bit). For many chargers a Pi 4 has more headroom.</td></tr>
 <tr><td>Power supply</td><td>A good power supply, for the Pi 3 B 5 V / 2.5 A (micro USB) or a PoE splitter. Weak power supplies cause crashes and damaged cards.</td></tr>
 <tr><td>SD card</td><td>Brand-name card, 16 GB or more. For continuous operation protect it with the switches in <a href="#pi-schalter">section 3.5</a>.</td></tr>
 <tr><td>USB serial adapter</td><td><b>Prolific PL2303 or FTDI with a genuine chip.</b> CH340 and CP210x work too. A counterfeit PL2303 often fails under Linux and with new Windows drivers (Windows: “Code 10”). The ALC 8500-2 already has its adapter (CP2102) built in.</td></tr>
@@ -205,12 +209,12 @@ as described in the manual “Interfaces and drivers” (<a href="../schnittstel
 </ul>
 
 <h3 id="pruefstand">1.4 What has been tested on real hardware</h3>
-<p>Version <span class="fassung">0.9.3</span> is a beta. Many parts have only been tested in simulation (emulator, dummies, VM). Honestly listed (the test status per charger is in the <a href="../bedienung/bedienung.en.html#pruefstand">user manual</a> and in detail in <a href="../schnittstellen/schnittstellen.en.html#geraete">Interfaces and drivers</a>):</p>
+<p>Version <span class="fassung">0.9.3.1</span> is a beta. Many parts have only been tested in simulation (emulator, dummies, VM). Honestly listed (the test status per charger is in the <a href="../bedienung/bedienung.en.html#pruefstand">user manual</a> and in detail in <a href="../schnittstellen/schnittstellen.en.html#geraete">Interfaces and drivers</a>):</p>
 <table class="t">
 <tr><th>Part</th><th>Status</th></tr>
 <tr><td>Program on the Mac with ALC 7000 Expert</td><td>in everyday use</td></tr>
 <tr><td>Label printing Dymo LabelWriter 320 with roll 11353</td><td>tested by Mathias (the only tested combination)</td></tr>
-<tr><td>Raspberry Pi image</td><td><b>untested on real Pi hardware.</b> Package, service and first start have been tested on the Mac with dummies.</td></tr>
+<tr><td>Raspberry Pi (Imager + folder “Akku-Werkzeug-Pi”)</td><td><b>untested on real Pi hardware.</b> Package, service, first start and Mac starter have been tested on the Mac with dummies, the Windows starter in a Windows VM.</td></tr>
 <tr><td>Pi switches (protect SD, network storage, hotspot, printer, UPS)</td><td>syntax-checked only</td></tr>
 <tr><td>Windows program</td><td>built in a Windows VM and briefly operated; <b>label printing under Windows untested</b></td></tr>
 <tr><td>Linux program</td><td>tested in simulation only</td></tr>
@@ -280,31 +284,98 @@ cd ALC7000-Mac
 
 <!-- ================================================================== -->
 <h2 id="pi">3. Raspberry Pi</h2>
-<p>For the Pi there is a ready-made image based on Raspberry Pi OS Lite (Debian 13 “trixie”, 64 bit, Python 3.13). It runs the headless service with a setup assistant in the browser.</p>
-<div class="ungeprueft"><b>Untested:</b> the image has not yet been tested on real Pi hardware. Package layout, service without Qt, setup, pairing and the first start (with dummies) have been tested on the Mac. Feedback is especially welcome.</div>
+<p>On the Pi the headless service runs with a setup assistant in the browser. It is based on the official <b>Raspberry Pi OS Lite</b> (64 bit, Debian 13 “trixie”, Python 3.13). Since 0.9.3.1 there is no separate image any more: you write the card with the official <b>Raspberry Pi Imager</b> and then put the folder “Akku-Werkzeug-Pi” onto the card. You do not need Python for this, and administrator rights only for the Imager.</p>
+<div class="ungeprueft"><b>Untested:</b> this way has not yet been tested on real Pi hardware. Package layout, service without Qt, setup, pairing, the first start (with dummies) and the Mac starter (with probe folders and a FAT drive) have been tested on the Mac; the Windows starter is tested in a Windows VM. Feedback is especially welcome.</div>
 
-<h3 id="pi-karte">3.1 Writing the card</h3>
-<p><b>The user writes the SD card himself.</b> This needs administrator rights on your own computer. Check the checksum first:</p>
-<pre><code>shasum -a 256 -c akkuwerkzeug-0.9-test.img.sha256     # must report “OK”</code></pre>
-<p><b>Way 1, Raspberry Pi Imager:</b> choose “Use custom”, choose the card, write. Answer the question about customisation (user, Wi-Fi, SSH) with <b>No</b>: the image brings its own first-start setup, and custom settings would overwrite it.</p>
-<p><b>Way 2, Terminal on the Mac – one command with a safety check:</b> first determine the card number with
-<code>diskutil list</code> (in the example <code>disk4</code>) and read the exact size in bytes with
-<code>diskutil info /dev/disk4 | grep "Disk Size"</code> (number in brackets, in the example 31637635072). Enter both at the start
-of the line and run the line in the folder of the image. It writes <b>only</b> if the number belongs to <b>removable media</b> (SD card, USB stick) of
-<b>exactly this size</b>; otherwise it reports “ABBRUCH” (abort) and does nothing. A wrong number therefore cannot overwrite a
-different drive.</p>
-<pre><code>D=disk4; G=31637635072; [ "$(diskutil info -plist /dev/$D | plutil -extract TotalSize raw -)" = "$G" ] &amp;&amp; [ "$(diskutil info -plist /dev/$D | plutil -extract RemovableMedia raw -)" = true ] &amp;&amp; diskutil unmountDisk /dev/$D &amp;&amp; sudo dd if=akkuwerkzeug-0.9-test.img of=/dev/r$D bs=4m status=progress &amp;&amp; sync &amp;&amp; diskutil eject /dev/$D &amp;&amp; echo "FERTIG – Karte kann raus" || echo "ABBRUCH oder Fehler – nichts weiter tun"</code></pre>
-<p><code>sudo</code> asks for the Mac login password; the input stays invisible. Writing takes about 2–5 minutes.</p>
-<p>If macOS then reports “The disk you inserted was not readable”: choose <b>Eject</b>, not “Initialise”.</p>
+<h3 id="pi-karte">3.1 Preparing the card</h3>
+<p><b>What you need:</b></p>
+<ul>
+<li>Raspberry Pi 3 B or newer, microSD card of 8 GB or more, LAN cable, a good power supply (<a href="#hardware">section 1.2</a>).</li>
+<li>The <b>Raspberry Pi Imager</b> for Mac or Windows, only from the manufacturer's site: <a href="https://www.raspberrypi.com/software/">https://www.raspberrypi.com/software/</a>. The Imager downloads the operating system itself. Description of Raspberry Pi OS: <a href="https://www.raspberrypi.com/software/operating-systems/">https://www.raspberrypi.com/software/operating-systems/</a>.</li>
+<li>The zip <code>Akku-Werkzeug-&lt;version&gt;-Pi-Karte.zip</code> from the Akku-Werkzeug page, <b>completely unpacked</b>. It contains the folder “Akku-Werkzeug-Pi” with the starters, a short guide (<code>LIESMICH.txt</code>, German and English) and the folder <code>akkuwerkzeug</code> (package, extra packages for the start without internet, first-start setup, checksums).</li>
+</ul>
+
+<p><b>Step 1 – Imager: device, operating system, card.</b> Start the Imager. Under “Device” choose the Pi model. Under “Operating system” choose <i>Raspberry Pi OS (other)</i> → <b>Raspberry Pi OS Lite (64-bit)</b>. Under “Storage” choose the SD card. Careful: everything on the card is erased.</p>
+<div class="bild"><img src="bilder/pi_imager_geraet_os_karte.png" alt="Imager: choose model" style="width:60%"></div>
+<p class="bu">Raspberry Pi Imager (Mac, German interface): the Imager leads step by step through model, operating system, storage and customisation.</p>
+<div class="bild"><img src="bilder/pi_imager_os_lite.png" alt="Imager: Raspberry Pi OS Lite (64-bit)" style="width:60%"></div>
+<p class="bu">Operating system: <b>Raspberry Pi OS Lite (64-bit)</b> highlighted.</p>
+
+<p><b>Step 2 – set the customisation.</b> Before writing, the Imager offers customisation. <b>Please set it</b>, at least user and password:</p>
+<table class="t">
+<tr><th>Customisation</th><th>Recommendation</th></tr>
+<tr><td>Host name</td><td><code>akkuwerkzeug</code> – then the web page is <code>http://akkuwerkzeug.local:8657/</code>. Another name works too; the address changes accordingly.</td></tr>
+<tr><td>User name and password</td><td>Your choice; write them down. They are for SSH and emergencies on the Pi, <b>not</b> for the web page (its password is set later in the browser).</td></tr>
+<tr><td>Localisation</td><td>Time zone and keyboard as you like.</td></tr>
+<tr><td>Wi-Fi</td><td>Only if a LAN cable is not possible.</td></tr>
+<tr><td>SSH</td><td>Only switch on if you need it. The Akku-Werkzeug does not change this setting.</td></tr>
+<tr><td>Raspberry Pi Connect</td><td>Leave off (remote access via servers of Raspberry Pi Ltd.; the Akku-Werkzeug removes <code>rpi-connect-lite</code> on the first start, <a href="#pi-netzdienste">section 3.4</a>).</td></tr>
+</table>
+<div class="bild"><img src="bilder/pi_imager_anpassung_allgemein.png" alt="Imager: host name akkuwerkzeug" style="width:60%"></div>
+<p class="bu">Customisation: host name “akkuwerkzeug”. Localisation, user, Wi-Fi, remote access and Raspberry Pi Connect follow.</p>
+<div class="bild"><img src="bilder/pi_imager_anpassung_ssh.png" alt="Imager: SSH off" style="width:60%"></div>
+<p class="bu">Customisation, remote access: SSH stays off unless you need it. Leave Raspberry Pi Connect off as well.</p>
+<div class="hinweis"><b>Why customisation?</b> The Imager writes it to the card as the file <code>user-data</code> (cloud-init). Without customisation the Pi creates no user and asks for one on screen at the first start; according to Raspberry Pi the customisation is essential for operation without a screen. The starter (step 5) keeps the Imager file and only adds one line that calls the Akku-Werkzeug first-start setup. The original file stays on the card as <code>user-data.vor-akkuwerkzeug</code>.</div>
+
+<p><b>Step 3 – write.</b> Start writing and confirm the question. The Mac asks for the login password, Windows for permission to make changes. Writing takes a few minutes; afterwards the Imager ejects the card.</p>
+<div class="bild"><img src="bilder/pi_imager_schreiben_fertig.png" alt="Imager: write finished" style="width:60%"></div>
+<p class="bu">The Imager reports that writing has finished (“Schreibvorgang beendet!”) and has ejected the card.</p>
+
+<p><b>Step 4 – insert the card again.</b> Pull the card out of the computer and insert it again. The drive <b>“bootfs”</b> appears (Mac: in the Finder sidebar; Windows: in Explorer with its own drive letter).</p>
+<ul>
+<li><b>Mac:</b> if macOS reports “The disk you attached was not readable by this computer”, choose <b>Ignore</b> (not “Initialise”; “Eject” would also eject “bootfs”). The second part of the card is a Linux file system.</li>
+<li><b>Windows:</b> if Windows asks whether to format a drive, choose <b>Cancel</b> – never format.</li>
+</ul>
+<div class="bild"><img src="bilder/pi_bootfs_finder.png" alt="Finder: drive bootfs" style="width:75%"></div>
+<p class="bu">Mac: Finder window of the drive “bootfs” with its files (detail without sidebar).</p>
+<div class="bild"><img src="bilder/pi_bootfs_explorer.png" alt="Explorer: drive bootfs" style="width:75%"></div>
+<p class="bu">Windows: Explorer with the drive “bootfs” (here D:).</p>
+
+<p><b>Step 5 – double-click the starter.</b> In the folder “Akku-Werkzeug-Pi”:</p>
+<ul>
+<li><b>Mac:</b> double-click <code>Auf Pi-Karte kopieren.command</code> (“copy to Pi card”); a Terminal window opens. Normally it starts without asking. If macOS does ask or refuses to open it (program from the internet, not notarised): <i>System Settings → Privacy &amp; Security</i>, choose “Open Anyway” at the bottom and double-click again. At the end the starter ejects the card itself.</li>
+<li><b>Windows:</b> double-click <code>Auf Pi-Karte kopieren.bat</code>; a black window opens. Depending on the system, “Open File – Security Warning” (unknown publisher) appears first: choose “Run”. If SmartScreen also reports “Windows protected your PC”: “More info” → “Run anyway”. At the end press a key and eject the card via “Safely Remove Hardware”.</li>
+</ul>
+<div class="bild"><img src="bilder/pi_mac_dennoch_oeffnen.png" alt="System Settings: Open Anyway" style="width:70%"></div>
+<p class="bu">Mac, <i>System Settings → Privacy &amp; Security</i>, section Security: “Open Anyway” (“Dennoch öffnen”; shown here for the app, it looks the same for the starter).</p>
+<div class="bild"><img src="bilder/pi_starter_mac_fertig.png" alt="Mac starter: DONE"></div>
+<p class="bu">Mac: Terminal window of the starter with “DONE”; the card has already been ejected.</p>
+<div class="bild"><img src="bilder/pi_windows_sicherheitswarnung.png" alt="Windows: security warning" style="width:55%"></div>
+<p class="bu">Windows: “Open File – Security Warning”, unknown publisher. Choose “Run”.</p>
+<div class="bild"><img src="bilder/pi_starter_windows_fertig.png" alt="Windows starter: DONE"></div>
+<p class="bu">Windows: window of the starter with “DONE”. Then press a key and eject the card.</p>
+<p>The starter finds the card (“bootfs”) itself, checks the space, copies the folder <code>akkuwerkzeug</code> to the card, then verifies all checksums (SHA-256) and adds the call of the first-start setup to <code>user-data</code>. A second run adds nothing twice. Its messages are bilingual (German first):</p>
+<table class="t">
+<tr><th>Message</th><th>Meaning, what to do</th></tr>
+<tr><td><b>DONE</b></td><td>The card is prepared. Continue with <a href="#pi-erststart">section 3.2</a>.</td></tr>
+<tr><td>DONE with <b>WARNING</b> (no Imager customisation)</td><td>The starter has put in its own <code>user-data</code>; the Pi then has no user. Better: write the card again with customisation (step 2) and run the starter again.</td></tr>
+<tr><td>No Pi card found / several Pi cards</td><td>Insert the card again (step 4) or insert only one card.</td></tr>
+<tr><td>Older Raspberry Pi OS</td><td>Choose the current “Raspberry Pi OS Lite (64-bit)” in the Imager and write again.</td></tr>
+<tr><td>Checksums on the card are wrong</td><td>Write the card again or use another card.</td></tr>
+<tr><td>“runcmd” cannot be merged</td><td>Add it by hand (below).</td></tr>
+</table>
+
+<p><b>By hand (without the starter).</b> If you do not want to or cannot use the starter:</p>
+<ol>
+<li>Copy the folder <code>akkuwerkzeug</code> from “Akku-Werkzeug-Pi” to the drive “bootfs” (Mac: Finder; Windows: Explorer).</li>
+<li>Open the file <code>user-data</code> on “bootfs” in a text editor (Mac: TextEdit, <i>Format → Make Plain Text</i>; Windows: Notepad). If there is a line <code>runcmd:</code>, add the following line at the end of that list with the same indentation as the other entries; otherwise add both lines at the end of the file. Spaces only, no tabs:
+<pre><code>runcmd:
+  - [ bash, /boot/firmware/akkuwerkzeug/erststart.sh ]</code></pre></li>
+<li>If nothing was customised in the Imager (the file holds only comments): copy <code>akkuwerkzeug/user-data.akkuwerkzeug</code> to “bootfs” instead and rename it to <code>user-data</code>.</li>
+<li>Optionally check the checksums. Mac, in Terminal: <code>cd /Volumes/bootfs/akkuwerkzeug &amp;&amp; shasum -a 256 -c SHA256SUMS</code> (every line must report “OK”). Windows: the starter checks them; by hand compare <code>certutil -hashfile file SHA256</code> with the list <code>SHA256SUMS</code>. The Pi checks them on the first start anyway and stops on errors.</li>
+</ol>
+<div class="bild"><img src="bilder/pi_user_data_editor.png" alt="user-data with runcmd" style="width:75%"></div>
+<p class="bu">Part of <code>user-data</code> in TextEdit with the added <code>runcmd</code> line (the encrypted password entry is replaced in the picture).</p>
+<p>Space: the folder <code>akkuwerkzeug</code> is about 23 MB; on “bootfs” (512 MB) about 430 MB are free after writing.</p>
 
 <h3 id="pi-erststart">3.2 First start without internet</h3>
 <ol>
-<li>Insert the card into the Pi, connect the <b>LAN cable</b>. Internet is not needed; Mac and phone only have to find the Pi in the home network.</li>
-<li>Connect power and <b>wait 5 to 10 minutes</b>. The Pi enlarges the file system, sets the name <code>akkuwerkzeug</code>, time zone and keyboard, creates the user, switches off unsolicited network services (<a href="#pi-netzdienste">section 3.4</a>), installs the Akku-Werkzeug from the card (without internet) and starts the service.</li>
+<li>Insert the card into the Pi, connect the <b>LAN cable</b> (or use the Wi-Fi set in the Imager). Internet is not needed; computer and phone only have to find the Pi in the home network.</li>
+<li>Connect power and <b>wait five to ten minutes</b>. The Pi enlarges the file system, takes over the Imager settings (host name, user, time zone, keyboard, Wi-Fi, SSH), switches off unsolicited network services (<a href="#pi-netzdienste">section 3.4</a>), installs the Akku-Werkzeug from the card (without internet) and starts the service.</li>
 <li>Only if the installation from the card fails does the Pi try via the internet.</li>
 </ol>
 <p>The result can also be viewed without a network: switch off the Pi, insert the card into the computer; on the partition “bootfs” in the folder <code>akkuwerkzeug/</code> you find <code>ERGEBNIS.txt</code> (OK or FEHLER, IP address, installation path) and <code>erststart.log</code>.</p>
-<div class="hinweis"><b>Test image:</b> in the test image SSH is turned on. The user <code>akku</code> has a random password (in a separate access file next to the image) and may use <code>sudo</code>. <b>Change the password before real operation</b> (<code>passwd</code>) and turn SSH off if not needed (<code>sudo systemctl disable --now ssh</code>).</div>
+<div class="hinweis"><b>User and SSH:</b> user and password are the ones from the Imager; they may use <code>sudo</code>. SSH is only on if it was switched on in the Imager – the Akku-Werkzeug does not switch it on. With SSH choose a good password; switch it off with <code>sudo systemctl disable --now ssh</code>.</div>
 
 <h3 id="pi-assistent">3.3 Setup assistant in the browser</h3>
 <ol>
@@ -320,14 +391,15 @@ different drive.</p>
 <p>Start and stop via the web page are off by default. Without approval of the driver in the program window, the Pi does: reading and recording always, control only with approval.</p>
 
 <h3 id="pi-netzdienste">3.4 Network services that are switched off</h3>
-<p>Raspberry Pi OS comes with services that go to the internet on their own. On the first start the image switches them off:</p>
+<p>Raspberry Pi OS comes with services that go to the internet on their own. On the first start the Akku-Werkzeug first-start setup (<code>erststart.sh</code>) switches them off:</p>
 <table class="t">
-<tr><th>Service</th><th>What it does</th><th>In the image</th></tr>
+<tr><th>Service</th><th>What it does</th><th>After the first start</th></tr>
 <tr><td><code>rpi-connect-lite</code></td><td>remote access via servers of Raspberry Pi Ltd.</td><td><b>removed</b> and masked</td></tr>
 <tr><td><code>apt-daily</code>, <code>apt-daily-upgrade</code></td><td>fetch package lists twice a day (update check)</td><td><b>masked</b>; updates by hand only</td></tr>
 <tr><td><code>systemd-timesyncd</code></td><td>time synchronisation (NTP)</td><td>stays on; logs need the correct time</td></tr>
 <tr><td><code>avahi-daemon</code></td><td>name <code>akkuwerkzeug.local</code>, home network only</td><td>stays on</td></tr>
 </table>
+<p><b>From the Imager:</b> with a host name set, the Imager customisation asks at the first start to install <code>avahi-daemon</code> (already present in Raspberry Pi OS Lite). If the Pi has internet then, it fetches the package lists once for this; without internet this does not happen. This comes from the Imager, not from the Akku-Werkzeug.</p>
 <p>System updates by hand: <code>sudo apt update &amp;&amp; sudo apt upgrade</code>. Anyone who wants automatic security updates turns the timers back on deliberately:</p>
 <pre><code>sudo systemctl unmask apt-daily.timer apt-daily-upgrade.timer
 sudo systemctl enable --now apt-daily.timer apt-daily-upgrade.timer</code></pre>
@@ -338,12 +410,13 @@ sudo systemctl enable --now apt-daily.timer apt-daily-upgrade.timer</code></pre>
 <tr><th>Command</th><th>Effect</th></tr>
 <tr><td><code>akkuwerkzeug-sd-schonen an</code></td><td>Root file system read-only (overlay), system log in RAM only, RAM buffer. Refused as long as the data is on the SD card (it would be lost on every restart), except with <code>--trotzdem</code> (anyway).</td></tr>
 <tr><td><code>akkuwerkzeug-sd-schonen ram-an</code></td><td>RAM buffer only: data in <code>/run/akkuwerkzeug</code>, synchronised every 5 minutes (<code>RAM_INTERVALL_MIN</code>) and on shutdown; the database is copied via the SQLite backup interface.</td></tr>
-<tr><td><code>akkuwerkzeug-netzablage smb //nas/akkus USER</code></td><td>Data on an SMB share (credentials in <code>/etc/akkuwerkzeug/ablage-zugang</code>, readable by root only). Turns on the RAM buffer; the database never lies directly on the network drive. If the network is gone, the service falls back once to <code>/var/lib/akkuwerkzeug/notablage</code> and warns.</td></tr>
-<tr><td><code>akkuwerkzeug-netzablage nfs nas:/path</code> · <code>usb LABEL=…</code> · <code>sd</code> · <code>pruefen</code></td><td>NFS, USB stick/SSD, back to the SD card, check storage</td></tr>
+<tr><td><code>akkuwerkzeug-netzablage smb //nas/akkus USER</code></td><td>Data on an SMB share (credentials in <code>/etc/akkuwerkzeug/ablage-zugang</code>, readable by root only). Turns on the RAM buffer. If the data is larger than 25&nbsp;% of the memory, the RAM buffer stays off and the service works directly on the network drive – with a clear warning, because a hanging network drive can slow the service down (remedy: reduce the data or use USB storage). On the first start after the update and during setup, SD card and network drive are compared as with USB (the newer state wins, the older one is put aside). If the network is gone, the service falls back to <code>/var/lib/akkuwerkzeug/notablage</code> and warns.</td></tr>
+<tr><td><code>akkuwerkzeug-netzablage nfs nas:/path</code> · <code>usb LABEL=…</code> · <code>sd</code> · <code>pruefen</code></td><td>NFS, USB stick/SSD, back to the SD card, check storage (<code>pruefen</code> also names the operating mode: RAM buffer, direct, fallback folder). With USB the service works directly on the drive. When data on the SD card and on the drive meet (first start after the update to 0.9.3.1, setup, way back), the newer state wins; the older one is put aside with a time stamp, never deleted (<code>/var/lib/akkuwerkzeug-ablagesicherung</code> or <code>ablagesicherung</code> on the drive). If the drive is missing, the service works in the fallback folder and warns; restart the service afterwards. <code>sd</code> only copies back if the storage data is newer – otherwise it asks or stops; deliberately with <code>sd --trotzdem</code>.</td></tr>
 <tr><td><code>akkuwerkzeug-hotspot an</code></td><td>Setup hotspot: if neither LAN nor Wi-Fi is connected 90 seconds after start, the Pi opens the Wi-Fi “Akkuwerkzeug-Einrichtung” (random password). Then <code>http://10.42.0.1:8657/</code> → setup → network → Wi-Fi.</td></tr>
 <tr><td><code>akkuwerkzeug-drucker an</code></td><td>Installs CUPS and <code>printer-driver-dymo</code> (<b>needs internet once</b>); the service may then set up printers. <code>freigabe-an</code> shares the printers in the home network (<a href="#drucker-freigabe">section 9.5</a>).</td></tr>
 <tr><td><code>akkuwerkzeug-usv an</code></td><td>UPS HAT: when the GPIO input reports “battery low” (<code>USV_GPIO_PIN</code>, <code>USV_AKTIV</code> in <code>pi.conf</code>), the Pi saves the data and shuts down cleanly.</td></tr>
 </table>
+<p>The service's error log follows the data: with USB storage onto the drive (<code>/var/lib/akkuwerkzeug/ablage/protokoll</code>), with SD protection, RAM buffer or network storage into RAM (<code>/run/akkuwerkzeug/protokoll</code>; with SMB/NFS it is copied to the share during synchronisation, otherwise it is gone after a restart; if the service works directly on the SMB/NFS share without RAM buffer, it lies there under <code>protokoll</code>). <code>akkuwerkzeug-dienst --orte</code> shows the location.</p>
 <p><b>Power failure:</b> the chargers keep running on their own. Without a UPS and with the RAM buffer, at most the last write interval is lost (default 5 minutes). After the restart the service resumes running recordings. Recommended for continuous operation: data on network storage or USB SSD, protect the SD card, UPS HAT.</p>
 <div class="ungeprueft"><b>Untested:</b> these switches have only been syntax-checked, not tested on real hardware.</div>
 
@@ -931,6 +1004,6 @@ learns about a new version via the Mac. The service does not check by itself; th
 </table>
 <p>Useful logs: program in <code>~/Library/Logs</code> or the folders from <a href="#datenorte">section 12.1</a>; Windows error messages with <code>Akku-Werkzeug-Konsole.exe</code>; service under Linux with <code>journalctl -u akkuwerkzeug -n 100 --no-pager</code>; Pi first start in <code>/var/log/akkuwerkzeug-erststart.log</code>. Device communication is shown by the data monitor (<i>Batteries → Data monitor (device communication) …</i>).</p>
 
-<p style="margin-top:24pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Setup and Administration · version <span class="fassung">0.9.3</span> · December 2026 · GPL v2 or later</p>
+<p style="margin-top:24pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Setup and Administration · version <span class="fassung">0.9.3.1</span> · December 2026 · GPL v2 or later</p>
 </body>
 </html>

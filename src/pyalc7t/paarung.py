@@ -13,8 +13,11 @@
 # Taking over as set: einsatz.satz_anlegen(...) if the module exists.  Fallback without the einsatz module:
 # one log entry (kind "notiz") "Satz <name>: …" per battery and the numbers to the clipboard.
 #
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import itertools
 
+from . import texte as T
 from PySide6 import QtCore, QtGui, QtWidgets
 
 STD_N = 4
@@ -70,7 +73,7 @@ def gruppen(akkus_daten, n=STD_N, tol_kap=STD_TOL_KAP, tol_ri=STD_TOL_RI, max_ka
    Returns list of dict(...), sorted by streuung (ascending)."""
    n = int(n)
    if n < 2:
-      raise ValueError("n muß mindestens 2 sein / n must be at least 2")
+      raise ValueError("%s / %s" % T.beide("c_paarung.n_mindestens_2"))
    brauchbar = [a for a in akkus_daten if a.get("kap") and a["kap"] > 0
                 and (tol_ri is None or (a.get("ri") is not None and a["ri"] > 0))]
    nach_schl = {}
@@ -144,7 +147,7 @@ def kandidaten(chemie=None, gleiche_vorlage=False):
          if e:
             ri = e.get("r_zelle")
       except Exception:
-         pass
+         _plog.debug("kandidaten: Innenwiderstand fehlt je Akku", exc_info=True)
       schl = (ch.lower(), r["vorlage_id"]) if gleiche_vorlage else ch.lower()
       erg.append(dict(nummer=r["nummer"], kap=kap, ri=ri, schluessel=schl, chemie=ch, vname=r["vname"] or "",
                       bezeichnung=r["bezeichnung"] or "", cnenn=r["cnenn"], gemessen_am=am or ""))
@@ -171,7 +174,7 @@ def satz_uebernehmen(name, nummern, typ="", standort=""):
    if fn is not None:
       return "einsatz", fn(name, list(nummern), typ=typ, standort=standort)
    from .akkudb import ereignis
-   text = "Satz „%s“: %s (Zellen-Paarung)" % (name, ", ".join(nummern))
+   text = T.t("c_paarung.satz_notiz", "de") % (name, ", ".join(nummern))   # Logbuch deutsch / log in German
    for nr in nummern:
       ereignis(nr, None, "notiz", text)
    return "logbuch", None
@@ -181,7 +184,6 @@ def satz_uebernehmen(name, nummern, typ="", standort=""):
 def _zahl(x, st=3):
    """Zahl mit dem Dezimalzeichen der Programmsprache (Mac-App 0.9.3, B6: unter Englisch Punkt statt Komma).
    number with the decimal separator of the program language (0.9.3, B6: point instead of comma in English)."""
-   from . import texte as T
    return T.Zahl(x, st).text(T.sprache())
 
 
@@ -197,37 +199,41 @@ class PaarungDialog(QtWidgets.QDialog):
       self.resize(860, 560)
       lay = QtWidgets.QVBoxLayout(self)
       erkl = QtWidgets.QLabel(
-         "Sucht unter den nicht ausgemusterten Akkus gleicher Chemie Gruppen, deren zuletzt gemessene Kapazität "
-         "und geschätzter Innenwiderstand innerhalb der Toleranz um den Gruppenmittelwert liegen. "
-         "Grundlage sind vollständige Kapazitätsmessungen (Entladen, Entladen/Laden, Test).")
+         T.t("c_paarung.sucht_unter_den_nicht_ausgemusterten"))
       erkl.setWordWrap(True)
       lay.addWidget(erkl)
       form = QtWidgets.QGridLayout()
       self.chemie = QtWidgets.QComboBox()
-      self.chemie.addItem("alle (getrennt nach Chemie)", None)
+      self.chemie.addItem(T.t("c_paarung.alle_getrennt_nach_chemie"), None)
       try:
          for c in chemien():
             self.chemie.addItem(c, c)
       except Exception:
          pass
-      form.addWidget(QtWidgets.QLabel("Chemie:"), 0, 0); form.addWidget(self.chemie, 0, 1)
-      self.vorlage = QtWidgets.QCheckBox("nur gleicher Akkutyp (Vorlage)")
+      form.addWidget(QtWidgets.QLabel(T.t("c_paarung.chemie")), 0, 0); form.addWidget(self.chemie, 0, 1)
+      self.vorlage = QtWidgets.QCheckBox(T.t("c_paarung.nur_gleicher_akkutyp_vorlage"))
       form.addWidget(self.vorlage, 0, 2, 1, 2)
-      self.n = QtWidgets.QSpinBox(); self.n.setRange(2, 24); self.n.setValue(STD_N); self.n.setSuffix(" Zellen")
-      form.addWidget(QtWidgets.QLabel("Gruppengröße:"), 1, 0); form.addWidget(self.n, 1, 1)
+      self.n = QtWidgets.QSpinBox(); self.n.setRange(2, 24); self.n.setValue(STD_N); self.n.setSuffix(T.t("c_paarung.zellen"))
+      form.addWidget(QtWidgets.QLabel(T.t("c_paarung.gruppengroesse")), 1, 0); form.addWidget(self.n, 1, 1)
       self.tk = QtWidgets.QDoubleSpinBox(); self.tk.setRange(0.5, 30); self.tk.setSingleStep(0.5)
       self.tk.setValue(STD_TOL_KAP); self.tk.setPrefix("± "); self.tk.setSuffix(" %")
-      form.addWidget(QtWidgets.QLabel("Toleranz Kapazität:"), 1, 2); form.addWidget(self.tk, 1, 3)
-      self.mit_ri = QtWidgets.QCheckBox("Innenwiderstand berücksichtigen, Toleranz:"); self.mit_ri.setChecked(True)
+      form.addWidget(QtWidgets.QLabel(T.t("c_paarung.toleranz_kapazitaet")), 1, 2); form.addWidget(self.tk, 1, 3)
+      self.mit_ri = QtWidgets.QCheckBox(T.t("c_paarung.innenwiderstand_beruecksichtigen_toleranz")); self.mit_ri.setChecked(True)
       self.tr = QtWidgets.QDoubleSpinBox(); self.tr.setRange(1, 100); self.tr.setValue(STD_TOL_RI)
       self.tr.setPrefix("± "); self.tr.setSuffix(" %")
       self.mit_ri.toggled.connect(self.tr.setEnabled)
       form.addWidget(self.mit_ri, 2, 0, 1, 3); form.addWidget(self.tr, 2, 3)
-      b = QtWidgets.QPushButton("Suchen"); b.setDefault(True); b.clicked.connect(self.suchen)
+      b = QtWidgets.QPushButton(T.t("knopf.suchen")); b.setDefault(True); b.clicked.connect(self.suchen)
       form.addWidget(b, 2, 4)
       lay.addLayout(form)
       self.tab = QtWidgets.QTableWidget(0, 6)
-      self.tab.setHorizontalHeaderLabels(["Akkus", "Chemie", "Ø Kapazität", "Streuung Kap.", "Ø Ri je Zelle", "Streuung Ri"])
+      self.tab.setHorizontalHeaderLabels([
+          T.t("begriffe.akkus"),
+          T.t("begriffe.chemie"),
+          T.t("c_paarung.kapazitaet"),
+          T.t("c_paarung.streuung_kap"),
+          T.t("c_paarung.ri_je_zelle"),
+          T.t("c_paarung.streuung_ri")])
       self.tab.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
       self.tab.setSelectionMode(QtWidgets.QAbstractItemView.SingleSelection)
       self.tab.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
@@ -237,12 +243,12 @@ class PaarungDialog(QtWidgets.QDialog):
       self.status = QtWidgets.QLabel(); self.status.setStyleSheet("color: gray"); self.status.setWordWrap(True)
       lay.addWidget(self.status)
       unten = QtWidgets.QHBoxLayout()
-      self.ueber = QtWidgets.QPushButton("Als Satz übernehmen …"); self.ueber.clicked.connect(self.uebernehmen)
+      self.ueber = QtWidgets.QPushButton(T.t("c_paarung.als_satz_uebernehmen")); self.ueber.clicked.connect(self.uebernehmen)
       unten.addWidget(self.ueber)
-      kopie = QtWidgets.QPushButton("Liste kopieren"); kopie.clicked.connect(self.kopieren)
+      kopie = QtWidgets.QPushButton(T.t("c_paarung.liste_kopieren")); kopie.clicked.connect(self.kopieren)
       unten.addWidget(kopie)
       unten.addStretch(1)
-      zu = QtWidgets.QPushButton("Schließen"); zu.clicked.connect(self.accept)
+      zu = QtWidgets.QPushButton(T.t("knopf.schliessen")); zu.clicked.connect(self.accept)
       unten.addWidget(zu)
       lay.addLayout(unten)
       self.ergebnis = []
@@ -270,10 +276,9 @@ class PaarungDialog(QtWidgets.QDialog):
       ohne_ri = sum(1 for a in daten if a["ri"] is None)
       # Mac-App 0.9.3: beide Sätze einzeln übersetzen (zusammengesetzt fand der Katalog sie nicht)
       # 0.9.3: translate both sentences separately (joined, the catalogue did not find them)
-      from . import texte as _T
-      t = _T.uebersetzen("%d Akkus mit gemessener Kapazität, %d Gruppe(n) gefunden.") % (len(daten), len(self.ergebnis))
+      t = T.t("vm093.paarung_gefunden") % (len(daten), len(self.ergebnis))
       if self.mit_ri.isChecked() and ohne_ri:
-         t += " " + _T.uebersetzen("%d Akku(s) ohne Innenwiderstands-Schätzung wurden übergangen.") % ohne_ri
+         t += " " + T.t("vm093e.paarung_ohne_ri") % ohne_ri
       self.status.setText(t)
       if self.ergebnis:
          self.tab.selectRow(0)
@@ -295,21 +300,20 @@ class PaarungDialog(QtWidgets.QDialog):
       g = self._gewaehlt()
       if not g:
          return
-      name, ok = QtWidgets.QInputDialog.getText(self, "Als Satz übernehmen",
-                                                "Name des Satzes für die Akkus %s:" % ", ".join(g["nummern"]))
+      name, ok = QtWidgets.QInputDialog.getText(self, T.t("c_paarung.als_satz_uebernehmen_2"),
+                                                T.t("c_paarung.name_des_satzes_fuer_die") % ", ".join(g["nummern"]))
       if not ok or not name.strip():
          return
       try:
          art, _ = satz_uebernehmen(name.strip(), g["nummern"])
       except Exception as e:
-         QtWidgets.QMessageBox.warning(self, "Satz", "Der Satz konnte nicht angelegt werden:\n%s" % e); return
+         QtWidgets.QMessageBox.warning(self, T.t("c_paarung.satz"), T.t("c_paarung.der_satz_konnte_nicht_angelegt") % e); return
       if art == "einsatz":
-         QtWidgets.QMessageBox.information(self, "Satz", "Satz „%s“ angelegt." % name.strip())
+         QtWidgets.QMessageBox.information(self, T.t("c_paarung.satz"), T.t("c_paarung.satz_angelegt") % name.strip())
       else:
          QtWidgets.QApplication.clipboard().setText(", ".join(g["nummern"]))
          QtWidgets.QMessageBox.information(
-            self, "Satz", "Die Verwaltung von Sätzen ist in dieser Fassung nicht vorhanden. Die Zusammenstellung "
-            "„%s“ wurde deshalb im Logbuch jedes Akkus vermerkt; die Nummern stehen in der Zwischenablage." % name.strip())
+            self, T.t("c_paarung.satz"), T.t("c_paarung.die_verwaltung_von_saetzen_ist") % name.strip())
 
 
 def einrichten(alc, menu):

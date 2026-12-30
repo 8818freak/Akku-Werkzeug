@@ -1,0 +1,20 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3.1: kosmetische Funde des ersten Windows-Tests – Deutsch
+# Mathias Akku-Werkzeug – supplement 0.9.3.1: cosmetic findings of the first Windows test – German
+#
+# [kosm0931] Vorlagenkatalog (akkukatalog.py): Feldname, Einsatz, Blei-Technik und die Namen der mitgelieferten
+#            Sammlungen (akkuvorlagen/*.toml, Feld „sammlung“) – letztere werden rückwärts gesucht (deutscher Text →
+#            Übersetzung), die Dateien selbst bleiben unverändert.
+# [kosm0931] battery template catalogue: field name, use, lead-acid technique and the names of the supplied
+#            collections (akkuvorlagen/*.toml, field "sammlung") – the latter are looked up in reverse (German text →
+#            translation), the files themselves stay unchanged.
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[kosm0931]
+blei_technik = "Blei-Technik"
+zyklisch = "zyklisch"
+reinblei_vlies = "Reinblei-Vlies (TPPL)"
+sammlung_mitgeliefert = "Mitgelieferte Akkuvorlagen"
+sammlung_isi = "ISI/TUM Zelldatenbank – Heimbereich"
+sammlung_telefon = "Telefon, Notstrom und NiCd"

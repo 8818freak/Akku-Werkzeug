@@ -16,6 +16,7 @@ import json
 import re
 
 from .alccore import *
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 
 PRAEFIX = "G-"
 # Tabellen mit Akkunummer (Geschichte) / tables with a battery number (history)
@@ -57,11 +58,11 @@ def anlegen(vorlage_id=None, akkutyp=None, zellen=None, cnenn=None, besitzer="",
    with _db() as c:
       if vorlage_id is None:
          if akkutyp is None or not zellen or not cnenn:
-            raise ValueError("Akkutyp, Zellen und Kapazität oder eine Vorlage angeben")
+            raise ValueError(T.KText("c_gast.angaben_fehlen"))
          akkutyp, zellen, cnenn = int(akkutyp), int(zellen), float(cnenn)
          if akkutyp not in dict_akku_typ or not 1 <= zellen <= 40 or not 0.01 <= cnenn <= 500:
-            raise ValueError("Akkutyp, Zellen (1–40) oder Kapazität (0,01–500 Ah) ungültig")
-         name = "Gast: %s %d× %s Ah" % (dict_akku_typ[akkutyp], zellen, ("%g" % cnenn).replace(".", ","))
+            raise ValueError(T.KText("c_gast.angaben_ungueltig"))
+         name = T.KText("c_gast.vorlagenname") % (dict_akku_typ[akkutyp], zellen, ("%g" % cnenn).replace(".", ","))
          r = c.execute("SELECT id FROM vorlagen WHERE name=?", (name,)).fetchone()
          if r:
             vorlage_id = r[0]
@@ -74,7 +75,7 @@ def anlegen(vorlage_id=None, akkutyp=None, zellen=None, cnenn=None, besitzer="",
                              "für Gastakkus angelegt", "schonend" if fam in ("li", "blei") else "normal"))
             vorlage_id = cur.lastrowid
       elif c.execute("SELECT 1 FROM vorlagen WHERE id=?", (int(vorlage_id),)).fetchone() is None:
-         raise ValueError("Vorlage unbekannt")
+         raise ValueError(T.KText("c_gast.vorlage_unbekannt"))
    nr = naechste_nummer()
    heute = datetime.date.today().isoformat()
    with _db() as c:
@@ -82,7 +83,8 @@ def anlegen(vorlage_id=None, akkutyp=None, zellen=None, cnenn=None, besitzer="",
                    VALUES(?,?,?,?,?,?,1,?,?,'aus')""",
                 (nr, bezeichnung or "", int(vorlage_id), "Gast", notiz or "", heute, besitzer or "", heute))
    from .akkudb import ereignis
-   ereignis(nr, None, "info", "Gastakku angelegt%s" % ((" (Besitzer: %s)" % besitzer) if besitzer else ""))
+   ereignis(nr, None, "info",
+            T.KText("c_gast.angelegt_besitzer") % besitzer if besitzer else T.KText("c_gast.angelegt"))
    return nr
 
 
@@ -118,23 +120,23 @@ def uebernehmen(nummer, neue_nummer=None):
    take a guest battery into own stock: new number, history moves along."""
    from .akkudb import naechste_freie, nummer_belegt, ereignis
    if not ist_gast(nummer):
-      raise ValueError("%s ist kein Gastakku" % nummer)
+      raise ValueError(T.KText("c_gast.kein_gastakku") % nummer)
    neu = (neue_nummer or "").strip() or naechste_freie()
    if neu != nummer and nummer_belegt(neu):
-      raise ValueError("Nummer %s ist schon vergeben" % neu)
+      raise ValueError(T.KText("c_gast.nummer_vergeben") % neu)
    with _db() as c:
       c.execute("UPDATE akkus SET nummer=?, gast=0, herkunft=CASE WHEN herkunft='Gast' THEN 'vom Gast übernommen' "
                 "ELSE herkunft END, erinnerung='auto' WHERE nummer=?", (neu, nummer))
       for t in _GESCHICHTE:
          c.execute("UPDATE %s SET nummer=? WHERE nummer=?" % t, (neu, nummer))
-   ereignis(neu, None, "info", "Gastakku %s in den eigenen Bestand übernommen (jetzt %s)" % (nummer, neu))
+   ereignis(neu, None, "info", T.KText("vm093f.lb_gast_uebernommen") % (nummer, neu))
    return neu
 
 
 def entfernen(nummer):
    """Gastakku samt Geschichte in den Papierkorb legen. / move a guest battery with its history to the bin."""
    if not ist_gast(nummer):
-      raise ValueError("%s ist kein Gastakku" % nummer)
+      raise ValueError(T.KText("c_gast.kein_gastakku") % nummer)
    with _db() as c:
       daten = {"akkus": [dict(r) for r in c.execute("SELECT * FROM akkus WHERE nummer=?", (nummer,))]}
       for t in _GESCHICHTE:
@@ -158,9 +160,9 @@ def wiederherstellen(eintrag_id):
    with _db() as c:
       r = c.execute("SELECT nummer, daten FROM papierkorb WHERE id=?", (int(eintrag_id),)).fetchone()
       if r is None:
-         raise ValueError("Eintrag nicht im Papierkorb")
+         raise ValueError(T.KText("c_gast.nicht_im_papierkorb"))
       if c.execute("SELECT 1 FROM akkus WHERE nummer=?", (r["nummer"],)).fetchone():
-         raise ValueError("Nummer %s ist inzwischen wieder vergeben" % r["nummer"])
+         raise ValueError(T.KText("c_gast.nummer_wieder_vergeben") % r["nummer"])
       daten = json.loads(r["daten"])
       for t in ("akkus",) + _GESCHICHTE:
          spalten = {x[1] for x in c.execute("PRAGMA table_info(%s)" % t)}
@@ -190,4 +192,4 @@ def gaeste_zeigen():
 
 
 # SQL-Bedingung für eigene Akkus (Statistiken, Fälligkeiten) / SQL condition for own batteries
-NUR_EIGENE = "COALESCE(a.gast,0)=0"
+NUR_EIGENE = T.kennung("COALESCE(a.gast,0)=0")

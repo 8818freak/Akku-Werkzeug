@@ -14,12 +14,13 @@ import os
 import threading
 
 from . import etiketten_bauform as EB
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 
 NAME = "pyalc7t"
-NACH_ANLEGEN = (("fragen", "fragen"), ("immer", "immer drucken"), ("nie", "nie"))
-UNGERADE = (("doppelt", "zweites Etikett desselben Akkus (Vorgabe)"),
-            ("sammeln", "sammeln, bis die Seite voll ist (Warteschlange)"),
-            ("leer", "leer lassen"))
+NACH_ANLEGEN = (("fragen", "fragen"), ("immer", T.KText("vm093c.ew_immer")), ("nie", "nie"))
+UNGERADE = (("doppelt", T.KText("vm093c.ew_doppelt")),
+            ("sammeln", T.KText("vm093c.ew_sammeln")),
+            ("leer", T.KText("vm093c.ew_leer")))
 _LOCK = threading.Lock()
 
 

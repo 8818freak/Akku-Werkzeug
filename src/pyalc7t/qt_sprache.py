@@ -15,6 +15,8 @@
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from . import texte as T
@@ -294,7 +296,7 @@ def _cb_roh(cb):
    True if the combo box must stay untranslated ("akku_roh"; True on error to be safe)."""
    try:
       return bool(cb.property("akku_roh"))
-   except Exception:
+   except (RuntimeError, AttributeError):
       return True
 
 
@@ -426,7 +428,7 @@ def spalten_uebersetzen(tabelle, spalten):
    item.text() liefert weiter Deutsch). / show these columns in English (item.text() still returns German)."""
    try:
       tabelle.setProperty("akku_spalten", ",".join(str(int(x)) for x in spalten))
-   except Exception:
+   except (RuntimeError, TypeError, ValueError):
       pass
 
 
@@ -434,7 +436,7 @@ def _spalten(tw):
    """Freigegebene Spalten einer Tabelle als Tupel (leer = keine). / released columns of a table as tuple (empty = none)."""
    try:
       w = tw.property("akku_spalten") if tw is not None else None
-   except Exception:
+   except (RuntimeError, AttributeError):
       return ()
    return tuple(int(x) for x in str(w).split(",") if x.strip().isdigit()) if w else ()
 

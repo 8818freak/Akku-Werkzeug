@@ -151,7 +151,7 @@ class A_Plaene(unittest.TestCase):
                        "ALC 7000 Expert · channel 1: finished – battery 55, 800 mAh")
       self.assertEqual(AT.en("ALC 7000 K1: fertig – Akku 12, 1900 mAh"), "ALC 7000 K1: finished – battery 12, 1900 mAh")
       self.assertEqual(AT.en("Ladelotse: Voll machen gestartet (ALC 7000 Expert · Kanal 1)"),
-                       "Charging pilot: Charge full started (ALC 7000 Expert · channel 1)")
+                       "Charging pilot: Fill up started (ALC 7000 Expert · channel 1)")
       self.assertEqual(AT.en("Ladelotse: ALC 7000 Expert · Kanal 2 ist wieder belegt – Akku 5 wartet weiter."),
                        "Charging pilot: ALC 7000 Expert · channel 2 is busy again – battery 5 keeps waiting.")
       self.assertEqual(AT.en("Ladelotse: Akku 5 wartet, bis A · Kanal 1 frei ist (Meldung, sobald frei)"),
@@ -212,7 +212,7 @@ class B_Http(unittest.TestCase):
       c, d = self.hole(srv, "/api/v1/lotse/plaene?lang=en")
       p = d["plaene"][0]
       self.assertEqual((p["kanal_text"], p["zweck_name"], p["status_text"]),
-                       ("ALC 7000 Expert · channel 1", "Charge full", "waiting until ALC 7000 Expert · channel 1 is free"))
+                       ("ALC 7000 Expert · channel 1", "Fill up", "waiting until ALC 7000 Expert · channel 1 is free"))
 
    def test_start_doppeltipp(self):
       akku_anlegen("61")

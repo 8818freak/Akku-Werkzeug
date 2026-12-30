@@ -18,6 +18,9 @@
 # harmless value, read back, restore, verify); 3. capture of all bytes; 4. report without personal data, local
 # "confirmed at the device" store separate from the driver; 5. check points from the driver file.
 
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
+import tomllib
 import datetime
 import hashlib
 import json
@@ -25,10 +28,17 @@ import os
 import time
 
 from .alccore import *
+from . import texte as _T   # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 
 FORMAT = "akku-werkzeug-treibertest"
 ENDUNG = ".treibertest"
-URTEILE = {"ok": "stimmt", "falsch": "falsch", "unklar": "weiß nicht"}
+def _de(k):
+   """Mac-App 0.9.3.1: Text aus dem Katalog, deutsch (Bericht und Felder bleiben deutsch gespeichert).
+      text from the catalogue, German (report and fields stay stored in German)."""
+   return _T.t("c_treibertest." + k, "de")
+
+
+URTEILE = {"ok": _de("u_ok"), "falsch": _de("u_falsch"), "unklar": _de("u_unklar")}
 
 
 # ------------------------------------------------------------------------------ Mitschnitt / capture
@@ -144,7 +154,7 @@ def _kanaele(co):
    """Kanalnummern 1 … n laut Treiberdatei (im Zweifel nur 1). / channel numbers 1 … n from the driver file (else 1)."""
    try:
       return list(range(1, int(co.b.kanaele) + 1))
-   except Exception:
+   except (AttributeError, TypeError, ValueError):
       return [1]
 
 
@@ -157,61 +167,62 @@ def lese_schritte(co):
    def verb():
       """Schritt „Gerät erkennen“. / step "detect device"."""
       v = co.verbinden()
-      return [("kennung", "Kennung", v.get("kennung", "")), ("version", "Firmware/Variante", v.get("version", "")),
-              ("kanaele", "Kanäle", str(v.get("kanaele", "")))] + (
-         [("hinweis", "Hinweis des Treibers", v["hinweis"])] if v.get("hinweis") else [])
-   s.append(dict(id="verbinden", titel="Gerät erkennen", befehl="Kennung/Firmware", fn=verb,
-                 vergleich="Typenschild bzw. Einschaltanzeige des Geräts"))
+      return [("kennung", _de("f_kennung"), v.get("kennung", "")), ("version", _de("f_version"), v.get("version", "")),
+              ("kanaele", _de("f_kanaele"), str(v.get("kanaele", "")))] + (
+         [("hinweis", _de("f_hinweis"), v["hinweis"])] if v.get("hinweis") else [])
+   s.append(dict(id="verbinden", titel=_de("t_verbinden"), befehl=_de("b_verbinden"), fn=verb,
+                 vergleich=_de("v_verbinden")))
 
    for k in _kanaele(co):
       if hasattr(co, "_params"):
          def p(k=k):
             co._params(k, frisch=True)
-            return [("K%d.p" % k, "Kanalparameter gelesen", "ja")]
-         s.append(dict(id="K%d.p" % k, titel="Kanal %d: Kanalparameter" % k, befehl="p", fn=p, vergleich=""))
+            return [("K%d.p" % k, _de("f_params"), _de("ja"))]
+         s.append(dict(id="K%d.p" % k, titel=_de("t_params") % k, befehl="p", fn=p, vergleich=""))
 
       def kan(k=k):
          """Einstellungen des Kanals k lesen (k als Vorgabewert gebunden). / read settings of channel k (k bound as default)."""
          f = []
          st = co.read_KanStatus(k)
-         f.append(("K%d.status" % k, "Kanalstatus", "aktiv" if st == KSTAT_AKTIV else "inaktiv (%s)" % st))
+         f.append(("K%d.status" % k, _de("f_status"), _de("aktiv") if st == KSTAT_AKTIV else _de("inaktiv") % st))
          pr = co.read_Progr(k)
-         f.append(("K%d.programm" % k, "Programm", dict_programme.get(pr, str(pr))))
+         f.append(("K%d.programm" % k, _de("f_programm"), dict_programme.get(pr, str(pr))))
          t = co.read_AKTyp(k)
-         f.append(("K%d.akkutyp" % k, "Akkutyp", dict_akku_typ.get(t, str(t))))
-         f.append(("K%d.zellen" % k, "Zellen", str(co.read_AnzZellen(k))))
-         f.append(("K%d.kapazitaet" % k, "Nennkapazität", _z(float(co.read_CNenn(k))) + " Ah"))
-         f.append(("K%d.ilad" % k, "Ladestrom", _z(float(co.read_ILad(k))) + " A"))
-         f.append(("K%d.ientl" % k, "Entladestrom", _z(float(co.read_IEntl(k))) + " A"))
+         f.append(("K%d.akkutyp" % k, _de("f_akkutyp"), dict_akku_typ.get(t, str(t))))
+         f.append(("K%d.zellen" % k, _de("f_zellen"), str(co.read_AnzZellen(k))))
+         f.append(("K%d.kapazitaet" % k, _de("f_kapazitaet"), _z(float(co.read_CNenn(k))) + " Ah"))
+         f.append(("K%d.ilad" % k, _de("f_ilad"), _z(float(co.read_ILad(k))) + " A"))
+         f.append(("K%d.ientl" % k, _de("f_ientl"), _z(float(co.read_IEntl(k))) + " A"))
          return f
-      s.append(dict(id="K%d.einstellung" % k, titel="Kanal %d: Einstellungen" % k, befehl="Status/Programm/Akku",
-                    fn=kan, vergleich="Kanalanzeige am Gerät (Programm, Akkutyp, Zellen, Kapazität, Ströme)"))
+      s.append(dict(id="K%d.einstellung" % k, titel=_de("t_einstellung") % k, befehl=_de("b_einstellung"),
+                    fn=kan, vergleich=_de("v_einstellung")))
 
       def mess(k=k):
          """Meßwerte des Kanals k in V/A/Ah. / readings of channel k in V/A/Ah."""
          m = co.read_Mess(k)
-         return [("K%d.spannung" % k, "Spannung", _z(m[0] / 1000.0) + " V"),
-                 ("K%d.strom" % k, "Strom", _z(m[1] / 1000.0) + " A"),
-                 ("K%d.ladung" % k, "Kapazitätszähler", _z(m[2] / 100.0) + " Ah")]
+         return [("K%d.spannung" % k, _de("f_spannung"), _z(m[0] / 1000.0) + " V"),
+                 ("K%d.strom" % k, _de("f_strom"), _z(m[1] / 1000.0) + " A"),
+                 ("K%d.ladung" % k, _de("f_ladung"), _z(m[2] / 100.0) + " Ah")]
       # Mac-App 0.9.2: Befehl je Protokoll richtig anzeigen (ALC 8xxx liest mit „m“, MC3000 mit 0x55; bisher stand
       # immer „w“ da). / show the right command per protocol (ALC 8xxx reads with "m", MC3000 with 0x55; so far
       # it always said "w").
       bef = {"alc7000": "w", "elv-alm": "w", "skyrc-mc3000": "0x55"}.get(b.protokoll, "m")
-      s.append(dict(id="K%d.mess" % k, titel="Kanal %d: Meßwerte" % k, befehl=bef, fn=mess,
-                    vergleich="Spannung/Strom/Kapazität im Display (kleine Abweichungen durch den Zeitversatz sind normal)"))
+      s.append(dict(id="K%d.mess" % k, titel=_de("t_mess") % k, befehl=bef, fn=mess,
+                    vergleich=_de("v_mess")))
 
    if b.kann("temperaturen") and hasattr(co, "temperaturen"):
       def temp():
          """Temperaturen frisch lesen (ohne Zwischenspeicher). / read temperatures fresh (no cache)."""
          t = co.temperaturen(frisch=True) or {}
-         f = lambda v: "kein Fühler" if v is None else _z(float(v), 1) + " °C"
-         return [("temp.%s" % n, "Temperatur %s" % n, f(t.get(n))) for n in ("akku", "trafo", "kuehler")]
-      s.append(dict(id="temp", titel="Temperaturen", befehl="Temperaturen", fn=temp, vergleich="Temperaturanzeige am Gerät"))
+         f = lambda v: _de("kein_fuehler") if v is None else _z(float(v), 1) + " °C"
+         return [("temp.%s" % n, _de("f_temp") % n, f(t.get(n))) for n in ("akku", "trafo", "kuehler")]
+      s.append(dict(id="temp", titel=_de("t_temp"), befehl=_de("t_temp"), fn=temp, vergleich=_de("v_temp")))
 
    if hasattr(co, "parameter_gruppen"):
       try:
          gruppen = co.parameter_gruppen()
       except Exception:
+         _plog.debug("lese_schritte: Parametergruppen leer", exc_info=True)
          gruppen = []
       for art, titel, satz in gruppen:
          def par(art=art, satz=satz):
@@ -227,46 +238,46 @@ def lese_schritte(co):
                   erg.append(("param.%s.%s" % (art, fd.name), fd.titel, "%s %s" % (_z(d) if not isinstance(d, str) else d,
                                                                                     getattr(fd, "einheit", "") or "")))
             return erg
-         s.append(dict(id="param.%s" % art, titel="Parameter: %s" % titel, befehl=art, fn=par,
-                       vergleich="Einstellungsmenü des Geräts"))
+         s.append(dict(id="param.%s" % art, titel=_de("t_param") % titel, befehl=art, fn=par,
+                       vergleich=_de("v_param")))
 
    if b.kann("echtzeituhr") and hasattr(co, "uhr_lesen"):
-      s.append(dict(id="uhr", titel="Uhr", befehl="c", vergleich="Uhrzeit am Gerät",
-                    fn=lambda: [("uhr", "Uhrzeit", co.uhr_lesen().strftime("%d.%m.%Y %H:%M:%S"))]))
+      s.append(dict(id="uhr", titel=_de("t_uhr"), befehl="c", vergleich=_de("v_uhr"),
+                    fn=lambda: [("uhr", _de("f_uhr"), co.uhr_lesen().strftime("%d.%m.%Y %H:%M:%S"))]))
    if b.kann("transponder") and hasattr(co, "aktiver_akku_lesen"):
-      s.append(dict(id="aktiv", titel="Aktiver Akku", befehl="n", vergleich="aktiver Akku am Gerät",
-                    fn=lambda: [("aktiv", "Aktiver Datenbankplatz", str(co.aktiver_akku_lesen() + 1))]))
+      s.append(dict(id="aktiv", titel=_de("t_aktiv"), befehl="n", vergleich=_de("v_aktiv"),
+                    fn=lambda: [("aktiv", _de("f_aktiv"), str(co.aktiver_akku_lesen() + 1))]))
    if b.kann("datenbank") and hasattr(co, "db_lesen"):
       def db():
          """Datenbankplatz 1 des Geräts lesen. / read slot 1 of the device database."""
          e = co.db_lesen(0)
-         return [("db.1.name", "Datenbankplatz 1: Name", e.name or "(leer)"),
-                 ("db.1.zellen", "Datenbankplatz 1: Zellen", str(e.zellen or 0))]
-      s.append(dict(id="db", titel="Gerätedatenbank (Platz 1)", befehl="d", fn=db, vergleich="Akkuspeicher Platz 1 am Gerät"))
+         return [("db.1.name", _de("f_db_name"), e.name or _de("leer")),
+                 ("db.1.zellen", _de("f_db_zellen"), str(e.zellen or 0))]
+      s.append(dict(id="db", titel=_de("t_db"), befehl="d", fn=db, vergleich=_de("v_db")))
    if b.protokoll == "skyrc-mc3000":
       # Mac-App 0.5.0: Zusatzwerte des MC3000 je Schacht / extra values per slot
       for k in _kanaele(co):
          def zus(k=k):
             m = co.messung(k, frisch=True)
-            f = [("K%d.zustand" % k, "Zustand", "%d %s" % (m["zustand"], co.zustand_text(k))),
-                 ("K%d.laufzeit" % k, "Laufzeit", "%d s" % m["zeit"]),
-                 ("K%d.temp" % k, "Schachttemperatur", "–" if m.get("t_akku") is None else _z(float(m["t_akku"]), 1)),
-                 ("K%d.ri" % k, "Innenwiderstand", "%d mΩ" % m["ri"])]
+            f = [("K%d.zustand" % k, _de("f_zustand"), "%d %s" % (m["zustand"], co.zustand_text(k))),
+                 ("K%d.laufzeit" % k, _de("f_laufzeit"), "%d s" % m["zeit"]),
+                 ("K%d.temp" % k, _de("f_schachttemp"), "–" if m.get("t_akku") is None else _z(float(m["t_akku"]), 1)),
+                 ("K%d.ri" % k, _de("f_ri"), "%d mΩ" % m["ri"])]
             if co.art == "usb":
                p = co.programm(k, frisch=True)
-               f += [("K%d.ladeschluss" % k, "Ladeschluß/Lagerspannung", _z(p["u_lade"] / 1000.0) + " V"),
-                     ("K%d.entladeschluss" % k, "Entladeschluß", _z(p["u_entl"] / 1000.0) + " V"),
-                     ("K%d.abschalttemp" % k, "Abschalttemperatur",   # 0.8.7: in Geräteeinheit / in device unit
+               f += [("K%d.ladeschluss" % k, _de("f_ladeschluss"), _z(p["u_lade"] / 1000.0) + " V"),
+                     ("K%d.entladeschluss" % k, _de("f_entladeschluss"), _z(p["u_entl"] / 1000.0) + " V"),
+                     ("K%d.abschalttemp" % k, _de("f_abschalttemp"),   # 0.8.7: in Geräteeinheit / in device unit
                       "%d %s" % (p["t_ab"], "°F" if p.get("t_einheit") == 1 else "°C")),
-                     ("K%d.zeitgrenze" % k, "Zeitgrenze", "aus" if not p["zeit_ab"] else "%d min" % p["zeit_ab"])]
+                     ("K%d.zeitgrenze" % k, _de("f_zeitgrenze"), _de("aus") if not p["zeit_ab"] else "%d min" % p["zeit_ab"])]
             return f
-         s.append(dict(id="K%d.mc3000" % k, titel="Schacht %d: Zusatzwerte" % k, befehl="0x55/0x5F", fn=zus,
-                       vergleich="Schachtanzeige am MC3000 (Zustand, Zeit, Temperatur, IR, Programmwerte)"))
+         s.append(dict(id="K%d.mc3000" % k, titel=_de("t_mc3000") % k, befehl="0x55/0x5F", fn=zus,
+                       vergleich=_de("v_mc3000")))
    if b.protokoll == "elv-alm":
-      s.append(dict(id="alm.i", titel="Stromvorgabe", befehl="i", vergleich="Stromeinstellung am Gerät",
-                    fn=lambda: [("alm.i", "Stromvorgabe (roh)", str(co.anfrage("i")))]))
-      s.append(dict(id="alm.a", titel="Anzeige", befehl="a", vergleich="Anzeigeart am Gerät",
-                    fn=lambda: [("alm.a", "Anzeigeart (roh)", str(co.anfrage("a")))]))
+      s.append(dict(id="alm.i", titel=_de("t_alm_i"), befehl="i", vergleich=_de("v_alm_i"),
+                    fn=lambda: [("alm.i", _de("f_alm_i"), str(co.anfrage("i")))]))
+      s.append(dict(id="alm.a", titel=_de("t_alm_a"), befehl="a", vergleich=_de("v_alm_a"),
+                    fn=lambda: [("alm.a", _de("f_alm_a"), str(co.anfrage("a")))]))
    return s
 
 
@@ -292,21 +303,20 @@ def schreibtest_moeglich(co, sn=""):
    """(art, text) des harmlosen Schreibtests oder (None, Grund). / kind of the harmless write test or reason."""
    from . import sammlungen
    if not sammlungen.schreiben_freigegeben(co.b, sn):
-      return None, "Schreiben ist für diesen Treiber noch nicht freigegeben (Gerät → Ungeprüften Treiber freigeben)."
+      return None, _de("st_nicht_frei")
    if co.b.protokoll == "skyrc-mc3000":
-      return None, ("Beim MC3000 gibt es keinen harmlosen, gegenlesbaren Wert – Schreiben heißt dort ein Programm in "
-                    "einen Schacht legen. Bitte stattdessen den Kurztest mit einem eingelegten Akku nutzen.")
+      return None, _de("st_mc3000")
    if co.b.protokoll == "elv-alm":
-      return "alm-anzeige", "Anzeigeart (Befehl A) umschalten, mit „a“ gegenlesen und zurückstellen."
+      return "alm-anzeige", _de("st_alm")
    if hasattr(co, "parameter_gruppen"):
       for art, titel, satz in co.parameter_gruppen():
          g = co.b.parameter.get(art, {})
          if g.get("schreiben") and not g.get("nur_lesen") and any(f.name == "kontrast" for f in satz.felder):
-            return "kontrast:%s" % art, "Displaykontrast (Gruppe %s) um eins ändern, gegenlesen und zurückstellen." % art
-      return None, "Der Treiber hat keinen harmlosen, gegenlesbaren Wert (z. B. Displaykontrast)."
+            return "kontrast:%s" % art, _de("st_kontrast") % art
+      return None, _de("st_kein_wert")
    if hasattr(co, "write_CNenn") and hasattr(co, "read_CNenn"):
-      return "cnenn", "Nennkapazität eines nicht laufenden Kanals um 0,01 Ah ändern, gegenlesen und zurückstellen."
-   return None, "Kein Schreibtest für dieses Protokoll."
+      return "cnenn", _de("st_cnenn")
+   return None, _de("st_kein_test")
 
 
 def schreibtest(co, art, sn=""):
@@ -321,13 +331,13 @@ def schreibtest(co, art, sn=""):
       if art == "alm-anzeige":
          alt = str(co.anfrage("a")).strip() or "U"
          neu = "I" if alt != "I" else "U"
-         schritte.append(("vorher: %s" % alt, True))
+         schritte.append((_de("s_vorher") % alt, True))
          co.anfrage("A", neu, schreiben=True)
          g = str(co.anfrage("a")).strip()
-         schritte.append(("geändert auf %s, gelesen %s" % (neu, g), g == neu))
+         schritte.append((_de("s_geaendert") % (neu, g), g == neu))
          co.anfrage("A", alt, schreiben=True)
          z = str(co.anfrage("a")).strip()
-         schritte.append(("zurückgestellt auf %s, gelesen %s" % (alt, z), z == alt))
+         schritte.append((_de("s_zurueck") % (alt, z), z == alt))
       elif art.startswith("kontrast:"):
          gr = art.split(":", 1)[1]
          w = co.parameter_lesen(gr)
@@ -335,29 +345,29 @@ def schreibtest(co, art, sn=""):
          fd = next(f for f in co.b.parameter_saetze[gr].felder if f.name == "kontrast")
          hoch = getattr(fd, "max", None)
          neu = alt + 1 if (hoch is None or alt < hoch) else alt - 1
-         schritte.append(("vorher: Kontrast %s" % alt, True))
+         schritte.append((_de("s_vorher_kontrast") % alt, True))
          g = co.parameter_schreiben(gr, dict(w, kontrast=neu))
          g = co.parameter_lesen(gr)["kontrast"]
-         schritte.append(("geändert auf %s, gelesen %s" % (neu, g), g == neu))
+         schritte.append((_de("s_geaendert") % (neu, g), g == neu))
          co.parameter_schreiben(gr, dict(w, kontrast=alt))
          z = co.parameter_lesen(gr)["kontrast"]
-         schritte.append(("zurückgestellt auf %s, gelesen %s" % (alt, z), z == alt))
+         schritte.append((_de("s_zurueck") % (alt, z), z == alt))
       elif art == "cnenn":
          k = next((k for k in _kanaele(co) if co.read_KanStatus(k) != KSTAT_AKTIV), None)
          if k is None:
-            raise Exception("Alle Kanäle laufen – Schreibtest übersprungen")
+            raise Exception(_T.t("vm093j.fe_016", "de"))
          alt = round(float(co.read_CNenn(k)), 2)
          neu = round(alt + 0.01 if alt < 99 else alt - 0.01, 2)
-         schritte.append(("Kanal %d vorher: %s Ah" % (k, _z(alt)), True))
+         schritte.append((_de("s_vorher_kanal") % (k, _z(alt)), True))
          co.write_CNenn(k, neu)
          g = round(float(co.read_CNenn(k)), 2)
-         schritte.append(("geändert auf %s Ah, gelesen %s Ah" % (_z(neu), _z(g)), abs(g - neu) < 0.005))
+         schritte.append((_de("s_geaendert_ah") % (_z(neu), _z(g)), abs(g - neu) < 0.005))
          co.write_CNenn(k, alt)
          z = round(float(co.read_CNenn(k)), 2)
-         schritte.append(("zurückgestellt auf %s Ah, gelesen %s Ah" % (_z(alt), _z(z)), abs(z - alt) < 0.005))
+         schritte.append((_de("s_zurueck_ah") % (_z(alt), _z(z)), abs(z - alt) < 0.005))
       ok = all(x[1] for x in schritte) and len(schritte) == 3
    except Exception as e:
-      schritte.append(("Fehler: %s" % (getattr(e, "value", None) or e), False))
+      schritte.append((_de("s_fehler") % (getattr(e, "value", None) or e), False))
    tx, rx = m.seit_marke() if m else (b"", b"")
    return dict(art=art, schritte=schritte, ok=ok, tx=schwaerzen(tx, sn), rx=schwaerzen(rx, sn))
 
@@ -378,7 +388,7 @@ def kurztest_starten(co, kanal, akkutyp, zellen, kap_ah):
    """Kurztest (nur ausdrücklich gewählt): Laden mit kleinem Strom starten, nur wenn der Kanal nicht läuft.
    Short test (only when chosen explicitly): start charging with a small current, only if the channel is idle."""
    if co.read_KanStatus(kanal) == KSTAT_AKTIV:
-      raise Exception("Kanal %d läuft schon" % kanal)
+      raise Exception(_de("laeuft_schon") % kanal)
    i = kurztest_strom(co, kanal, kap_ah)
    co.write_AKTyp(kanal, akkutyp)
    co.write_AnzZellen(kanal, zellen)
@@ -415,7 +425,7 @@ def bericht(co, ergebnisse, urteile, schreib=None, kurz=None, punkte=None, mitsc
    from . import sammlungen
    b = co.b
    d = dict(format=FORMAT, formatversion=1,
-            treiber=dict(schluessel=b.schluessel, name=b.name, protokoll=b.protokoll, status="ungeprüft" if b.ungeprueft else "geprüft",
+            treiber=dict(schluessel=b.schluessel, name=b.name, protokoll=b.protokoll, status=_T.kennung("ungeprüft") if b.ungeprueft else _T.kennung("geprüft"),
                          hash=sammlungen.treiber_hash(b)),
             app=dict(name="Mathias Akku-Werkzeug", version=version or MAC_VERSION),
             datum=datetime.date.today().isoformat())
@@ -476,9 +486,9 @@ def bericht_text(d):
    """Bericht als TOML-Text mit Kopfzeilen. / report as TOML text with header lines."""
    from . import tomlschreiber
    return tomlschreiber.dumps(d, kopf=[
-      "Treibertest – Mathias Akku-Werkzeug (driver test report)",
-      "Ohne persönliche Daten: Seriennummer nur als Hash, in Rohdaten geschwärzt.",
-      "No personal data: serial number only hashed, blanked in raw data."])
+      _de("kopf_1"),
+      _de("kopf_2"),
+      _de("kopf_3")])
 
 
 def kurzmeldung(d, max_felder=40):
@@ -490,30 +500,29 @@ def kurzmeldung(d, max_felder=40):
    g, tr, app = d.get("geraet") or {}, d.get("treiber") or {}, d.get("app") or {}
    felder = d.get("feld") or []
    z = {u: sum(1 for f in felder if f.get("urteil") == u) for u in ("ok", "falsch", "unklar", "offen", "fehler")}
-   zeilen = ["Treibertest / driver test – %s %s" % (app.get("name", ""), app.get("version", "")),
-             "Gerät / device: %s (%s), Kennung / id: %s, Firmware: %s" % (tr.get("name", ""), tr.get("schluessel", ""),
+   zeilen = [_de("km_titel") % (app.get("name", ""), app.get("version", "")),
+             _de("km_geraet") % (tr.get("name", ""), tr.get("schluessel", ""),
                                                                           g.get("kennung", ""), g.get("firmware", "")),
-             "Treiber / driver: %s, Stand / hash %s, Datum / date %s" % (tr.get("status", ""), str(tr.get("hash", ""))[:12],
+             _de("km_treiber") % (tr.get("status", ""), str(tr.get("hash", ""))[:12],
                                                                           d.get("datum", "")),
-             "Urteile / verdicts: stimmt/ok %(ok)d · falsch/wrong %(falsch)d · unklar/unsure %(unklar)d · "
-             "offen/open %(offen)d · Fehler/error %(fehler)d" % z]
+             _de("km_urteile") % z]
    if d.get("schreibtest"):
       s = d["schreibtest"]
-      zeilen.append("Schreibtest / write test (%s): %s" % (s.get("art", ""), "bestanden / passed" if s.get("ok")
-                                                          else "nicht bestanden / failed"))
+      zeilen.append(_de("km_schreibtest") % (s.get("art", ""), _de("km_bestanden") if s.get("ok")
+                                                          else _de("km_nicht_bestanden")))
    if d.get("kurztest"):
-      zeilen.append("Kurztest / short test: %s" % d["kurztest"])
+      zeilen.append(_de("km_kurztest") % d["kurztest"])
    # Mac-App 0.9.2: geführter Praxistest – je Schritt Ergebnis und Befunde / guided practical test – result per step
    if d.get("praxistest"):
       p = d["praxistest"]
-      zeilen.append("Praxistest / practical test: Kanal/channel %s, %s Zelle(n)/cell(s), %s Ah, %s A, %s" % (
+      zeilen.append(_de("km_praxis") % (
          p.get("kanal", ""), p.get("zellen", ""), p.get("kap_ah", ""), p.get("strom_a", ""), p.get("modus", "")))
       for s in p.get("schritte") or []:
          zeilen.append("  %s: %s%s" % (s.get("id", ""), s.get("ergebnis", ""),
                                       (" – " + "; ".join(s.get("zeilen") or [])) if s.get("zeilen") else ""))
    for p in d.get("pruefpunkt") or []:
-      zeilen.append("Prüfpunkt / check point %s: %s %s" % (p.get("id", ""), p.get("antwort", ""), p.get("bemerkung", "")))
-   zeilen.append("Rohdaten-Ausschnitt / raw data excerpt:")
+      zeilen.append(_de("km_punkt") % (p.get("id", ""), p.get("antwort", ""), p.get("bemerkung", "")))
+   zeilen.append(_de("km_roh"))
    for f in felder[:max_felder]:
       zeilen.append("  %s [%s] %s = %s → %s%s" % (f.get("id", ""), f.get("befehl", ""), f.get("name", ""),
                                                  f.get("deutung", ""), f.get("urteil", ""),
@@ -521,7 +530,7 @@ def kurzmeldung(d, max_felder=40):
       if f.get("roh_rx"):
          zeilen.append("     rx: %s" % str(f["roh_rx"])[:120])
    if len(felder) > max_felder:
-      zeilen.append("  … %d weitere Felder im vollständigen Bericht / more fields in the full report" %
+      zeilen.append(_de("km_weitere") %
                     (len(felder) - max_felder))
    return "\n".join(zeilen)
 
@@ -531,18 +540,18 @@ def bericht_pruefen(text):
    import tomllib
    try:
       d = tomllib.loads(text)
-   except Exception as e:
-      return ["kein gültiges TOML: %s" % e]
+   except (tomllib.TOMLDecodeError, TypeError) as e:
+      return [_de("bp_toml") % e]
    f = []
    if d.get("format") != FORMAT:
-      f.append("format muß „%s“ sein" % FORMAT)
+      f.append(_de("bp_format") % FORMAT)
    if not isinstance(d.get("treiber"), dict) or not d["treiber"].get("schluessel"):
-      f.append("treiber.schluessel fehlt")
+      f.append(_de("bp_schluessel"))
    for x in d.get("feld", []):
       if x.get("urteil") not in ("ok", "falsch", "unklar", "offen", "fehler"):
-         f.append("feld %s: urteil „%s“ unbekannt" % (x.get("id"), x.get("urteil")))
+         f.append(_de("bp_urteil") % (x.get("id"), x.get("urteil")))
    if "seriennummer" in (d.get("geraet") or {}):
-      f.append("geraet.seriennummer darf nicht enthalten sein (nur seriennummer_hash)")
+      f.append(_de("bp_sn"))
    return f
 
 
@@ -596,4 +605,4 @@ def bestaetigt_text(schluessel):
       return ""
    ok = sum(1 for v in b.values() if v.get("urteil") == "ok")
    falsch = sum(1 for v in b.values() if v.get("urteil") == "falsch")
-   return "am Gerät geprüft: %d Felder bestätigt%s" % (ok, (", %d falsch" % falsch) if falsch else "")
+   return _de("bestaetigt") % (ok, (_de("bestaetigt_falsch") % falsch) if falsch else "")

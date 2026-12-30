@@ -28,6 +28,8 @@
 #   Ab 0.7.0 / from 0.7.0 (Ladelotse, Erstaufnahme, Gastakkus – siehe Schnittstellenanleitung):
 #   GET  /api/v1/lotse/einstellungen | lotse/vorschlag?akku=<Nr>&zweck=<z> | lotse/plaene | lotse/meldungen
 #   POST /api/v1/lotse/pruefen | lotse/start (bestaetigt: true) | lotse/warten | lotse/plan_entfernen
+#     lotse/start seit/since 0.9.3.1: [plan_konflikt_bestaetigt] → Antwort/answer evtl. code "plan_konflikt", rueckfrage,
+#     konflikte bzw./or partner_beendet, entnehmen
 #   GET/POST /api/v1/lotse/erstaufnahme ; GET gast/liste, gast/papierkorb ; POST gast/anlegen|uebernehmen|entfernen|
 #   wiederherstellen (Recht „akkus“)
 #   POST /api/v1/etikett                {"akkus": ["12", …], "drucker": "<Name>", "vorlage": "<Medium>"|{…},
@@ -77,11 +79,13 @@
 #   GET  /api/v1/einfach/stand          Kanalkacheln mit Ampel (aus/frei/laeuft/fertig/problem), Symbol, Text,
 #                                       Handlungsanweisung, Zusatzhinweis aus dem Kanal; eigene Pläne / tiles + plans
 #   GET  /api/v1/einfach/vorschlag?akku=<Scan>   ein Kanal mit dem Programm des Lotsen, kurze Texte / one channel
-#   POST /api/v1/einfach/start {akku, geraet, kanal}   Spannung prüfen, dann Start wie lotse/start / check, then start
+#   POST /api/v1/einfach/start {akku, geraet, kanal[, plan_konflikt_bestaetigt]}   Spannung prüfen, dann Start wie lotse/start / check, then start
 #   POST /api/v1/einfach/quittieren {geraet, kanal}    „Akku fertig – herausnehmen“ bestätigen / acknowledge "remove"
 
 API_VERSION = 1
 
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import hmac
 import json
 import os
@@ -103,9 +107,14 @@ ZEIT_HANDSCHLAG = 15.0
 ZEIT_LESEN = 30.0
 ZEIT_ANNAHME = 1.0
 WARTESCHLANGE = 64
-
+from . import texte as T
 from . import zustand as Z
 
+
+# Mac-App 0.9.3.1: Zwischenspeicher für /texte.json je (Sprache, englisch) → (Katalogobjekt, fertige Bytes)
+# cache for /texte.json per (language, english) → (catalogue object, finished bytes)
+_TEXTE_JSON = {}
+_TEXTE_JSON_LOCK = threading.Lock()
 
 class _Handler(BaseHTTPRequestHandler):
    server_version = "AkkuWerkzeug"
@@ -217,7 +226,6 @@ class _Handler(BaseHTTPRequestHandler):
    def _einfach_gesperrt(self):
       """Mac-App 0.9.3: 403 für Einfach-Benutzer mit Kennung „einfach“ und kurzer Erklärung.
       0.9.3: 403 for simple users with code "einfach" and a short explanation."""
-      from . import texte as T
       return self._senden(403, {"ok": False, "code": "einfach", "meldung": T.t("einfach.nicht_erlaubt", self._sp)})
 
    def _json(self):
@@ -226,7 +234,7 @@ class _Handler(BaseHTTPRequestHandler):
       try:
          d = json.loads(self._body or b"{}")
       except ValueError:
-         raise ValueError("Ungültiges JSON")
+         raise ValueError(T.KText("c_api_texte.ungueltiges_json"))
       return d
 
    def _schluessel(self, q):
@@ -254,20 +262,20 @@ class _Handler(BaseHTTPRequestHandler):
          # 0.8.5: in the desktop program only sign-in, account and users – no browser setup
          if getattr(e, "nur_anmeldung", False) and rest[:1] == ["einrichtung"]:
             if rest == ["einrichtung", "passwort"]:
-               return self._senden(403, {"ok": False, "meldung": "Benutzer werden im Desktop-Programm angelegt"})
-            return self._senden(404, {"ok": False, "meldung": "Im Desktop-Programm nicht verfügbar (nur im Dienst)"})
+               return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.benutzer_werden_im_desktop_programm", self._sp)})
+            return self._senden(404, {"ok": False, "meldung": T.t("c_api_texte.im_desktop_programm_nicht_verfuegbar", self._sp)})
          if rest == ["einrichtung", "passwort"] and methode == "POST" and not e.konto.hat_passwort():
             d = self._json()
             name = str(d.get("benutzer") or "admin").strip()
             e.passwort_erst(str(d.get("passwort") or ""), name, trotzdem=bool(d.get("trotzdem")))
-            s = e.konto.anmelden(name, str(d.get("passwort")), adr, "Einrichtung", False)
-            return self._senden(200, {"ok": True, "schluessel": s, "meldung": "Verwalter „%s“ angelegt" % name})
+            s = e.konto.anmelden(name, str(d.get("passwort")), adr, T.t("w_einr.titel", "de"), False)
+            return self._senden(200, {"ok": True, "schluessel": s, "meldung": T.t("c_api_texte.m_verwalter_angelegt", self._sp) % name})
          if rest[:1] not in (["einrichtung"], ["abmelden"], ["ich"], ["benutzer"], ["zugaenge"]):
             return None
          if not e.konto.hat_passwort():
-            return self._senden(401, {"ok": False, "meldung": "Zuerst den ersten Benutzer anlegen"})
+            return self._senden(401, {"ok": False, "meldung": T.t("c_api_texte.zuerst_den_ersten_benutzer_anlegen", self._sp)})
          if not self._token_ok(q):
-            return self._senden(401, {"ok": False, "meldung": "Bitte anmelden"})
+            return self._senden(401, {"ok": False, "meldung": T.t("web.bitte_anmelden", self._sp)})
          eigen = self._sitzung
          self._sprache_benutzer(q)                 # Mac-App 0.8.10
          # Mac-App 0.9.3: Rolle „Einfach“ – nur eigenes Konto (Sprache, Paßwort, Abmelden) / role "Simple": own account
@@ -277,7 +285,7 @@ class _Handler(BaseHTTPRequestHandler):
          if rest == ["abmelden"] and methode == "POST":
             if eigen:
                e.konto.widerrufen(eigen["id"])
-            return self._senden(200, {"ok": True, "meldung": "Abgemeldet"})
+            return self._senden(200, {"ok": True, "meldung": T.t("c_api_texte.abgemeldet", self._sp)})
          if rest[:1] == ["ich"]:
             return self._ich(e, eigen, methode, rest[1:])
          if rest[:1] == ["benutzer"]:
@@ -289,23 +297,23 @@ class _Handler(BaseHTTPRequestHandler):
          # dem Recht „aktualisieren“ / 0.9.3: everything below einrichtung/aktualisierung/… needs "aktualisieren"
          if r[:1] == ["aktualisierung"]:
             if not self._darf("aktualisieren"):
-               return self._senden(403, {"ok": False, "meldung": "Recht „Aktualisierung einspielen“ fehlt"})
+               return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.recht_aktualisierung_einspielen_fehlt", self._sp)})
          elif not self._darf("einstellungen"):
-            return self._senden(403, {"ok": False, "meldung": "Recht „Einrichten“ fehlt"})
+            return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.recht_einrichten_fehlt", self._sp)})
          if methode == "GET":
             if r == ["konfig"]:
                return self._senden(200, e.konfig_anzeigen())
             if r == ["suche"]:
-               return self._senden(200, e.suche())
+               return self._senden(200, e.suche(self._sp))
             if r == ["netz"]:
                return self._senden(200, e.netz())
             if r == ["sitzungen"]:
                return self._senden(200, {"sitzungen": e.konto.sitzungen(), "eigene": eigen["id"] if eigen else ""})
             if r == ["aktualisierung", "stand"]:
                return self._senden(200, e.aktualisierung_stand(self._sp))
-            return self._senden(404, {"ok": False, "meldung": "unbekannt"})
+            return self._senden(404, {"ok": False, "meldung": T.t("allgemein.unbekannt", self._sp)})
          if methode != "POST":
-            return self._senden(405, {"ok": False, "meldung": "Bitte POST"})
+            return self._senden(405, {"ok": False, "meldung": T.t("c_api_texte.bitte_post", self._sp)})
          if r == ["aktualisierung"]:
             n = int(self.headers.get("Content-Length") or 0)
             self._body_gelesen = True
@@ -315,7 +323,7 @@ class _Handler(BaseHTTPRequestHandler):
             # Mac-App 0.9.3: Einspielen/Rückweg schreiben nur einen Auftrag für den root-Helfer; die Updatesuche
             # fragt nur mit Einwilligung im Netz nach / 0.9.3: install/roll-back only write an order for the root
             # helper; the update search goes online only with consent
-            wer = self._benutzer() or "Token"
+            wer = self._benutzer() or T.kennung("Token")
             if r == ["aktualisierung", "einspielen"]:
                return self._senden(200, e.aktualisierung_einspielen(wer, self._sp))
             if r == ["aktualisierung", "verwerfen"]:
@@ -330,11 +338,11 @@ class _Handler(BaseHTTPRequestHandler):
                return self._senden(200, e.suche_jetzt(self._sp))
             if r == ["aktualisierung", "laden"]:
                return self._senden(200, e.suche_laden(self._sp))
-            return self._senden(404, {"ok": False, "meldung": "unbekannt"})
+            return self._senden(404, {"ok": False, "meldung": T.t("allgemein.unbekannt", self._sp)})
          if r == ["passwort"]:
             e.konto.passwort_setzen(str(d.get("neu") or ""), str(d.get("alt") or ""), self._benutzer() or None,
                                     trotzdem=bool(d.get("trotzdem")))
-            return self._senden(200, {"ok": True, "meldung": "Paßwort geändert – alle Geräte bitte neu anmelden"})
+            return self._senden(200, {"ok": True, "meldung": T.t("c_api_texte.passwort_geaendert_alle_geraete_bitte", self._sp)})
          if r == ["geraete"]:
             return self._senden(200, e.geraete_setzen(d.get("geraete")))
          if r == ["schnittstellen"]:
@@ -347,10 +355,10 @@ class _Handler(BaseHTTPRequestHandler):
             return self._senden(200, e.netz_bestaetigen())
          if r == ["widerrufen"]:
             ok = e.konto.widerrufen(str(d.get("id") or ""))
-            return self._senden(200 if ok else 404, {"ok": ok, "meldung": "Gerät abgemeldet" if ok else "Sitzung unbekannt"})
+            return self._senden(200 if ok else 404, {"ok": ok, "meldung": T.t("c_api_texte.geraet_abgemeldet", self._sp) if ok else T.t("vm093k.da_055", self._sp)})
          if r == ["fertig"]:
             return self._senden(200, e.fertig())
-         return self._senden(404, {"ok": False, "meldung": "unbekannt"})
+         return self._senden(404, {"ok": False, "meldung": T.t("allgemein.unbekannt", self._sp)})
       except ValueError as x:
          from . import konto
          if isinstance(x, konto.PasswortRegel):             # Mac-App 0.9.3: Warncode bzw. Grund / warn code or reason
@@ -378,14 +386,13 @@ class _Handler(BaseHTTPRequestHandler):
 
    def _anmeldung_aus(self):
       """403 mit klarer Meldung und Kennung für Webseite und App. / 403 with a clear message and code."""
-      from . import texte as T
       return self._senden(403, {"ok": False, "code": "benutzeranmeldung_aus",
                                 "meldung": T.t("zugang.anmeldung_aus", self._sp)})
 
    def _zugaenge(self, e, methode, r):
       """Liste aller Zugänge (Recht „benutzer“), entziehen, Token neu (zusätzlich „einstellungen“).
       list of all accesses (right "benutzer"), revoke, new token (additionally "einstellungen")."""
-      from . import texte as T, zugriffe
+      from . import zugriffe
       if not self._sitzung or not self._darf("benutzer"):
          return self._senden(403, {"ok": False, "meldung": T.t("zugang.recht_fehlt", self._sp)})
       if methode == "GET" and r == []:
@@ -393,7 +400,7 @@ class _Handler(BaseHTTPRequestHandler):
                                    "eigene": self._sitzung.get("id", ""), "token_max": zugriffe.MAX,
                                    "hinweis": T.t("zugang.token_hinweis", self._sp, n=zugriffe.MAX)})
       if methode != "POST":
-         return self._senden(405, {"ok": False, "meldung": "Bitte POST"})
+         return self._senden(405, {"ok": False, "meldung": T.t("c_api_texte.bitte_post", self._sp)})
       d = self._json()
       if r == ["entziehen"]:
          ok = zugriffe.entziehen(str(d.get("art") or ""), str(d.get("id") or ""), e.konto)
@@ -401,12 +408,12 @@ class _Handler(BaseHTTPRequestHandler):
                                                                             "zugang.unbekannt", self._sp)})
       if r == ["token_neu"]:
          if not self._darf("einstellungen"):
-            return self._senden(403, {"ok": False, "meldung": "Recht „Einrichten“ fehlt"})
+            return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.recht_einrichten_fehlt", self._sp)})
          if d.get("bestaetigt") is not True:
             return self._senden(400, {"ok": False, "rueckfrage": True, "meldung": T.t("zugang.frage_token", self._sp)})
          zugriffe.token_neu(self.server.cfg, e)
          return self._senden(200, {"ok": True, "meldung": T.t("zugang.token_neu_ok", self._sp)})
-      return self._senden(404, {"ok": False, "meldung": "unbekannt"})
+      return self._senden(404, {"ok": False, "meldung": T.t("allgemein.unbekannt", self._sp)})
 
    _HILFE_ARTEN = {".html": "text/html; charset=utf-8", ".css": "text/css", ".png": "image/png",
                    ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".pdf": "application/pdf"}
@@ -415,7 +422,7 @@ class _Handler(BaseHTTPRequestHandler):
       """Mac-App 0.6.0: Hilfe aus derselben Quelle wie im Programm (Manual/…), ohne Anmeldung, nur lesend.
       help from the same source as in the program, no login, read-only."""
       if not self.server.cfg.get("webseite", True):
-         return self._senden(404, {"fehler": "Webseite ausgeschaltet"})
+         return self._senden(404, {"fehler": T.t("c_api_texte.webseite_ausgeschaltet", self._sp)})
       import os
       basis = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "Manual"))
       teil = [urllib.parse.unquote(t) for t in rest]
@@ -429,7 +436,7 @@ class _Handler(BaseHTTPRequestHandler):
               ("einrichtung",): "/hilfe/einrichtung/einrichtung.%s.html" % sp,
               ("schnittstellen",): "/hilfe/schnittstellen/schnittstellen.%s.html" % sp,
               ("lexikon",): "/hilfe/lexikon/lexikon.%s.html" % sp,               # Mac-App 0.9.3
-              ("treiber",): "/hilfe/schnittstellen/schnittstellen.%s.html#treiber" % sp}.get(tuple(teil))
+              ("treiber",): T.kennung("/hilfe/schnittstellen/schnittstellen.%s.html#treiber") % sp}.get(tuple(teil))
       if ziel:                                  # Umleitung, damit relative Bilder/Anker passen / redirect
          self.send_response(302)
          self.send_header("Location", ziel)
@@ -438,11 +445,11 @@ class _Handler(BaseHTTPRequestHandler):
          self._fertig = True
          return
       if any(t in ("", ".", "..") or "/" in t or "\\" in t for t in teil):
-         return self._senden(404, {"fehler": "unbekannt"})
+         return self._senden(404, {"fehler": T.t("allgemein.unbekannt", self._sp)})
       pfad = os.path.realpath(os.path.join(basis, *teil))
       art = self._HILFE_ARTEN.get(os.path.splitext(pfad)[1].lower())
       if not pfad.startswith(basis + os.sep) or not art or not os.path.isfile(pfad):
-         return self._senden(404, {"fehler": "unbekannt"})
+         return self._senden(404, {"fehler": T.t("allgemein.unbekannt", self._sp)})
       with open(pfad, "rb") as f:
          roh = f.read()
       return self._senden(200, roh, art)
@@ -452,7 +459,7 @@ class _Handler(BaseHTTPRequestHandler):
          Own profile, sessions and password – only with user sign-in, not with the token."""
       wer = self._benutzer()
       if not wer:
-         return self._senden(403, {"ok": False, "meldung": "Nur mit Benutzeranmeldung (nicht per Token)"})
+         return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.nur_mit_benutzeranmeldung_nicht_per", self._sp)})
       if methode == "GET":
          if r == ["sprache"]:                      # Mac-App 0.8.10; 0.9.3: mit Kennzeichen „einfach“ / with flag
             return self._senden(200, {"sprache": e.konto.sprache(wer), "einfach": e.konto.einfach(wer)})
@@ -473,7 +480,7 @@ class _Handler(BaseHTTPRequestHandler):
             # Mac-App 0.8.0: eigene Handys mit Meldungseinstellungen / own phones with notification settings
             from . import meldungen as MZ
             return self._senden(200, {"geraete": MZ.geraete(wer), "arten": self._arten()})
-         return self._senden(404, {"ok": False, "meldung": "unbekannt"})
+         return self._senden(404, {"ok": False, "meldung": T.t("allgemein.unbekannt", self._sp)})
       d = self._json()
       if r == ["sprache"]:                         # Mac-App 0.8.10: Sprache je Benutzerkonto / language per account
          try:
@@ -482,7 +489,6 @@ class _Handler(BaseHTTPRequestHandler):
             return self._senden(400, {"ok": False, "meldung": str(x)})
          if s_neu:
             self._sp, self._en = s_neu, s_neu != "de"
-         from . import texte as T
          return self._senden(200, {"ok": True, "sprache": s_neu,
                                    "meldung": T.t("konto.sprache_gespeichert", self._sp)})
       if r == ["profil"]:
@@ -495,25 +501,25 @@ class _Handler(BaseHTTPRequestHandler):
       if r == ["geraet_entfernen"]:
          from . import meldungen as MZ
          ok = MZ.geraet_entfernen(wer, str(d.get("id") or ""))
-         return self._senden(200 if ok else 404, {"ok": ok, "meldung": "entfernt" if ok else "Gerät unbekannt"})
+         return self._senden(200 if ok else 404, {"ok": ok, "meldung": "entfernt" if ok else T.t("c_api_texte.geraet_unbekannt", self._sp)})
       if r == ["passwort"]:
          e.konto.passwort_setzen(str(d.get("neu") or ""), str(d.get("alt") or ""), wer, trotzdem=bool(d.get("trotzdem")))
-         return self._senden(200, {"ok": True, "meldung": "Paßwort geändert – alle Geräte bitte neu anmelden"})
+         return self._senden(200, {"ok": True, "meldung": T.t("c_api_texte.passwort_geaendert_alle_geraete_bitte", self._sp)})
       if r == ["widerrufen"]:
          ok = e.konto.widerrufen(str(d.get("id") or ""), wer)
-         return self._senden(200 if ok else 404, {"ok": ok, "meldung": "Gerät abgemeldet" if ok else "Sitzung unbekannt"})
+         return self._senden(200 if ok else 404, {"ok": ok, "meldung": T.t("c_api_texte.geraet_abgemeldet", self._sp) if ok else T.t("vm093k.da_055", self._sp)})
       if r == ["kopplung"]:                        # Mac-App 0.8.6: Handy per Code verbinden / pair by code
          return self._kopplung_zeigen(wer)
       if r == ["abmelden_alle"]:
          n = e.konto.alle_abmelden(wer)
-         return self._senden(200, {"ok": True, "meldung": "Auf %d Geräten abgemeldet" % n})
-      return self._senden(404, {"ok": False, "meldung": "unbekannt"})
+         return self._senden(200, {"ok": True, "meldung": T.t("c_api_texte.m_auf_geraeten_abgemeldet", self._sp) % n})
+      return self._senden(404, {"ok": False, "meldung": T.t("allgemein.unbekannt", self._sp)})
 
    def _benutzerverwaltung(self, e, eigen, methode, r):
       """Benutzer verwalten, nur mit Sitzung und Recht „benutzer“. / manage users, only with a session and the
          right "benutzer"."""
       if not self._sitzung or not self._darf("benutzer"):
-         return self._senden(403, {"ok": False, "meldung": "Recht „Benutzer verwalten“ fehlt"})
+         return self._senden(403, {"ok": False, "meldung": T.t("zugang.recht_fehlt", self._sp)})
       from . import konto
       if methode == "GET":
          if r == []:
@@ -523,7 +529,7 @@ class _Handler(BaseHTTPRequestHandler):
                                           passwortregeln=self._regeln(e)))          # Mac-App 0.9.3
          if r == ["sitzungen"]:
             return self._senden(200, {"sitzungen": e.konto.sitzungen()})
-         return self._senden(404, {"ok": False, "meldung": "unbekannt"})
+         return self._senden(404, {"ok": False, "meldung": T.t("allgemein.unbekannt", self._sp)})
       d = self._json()
       name = str(d.get("name") or "")
       if r == ["anlegen"]:
@@ -536,25 +542,24 @@ class _Handler(BaseHTTPRequestHandler):
             name, d.get("rolle"), d.get("rechte"), d.get("aktiv"), str(pw) if pw else None,
             trotzdem=bool(d.get("trotzdem")))))
       if r == ["passwortregeln"]:                  # Mac-App 0.9.3: Richtlinie einstellen / set the policy
-         from . import texte as T
          e.konto.richtlinie_setzen({k: d[k] for k in konto.RICHTLINIE_STANDARD if k in d})
          return self._senden(200, dict(ok=True, passwortregeln=self._regeln(e), meldung=T.t("pw.gespeichert", self._sp)))
       if r == ["loeschen"]:
          if name.lower() == self._benutzer().lower():
-            raise ValueError("Sich selbst kann man nicht löschen")
+            raise ValueError(T.KText("c_api_texte.sich_selbst_kann_man_nicht"))
          e.konto.benutzer_loeschen(name)
-         return self._senden(200, {"ok": True, "meldung": "Benutzer gelöscht"})
+         return self._senden(200, {"ok": True, "meldung": T.t("c_api_texte.benutzer_geloescht", self._sp)})
       if r == ["abmelden"]:                       # name leer = alle Benutzer überall / empty = everybody
          n = e.konto.alle_abmelden(name or None)
-         return self._senden(200, {"ok": True, "meldung": "%d Sitzungen beendet" % n})
+         return self._senden(200, {"ok": True, "meldung": T.t("c_api_texte.m_sitzungen_beendet", self._sp) % n})
       if r == ["widerrufen"]:
          ok = e.konto.widerrufen(str(d.get("id") or ""))
          return self._senden(200 if ok else 404, {"ok": ok})
       if r == ["kopplung"]:                        # Mac-App 0.8.6: Code für einen Benutzer / code for a user
          if not e.konto.oeffentlich(name):
-            return self._senden(404, {"ok": False, "meldung": "Benutzer „%s“ gibt es nicht" % name})
+            return self._senden(404, {"ok": False, "meldung": T.t("vm093k.da_056", self._sp) % name})
          return self._kopplung_zeigen(e.konto.oeffentlich(name)["name"])
-      return self._senden(404, {"ok": False, "meldung": "unbekannt"})
+      return self._senden(404, {"ok": False, "meldung": T.t("allgemein.unbekannt", self._sp)})
 
    def _kopplung_zeigen(self, benutzer):
       """Mac-App 0.8.6: Einmal-Kopplungscode erzeugen und als DataMatrix (SVG) zurückgeben.
@@ -566,9 +571,9 @@ class _Handler(BaseHTTPRequestHandler):
       # Mac-App 0.9.3: mit HTTPS https-Port und Pin der CA in den Code (rückwärtsverträglich, siehe kopplung)
       # 0.9.3: with HTTPS put the https port and the CA pin into the code (backwards compatible)
       hp, sp, pin = _kopplung_ports(self.server)
-      k = kopplung.code_neu(hp, benutzer, "Webseite", https_port=sp, pin=pin)
-      k.update(ok=True, svg=kopplung.svg(k["inhalt"]),
-               hinweis="In der Android-App unter „Verbindung“ → „Mit Code verbinden“ scannen. Gilt 10 Minuten und nur einmal.")
+      k = kopplung.code_neu(hp, benutzer, T.t("c_webseiten.seite_webseite", "de"), https_port=sp, pin=pin)
+      from .texte import KText as _KT                 # Mac-App 0.9.3.1: Katalog / catalogue
+      k.update(ok=True, svg=kopplung.svg(k["inhalt"]), hinweis=_KT("aufr0931.api_kopplung_hinweis"))
       return self._senden(200, k)
 
    def _koppeln(self, methode):
@@ -577,9 +582,9 @@ class _Handler(BaseHTTPRequestHandler):
       from . import kopplung, konto
       adr = self.client_address[0]
       if methode != "POST":
-         return self._senden(405, {"ok": False, "meldung": "Bitte POST"})
+         return self._senden(405, {"ok": False, "meldung": T.t("c_api_texte.bitte_post", self._sp)})
       if not konto.heimnetz(adr):
-         return self._senden(403, {"ok": False, "meldung": "Nur aus dem Heimnetz erreichbar"})
+         return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.nur_aus_dem_heimnetz_erreichbar", self._sp)})
       ok, grund = kopplung.verfuegbar(self.server.cfg)
       if not ok and adr not in ("127.0.0.1", "::1"):
          return self._senden(409, {"ok": False, "meldung": grund})
@@ -587,7 +592,7 @@ class _Handler(BaseHTTPRequestHandler):
          d = self._json()
       except ValueError as x:
          return self._senden(400, {"ok": False, "meldung": str(x)})
-      name = (str(d.get("name") or "") or self.headers.get("User-Agent", "")[:40] or "Handy")[:50]
+      name = (str(d.get("name") or "") or self.headers.get("User-Agent", "")[:40] or T.t("w_konto.handy", "de"))[:50]
       try:
          k = kopplung.einloesen(d.get("code"), adr)
       except PermissionError as x:
@@ -597,18 +602,18 @@ class _Handler(BaseHTTPRequestHandler):
       e = self.server.einrichtung
       if k["benutzer"]:
          if e is None or not e.konto.hat_passwort():
-            return self._senden(409, {"ok": False, "meldung": "Die Benutzeranmeldung ist ausgeschaltet – bitte einen "
-                                                              "Code aus Schnittstellen → HTTP / Webseite verwenden"})
+            return self._senden(409, {"ok": False, "meldung": T.t("vm093k.da_057", self._sp)})
          try:
-            s = e.konto.sitzung_gekoppelt(k["benutzer"], name + " (per Code gekoppelt)", adr)
+            s = e.konto.sitzung_gekoppelt(k["benutzer"], T.t("c_httpdienst.per_code_gekoppelt", "de", name=name), adr)
          except ValueError as x:
             return self._senden(403, {"ok": False, "meldung": str(x)})
-         meldung = "Gekoppelt als Benutzer „%s“" % k["benutzer"]
+         from .texte import KText as _KT              # Mac-App 0.9.3.1: Katalog / catalogue
+         meldung = _KT("aufr0931.api_gekoppelt_als", benutzer=k["benutzer"])
          return self._senden(200, {"ok": True, "modus": "benutzer", "benutzer": k["benutzer"], "schluessel": s,
                                    "meldung": meldung})
       s = kopplung.geraet_neu(name)
       return self._senden(200, {"ok": True, "modus": "token", "benutzer": "", "schluessel": s,
-                                "meldung": "Gekoppelt (Zugang wie mit dem Token)"})
+                                "meldung": T.t("vm093k.da_058", self._sp)})
 
    def _arten(self):
       """Meldungsarten als dict, deutsch bzw. englisch. / notification kinds as a dict, German or English."""
@@ -641,13 +646,13 @@ class _Handler(BaseHTTPRequestHandler):
       if e is not None:
          from . import konto
          if not konto.heimnetz(self.client_address[0]):           # nur Heimnetz / home network only
-            return self._senden(403, {"fehler": "Nur aus dem Heimnetz erreichbar"})
+            return self._senden(403, {"fehler": T.t("c_api_texte.nur_aus_dem_heimnetz_erreichbar", self._sp)})
          if getattr(e, "nur_anmeldung", False) and teile == ["einrichtung"]:
-            return self._senden(404, {"fehler": "unbekannt"})
+            return self._senden(404, {"fehler": T.t("allgemein.unbekannt", self._sp)})
          if not getattr(e, "nur_anmeldung", False) and (
                teile == ["einrichtung"] or (not teile and not e.konto.einrichtung_fertig())):
             from . import webseiten
-            return self._senden(200, webseiten.ausliefern(webseiten.EINRICHTUNG), "text/html; charset=utf-8")
+            return self._senden(200, webseiten.ausliefern(webseiten.EINRICHTUNG, self._sp), "text/html; charset=utf-8")
       if teile[:1] == ["hilfe"]:
          return self._hilfe(teile[1:])
       # Mac-App 0.8.10: gemeinsamer Textkatalog, Gestaltung (CSS) und Programmsymbol – ohne Anmeldung (keine Daten)
@@ -672,9 +677,9 @@ class _Handler(BaseHTTPRequestHandler):
                 "einfach": "EINFACH"}      # Mac-App 0.9.3: Startseite der Rolle „Einfach“ / start page "Simple"
       if len(teile) == 1 and teile[0] in seiten:
          if not self.server.cfg.get("webseite", True) and not (teile == ["konto"] and e is not None):
-            return self._senden(404, {"fehler": "Webseite ausgeschaltet"})
+            return self._senden(404, {"fehler": T.t("c_api_texte.webseite_ausgeschaltet", self._sp)})
          from . import webseiten
-         return self._senden(200, webseiten.ausliefern(getattr(webseiten, seiten[teile[0]])),
+         return self._senden(200, webseiten.ausliefern(getattr(webseiten, seiten[teile[0]]), self._sp),
                              "text/html; charset=utf-8")
       # Mac-App 0.9.3: Programm ohne Benutzeranmeldung – Anmeldeversuch mit klarer Meldung statt „Token falsch“,
       # Stand ohne Token (die Webseite erkennt daran, daß nur das Token gilt).
@@ -685,7 +690,6 @@ class _Handler(BaseHTTPRequestHandler):
          if rest0 == ["anmelden"]:
             return self._anmeldung_aus()
          if rest0 == ["einrichtung", "stand"]:
-            from . import texte as T
             from .alccore import MAC_VERSION
             return self._senden(200, dict(passwort_gesetzt=False, fertig=True, desktop=True, version=MAC_VERSION,
                                           benutzeranmeldung=False, meldung=T.t("zugang.anmeldung_aus", self._sp),
@@ -698,14 +702,14 @@ class _Handler(BaseHTTPRequestHandler):
             return
       if not teile or teile == ["index.html"]:
          if not self.server.cfg.get("webseite", True):
-            return self._senden(404, {"fehler": "Webseite ausgeschaltet"})
-         return self._senden(200, _W.ausliefern(WEBSEITE), "text/html; charset=utf-8")
+            return self._senden(404, {"fehler": T.t("c_api_texte.webseite_ausgeschaltet", self._sp)})
+         return self._senden(200, _W.ausliefern(WEBSEITE, self._sp), "text/html; charset=utf-8")
       if teile[0] != "api":
-         return self._senden(404, {"fehler": "unbekannt"})
+         return self._senden(404, {"fehler": T.t("allgemein.unbekannt", self._sp)})
       if not self._token_ok(q):
-         return self._senden(401, {"fehler": "Token fehlt oder falsch"})
+         return self._senden(401, {"fehler": T.t("c_api_texte.token_fehlt_oder_falsch", self._sp)})
       if not self._darf("lesen"):
-         return self._senden(403, {"fehler": "Recht „ansehen“ fehlt"})
+         return self._senden(403, {"fehler": T.t("c_api_texte.recht_ansehen_fehlt", self._sp)})
       # Mac-App 0.8.10: Sprache des angemeldeten Benutzers gilt, außer ?lang=/?sprache= ist ausdrücklich gesetzt
       # 0.8.10: the signed-in user's language applies unless ?lang=/?sprache= is given explicitly
       self._sprache_benutzer(q)
@@ -714,7 +718,7 @@ class _Handler(BaseHTTPRequestHandler):
       if rest[:1] == ["v1"]:
          rest = rest[1:]
       elif rest[:1] and rest[0].startswith("v") and rest[0][1:].isdigit():
-         return self._senden(404, {"fehler": "API-Version %s gibt es nicht (vorhanden: v1)" % rest[0]})
+         return self._senden(404, {"fehler": T.t("c_api_texte.m_api_version_gibt_es_nicht_vorhanden", self._sp) % rest[0]})
       # Mac-App 0.9.3: Rolle „Einfach“ – Freigabeliste (einfach.erlaubt); alles andere 403, auch neue Pfade
       # 0.9.3: role "Simple" – allow list (einfach.erlaubt); everything else 403, new paths too
       from . import einfach as _EF
@@ -728,14 +732,14 @@ class _Handler(BaseHTTPRequestHandler):
                                    "steuern": bool(self.server.cfg.get("steuern")),
                                    "webseite": bool(self.server.cfg.get("webseite", True)),
                                    "drucken": bool(self.server.cfg.get("drucken")),
-                                   "endpunkte": ["info", "status", "geraet/<g>", "kurve/<g>/<k>", "scan?text=",
+                                   "endpunkte": ["info", "status", "geraet/<g>", "kurve/<g>/<k>", T.kennung("scan?text="),
                                                  "<g>/k<n>/start", "<g>/k<n>/stopp", "statuscodes", "erinnerungen",
                                                  "drucker", "etikett", "etikett/warteschlange", "lotse/…", "gast/…",
-                                                 "meldungen?seit=", "auswertung/…", "fuehler",
-                                                 "akkus", "meldungen?warten=", "geraete",
+                                                 T.kennung("meldungen?seit="), "auswertung/…", "fuehler",
+                                                 "akkus", T.kennung("meldungen?warten="), "geraete",
                                                  "akkus/auswahl", "akkus/typ", "akkus/neu",
                                                  "ueber", "aktualisierung", "aktualisierung/app.apk",
-                                                 "geraete/<g>/name", "unterlagen?treiber="],
+                                                 "geraete/<g>/name", T.kennung("unterlagen?treiber=")],
                                    # Mac-App 0.8.8: Akkutyp und Akku anlegen / create battery type and battery
                                    "akku_anlegen": True,
                                    "lotse": _lotse_an(),
@@ -760,7 +764,7 @@ class _Handler(BaseHTTPRequestHandler):
          from . import unterlagen as _U092
          key = (q.get("treiber") or [""])[0][:40]
          if not _re092.fullmatch(r"[a-z0-9\-]+", key):
-            return self._senden(400, {"fehler": "treiber fehlt oder ungültig"})
+            return self._senden(400, {"fehler": T.t("vm093k.da_059", self._sp)})
          return self._senden(200, _U092.api(key, self._sp))
       if rest == ["aktualisierung"] and methode == "GET":
          from . import updatepruefung
@@ -770,7 +774,7 @@ class _Handler(BaseHTTPRequestHandler):
          import os as _os
          p = updatepruefung.apk_pfad()
          if not p:
-            return self._senden(404, {"fehler": "Keine App-Fassung am Mac heruntergeladen"})
+            return self._senden(404, {"fehler": T.t("vm093k.da_060", self._sp)})
          with open(p, "rb") as f:
             roh = f.read()
          self._dateiname = _os.path.basename(p)
@@ -778,9 +782,9 @@ class _Handler(BaseHTTPRequestHandler):
       # Mac-App 0.6.0: Etiketten drucken (Recht „drucken“, ab Werk aus) / print labels (right "drucken", off by default)
       if rest in (["drucker"], ["etikett"]) or rest[:2] == ["etikett", "warteschlange"]:
          if not self.server.cfg.get("drucken"):
-            return self._senden(403, {"ok": False, "meldung": "Drucken über die Schnittstelle ist ausgeschaltet"})
+            return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.drucken_ueber_die_schnittstelle_ist", self._sp)})
          if not self._darf("drucken"):
-            return self._senden(403, {"ok": False, "meldung": "Recht „Etiketten drucken“ fehlt"})
+            return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.recht_etiketten_drucken_fehlt", self._sp)})
          from . import drucken
          if rest == ["drucker"]:
             # Mac-App 0.9.2: Vorwahl Etikettendrucker wie im Desktop / label printer preselection as on the desktop
@@ -797,22 +801,22 @@ class _Handler(BaseHTTPRequestHandler):
                                          "eintraege": [dict(nummer=e["nummer"], medium=e["medium"], zeit=e["zeit"])
                                                        for e in EW.warteschlange()]})
             if methode != "POST":
-               return self._senden(405, {"ok": False, "meldung": "Bitte POST mit JSON"})
+               return self._senden(405, {"ok": False, "meldung": T.t("c_api_texte.bitte_post_mit_json", self._sp)})
             d = self._daten(methode, q)
             if rest == ["etikett", "warteschlange", "drucken"]:
                erg = drucken.warteschlange_drucken(str(d.get("drucker") or ""))
                return self._senden(200 if erg.get("ok") else 400, erg)
             if rest == ["etikett", "warteschlange", "leeren"]:
                EW.leeren()
-               return self._senden(200, {"ok": True, "meldung": "Warteschlange geleert"})
-            return self._senden(404, {"fehler": "unbekannt"})
+               return self._senden(200, {"ok": True, "meldung": T.t("c_api_texte.warteschlange_geleert", self._sp)})
+            return self._senden(404, {"fehler": T.t("allgemein.unbekannt", self._sp)})
          if methode != "POST":
-            return self._senden(405, {"ok": False, "meldung": "Bitte POST mit JSON"})
+            return self._senden(405, {"ok": False, "meldung": T.t("c_api_texte.bitte_post_mit_json", self._sp)})
          try:
             d = json.loads(self._body or b"{}")
             akkus = d.get("akkus") or ([d["akku"]] if d.get("akku") else [])
             if not isinstance(akkus, list) or len(akkus) > 200:
-               raise ValueError("akkus muß eine Liste (höchstens 200) sein")
+               raise ValueError(T.KText("vm093k.da_061"))
             erg = drucken.etikett_drucken([str(a)[:40] for a in akkus], str(d.get("drucker") or ""), d.get("vorlage"),
                                           int(d.get("kopien") or 1), int(d.get("start") or 0),
                                           ungerade=(str(d.get("ungerade")) if d.get("ungerade") in
@@ -891,7 +895,7 @@ class _Handler(BaseHTTPRequestHandler):
                   from . import geraetemerker as _GM092
                   k["kanal_anzeige"] = _GM092.kanal_name(g, k.get("nr"), self._sp)
                except Exception:
-                  pass
+                  _plog.debug("_Handler._bearbeiten: Kanalname in der Webausgabe", exc_info=True)
                if self._en:
                   from . import api_texte as AT
                   k["status"] = k["status_en"]
@@ -900,7 +904,6 @@ class _Handler(BaseHTTPRequestHandler):
             g = dict(g, kanaele=ks)
             if not g.get("schreiben_freigegeben"):
                # Mac-App 0.9.1: „Schreiben gesperrt bis Gerätetest – Lesen geht“ in der Sprache des Aufrufers
-               from . import texte as T
                g["schreibsperre"] = T.t("treiber.schreibsperre", self._sp)
             # Mac-App 0.9.2: Firmware-Hinweis in der Sprache des Aufrufers (nur zusätzlich, nie ein Update)
             # 0.9.2: firmware notice in the caller's language (additional only, never an update)
@@ -910,7 +913,7 @@ class _Handler(BaseHTTPRequestHandler):
                   g["firmware_hinweis"] = _FW092.hinweis_fuer(g.get("treiber"), g.get("version") or g.get("firmware"),
                                                               self._sp)
             except Exception:
-               pass
+               _plog.debug("_Handler._bearbeiten: Firmware-Hinweis in der Webausgabe", exc_info=True)
             # Mac-App 0.9.2: Anzeigezeilen (Firmware-Zusatz) ebenfalls in der Sprache des Aufrufers
             # 0.9.2: display lines (firmware suffix) also in the caller's language
             try:
@@ -920,7 +923,7 @@ class _Handler(BaseHTTPRequestHandler):
                   for s in ("anzeige", "anzeige_zeile1", "anzeige_zeile2"):
                      g[s] = f.get(s, g.get(s))
             except Exception:
-               pass
+               _plog.debug("_Handler._bearbeiten: Anzeigefelder in der Webausgabe", exc_info=True)
             geraete.append(g)
          d["geraete"] = geraete
          return self._senden(200, d)
@@ -928,12 +931,12 @@ class _Handler(BaseHTTPRequestHandler):
          return self._senden(200, {str(k): dict(de=v, en=Z.STATUSCODES_EN[k]) for k, v in Z.STATUSCODES.items()})
       if len(rest) == 2 and rest[0] == "geraet":
          g = z.geraet(rest[1])
-         return self._senden(200, g) if g else self._senden(404, {"fehler": "Gerät unbekannt"})
+         return self._senden(200, g) if g else self._senden(404, {"fehler": T.t("c_api_texte.geraet_unbekannt", self._sp)})
       if len(rest) == 3 and rest[0] == "kurve":
          try:
             punkte = z.kurve(rest[1], int(rest[2]))
          except ValueError:
-            return self._senden(400, {"fehler": "Kanal ungültig"})
+            return self._senden(400, {"fehler": T.t("c_api_texte.kanal_ungueltig", self._sp)})
          # Mac-App 0.9.2: mit ?achse=1 kommt {"punkte": […], "achse": {…}} (Achsbereich ohne Leerlaufspitzen, Regel
          # aus kurvenachse.py); ohne den Zusatz bleibt die Antwort die bisherige Liste – alte Apps merken nichts.
          # Mac app 0.9.2: with ?achse=1 the answer is {"punkte": […], "achse": {…}} (axis range without no-load
@@ -946,9 +949,9 @@ class _Handler(BaseHTTPRequestHandler):
          try:
             nr = int(rest[1][1:])
          except ValueError:
-            return self._senden(400, {"fehler": "Kanal ungültig"})
+            return self._senden(400, {"fehler": T.t("c_api_texte.kanal_ungueltig", self._sp)})
          if not self._darf("steuern"):
-            return self._senden(403, {"ok": False, "meldung": "Recht „Kanäle steuern“ fehlt"})
+            return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.recht_kanaele_steuern_fehlt", self._sp)})
          aktion = "stopp" if rest[2] == "stop" else rest[2]
          try:
             d = json.loads(self._body or b"{}") if methode == "POST" else {}
@@ -960,9 +963,9 @@ class _Handler(BaseHTTPRequestHandler):
             try:
                z.starter_setzen(rest[0], nr, self._benutzer(), str(d.get("meldung_an") or "profil"), d.get("ziel"))
             except ValueError as x:
-               text += " (Meldungsziel ignoriert: %s)" % x
+               text += T.t("c_httpdienst.meldungsziel_ignoriert", "de") % x
          return self._senden(200 if ok else 403, {"ok": ok, "meldung": text})
-      return self._senden(404, {"fehler": "unbekannt"})
+      return self._senden(404, {"fehler": T.t("allgemein.unbekannt", self._sp)})
 
    # ------------------------------------------------------------------ Mac-App 0.7.0: Ladelotse / charging pilot
    def _daten(self, methode, q):
@@ -991,11 +994,11 @@ class _Handler(BaseHTTPRequestHandler):
       if len(rest) == 2 and rest[1] == "name":
          return self._geraet_benennen(methode, rest[0], bild, q)
       if rest not in (["merken"], ["vergessen"], ["einstellungen"]):
-         return self._senden(404, {"fehler": "unbekannt"})
+         return self._senden(404, {"fehler": T.t("allgemein.unbekannt", self._sp)})
       if methode != "POST":
-         return self._senden(405, {"ok": False, "meldung": "Bitte POST mit JSON"})
+         return self._senden(405, {"ok": False, "meldung": T.t("c_api_texte.bitte_post_mit_json", self._sp)})
       if self._sitzung is None or not self._darf("einstellungen"):
-         return self._senden(403, {"ok": False, "meldung": "Recht „Geräte einrichten“ fehlt"})
+         return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.m_recht_geraete_einrichten_fehlt", self._sp)})
       d = self._daten(methode, q)
       if rest == ["einstellungen"]:
          if "ausgeschaltete_anbieten" in d:
@@ -1006,11 +1009,11 @@ class _Handler(BaseHTTPRequestHandler):
       if rest == ["vergessen"]:
          g = GM.vergessen(mid) if mid else None
          if g is None:
-            return self._senden(404, {"ok": False, "meldung": "Gerät unbekannt"})
+            return self._senden(404, {"ok": False, "meldung": T.t("c_api_texte.geraet_unbekannt", self._sp)})
          return self._senden(200, {"ok": True, "vergessen": g})
       merken = d.get("merken")
       if merken not in GM.WERTE:
-         return self._senden(400, {"ok": False, "meldung": "merken muß „eigen“ oder „leih“ sein"})
+         return self._senden(400, {"ok": False, "meldung": T.t("c_api_texte.m_merken_muss_eigen_oder_leih_sein", self._sp)})
       name = d.get("name") if isinstance(d.get("name"), str) else None
       if mid:
          g = GM.setzen(mid, merken, name)
@@ -1018,7 +1021,7 @@ class _Handler(BaseHTTPRequestHandler):
          # eingerichtet, aber noch nie verbunden: Eintrag anlegen / configured but never connected: create entry
          b = next((x for x in bild if x.get("id") == wert), None)
          if b is None:
-            return self._senden(404, {"ok": False, "meldung": "Gerät unbekannt"})
+            return self._senden(404, {"ok": False, "meldung": T.t("c_api_texte.geraet_unbekannt", self._sp)})
          g = GM.merken_fuer(b.get("treiber", ""), b.get("port", ""), "", merken, name=b.get("name", ""),
                             modellname=b.get("modell", ""))
          if name is not None:
@@ -1041,9 +1044,8 @@ class _Handler(BaseHTTPRequestHandler):
       Mac app 0.9.2: rename a charger; missing fields stay, "" deletes; control characters removed, at most 40
       characters. A configured but never connected device gets an entry (without a remember decision)."""
       from . import geraetemerker as GM
-      from . import texte as T
       if methode != "POST":
-         return self._senden(405, {"ok": False, "meldung": "Bitte POST mit JSON"})
+         return self._senden(405, {"ok": False, "meldung": T.t("c_api_texte.bitte_post_mit_json", self._sp)})
       if not self._darf_umbenennen():
          return self._senden(403, {"ok": False, "meldung": T.t("geraetename.recht_fehlt", self._sp)})
       d = self._daten(methode, q)
@@ -1064,9 +1066,24 @@ class _Handler(BaseHTTPRequestHandler):
       try:
          self.server.zustand.anzeige_auffrischen()
       except Exception:
-         pass
+         _plog.debug("_Handler._geraet_benennen: Anzeige auffrischen", exc_info=True)
       return self._senden(200, {"ok": True, "meldung": T.t("geraetename.gespeichert", self._sp),
                                 "geraet": dict(g, **GM.anzeige_felder(g, self._sp))})
+
+   def _plan_sprache(self, x):
+      """Mac-App 0.9.3.1: Anzeigefelder eines Plans (plan_api) bei lang=en durch die _en-Felder ersetzen (wie bisher
+      bei lotse/plaene, jetzt auch bei lotse/warten). Felder bleiben, nur Werte ändern sich.
+      0.9.3.1: with lang=en replace a plan's display fields by the _en fields (as lotse/plaene did, now lotse/warten
+      too). Fields stay, only values change."""
+      if not self._en or not isinstance(x, dict):
+         return x
+      for f in ("status_text", "kanal_text", "zweck_name"):
+         if x.get(f + "_en"):
+            x[f] = x[f + "_en"]
+      # Mac-App 0.9.2: Hinweis „am Ladegerät“ in der Sprache der Anfrage / "at the charger" in the language
+      if x.get("am_geraet"):
+         x["am_geraet_text"], x["am_geraet_werte"] = x.get("am_geraet_text_en"), x.get("am_geraet_werte_en")
+      return x
 
    def _lotse(self, methode, rest, q):
       """API des Ladelotsen (Einstellungen, Vorschlag, Pläne, Start …); ausgeschaltet → 403 außer Einstellungen.
@@ -1082,7 +1099,7 @@ class _Handler(BaseHTTPRequestHandler):
                                        zwecke_en={k: v[1] for k, v in L.ZWECKE.items()},
                                        programmiert=bool(getattr(quelle, "programmiert", False))))
       if not L.einstellungen()["an"]:
-         return self._senden(403, {"ok": False, "meldung": "%s ist ausgeschaltet" % L.NAME})
+         return self._senden(403, {"ok": False, "meldung": T.t("vm093k.da_041", self._sp) % L.NAME})
       d = self._daten(methode, q)
       nummer = _nummer_aufloesen(str(d.get("akku") or "")[:40])
       # Mac-App 0.9.3: Rolle „Einfach“ – nur das Programm des Lotsen (eigene Ströme/Programm werden verworfen) und nur
@@ -1098,25 +1115,27 @@ class _Handler(BaseHTTPRequestHandler):
          # Mac-App 0.8.7: mit Anzeigefeldern (Gerätename · Kanal, Zustand als Satz, DE und EN)
          # 0.8.7: with display fields (device name · channel, state as a sentence, DE and EN)
          L.namen_merken((z.bild() or {}).get("geraete", []))
-         pl = [L.plan_api(x) for x in L.plaene()]
-         if self._en:
-            for x in pl:
-               x["status_text"], x["kanal_text"] = x["status_text_en"], x["kanal_text_en"]
-               x["zweck_name"] = x["zweck_name_en"]
-               # Mac-App 0.9.2: Hinweis „am Ladegerät“ in der Sprache der Anfrage / "at the charger" in the language
-               if x.get("am_geraet"):
-                  x["am_geraet_text"], x["am_geraet_werte"] = x["am_geraet_text_en"], x["am_geraet_werte_en"]
+         pl = [self._plan_sprache(L.plan_api(x)) for x in L.plaene()]
          return self._senden(200, {"plaene": pl})
       if rest == ["meldungen"]:
-         return self._senden(200, {"meldungen": L.meldungen(int(d.get("n") or 50))})
+         ml = L.meldungen(int(d.get("n") or 50))
+         # DE: Mac-App 0.9.3.1 (erster Windows-Test): bei lang=en der Text englisch, das Original bleibt in „text_de“
+         #     (zusätzliches Feld) – wie bei „ereignisse“.
+         # EN: 0.9.3.1 (first Windows test): with lang=en the text in English, the original stays in "text_de"
+         #     (additional field) – like "ereignisse".
+         if self._en:
+            from . import api_texte as _AT
+            ml = [dict(m, text=_AT.en(m.get("text")), text_de=m.get("text")) if isinstance(m, dict) else m
+                  for m in ml]
+         return self._senden(200, {"meldungen": ml})
       if rest == ["erstaufnahme"]:
          a = akku(nummer)
          if a is None:
-            return self._senden(404, {"ok": False, "meldung": "Akku unbekannt"})
+            return self._senden(404, {"ok": False, "meldung": T.t("c_api_texte.akku_unbekannt", self._sp)})
          if methode != "POST":
             return self._senden(200, {"erstaufnahme": L.erstaufnahme_von(nummer)})
          if not self._darf("akkus"):
-            return self._senden(403, {"ok": False, "meldung": "Recht „Akkus bearbeiten“ fehlt"})
+            return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.recht_akkus_bearbeiten_fehlt", self._sp)})
          try:
             werte = L.erstaufnahme_bewerten(a, _zahl(d.get("gemessen_ah")), _zahl(d.get("ri_mohm")),
                                             _zahl(d.get("u_leer")))
@@ -1126,21 +1145,21 @@ class _Handler(BaseHTTPRequestHandler):
       if rest == ["abbrechen"]:
          # Mac-App 0.8.6: braucht keine Lotse-Quelle, nur Plan und Zustand / needs no pilot source
          if methode != "POST":
-            return self._senden(405, {"ok": False, "meldung": "Bitte POST mit JSON"})
+            return self._senden(405, {"ok": False, "meldung": T.t("c_api_texte.bitte_post_mit_json", self._sp)})
          if not self._darf("steuern"):
-            return self._senden(403, {"ok": False, "meldung": "Recht „Kanäle steuern“ fehlt"})
+            return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.recht_kanaele_steuern_fehlt", self._sp)})
          return self._lotse_abbrechen(L, z, nummer, d)
       if quelle is None:
-         return self._senden(503, {"ok": False, "meldung": "%s hier nicht verfügbar" % L.NAME})
+         return self._senden(503, {"ok": False, "meldung": T.t("vm093k.da_043", self._sp) % L.NAME})
       if rest == ["vorschlag"]:
          a = akku(nummer)
          if a is None:
-            return self._senden(404, {"ok": False, "meldung": "Akku unbekannt"})
+            return self._senden(404, {"ok": False, "meldung": T.t("c_api_texte.akku_unbekannt", self._sp)})
          if a["vorlage_id"] is None or a["vname"] is None:
-            return self._senden(400, {"ok": False, "meldung": "Dem Akku ist kein Akkutyp zugeordnet"})
+            return self._senden(400, {"ok": False, "meldung": T.t("c_api_texte.dem_akku_ist_kein_akkutyp", self._sp)})
          zweck = str(d.get("zweck") or "voll")
          if zweck not in L.ZWECKE:
-            return self._senden(400, {"ok": False, "meldung": "Zweck unbekannt"})
+            return self._senden(400, {"ok": False, "meldung": T.t("c_api_texte.zweck_unbekannt", self._sp)})
          try:
             e = quelle.bewerten(a, zweck)
          except Exception as x:
@@ -1159,6 +1178,12 @@ class _Handler(BaseHTTPRequestHandler):
             erg["zweck_name"] = L.ZWECKE.get(zweck, (zweck, zweck))[1]
             from . import api_texte as _AT
             _AT.lotse_en(erg)                    # Mac-App 0.9.2: Kanäle, Programme, Gründe englisch / in English
+            # DE: Mac-App 0.9.3.1 (erster Windows-Test): auch die Zweck-Vorschläge (name, grund) englisch
+            # EN: 0.9.3.1 (first Windows test): the purpose suggestions (name, grund) in English too
+            for v_ in erg.get("vorschlaege") or []:
+               if isinstance(v_, dict):
+                  v_["name"] = L.ZWECKE.get(v_.get("zweck"), (v_.get("name"), v_.get("name")))[1]
+                  v_["grund"] = _AT.en(v_.get("grund"))
          # Mac-App 0.8.5: Kann der Dienst nicht selbst programmieren, steht je Kanal dabei, was am Gerät einzustellen
          # ist („einstellen“), dazu ein fertiger Satz für den Vorschlag („einstellen_hinweis“).
          # 0.8.5: if the service cannot program, each channel lists what to set on the device ("einstellen").
@@ -1175,6 +1200,7 @@ class _Handler(BaseHTTPRequestHandler):
                   return quelle.einstellen(nummer, x["gid"], x["kanal"], x.get("programm"), x.get("ilad"),
                                            x.get("ientl"))
                except Exception:
+                  _plog.warning("_Handler._lotse.einst: Einstellen des Geräts fehlgeschlagen, Aufrufer", exc_info=True)
                   return None
             for x in [erg.get("vorschlag"), erg.get("belegt_besser"), erg.get("nicht_verbunden_besser")] + \
                   list(erg.get("alternativen") or []):
@@ -1191,9 +1217,9 @@ class _Handler(BaseHTTPRequestHandler):
          return self._senden(200, erg)
       if rest in (["pruefen"], ["start"], ["warten"], ["plan_entfernen"], ["abbrechen"]):
          if methode != "POST":
-            return self._senden(405, {"ok": False, "meldung": "Bitte POST mit JSON"})
+            return self._senden(405, {"ok": False, "meldung": T.t("c_api_texte.bitte_post_mit_json", self._sp)})
          if not self._darf("steuern"):
-            return self._senden(403, {"ok": False, "meldung": "Recht „Kanäle steuern“ fehlt"})
+            return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.recht_kanaele_steuern_fehlt", self._sp)})
          if rest == ["plan_entfernen"]:
             L.plan_entfernen(nummer)
             return self._senden(200, {"ok": True})
@@ -1202,12 +1228,12 @@ class _Handler(BaseHTTPRequestHandler):
          try:
             gid, kanal = str(d.get("geraet") or ""), int(d.get("kanal"))
          except (TypeError, ValueError):
-            return self._senden(400, {"ok": False, "meldung": "geraet und kanal angeben"})
+            return self._senden(400, {"ok": False, "meldung": T.t("c_api_texte.geraet_und_kanal_angeben", self._sp)})
          zweck = str(d.get("zweck") or "voll")
          if zweck not in L.ZWECKE:
-            return self._senden(400, {"ok": False, "meldung": "Zweck unbekannt"})
+            return self._senden(400, {"ok": False, "meldung": T.t("c_api_texte.zweck_unbekannt", self._sp)})
          if akku(nummer) is None:
-            return self._senden(404, {"ok": False, "meldung": "Akku unbekannt"})
+            return self._senden(404, {"ok": False, "meldung": T.t("c_api_texte.akku_unbekannt", self._sp)})
          if rest == ["warten"]:
             # Mac-App 0.8.6: "verbindung": true → warten, bis das ausgeschaltete Gerät verbunden ist
             # 0.8.6: "verbindung": true → wait until the switched-off device is connected
@@ -1216,7 +1242,7 @@ class _Handler(BaseHTTPRequestHandler):
             if verb:
                g = next((x for x in (z.bild() or {}).get("geraete", []) if x.get("id") == gid), None)
                if g is None:
-                  return self._senden(404, {"ok": False, "meldung": "Gerät unbekannt"})
+                  return self._senden(404, {"ok": False, "meldung": T.t("c_api_texte.geraet_unbekannt", self._sp)})
                name = g.get("name") or gid
             try:
                plan = L.warten_anlegen(nummer, zweck, gid, kanal, verb, name, self._benutzer())
@@ -1224,8 +1250,10 @@ class _Handler(BaseHTTPRequestHandler):
                # Mac-App 0.8.7: zweiter offener Plan für denselben Akku → 409 mit verständlichem Text
                # 0.8.7: second open plan for the same battery → 409 with a clear text
                return self._senden(409, {"ok": False, "meldung": x.text_en if self._en else x.text,
-                                         "plan": L.plan_api(x.plan)})
-            return self._senden(200, {"ok": True, "plan": L.plan_api(plan)})
+                                         "plan": self._plan_sprache(L.plan_api(x.plan))})
+            # Mac-App 0.9.3.1 (erster Windows-Test): Anzeigefelder des Plans in der Sprache der Anfrage
+            # 0.9.3.1 (first Windows test): display fields of the plan in the language of the request
+            return self._senden(200, {"ok": True, "plan": self._plan_sprache(L.plan_api(plan))})
          if rest == ["pruefen"]:
             from . import lotse_quelle as LQ
             try:
@@ -1243,10 +1271,9 @@ class _Handler(BaseHTTPRequestHandler):
                                       "spannung_stufe": stufe, "spannung_text": text_u})
          # start: nur auf ausdrücklichen Auftrag (bestaetigt) und wenn Steuern erlaubt / only on explicit request
          if not self.server.cfg.get("steuern"):
-            return self._senden(403, {"ok": False, "meldung": "Steuern über die Schnittstelle ist ausgeschaltet"})
+            return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.steuern_ueber_die_schnittstelle_ist", self._sp)})
          if d.get("bestaetigt") is not True:
-            return self._senden(400, {"ok": False, "meldung": "„Leg los“ muß ausdrücklich bestätigt werden "
-                                                               "(bestaetigt: true)"})
+            return self._senden(400, {"ok": False, "meldung": T.t("c_api_texte.leg_los_muss_ausdruecklich_bestaetigt", self._sp)})
          # Mac-App 0.9.3: Rolle „Einfach“ – auch über lotse/start Spannung prüfen; Warnung sperrt (wie einfach/start)
          # 0.9.3: role "Simple" – check the voltage via lotse/start too; a warning blocks (like einfach/start)
          if self._einfach():
@@ -1254,6 +1281,7 @@ class _Handler(BaseHTTPRequestHandler):
             try:
                u_e = quelle.spannung(gid, kanal)
             except Exception:
+               _plog.debug("_Handler._lotse: Spannung optional", exc_info=True)
                u_e = None
             if self._einfach_spannung_sperre(L, _T, nummer, u_e):
                return None                    # Ablehnung ist gesendet / refusal has been sent
@@ -1265,26 +1293,42 @@ class _Handler(BaseHTTPRequestHandler):
                                       else L.PlanVorhanden(lauf).text, "plan": L.plan_api(lauf)})
          with _STARTS_LOCK:
             if nummer in _STARTS:
-               return self._senden(409, {"ok": False, "meldung": ("A start for battery %s is already in progress."
-                                                                  if self._en else
-                                                                  "Für Akku %s läuft gerade schon ein Start.")
+               return self._senden(409, {"ok": False, "meldung": T.t("c_api_texte.m_fuer_akku_laeuft_gerade_schon_ein", self._sp)
                                          % nummer})
             _STARTS.add(nummer)
+         # Mac-App 0.9.3.1: "plan_konflikt_bestaetigt": true = Rückfrage zum Plan-Konflikt mit Ja beantwortet
+         # 0.9.3.1: "plan_konflikt_bestaetigt": true = the plan conflict question was answered with yes
+         kw = {"plan_konflikt_ok": True} if d.get("plan_konflikt_bestaetigt") in (True, 1, "1", "true") else {}
          try:
-            ok, text = quelle.starten(nummer, zweck, gid, kanal, _zahl(d.get("ilad")), _zahl(d.get("ientl")),
-                                      d.get("programm"), self._benutzer())
+            erg = quelle.starten(nummer, zweck, gid, kanal, _zahl(d.get("ilad")), _zahl(d.get("ientl")),
+                                 d.get("programm"), self._benutzer(), **kw)
          except Exception as ex:
+            _plog.exception("_Handler._lotse: Lotse-Start")
             return self._senden(500, {"ok": False, "meldung": str(ex)})
          finally:
             with _STARTS_LOCK:
                _STARTS.discard(nummer)
+         ok, text = erg[0], erg[1]
+         zusatz = dict(erg[2]) if len(erg) > 2 and erg[2] else {}
          if ok and hasattr(z, "starter_setzen"):
             try:
                z.starter_setzen(gid, kanal, self._benutzer(), str(d.get("meldung_an") or "profil"), d.get("ziel"))
             except ValueError:
                pass
-         return self._senden(200 if ok else 409, {"ok": ok, "meldung": text})
-      return self._senden(404, {"fehler": "unbekannt"})
+         antwort = {"ok": ok, "meldung": text}
+         # DE: Mac-App 0.9.3.1: neue Felder (bestehende bleiben): Plan-Konflikt (code, rueckfrage, konflikte) bzw.
+         #     beendeter Endstufen-Partner (partner_beendet, entnehmen).
+         # EN: 0.9.3.1: new fields (existing ones stay): plan conflict (code, rueckfrage, konflikte) or ended
+         #     output-stage partner (partner_beendet, entnehmen).
+         liste = zusatz.pop("konflikt_liste", None)
+         if liste:
+            antwort.update(code="plan_konflikt", rueckfrage=L.konflikt_text(liste, self._sp),
+                           konflikte=L.konflikt_api(liste, self._sp))
+            antwort["meldung"] = L.konflikt_text(liste, self._sp, "plan0931.konflikt_api")
+         from . import texte as _TX
+         antwort.update({k_: (v_.text(self._sp) if isinstance(v_, _TX.KText) else v_) for k_, v_ in zusatz.items()})
+         return self._senden(200 if ok else 409, antwort)
+      return self._senden(404, {"fehler": T.t("allgemein.unbekannt", self._sp)})
 
    def _lotse_abbrechen(self, L, z, nummer, d):
       """Mac-App 0.8.6: begonnenen Lotse-Vorgang abbrechen. {"akku", "stoppen": true|false}. stoppen = laufenden
@@ -1294,31 +1338,31 @@ class _Handler(BaseHTTPRequestHandler):
       and the plan stays); false = end the plan only, the channel keeps running."""
       p = next((x for x in L.plaene() if x.get("nummer") == nummer), None)
       if p is None:
-         return self._senden(404, {"ok": False, "meldung": "Kein Plan für Akku %s" % nummer})
+         return self._senden(404, {"ok": False, "meldung": T.t("c_api_texte.m_kein_plan_fuer_akku", self._sp) % nummer})
       # Mac-App 0.9.3: Rolle „Einfach“ bricht nur eigene Vorgänge ab / role "Simple" aborts only own processes
       if self._einfach() and str(p.get("benutzer") or "").lower() != self._benutzer().lower():
-         from . import texte as T
          return self._senden(403, {"ok": False, "code": "einfach", "meldung": T.t("einfach.nur_eigene", self._sp)})
       stoppen = d.get("stoppen") in (True, 1, "1", "true")
       gestoppt = False
       if stoppen and p.get("zustand") == "laeuft":
          if not self.server.cfg.get("steuern"):
-            return self._senden(403, {"ok": False, "meldung": "Steuern über die Schnittstelle ist ausgeschaltet – "
-                                                               "Kanal bitte am Gerät oder im Programm stoppen (der "
-                                                               "Plan bleibt bestehen)"})
+            return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.m_steuern_ueber_die_schnittstelle_ist_ausgeschaltet", self._sp)})
          try:
             ok, text = z.ausfuehren(p.get("gid"), int(p.get("kanal", 0)), "stopp", erlaubt=True)
          except Exception as ex:
             ok, text = False, str(ex)
          if not ok:
-            return self._senden(409, {"ok": False, "meldung": text or "Stoppen fehlgeschlagen"})
+            from .texte import KText as _KT           # Mac-App 0.9.3.1: Katalog / catalogue
+            return self._senden(409, {"ok": False, "meldung": text or _KT("aufr0931.api_stoppen_fehlgeschlagen")})
          gestoppt = True
       L.plan_entfernen(nummer)
-      L.melden("%s: Akku %s – Vorgang abgebrochen%s" % (
-         L.NAME, nummer, " (Kanal gestoppt)" if gestoppt else (" (Kanal läuft weiter)" if p.get("zustand") == "laeuft"
-                                                               else "")), nummer)
+      # gespeichert deutsch (die Ladelotse-Liste übersetzt bei der Anzeige) / stored in German (translated on display)
+      L.melden(T.t("c_api_texte.m_ladelotse_akku_vorgang_abgebrochen_kanal_gestoppt" if gestoppt else (
+         "c_api_texte.m_ladelotse_akku_vorgang_abgebrochen_kanal_laeuft" if p.get("zustand") == "laeuft"
+         else "vm093j.ll_02"), "de") % nummer, nummer)
       return self._senden(200, {"ok": True, "gestoppt": gestoppt,
-                                "meldung": "Vorgang abgebrochen%s" % (" – Kanal gestoppt" if gestoppt else "")})
+                                "meldung": T.t("c_api_texte.m_vorgang_abgebrochen_kanal_gestoppt" if gestoppt
+                                               else "c_api_texte.m_vorgang_abgebrochen", self._sp)})
 
    # ------------------------------------------------------------------ Mac-App 0.9.3: Rolle „Einfach“ / role "Simple"
    def _einfach_api(self, methode, r, q):
@@ -1328,7 +1372,7 @@ class _Handler(BaseHTTPRequestHandler):
       Auch für andere Benutzer und das Token nutzbar (z. B. Bedienfeld); die Rechte gelten wie sonst.
       start page of the role "Simple" (web page and app): stand, vorschlag, start, quittieren. Usable by other users
       and the token too (e.g. kiosk); rights apply as usual."""
-      from . import einfach as EF, lotse as L, texte as T
+      from . import einfach as EF, lotse as L
       from .akkudb import akku
       sp = self._sp
       z = self.server.zustand
@@ -1356,11 +1400,11 @@ class _Handler(BaseHTTPRequestHandler):
       if methode in ("GET", "HEAD") and r == ["vorschlag"]:
          return self._einfach_vorschlag(L, EF, T, akku, quelle, q)
       if methode != "POST":
-         return self._senden(405 if r in (["start"], ["quittieren"]) else 404, {"ok": False, "meldung": "unbekannt"})
+         return self._senden(405 if r in (["start"], ["quittieren"]) else 404, {"ok": False, "meldung": T.t("allgemein.unbekannt", self._sp)})
       d = self._daten(methode, q)
       if r == ["quittieren"]:
          if not self._darf("steuern"):
-            return self._senden(403, {"ok": False, "meldung": "Recht „Kanäle steuern“ fehlt"})
+            return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.recht_kanaele_steuern_fehlt", self._sp)})
          ok, k = EF.quittieren(z, str(d.get("geraet") or ""), d.get("kanal"), self._benutzer())
          return self._senden(200 if ok else 409, {"ok": ok, "meldung": T.t(k, sp)})
       if r == ["start"]:
@@ -1368,14 +1412,14 @@ class _Handler(BaseHTTPRequestHandler):
          try:
             gid, kanal = str(d.get("geraet") or ""), int(d.get("kanal"))
          except (TypeError, ValueError):
-            return self._senden(400, {"ok": False, "meldung": "geraet und kanal angeben"})
+            return self._senden(400, {"ok": False, "meldung": T.t("c_api_texte.geraet_und_kanal_angeben", self._sp)})
          if akku(nummer) is None:
             return self._senden(404, {"ok": False, "code": "nicht_im_bestand",
                                       "meldung": T.t("einfach.nicht_im_bestand", sp)})
          if quelle is None or not L.einstellungen()["an"]:
             return self._senden(503, {"ok": False, "meldung": T.t("einfach.lotse_fehlt", sp)})
          if not self._darf("steuern"):
-            return self._senden(403, {"ok": False, "meldung": "Recht „Kanäle steuern“ fehlt"})
+            return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.recht_kanaele_steuern_fehlt", self._sp)})
          if not self.server.cfg.get("steuern"):
             return self._senden(403, {"ok": False, "meldung": T.t("einfach.steuern_aus", sp)})
          zweck = _einfach_zwecke(L, nummer)[-1]
@@ -1384,12 +1428,18 @@ class _Handler(BaseHTTPRequestHandler):
          try:
             u = quelle.spannung(gid, kanal)
          except Exception:
+            _plog.debug("_Handler._einfach_api: Spannung optional", exc_info=True)
             u = None
          if self._einfach_spannung_sperre(L, T, nummer, u):
             return None                       # Ablehnung ist gesendet / refusal has been sent
-         self._body = json.dumps(dict(akku=nummer, zweck=zweck, geraet=gid, kanal=kanal, bestaetigt=True)).encode()
+         auftrag = dict(akku=nummer, zweck=zweck, geraet=gid, kanal=kanal, bestaetigt=True)
+         # Mac-App 0.9.3.1: Rückfrage zum Plan-Konflikt (409 code „plan_konflikt“) wie bei lotse/start bestätigbar
+         # 0.9.3.1: the plan conflict question (409 code "plan_konflikt") can be confirmed as with lotse/start
+         if d.get("plan_konflikt_bestaetigt") in (True, 1, "1", "true"):
+            auftrag["plan_konflikt_bestaetigt"] = True
+         self._body = json.dumps(auftrag).encode()
          return self._lotse("POST", ["start"], {})
-      return self._senden(404, {"ok": False, "meldung": "unbekannt"})
+      return self._senden(404, {"ok": False, "meldung": T.t("allgemein.unbekannt", self._sp)})
 
    def _einfach_spannung_sperre(self, L, T, nummer, u):
       """Mac-App 0.9.3: Spannungsprüfung vor dem Start für die Rolle „Einfach“. „fehler“ → 409 code „spannung“ (Akku
@@ -1462,7 +1512,7 @@ class _Handler(BaseHTTPRequestHandler):
                erg["einstellen_hinweis"] = L.einstellen_text(quelle.einstellen(
                   nummer, v["gid"], v["kanal"], v.get("programm"), v.get("ilad"), v.get("ientl")) or [], self._en)
             except Exception:
-               pass
+               _plog.warning("_Handler._einfach_vorschlag: Einstellhinweis fehlt, Fehler beim", exc_info=True)
       elif isinstance(e.get("belegt_besser"), dict) or (e.get("alle") or []):
          b = e.get("belegt_besser") or (e.get("alle") or [None])[0]
          erg["warten"] = dict(gid=b["gid"], kanal=b["kanal"], titel=tit(b), restzeit_s=b.get("restzeit_s"),
@@ -1483,7 +1533,7 @@ class _Handler(BaseHTTPRequestHandler):
       if rest in (["beschneiden"], ["zuruecksetzen"]):
          return self._beschneiden(methode, rest[0], q)
       if methode != "GET":
-         return self._senden(405, {"ok": False, "meldung": "Nur GET"})
+         return self._senden(405, {"ok": False, "meldung": T.t("c_api_texte.nur_get", self._sp)})
 
       def p(n, v=""):
          return (q.get(n) or [v])[0]
@@ -1505,7 +1555,7 @@ class _Handler(BaseHTTPRequestHandler):
          nr = nummer_belegt(p("akku")) or p("akku")
          d = verlauf.daten(nr)
          if not d:
-            return self._senden(404, {"ok": False, "meldung": "Akku unbekannt"})
+            return self._senden(404, {"ok": False, "meldung": T.t("c_api_texte.akku_unbekannt", self._sp)})
          tr = AW.trend(d["kap"], d["cnenn"], zahl("schwelle", 80.0), p("ausreisser", "1") != "0")
          if tr:
             tr = {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in tr.items() if k not in ("a", "b")}
@@ -1515,13 +1565,13 @@ class _Handler(BaseHTTPRequestHandler):
          try:
             vid = int(p("vorgang"))
          except ValueError:
-            return self._senden(400, {"ok": False, "meldung": "vorgang fehlt"})
+            return self._senden(400, {"ok": False, "meldung": T.t("c_api_texte.vorgang_fehlt", self._sp)})
          from .akkudb import db
          with db() as c:
             r = c.execute("SELECT messdatei, nummer FROM vorgaenge WHERE id=?", (vid,)).fetchone()
          l = AW.lauf_lesen(r["messdatei"]) if r else None
          if l is None:
-            return self._senden(404, {"ok": False, "meldung": "Vorgang oder Meßdatei nicht gefunden"})
+            return self._senden(404, {"ok": False, "meldung": T.t("c_api_texte.vorgang_oder_messdatei_nicht_gefunden", self._sp)})
          if rest == ["csv"]:
             # Mac-App 0.8.9: berechnet=1 hängt Leistung, Energie und Ri-Schätzwert an / adds computed columns
             return self._senden(200, AW.csv_text(l, mit_berechnet=p("berechnet") == "1").encode("utf-8"),
@@ -1540,7 +1590,7 @@ class _Handler(BaseHTTPRequestHandler):
                                    "beschnitten": BS.original_von(r["messdatei"]) is not None,
                                    "statistik": AW.statistik(l, grenzen), "x": x, "y": y,
                                    "reihe": [[round(a, 3), round(b, 4)] for a, b in werte[::schritt]]})
-      return self._senden(404, {"fehler": "unbekannt"})
+      return self._senden(404, {"fehler": T.t("allgemein.unbekannt", self._sp)})
 
    def _beschneiden(self, methode, was, q):
       """Mac-App 0.8.9: POST auswertung/beschneiden {"vorgang", "von_s", "bis_s" (fehlt = bis zum Ende), "start"
@@ -1550,14 +1600,14 @@ class _Handler(BaseHTTPRequestHandler):
       import os
       from . import beschneiden as BS
       if methode != "POST":
-         return self._senden(405, {"ok": False, "meldung": "Bitte POST mit JSON"})
+         return self._senden(405, {"ok": False, "meldung": T.t("c_api_texte.bitte_post_mit_json", self._sp)})
       if not self._darf("akkus"):
-         return self._senden(403, {"ok": False, "meldung": "Recht „Akkus anlegen und ändern“ fehlt"})
+         return self._senden(403, {"ok": False, "meldung": T.t("vm093k.da_044", self._sp)})
       d = self._daten(methode, q)
       try:
          vid = int(d.get("vorgang"))
       except (TypeError, ValueError):
-         return self._senden(400, {"ok": False, "meldung": "vorgang fehlt"})
+         return self._senden(400, {"ok": False, "meldung": T.t("c_api_texte.vorgang_fehlt", self._sp)})
       try:
          if was == "beschneiden":
             erg = BS.vorgang_beschneiden(vid, d.get("von_s") or 0, d.get("bis_s"), d.get("start") or None)
@@ -1590,18 +1640,29 @@ class _Handler(BaseHTTPRequestHandler):
          try:
             bild = (self.server.zustand.bild() or {}).get("geraete") or []
          except Exception:
+            _plog.debug("_Handler._akku_anlegen: Gerätebild optional", exc_info=True)
             bild = []
          d = AN.auswahl(self._sp, _SV092.bekannte_treiber(bild))
+         # DE: Mac-App 0.9.3.1 (erster Windows-Test): Anzeigenamen (Akkutypen, Profile) in der Sprache der Anfrage;
+         #     die Bauformen sind gespeicherte Werte und bleiben, ihre Anzeige steht zusätzlich in „bauformen_text“.
+         # EN: 0.9.3.1 (first Windows test): display names (battery types, profiles) in the language of the request;
+         #     the form factors are stored values and stay, their display is added in "bauformen_text".
+         if self._en:
+            d["akkutypen"] = {k: T.uebersetzen(n, "en") for k, n in d["akkutypen"].items()}
+            d["profile"] = {k: T.uebersetzen(n, "en") for k, n in d["profile"].items()}
+            for t_ in d.get("typen") or []:
+               t_["akkutyp_name"] = T.uebersetzen(t_.get("akkutyp_name"), "en")
+         d["bauformen_text"] = {b_: T.uebersetzen(b_, self._sp) for b_ in d.get("bauformen") or []}
          d["darf_anlegen"] = self._darf("akkus")
          d["etikett"].update(AN.etikett_info(self._darf("drucken"), bool(self.server.cfg.get("drucken"))))
          return self._senden(200, d)
       if was not in ("typ", "neu"):
-         return self._senden(404, {"fehler": "unbekannt"})
+         return self._senden(404, {"fehler": T.t("allgemein.unbekannt", self._sp)})
       if methode != "POST":
-         return self._senden(405, {"ok": False, "meldung": tr("Bitte POST mit JSON")})
+         return self._senden(405, {"ok": False, "meldung": T.t("c_api_texte.bitte_post_mit_json", self._sp)})
       if not self._darf("akkus"):
-         return self._senden(403, {"ok": False, "meldung": tr(
-            "Recht „Akkus anlegen“ fehlt (Token: Schnittstellen → HTTP → „Akkus … anlegen erlauben“)")})
+         from .texte import KText as _KT              # Mac-App 0.9.3.1: Katalog / catalogue
+         return self._senden(403, {"ok": False, "meldung": tr(_KT("aufr0931.api_recht_akkus"))})
       d = self._daten(methode, q)
       wer = self._benutzer() or "Handy/Webseite"
       try:
@@ -1614,6 +1675,7 @@ class _Handler(BaseHTTPRequestHandler):
                try:
                   bild = (self.server.zustand.bild() or {}).get("geraete") or []
                except Exception:
+                  _plog.debug("_Handler._akku_anlegen: Gerätebild optional", exc_info=True)
                   bild = []
                if v is not None:
                   grund = _SV092.sperrgrund(v, _SV092.familien_der_treiber(_SV092.bekannte_treiber(bild)), self._sp)
@@ -1624,12 +1686,13 @@ class _Handler(BaseHTTPRequestHandler):
                   if v.get("flachkopf") and "flachkopf" not in d:
                      d["flachkopf"] = True
             t = AN.typ_anlegen(d)
-            return self._senden(200, dict(ok=True, meldung=tr("Akkutyp angelegt"), typ=t))
+            from .texte import KText as _KT           # Mac-App 0.9.3.1: Katalog / catalogue
+            return self._senden(200, dict(ok=True, meldung=tr(_KT("aufr0931.api_typ_angelegt")), typ=t))
          a = AN.akku_anlegen(d, wer)
       except (ValueError, TypeError) as x:
          return self._senden(400, {"ok": False, "meldung": tr(str(x))})
       et = AN.etikett_info(self._darf("drucken"), bool(self.server.cfg.get("drucken")))
-      erg = dict(ok=True, meldung=tr("Akku %s angelegt") % a["nummer"] if not self._en else "Battery %s created" % a["nummer"],
+      erg = dict(ok=True, meldung=T.t("c_httpdienst.akku_angelegt", self._sp) % a["nummer"],
                  nummer=a["nummer"], vorlage=a["vorlage"], etikett=et, flachkopf=a.get("flachkopf", False))
       if d.get("etikett") and et["moeglich"]:
          from . import drucken
@@ -1651,8 +1714,8 @@ class _Handler(BaseHTTPRequestHandler):
          try:
             s = e.konto.sprache(wer)
          except Exception:
+            _plog.debug("_Handler._sprache_benutzer: Benutzersprache", exc_info=True)
             s = ""
-         from . import texte as T
          if s and s in T.sprachen():                  # Mac-App 0.9.1
             self._sp, self._en = s, s != "de"
 
@@ -1663,7 +1726,7 @@ class _Handler(BaseHTTPRequestHandler):
       from . import zertifikat
       pem = zertifikat.ca_pem() if zertifikat.vorhanden() else ""
       if not pem:
-         return self._senden(404, {"fehler": "Kein Zertifikat – HTTPS ist noch nicht eingeschaltet"})
+         return self._senden(404, {"fehler": T.t("c_httpdienst.kein_zertifikat", self._sp)})
       roh = pem.encode("ascii")
       self.send_response(200)
       self.send_header("Content-Type", "application/x-x509-ca-cert")
@@ -1705,12 +1768,12 @@ class _Handler(BaseHTTPRequestHandler):
          if methode == "POST":
             if not (wer and e is not None):
                return self._senden(409, {"ok": False, "code": "nur_browser",
-                                         "meldung": "Ohne Benutzeranmeldung merkt sich dieser Browser die Auswahl selbst"})
+                                         "meldung": T.t("vm093k.da_045", self._sp)})
             try:
                b = e.konto.browser_setzen(wer, self._json().get("browser"))
             except ValueError as x:
                return self._senden(400, {"ok": False, "meldung": str(x)})
-            return self._senden(200, {"ok": True, "browser": b, "meldung": "Gespeichert"})
+            return self._senden(200, {"ok": True, "browser": b, "meldung": T.t("vm093k.da_046", self._sp)})
          b = (e.konto.oeffentlich(wer) or {}).get("browser") if (wer and e is not None) else None
          return self._senden(200, {"arten": namen, "browser": b, "standard": dict(konto.BROWSER_STANDARD),
                                    "benutzer": bool(wer and e is not None)})
@@ -1724,19 +1787,18 @@ class _Handler(BaseHTTPRequestHandler):
          return self._senden(200, d)
       if rest[:1] == ["zertifikat"] and methode == "POST":
          if not self._darf("einstellungen"):
-            return self._senden(403, {"ok": False, "meldung": "Recht „Einstellungen“ fehlt"})
+            return self._senden(403, {"ok": False, "meldung": T.t("vm093k.da_047", self._sp)})
          d = self._json()
          if rest == ["zertifikat", "einstellungen"]:
             if not hasattr(e, "https_setzen"):
-               return self._senden(409, {"ok": False, "meldung": "HTTPS bitte im Programm einstellen "
-                                                                 "(Schnittstellen → HTTP / Webseite)"})
+               return self._senden(409, {"ok": False, "meldung": T.t("vm093k.da_048", self._sp)})
             try:
                return self._senden(200, e.https_setzen(d))
             except ValueError as x:
                return self._senden(400, {"ok": False, "meldung": str(x)})
          if rest == ["zertifikat", "neu"]:
             if not d.get("bestaetigt"):
-               return self._senden(400, {"ok": False, "meldung": "Bitte bestätigen (bestaetigt: true)"})
+               return self._senden(400, {"ok": False, "meldung": T.t("vm093k.da_049", self._sp)})
             erg = zertifikat.neu_erzeugen_alles() if d.get("alles") else zertifikat.sicherstellen(erzwingen=True)
             tls = getattr(self.server.dienst_server, "httpd_tls", None) if hasattr(self.server, "dienst_server") else None
             if tls is not None:
@@ -1747,10 +1809,10 @@ class _Handler(BaseHTTPRequestHandler):
                   tls.kontext = _tls_kontext(self.server.einrichtung)
                except (OSError, ValueError):
                   pass
-            erg.update(ok=True, meldung="Neue Zertifizierungsstelle erzeugt – bitte auf allen Geräten neu vertrauen"
-                       if d.get("alles") else "Serverzertifikat neu erzeugt")
+            from .texte import KText as _KT           # Mac-App 0.9.3.1: Katalog / catalogue
+            erg.update(ok=True, meldung=_KT("aufr0931.api_neue_ca" if d.get("alles") else "aufr0931.api_neues_zertifikat"))
             return self._senden(200, erg)
-      return self._senden(404, {"ok": False, "meldung": "unbekannt"})
+      return self._senden(404, {"ok": False, "meldung": T.t("allgemein.unbekannt", self._sp)})
 
    def _b10_adressen(self):
       """Webadressen mit den tatsächlich laufenden Ports (http/https). / web addresses with the ports actually used."""
@@ -1767,13 +1829,28 @@ class _Handler(BaseHTTPRequestHandler):
       """/texte.json (Katalog einer Sprache bzw. ?alle=1 beide), /stil.css, /favicon.png. Keine Daten, ohne Token.
       catalogue, CSS, favicon – no data, no token."""
       import os
-      from . import texte as T
       if was == "texte.json":
          if (q.get("alle") or ["0"])[0] == "1":
             return self._senden(200, T.katalog_json())
          s = self._sp
-         return self._senden(200, {"sprache": s, "version": T.version(), "texte": T.alle(s),
-                                   "sprachen": T.sprachen_liste(s), "dezimal": T.info(s).get("dezimal", ".")})
+         # Mac-App 0.9.3.1: fertige Antwort je Sprache zwischenspeichern, solange der Katalog derselbe ist (seit der
+         # Text-Runde ~6000 Schlüssel; 200 gleichzeitige Abrufe liefen sonst in die Zeitgrenze). Inhalt unverändert.
+         # 0.9.3.1: keep the finished answer per language while the catalogue is the same object (~6000 keys since
+         # the text round; 200 concurrent requests otherwise ran into the time limit). Content unchanged.
+         T._laden()
+         kat, sch = T._K, (s, bool(self._en))
+         # nur EIN Abruf baut, die anderen warten auf ihn (sonst rechnen 100 gleichzeitig) / only ONE request builds
+         with _TEXTE_JSON_LOCK:
+            fertig = _TEXTE_JSON.get(sch)
+            if fertig is None or fertig[0] is not kat:
+               daten = {"sprache": s, "version": T.version(), "texte": T.alle(s),
+                        "sprachen": T.sprachen_liste(s), "dezimal": T.info(s).get("dezimal", ".")}
+               if self._en:
+                  from . import api_texte as AT
+                  daten = AT.antwort_en(daten)
+               fertig = (kat, json.dumps(daten, ensure_ascii=False).encode("utf-8"))
+               _TEXTE_JSON[sch] = fertig
+         return self._senden(200, fertig[1])
       if was == "stil.css":
          from . import gestaltung
          return self._senden(200, gestaltung.css().encode("utf-8"), "text/css; charset=utf-8")
@@ -1787,7 +1864,7 @@ class _Handler(BaseHTTPRequestHandler):
          with open(pfad, "rb") as f:
             return self._senden(200, f.read(), "image/png")
       except OSError:
-         return self._senden(404, {"fehler": "unbekannt"})
+         return self._senden(404, {"fehler": T.t("allgemein.unbekannt", self._sp)})
 
    def _akku_filter_aus(self, q):
       """Sortierung/Filter aus den Parametern (neu: sort, richtung, filter=…; alt: suche, gast, ausgemustert, typ).
@@ -1825,7 +1902,7 @@ class _Handler(BaseHTTPRequestHandler):
          grenze = max(1, min(int(p("grenze", "500") or 500), 2000))
          ab = max(0, int(p("ab", "0") or 0))
       except ValueError:
-         return self._senden(400, {"ok": False, "meldung": "grenze/ab ungültig"})
+         return self._senden(400, {"ok": False, "meldung": T.t("c_api_texte.grenze_ab_ungueltig", self._sp)})
       sort, richtung, f = self._akku_filter_aus(q)
       konto = getattr(self.server.einrichtung, "konto", None)
       wer = self._benutzer()
@@ -1838,7 +1915,7 @@ class _Handler(BaseHTTPRequestHandler):
       try:
          bild = self.server.zustand.bild()
       except Exception:
-         pass
+         _plog.debug("_Handler._akkus: Gerätebild optional", exc_info=True)
       erg = AL.liste(sort or "nummer", richtung or "auf", f, grenze, ab, bild, p("gesundheit", "1") != "0")
       liste = []
       for x in erg["akkus"]:
@@ -1849,10 +1926,8 @@ class _Handler(BaseHTTPRequestHandler):
          if self._en:
             y["letztes_programm"] = AT.PROGRAMME_EN.get(y["letztes_programm"], y["letztes_programm"])
             if y.get("gesundheit"):
-               from . import texte as T
                y["gesundheit"] = dict(y["gesundheit"], wort=T.uebersetzen(y["gesundheit"]["wort"], "en"))
             if y.get("faellig"):
-               from . import texte as T
                y["faellig"] = dict(y["faellig"], aufgabe=T.uebersetzen(y["faellig"]["aufgabe"], "en"),
                                    text=T.uebersetzen(y["faellig"]["text"], "en"))
          liste.append(y)
@@ -1867,7 +1942,6 @@ class _Handler(BaseHTTPRequestHandler):
       Akku-API für die Liste, das Detail, die Kurve, den PDF-Bericht und das Bearbeiten.
       Battery API: list view, details, curve, PDF report, editing (right "akkus"), places of use and type search."""
       from . import akkuliste as AL
-      from . import texte as T
       # Pfadteile dekodieren (Akkunummern mit Leerzeichen, Umlauten, „:“) / decode path segments
       rest = [urllib.parse.unquote(t) for t in rest]
       sp = self._sp                                   # Mac-App 0.9.1: Sprachcode / language code
@@ -1879,6 +1953,7 @@ class _Handler(BaseHTTPRequestHandler):
       try:
          bild = self.server.zustand.bild()
       except Exception:
+         _plog.debug("_Handler._akku_api: Gerätebild optional", exc_info=True)
          bild = None
       if rest == ["texte"]:
          if p("alle") == "1":
@@ -1905,7 +1980,7 @@ class _Handler(BaseHTTPRequestHandler):
       if len(rest) == 2 and methode == "GET":
          d = AL.detail(nr, bild, sp)
          if d is None:
-            return self._senden(404, {"ok": False, "meldung": "Akku unbekannt"})
+            return self._senden(404, {"ok": False, "meldung": T.t("c_api_texte.akku_unbekannt", self._sp)})
          d["darf_aendern"] = self._darf("akkus")
          d["darf_drucken"] = self._darf("drucken") and bool(self.server.cfg.get("drucken"))
          d["einsatzorte"] = AL.einsatzorte()[:50]
@@ -1918,14 +1993,14 @@ class _Handler(BaseHTTPRequestHandler):
          try:
             k = AL.kurve(int(vid), mit_achse=True) if vid else None
          except ValueError:
-            return self._senden(400, {"ok": False, "meldung": "vorgang ungültig"})
+            return self._senden(400, {"ok": False, "meldung": T.t("vm093k.da_050", self._sp)})
          # Mac-App 0.9.1: „achse“ = Achsbereich und Umax/Umin ohne Leerlaufspitzen / axis without no-load spikes
          return self._senden(200, {"vorgang": vid, "punkte": (k[0] if k else []), "achse": (k[1] if k else None),
                                    "vorhanden": k is not None})
       if rest[2:] == ["bericht"] and methode == "GET":
          return self._bericht_pdf(nr)
       if methode != "POST":
-         return self._senden(405, {"ok": False, "meldung": "Bitte POST mit JSON"})
+         return self._senden(405, {"ok": False, "meldung": T.t("c_api_texte.bitte_post_mit_json", self._sp)})
       if not self._darf("akkus"):
          return self._senden(403, {"ok": False, "meldung": T.t("detail.kein_recht", sp)})
       d = self._daten(methode, q)
@@ -1938,7 +2013,7 @@ class _Handler(BaseHTTPRequestHandler):
             return self._senden(200, {"ok": True, "akku": neu, "meldung": T.t("detail.gespeichert", sp)})
       except ValueError as x:
          return self._senden(400, {"ok": False, "meldung": str(x)})
-      return self._senden(404, {"fehler": "unbekannt"})
+      return self._senden(404, {"fehler": T.t("allgemein.unbekannt", self._sp)})
 
    def _bericht_pdf(self, nr):
       """Akkubericht/Prüfprotokoll als PDF (braucht Qt; im Programm im GUI-Faden). / battery report as PDF."""
@@ -1946,11 +2021,11 @@ class _Handler(BaseHTTPRequestHandler):
       import tempfile
       from .akkudb import akku
       if akku(nr) is None:
-         return self._senden(404, {"ok": False, "meldung": "Akku unbekannt"})
+         return self._senden(404, {"ok": False, "meldung": T.t("c_api_texte.akku_unbekannt", self._sp)})
       try:
          from . import bericht, drucken
       except ImportError:
-         return self._senden(501, {"ok": False, "meldung": "PDF-Bericht braucht die Qt-Grafik (hier nicht vorhanden)"})
+         return self._senden(501, {"ok": False, "meldung": T.t("vm093k.da_051", self._sp)})
       fd, pfad = tempfile.mkstemp(suffix=".pdf", prefix="akkubericht-")
       os.close(fd)
       try:
@@ -1960,14 +2035,14 @@ class _Handler(BaseHTTPRequestHandler):
          with open(pfad, "rb") as f:
             roh = f.read()
       except Exception as x:
-         return self._senden(500, {"ok": False, "meldung": "PDF nicht erzeugt: %s" % x})
+         return self._senden(500, {"ok": False, "meldung": T.t("vm093k.da_052", self._sp) % x})
       finally:
          try:
             os.remove(pfad)
          except OSError:
             pass
       from . import texte as _T                     # Mac-App 0.9.1: Dateiname in Aufrufersprache / file name
-      self._dateiname = _T.uebersetzen("Akkubericht %s", self._sp) % nr + ".pdf"
+      self._dateiname = T.t("c_httpdienst.akkubericht", self._sp) % nr + ".pdf"
       return self._senden(200, roh, "application/pdf")
 
    def _gast(self, methode, rest, q):
@@ -1981,15 +2056,18 @@ class _Handler(BaseHTTPRequestHandler):
          # Auswahl fürs Anlegen: Akkutypen (Chemie) und Vorlagen / choices for creating: chemistries and templates
          from .akkudb import vorlagen
          from .alccore import dict_akku_typ
-         return self._senden(200, {"akkutypen": {str(k): v for k, v in dict_akku_typ.items()},
+         # Mac-App 0.9.3.1 (zweiter Windows-Test): Anzeigenamen mit lang=en englisch, Schlüssel bleiben die Codes
+         # 0.9.3.1 (second Windows test): display names in English with lang=en, keys stay the codes
+         return self._senden(200, {"akkutypen": {str(k): (T.uebersetzen(v, "en") if self._en else v)
+                                                 for k, v in dict_akku_typ.items()},
                                    "vorlagen": [dict(id=v["id"], name=v["name"]) for v in vorlagen()
                                                 if not str(v["name"]).startswith("Gast:")]})
       if not self._darf("akkus"):
-         return self._senden(403, {"ok": False, "meldung": "Recht „Akkus bearbeiten“ fehlt"})
+         return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.recht_akkus_bearbeiten_fehlt", self._sp)})
       if rest == ["papierkorb"]:
          return self._senden(200, {"papierkorb": [dict(r) for r in G.papierkorb()]})
       if methode != "POST":
-         return self._senden(405, {"ok": False, "meldung": "Bitte POST mit JSON"})
+         return self._senden(405, {"ok": False, "meldung": T.t("c_api_texte.bitte_post_mit_json", self._sp)})
       d = self._daten(methode, q)
       try:
          if rest == ["anlegen"]:
@@ -2008,7 +2086,7 @@ class _Handler(BaseHTTPRequestHandler):
             return self._senden(200, {"ok": True, "nummer": nr})
       except (ValueError, TypeError, KeyError) as e:
          return self._senden(400, {"ok": False, "meldung": str(e)})
-      return self._senden(404, {"fehler": "unbekannt"})
+      return self._senden(404, {"fehler": T.t("allgemein.unbekannt", self._sp)})
 
    def do_GET(self):
       """GET bearbeiten; ist die Gegenstelle weg (z. B. abgebrochener Long-Poll), still beenden.
@@ -2027,7 +2105,7 @@ class _Handler(BaseHTTPRequestHandler):
          self._body = b""                       # wird streamend gelesen / read as a stream
       elif n > 65536:
          self.close_connection = True
-         return self._senden(413, {"fehler": "Anfrage zu groß"})
+         return self._senden(413, {"fehler": T.t("c_api_texte.anfrage_zu_gross", self._sp)})
       else:
          self._body = self.rfile.read(n) if n else b""
       self._bearbeiten("POST")
@@ -2070,7 +2148,7 @@ def _akku_bearbeiten(nr, d, wer):
    from .akkudb import db, akku, ereignis
    a = akku(nr)
    if a is None:
-      raise ValueError("Akku unbekannt")
+      raise ValueError(T.KText("c_api_texte.akku_unbekannt"))
    neu = {}
    fk = "-"
    for k in _BEARBEITBAR:
@@ -2084,11 +2162,11 @@ def _akku_bearbeiten(nr, d, wer):
       if k == "preis":
          v = _zahl(v)
          if v is not None and not (0 <= v < 100000):
-            raise ValueError("Preis ungültig")
+            raise ValueError(T.KText("vm093k.da_053"))
       elif k == "kaufdatum":
          v = str(v or "").strip()[:10]
          if v and not _re.match(r"^\d{4}-\d{2}-\d{2}$", v):
-            raise ValueError("Kaufdatum bitte als JJJJ-MM-TT")
+            raise ValueError(T.KText("vm093k.da_054"))
          if v:
             datetime.date.fromisoformat(v)
       else:
@@ -2112,9 +2190,9 @@ def _akku_bearbeiten(nr, d, wer):
          c.execute("UPDATE akkus SET %s WHERE nummer=?" % ", ".join("%s=?" % k for k in felder),
                    [neu[k] for k in felder] + [nr])
    try:
-      ereignis(nr, None, "notiz", "Geändert über Webseite/App (%s): %s" % (wer, ", ".join(sorted(k for k in neu if k != "flachkopf"))))
+      ereignis(nr, None, "notiz", T.t("vm093f.lb_geaendert_web", "de") % (wer, ", ".join(sorted(k for k in neu if k != "flachkopf"))))
    except Exception:
-      pass
+      _plog.exception("_akku_bearbeiten: Änderungsnotiz geht im Logbuch verloren")
    return dict(nummer=nr, **neu)
 
 
@@ -2131,6 +2209,7 @@ def _nummer_aufloesen(nr):
       r = scan.aufloesen(nr)
       return r["nummer"] if r.get("art") == "akku" and r.get("nummer") else nr
    except Exception:
+      _plog.debug("_nummer_aufloesen: Nummernauflösung, Rückfall auf Eingabe", exc_info=True)
       return nr
 
 
@@ -2150,7 +2229,7 @@ def _einfach_zwecke(L, nummer):
       if o and o[0] in L.ZWECKE and o[0] != "voll":
          z.append(o[0])
    except Exception:
-      pass
+      _plog.debug("_einfach_zwecke: Zweck wird nicht angeboten", exc_info=True)
    return z
 
 
@@ -2160,6 +2239,7 @@ def _lotse_an():
       from . import lotse as L
       return L.einstellungen()["an"]
    except Exception:
+      _plog.debug("_lotse_an: Lotse gilt als aus", exc_info=True)
       return False
 
 
@@ -2365,7 +2445,7 @@ class Server(object):
       h = "127.0.0.1" if h in ("0.0.0.0", "") else h
       # Mac-App 0.9.3: https-Adresse zuerst, bei „beides“ dazu die http-Adresse / https address first, then http
       teile = ["%s://%s:%d/" % (x, h, y) for x, y in (("https", self.port_https()), ("http", self.port_http())) if y]
-      return " · ".join(teile) + (" (auch im Heimnetz)" if self.cfg.get("heimnetz") else "")
+      return " · ".join(teile) + (T.t("c_httpdienst.auch_im_heimnetz") if self.cfg.get("heimnetz") else "")
 
    _lan = None
 
@@ -2412,7 +2492,7 @@ class Server(object):
 # webseiten.py); battery number on channel cards and the scan result open the battery detail.
 from . import webseiten as _W                      # noqa: E402
 
-WEBSEITE = _W.seitenkopf("Übersicht", r"""
+WEBSEITE = _W.seitenkopf("nav.uebersicht", r"""
 /* Mac-App 0.9.3: Kanalkacheln wie im Programm (Rand und Kopfband in der Zustandsfarbe), gleichmäßiges Raster
    0.9.3: channel tiles as in the program (border and header band in the state colour), even grid */
 main{max-width:1400px}
@@ -2422,22 +2502,21 @@ main{max-width:1400px}
 #anmeldung{max-width:420px;margin:40px auto}
 svg{width:100%;height:70px;background:var(--hg);border:1px solid var(--rand);border-radius:4px;margin-top:4px}
 """) + r"""<body data-titel="nav.uebersicht">
-""" + _W.kopf("uebersicht", "begriffe.programmname", "Mathias Akku-Werkzeug", "/hilfe",
-              '<a href="/kiosk" data-t="nav.bedienfeld">Bedienfeld</a><button onclick="vollbild()" title="Vollbild" '
+""" + _W.kopf("uebersicht", "begriffe.programmname", "/hilfe",
+              '<a href="/kiosk" data-t="nav.bedienfeld"></a><button onclick="vollbild()" title="" '
               'data-tt="web.vollbild">⛶</button>') + r"""
 """ + _W.ANMELDEKARTE + r"""
-<main id="oben"><div class="karte" id="scan_karte"><h2 data-t="w_start.scannen">Akku scannen</h2><div id="scan">
-<input id="scantext" type="text" placeholder="QR-Inhalt, Akkunummer oder Strichcode" data-tp="w_start.scan_eingabe" autocomplete="off" onkeydown="if(event.key==='Enter')scanFragen(this.value)">
-<button onclick="scanFragen(document.getElementById('scantext').value)" data-t="knopf.suchen">Suchen</button>
-<button id="kamera" hidden onclick="kameraStart()" data-t="web.kamera">Kamera</button>
-<span id="fotoknopf" hidden><button onclick="document.getElementById('foto').click()" data-t="w_start.foto">Foto</button></span>
+<main id="oben"><div class="karte" id="scan_karte"><h2 data-t="w_start.scannen"></h2><div id="scan">
+<input id="scantext" type="text" placeholder="" data-tp="w_start.scan_eingabe" autocomplete="off" onkeydown="if(event.key==='Enter')scanFragen(this.value)">
+<button onclick="scanFragen(document.getElementById('scantext').value)" data-t="knopf.suchen"></button>
+<button id="kamera" hidden onclick="kameraStart()" data-t="web.kamera"></button>
+<span id="fotoknopf" hidden><button onclick="document.getElementById('foto').click()" data-t="w_start.foto"></button></span>
 <input id="foto" type="file" accept="image/*" capture="environment" hidden onchange="fotoLesen(this)">
 <video id="video" playsinline muted></video><div id="scanerg" class="klein"></div></div></div>
 <div id="haupt" class="raster"></div></main>
 <script>
-"use strict";
-""" + _W.ANMELDEN_JS + _W.GEMEINSAM_JS + r"""
-const SEITENNAME = "Webseite";
+""" + _W._STRENG + _W.ANMELDEN_JS + _W.GEMEINSAM_JS + r"""
+const SEITENNAME = "c_webseiten.seite_webseite";
 """ + _W.ANMELDEKARTE_JS + r"""
 async function kurve(g, k, el){ try { const r = await api("kurve/" + g + "/" + k + "?achse=1");
   /* Mac-App 0.9.2: neue Form {punkte, achse} (Achse ohne Leerlaufspitzen), alte Form = Liste / new form or old list */

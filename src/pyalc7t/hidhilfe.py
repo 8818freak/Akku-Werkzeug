@@ -14,6 +14,8 @@
 # SIGILL (signal 132) at exit. Fix: when hid is first loaded off the main thread, detach that finalizer; the OS
 # cleans up at process exit anyway.
 
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import sys
 import threading
 import weakref
@@ -27,7 +29,7 @@ def hid_laden():
       schon = "hid" in sys.modules
       try:
          import hid
-      except Exception:
+      except (ImportError, OSError):
          return None
       if not schon and threading.current_thread() is not threading.main_thread():
          _abschluss_abmelden(hid)

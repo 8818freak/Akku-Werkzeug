@@ -28,7 +28,13 @@ Environment=AKKUWERKZEUG_ZERTIFIKATE_ORDNER=/var/lib/akkuwerkzeug/zertifikate
 Environment=PYTHONUTF8=1
 Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=PYTHONUNBUFFERED=1
+# 0.9.3.1: vor dem Start als root: einmaliger Abgleich SD-Karte/USB-Ablage (der neuere Stand gewinnt, der ältere wird
+# weggelegt, nie gelöscht) und Rückführung der Notablage. Schlägt das fehl, startet der Dienst nicht (Daten zuerst).
+# 0.9.3.1: before the start as root: one-time comparison SD card/USB storage and return of the fallback folder.
+ExecStartPre=+/usr/bin/python3 /usr/lib/akkuwerkzeug/ram_abgleich.py vorbereiten
 ExecStart=/usr/bin/akkuwerkzeug-dienst
+# Abgleich/Kopie großer Datenbestände darf dauern / comparing/copying large data may take a while
+TimeoutStartSec=30min
 Restart=on-failure
 RestartSec=10
 # Härtung / hardening (nmcli und lpadmin laufen über D-Bus/polkit bzw. IPP, brauchen kein setuid)

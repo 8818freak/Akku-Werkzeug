@@ -15,6 +15,9 @@
 # only hashes are stored; the older single password (PBKDF2) becomes user "admin" (administrator); the interface
 # token stays valid as machine access.
 #
+from . import texte as T
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import datetime
 import hashlib
 import hmac
@@ -35,13 +38,13 @@ SPERRE_S = 60
 SPERRE_BENUTZER_NACH = 15           # je Benutzer über alle Adressen (verteiltes Raten) / per user over all addresses
 
 # Rechte / rights
-RECHTE = (("lesen", "Status, Kurven und Akkus ansehen"),
-          ("steuern", "Kanäle starten und stoppen"),
-          ("drucken", "Etiketten drucken"),
-          ("akkus", "Akkus anlegen und ändern"),
-          ("einstellungen", "Geräte, Schnittstellen, Netz und Drucker einrichten"),
-          ("aktualisieren", "Programm-Aktualisierung einspielen"),
-          ("benutzer", "Benutzer verwalten"))
+RECHTE = (("lesen", T.KText("recht.lesen")),
+          ("steuern", T.KText("recht.steuern")),
+          ("drucken", T.KText("recht.drucken")),
+          ("akkus", T.KText("recht.akkus")),
+          ("einstellungen", T.KText("recht.einstellungen")),
+          ("aktualisieren", T.KText("recht.aktualisieren")),
+          ("benutzer", T.KText("recht.benutzer")))
 # Mac-App 0.9.3: vierte Rolle „Einfach“ (stark vereinfachte Oberfläche für Mitarbeiter, die nicht überfordert werden
 # sollen): lesen, steuern NUR über den Ladelotsen mit dessen Vorschlag, Etiketten drucken. Die Einschränkung setzt der
 # HTTP-Dienst durch (einfach.erlaubt): alles außer Status, Ladelotse, „herausnehmen“ quittieren, Etikett und eigenem
@@ -56,14 +59,14 @@ RECHTE = (("lesen", "Status, Kurven und Akkus ansehen"),
 # role "operator". Migration: nothing to do – existing accounts keep their role; an older program version does not
 # know "einfach" and then grants only "lesen" (fallback viewer), i.e. never more rights.
 EINFACH = "einfach"
-ROLLEN = {"betrachter": ("Betrachter", {"lesen"}),
-          EINFACH: ("Einfach", {"lesen", "steuern", "drucken"}),
-          "bediener": ("Bediener", {"lesen", "steuern", "drucken", "akkus"}),
-          "verwalter": ("Verwalter", {r for r, _ in RECHTE})}
-MELDUNGEN = (("fertig", "Vorgang fertig"), ("fehler", "Vorgang fehlgeschlagen / Fehler"),
-             ("warnung", "Warnungen (Temperatur, Abweichung)"), ("lotse", "Ladelotse: Umstecken, nächster Schritt"),
-             ("erinnerung", "Ladeerinnerungen"),
-             ("system", "Systemmeldungen (Speicher, Netzlaufwerk, Aktualisierung)"))
+ROLLEN = {"betrachter": (T.KText("rollen.betrachter"), {"lesen"}),
+          EINFACH: (T.KText("einfach.rolle"), {"lesen", "steuern", "drucken"}),
+          "bediener": (T.KText("rollen.bediener"), {"lesen", "steuern", "drucken", "akkus"}),
+          "verwalter": (T.KText("rollen.verwalter"), {r for r, _ in RECHTE})}
+MELDUNGEN = (("fertig", T.KText("meldungsart.fertig")), ("fehler", T.KText("meldungsart.fehler")),
+             ("warnung", T.KText("meldungsart.warnung")), ("lotse", T.KText("meldungsart.lotse")),
+             ("erinnerung", T.KText("meldungsart.erinnerung")),
+             ("system", T.KText("meldungsart.system")))
 # Mac-App 0.8.0: Vorgabe neuer Benutzer nur „fertig“ und „fehlgeschlagen“ (Fahrplan); Verwalter bekommen Fehler und
 # Systemmeldungen ohnehin immer (meldungen.IMMER_VERWALTER).
 # 0.8.0: new users default to "done" and "failed" only; admins always get errors/system anyway.
@@ -78,8 +81,8 @@ MELDUNGEN_STANDARD_EINFACH = dict(MELDUNGEN_STANDARD, lotse=True)
 # 0.9.3: browser notifications per kind – own switch next to the profile; default all except system messages (the
 # browser asks for permission first anyway).
 BROWSER_STANDARD = dict(fertig=True, fehler=True, warnung=True, lotse=True, erinnerung=True, system=False)
-FILTER_NUR = (("alle", "alle Vorgänge"), ("eigene", "nur selbst gestartete"), ("ohne_gast", "ohne Gastakkus"),
-              ("gast", "nur Gastakkus"))
+FILTER_NUR = (("alle", T.KText("c_konto.filter_alle")), ("eigene", T.KText("c_konto.filter_eigene")),
+              ("ohne_gast", T.KText("c_konto.filter_ohne_gast")), ("gast", T.KText("liste.f_gast")))
 _RE_NAME = re.compile(r"^[A-Za-z0-9ÄÖÜäöüß._ -]{1,32}$")
 
 
@@ -186,7 +189,6 @@ def passwort_pruefen(pw, richtlinie=None):
 
 
 def _t(schluessel, sprache, **w):
-   from . import texte as T
    return T.t(schluessel, sprache or "de", **w)
 
 
@@ -291,10 +293,10 @@ def rolle_name(rolle, sprache=None):
    if rolle not in ROLLEN:
       return de
    try:
-      from . import texte as T
       tx = T.t("rollen." + rolle, sprache)
       return tx if tx and tx != "rollen." + rolle else de
    except Exception:
+      _plog.debug("rolle_name: Textkatalog", exc_info=True)
       return de
 
 
@@ -402,13 +404,13 @@ class Konto(object):
       with self.sperre:
          name = str(name or "").strip()
          if not _RE_NAME.match(name):
-            raise ValueError("Benutzername: 1–32 Zeichen, Buchstaben, Ziffern, Punkt, Strich, Leerzeichen")
+            raise ValueError(T.t("c_api_texte.benutzername_1_32_zeichen_buchstaben", "de"))
          if self._b(name):
-            raise ValueError("Diesen Benutzer gibt es schon")
+            raise ValueError(T.t("c_api_texte.diesen_benutzer_gibt_es_schon", "de"))
          if rolle not in ROLLEN:
-            raise ValueError("Unbekannte Rolle")
+            raise ValueError(T.t("c_api_texte.unbekannte_rolle", "de"))
          if not self.d["benutzer"] and "benutzer" not in rechte_aus(rolle, rechte):
-            raise ValueError("Der erste Benutzer muß Benutzer verwalten dürfen")
+            raise ValueError(T.t("c_api_texte.der_erste_benutzer_muss_benutzer", "de"))
          passwort_kontrolle(passwort, self.richtlinie(), trotzdem)        # Mac-App 0.9.3
          b = self._neu(name, hash_bilden(passwort), rolle)
          b["rechte"] = einzel_bereinigen(rolle, rechte)                  # Mac-App 0.9.3
@@ -424,11 +426,11 @@ class Konto(object):
       with self.sperre:
          b = self._b(name)
          if not b:
-            raise ValueError("Benutzer unbekannt")
+            raise ValueError(T.t("c_api_texte.benutzer_unbekannt", "de"))
          neu = dict(b)
          if rolle is not None:
             if rolle not in ROLLEN:
-               raise ValueError("Unbekannte Rolle")
+               raise ValueError(T.t("c_api_texte.unbekannte_rolle", "de"))
             neu["rolle"] = rolle
          if rechte is not None:
             neu["rechte"] = {k: bool(v) for k, v in rechte.items() if k in dict(RECHTE)}
@@ -437,7 +439,7 @@ class Konto(object):
             neu["aktiv"] = bool(aktiv)
          if "benutzer" not in rechte_aus(neu["rolle"], neu["rechte"]) or not neu["aktiv"]:
             if not self._verwalter_uebrig(ohne=b):
-               raise ValueError("Mindestens ein aktiver Benutzer muß Benutzer verwalten dürfen")
+               raise ValueError(T.t("c_api_texte.mindestens_ein_aktiver_benutzer_muss", "de"))
          if passwort is not None:
             passwort_kontrolle(passwort, self.richtlinie(), trotzdem)     # Mac-App 0.9.3
             neu["hash"] = hash_bilden(passwort)
@@ -452,9 +454,9 @@ class Konto(object):
       with self.sperre:
          b = self._b(name)
          if not b:
-            raise ValueError("Benutzer unbekannt")
+            raise ValueError(T.t("c_api_texte.benutzer_unbekannt", "de"))
          if not self._verwalter_uebrig(ohne=b):
-            raise ValueError("Der letzte Verwalter kann nicht gelöscht werden")
+            raise ValueError(T.t("c_api_texte.der_letzte_verwalter_kann_nicht", "de"))
          self.d["benutzer"].remove(b)
          self._sitzungen_weg(b["name"])
          self._speichern()
@@ -465,11 +467,11 @@ class Konto(object):
       with self.sperre:
          b = self._b(name)
          if not b:
-            raise ValueError("Benutzer unbekannt")
+            raise ValueError(T.t("c_api_texte.benutzer_unbekannt", "de"))
          if telefone is not None:
             t = [str(x).strip()[:20] for x in telefone if str(x).strip()]
             if len(t) > 8 or any(not re.match(r"^[0-9*#+ ]{1,20}$", x) for x in t):
-               raise ValueError("Systemtelefone: höchstens 8 Rufnummern/Nebenstellen (Ziffern, *, #, +)")
+               raise ValueError(T.t("vm093k.da_095", "de"))
             b["telefone"] = t
          if handys is not None:
             b["handys"] = [str(x).strip()[:64] for x in handys if str(x).strip()][:8]
@@ -480,7 +482,7 @@ class Konto(object):
          if filter is not None:
             nur = str(filter.get("nur") or "alle")
             if nur not in dict(FILTER_NUR):
-               raise ValueError("Filter: alle, eigene, ohne_gast oder gast")
+               raise ValueError(T.t("c_api_texte.filter_alle_eigene_ohne_gast", "de"))
             b["filter"] = dict(geraete=[str(x)[:20] for x in (filter.get("geraete") or [])][:20], nur=nur)
          if ruhe is not None:
             from .meldungen import ruhe_pruefen
@@ -505,11 +507,11 @@ class Konto(object):
       """Schalter „im Browser“ je Art speichern (unbekannte Arten werden übergangen) → neues dict.
       store the "in the browser" switch per kind (unknown kinds are skipped) → new dict."""
       if not isinstance(arten, dict):
-         raise ValueError("browser: Zuordnung Art → ja/nein erwartet")
+         raise ValueError(T.t("vm093k.da_096", "de"))
       with self.sperre:
          b = self._b(name)
          if not b:
-            raise ValueError("Benutzer unbekannt")
+            raise ValueError(T.t("c_api_texte.benutzer_unbekannt", "de"))
          alt = dict(BROWSER_STANDARD, **(b.get("browser") or {}))
          b["browser"] = {k: bool(arten.get(k, alt[k])) for k in BROWSER_STANDARD}
          self._speichern()
@@ -526,11 +528,10 @@ class Konto(object):
       with self.sperre:
          b = self._b(name)
          if not b:
-            raise ValueError("Benutzer unbekannt")
+            raise ValueError(T.t("c_api_texte.benutzer_unbekannt", "de"))
          s = str(sprache or "").strip().lower()[:3]
-         from . import texte as T                    # Mac-App 0.9.1: jede vorhandene Sprache / any available language
          if s and s not in T.sprachen():
-            raise ValueError("Sprache: %s oder leer" % ", ".join(T.sprachen()))
+            raise ValueError(T.t("vm093k.da_097", "de") % ", ".join(T.sprachen()))
          b["sprache"] = s
          self._speichern()
          return s
@@ -545,7 +546,7 @@ class Konto(object):
       with self.sperre:
          b = self._b(name)
          if not b:
-            raise ValueError("Benutzer unbekannt")
+            raise ValueError(T.t("c_api_texte.benutzer_unbekannt", "de"))
          a = dict(b.get("ansichten") or {})
          a.update({str(k)[:40]: v for k, v in dict(werte or {}).items()})
          b["ansichten"] = a
@@ -563,9 +564,9 @@ class Konto(object):
             return
          b = self._b(name) if name else (self.d["benutzer"][0] if len(self.d["benutzer"]) == 1 else None)
          if not b:
-            raise ValueError("Benutzer unbekannt")
+            raise ValueError(T.t("c_api_texte.benutzer_unbekannt", "de"))
          if not hash_pruefen(alt or "", b["hash"]):
-            raise ValueError("Bisheriges Paßwort falsch")
+            raise ValueError(T.t("c_api_texte.bisheriges_passwort_falsch", "de"))
          passwort_kontrolle(neu, self.richtlinie(), trotzdem)            # Mac-App 0.9.3
          b["hash"] = hash_bilden(neu)
          self._sitzungen_weg(b["name"])
@@ -610,7 +611,7 @@ class Konto(object):
          benutzer = self.d["benutzer"][0]["name"]
       with self.sperre:
          if self.gesperrt(adresse, benutzer):
-            raise ValueError("Zu viele Fehlversuche – bitte eine Minute warten")
+            raise ValueError(T.t("c_api_texte.zu_viele_fehlversuche_bitte_eine", "de"))
          b = self._b(benutzer)
          ok = bool(b) and hash_pruefen(passwort or "", b["hash"])
          if not b:
@@ -619,9 +620,9 @@ class Konto(object):
             hash_pruefen(passwort or "", hash_bilden("x" * 10))   # ähnliche Laufzeit / similar timing
          if not ok:
             self._fehlschlag(adresse, "u:" + str(benutzer or "").lower())
-            raise ValueError("Benutzername oder Paßwort falsch")
+            raise ValueError(T.t("c_api_texte.benutzername_oder_passwort_falsch", "de"))
          if not b.get("aktiv", True):
-            raise ValueError("Dieser Benutzer ist gesperrt")
+            raise ValueError(T.t("c_api_texte.dieser_benutzer_ist_gesperrt", "de"))
          self.fehlversuche.pop(adresse, None); self.fehlversuche.pop("u:" + b["name"].lower(), None)
          if b["hash"].startswith("pbkdf2"):                    # bei Gelegenheit auf scrypt heben / upgrade
             b["hash"] = hash_bilden(passwort)
@@ -632,7 +633,7 @@ class Konto(object):
       New session; only the SHA-256 of the key is stored, the key goes to the caller."""
       schluessel = secrets.token_urlsafe(24)
       self.d["sitzungen"].append(dict(id=secrets.token_hex(4), hash=hashlib.sha256(schluessel.encode()).hexdigest(),
-                                      benutzer=benutzer, name=str(name or "Browser")[:60], angelegt=_jetzt(),
+                                      benutzer=benutzer, name=str(name or T.t("c_konto.browser", "de"))[:60], angelegt=_jetzt(),
                                       zuletzt=_jetzt(), dauerhaft=bool(dauerhaft), adresse=str(adresse or "")[:64]))
       self._speichern()
       return schluessel
@@ -643,7 +644,7 @@ class Konto(object):
       with self.sperre:
          b = self._b(benutzer)
          if not b or not b.get("aktiv", True):
-            raise ValueError("Benutzer „%s“ gibt es nicht (mehr) oder er ist gesperrt" % benutzer)
+            raise ValueError(T.t("vm093k.da_098", "de") % benutzer)
          s = self._sitzung_neu(b["name"], name, True, adresse)
          self.d["sitzungen"][-1]["gekoppelt"] = True
          self._speichern()

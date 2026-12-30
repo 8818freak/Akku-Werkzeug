@@ -7,6 +7,9 @@
 # Die Abfrage des Systems geschieht bei jedem Aufruf (sys.platform), damit Tests sie umstellen können.
 # The system is checked on every call (sys.platform) so tests can switch it.
 #
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import glob
 import os
 import shutil
@@ -35,13 +38,56 @@ def systemname():
 
 
 # --------------------------------------------------------------------------- Ordner / folders
+# DE: Mac-App 0.9.3.1 (Mitteilungszentrale 28.12.2026): Testläufe schickten echte Mitteilungen („A7 – FEHLER Kanal 3“,
+#     Testakkus B51-1 …). Im Testlauf wirkt nichts nach außen: keine Mitteilung/kein Ton/kein Öffnen/kein Kalender/
+#     keine Mail/kein Neustart – Mitteilungen werden nur gesammelt (TEST_AUSGANG) und ausgegeben. Und der echte
+#     Datenordner des Benutzers ist im Testlauf gesperrt. Testlauf = Umgebungsvariable PYALC7T_TEST=1 (setzt
+#     werkzeuge/alle_tests.sh) oder unittest geladen und HOME in einem Scratch-Ordner (so starten alle Tests).
+# EN: 0.9.3.1 (notification centre): test runs sent real notifications. In a test run nothing acts outwards: no
+#     notification/sound/opening/calendar/mail/restart – notifications are only collected (TEST_AUSGANG) and printed.
+#     The user's real data folder is locked in a test run. Test run = PYALC7T_TEST=1 or unittest loaded with HOME in
+#     a scratch folder (that is how every test starts).
+TEST_AUSGANG = []
+_SCRATCH = ("/private/tmp", "/tmp", "/private/var/folders", "/var/folders")
+
+
+def testlauf():
+   """DE: True in einem Testlauf (siehe oben). / EN: True in a test run (see above)."""
+   if os.environ.get("PYALC7T_TEST") == "1":
+      return True
+   return "unittest" in sys.modules and os.environ.get("HOME", "").startswith(_SCRATCH)
+
+
+def nach_aussen(art, *werte):
+   """DE: Im Testlauf: Aufruf sammeln und False (nicht ausführen); sonst True. / EN: in a test run collect the call and
+   return False (do not run it); otherwise True."""
+   if not testlauf():
+      return True
+   TEST_AUSGANG.append((art,) + tuple(werte))
+   print("%s / %s:" % T.beide("c_plattform.testlauf_nicht_raus"), art, *werte)
+   return False
+
+
+def _echtes_home():
+   try:
+      import pwd
+      return pwd.getpwuid(os.getuid()).pw_dir
+   except Exception:
+      _plog.debug("_echtes_home: Heimordner", exc_info=True)
+      return None
+
+
 def daten_ordner():
    """Datenbank, Zustandsdateien, Kalenderdateien. / Database, state files, calendar files.
    Mac: ~/Library/Application Support/pyalc7t (wie bisher / as before);
    Windows: %APPDATA%\\pyalc7t (wie die pyalc7t-Konfiguration / same as the pyalc7t config);
    Linux: $XDG_DATA_HOME/pyalc7t bzw. / or ~/.local/share/pyalc7t."""
    if ist_mac():
-      return os.path.expanduser("~/Library/Application Support/pyalc7t")
+      p = os.path.expanduser("~/Library/Application Support/pyalc7t")
+      eh = _echtes_home()
+      if testlauf() and eh and os.path.realpath(p).startswith(os.path.realpath(eh) + os.sep):
+         raise RuntimeError("%s / %s: %%s" % T.beide("c_plattform.testlauf_echter_ordner") % p)
+      return p
    if ist_windows():
       return os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~\\AppData\\Roaming"), PROGNAME)
    basis = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
@@ -58,10 +104,24 @@ def log_ordner():
       basis = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or os.path.expanduser("~")
       o = os.path.join(basis, PROGNAME, "Logs")
    else:
+      # DE: Mac-App 0.9.3.1 (Pi): AKKUWERKZEUG_PROTOKOLL_ORDNER setzt /usr/bin/akkuwerkzeug-dienst je nach Datenort –
+      #     externes USB-Laufwerk (Protokoll wandert mit), RAM bei SD-Schonung/RAM-Puffer (/run/akkuwerkzeug/protokoll).
+      #     Läßt sich der Ordner nicht anlegen, gilt der bisherige Ort. Mac/Windows unverändert.
+      # EN: 0.9.3.1 (Pi): AKKUWERKZEUG_PROTOKOLL_ORDNER is set by /usr/bin/akkuwerkzeug-dienst according to the data
+      #     location – external USB drive (log moves along), RAM with SD protection/RAM buffer. If the folder cannot
+      #     be created, the previous place applies. Mac/Windows unchanged.
+      gewuenscht = os.environ.get("AKKUWERKZEUG_PROTOKOLL_ORDNER")
+      if gewuenscht:
+         try:
+            os.makedirs(gewuenscht, exist_ok=True)
+            if os.access(gewuenscht, os.W_OK):
+               return gewuenscht
+         except OSError:
+            _plog.debug("log_ordner: %s nicht nutzbar / not usable", gewuenscht, exc_info=True)
       o = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), PROGNAME)
    try:
       os.makedirs(o, exist_ok=True)
-   except Exception:
+   except OSError:
       pass
    return o
 
@@ -107,7 +167,7 @@ def dokumente_ordner():
       if p and _unter(p, heim) and os.path.normcase(os.path.abspath(p)) != os.path.normcase(os.path.abspath(heim)):
          return os.path.normpath(p)
    except Exception:
-      pass
+      _plog.debug("dokumente_ordner: Qt-Standardpfad, Rückfall", exc_info=True)
    return os.path.join(heim, "Documents")
 
 
@@ -152,6 +212,8 @@ def oeffnen(pfad):
    """Datei/Ordner mit dem Standardprogramm öffnen (nicht blockierend). True bei Erfolg.
    Open file/folder with the default application (non-blocking). True on success.
    Mac: „open“ wie bisher / as before; sonst / otherwise QDesktopServices."""
+   if not nach_aussen("oeffnen", pfad):
+      return True
    if ist_mac():
       try:
          subprocess.Popen(["open", pfad], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -167,6 +229,8 @@ def oeffnen(pfad):
 
 def url_oeffnen(url):
    """Internetadresse im Standard-Browser öffnen. / Open a URL in the default browser."""
+   if not nach_aussen("url", url):
+      return True
    from PySide6 import QtCore, QtGui
    return bool(QtGui.QDesktopServices.openUrl(QtCore.QUrl(url)))
 
@@ -200,7 +264,7 @@ def im_dateimanager_zeigen(pfad):
 
 def dateimanager():
    """„Finder“ / „Explorer“ / „Dateimanager“ – für Knopftexte. / For button texts."""
-   return "Finder" if ist_mac() else ("Explorer" if ist_windows() else "Dateimanager")
+   return "Finder" if ist_mac() else ("Explorer" if ist_windows() else T.KText("c_plattform.dateimanager"))
 
 
 def taste(text):
@@ -261,7 +325,7 @@ def _tray_zeigen(titel, text):
       from PySide6 import QtWidgets
       t.showMessage(titel, text, QtWidgets.QSystemTrayIcon.Information, 15000)
    else:
-      print("Mitteilung / notification:", titel, "–", text)
+      print("%s / %s:" % T.beide("c_plattform.mitteilung"), titel, "–", text)
 
 
 def mitteilung(titel, text, art="info"):
@@ -270,21 +334,24 @@ def mitteilung(titel, text, art="info"):
    Mac: Mitteilungszentrale über osascript wie bisher / Notification Center via osascript as before;
    Linux: notify-send, falls vorhanden / if available, sonst / otherwise Infobereich (tray);
    Windows: Infobereich / tray (QSystemTrayIcon.showMessage → Windows-Benachrichtigung / toast)."""
+   if not nach_aussen("mitteilung", titel, text, art):
+      return
    try:
       from . import hinweise
       if not hinweise.art_an(art):
-         print("Mitteilung (abgeschaltet) / notification (off):", titel, "–", text)
+         print("%s / %s:" % T.beide("c_plattform.mitteilung_aus"), titel, "–", text)
          return
       ton = hinweise.ton()
    except Exception:
-      ton = "Glass"
+      _plog.debug("mitteilung: Ton-Einstellung, Rückfall", exc_info=True)
+      ton = T.kennung("Glass")
    if ist_mac():
       def q(s):
          return s.replace("\\", "\\\\").replace('"', '\\"')
       try:
          skript = 'display notification "%s" with title "%s"' % (q(text), q(titel))
          if ton:
-            skript += ' sound name "%s"' % q(ton)
+            skript += T.kennung(' sound name "%s"') % q(ton)
          subprocess.Popen(["osascript", "-e", skript],
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
       except Exception:
@@ -301,7 +368,7 @@ def mitteilung(titel, text, art="info"):
    if b is not None:
       b.sig.emit(titel, text)
    else:
-      print("Mitteilung / notification:", titel, "–", text)
+      print("%s / %s:" % T.beide("c_plattform.mitteilung"), titel, "–", text)
 
 
 # --------------------------------------------------------------------------- Kalender / calendar
@@ -315,10 +382,10 @@ def kalender_direkt():
 def kalender_programm():
    """Beschreibung des Kalenderprogramms für Texte. / Description of the calendar program for texts."""
    if ist_mac():
-      return "Programm „Kalender“"
+      return T.KText("c_plattform.kalender_mac")
    if ist_windows():
-      return "Standard-Kalenderprogramm (z. B. Outlook, Windows-Kalender oder Thunderbird)"
-   return "Standard-Kalenderprogramm (z. B. Thunderbird, Evolution, GNOME-Kalender oder KOrganizer)"
+      return T.KText("c_plattform.kalender_windows")
+   return T.KText("c_plattform.kalender_linux")
 
 
 # --------------------------------------------------------------------------- Schnittstellen / serial ports
@@ -371,6 +438,8 @@ def neu_starten_vormerken():
    Mac: .app-Bündel nach 3 s mit „open -n“ (wie bisher / as before); Windows/Linux: beim Beenden
    (aboutToQuit, Einstellungen sind dann gespeichert, Schnittstelle geschlossen) neu starten /
    at quit (aboutToQuit, settings saved, port closed) start again."""
+   if not nach_aussen("neustart"):
+      return
    if ist_mac():
       app = os.path.abspath(sys.executable)
       while app != "/" and not app.endswith(".app"):
@@ -416,4 +485,4 @@ def beim_beenden():
       try:
          fn()
       except Exception as e:
-         print("Beim Beenden: %s" % e, file=sys.stderr)
+         print(T.t("c_plattform.beim_beenden") % e, file=sys.stderr)

@@ -17,6 +17,7 @@ import json
 import os
 
 from . import konto
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 
 DATEI = "Programmsperre.json"
 
@@ -65,7 +66,7 @@ def einschalten(passwort, leerlauf_min=0, trotzdem=False):
 def ausschalten(passwort):
    """Sperre aufheben, nur mit dem richtigen Paßwort. / Disable the lock, only with the correct password."""
    if not pruefen(passwort):
-      raise ValueError("Paßwort falsch")
+      raise ValueError(T.KText("c_programmsperre.passwort_falsch"))
    try:
       os.remove(pfad())
    except FileNotFoundError:
@@ -78,7 +79,7 @@ def pruefen(passwort):
 
 
 # ------------------------------------------------------------------------------------------------ Oberfläche / UI
-def abfragen(parent=None, titel="Programmsperre"):
+def abfragen(parent=None, titel=T.KText("c_programmsperre.titel")):
    """Paßwort abfragen, bis es stimmt oder abgebrochen wird. True = frei. / ask until correct or cancelled."""
    if not aktiv():
       return True
@@ -86,9 +87,8 @@ def abfragen(parent=None, titel="Programmsperre"):
    fehl = 0
    while True:
       pw, ok = QtWidgets.QInputDialog.getText(
-         parent, titel, ("Paßwort falsch. " if fehl else "") +
-         "Das Akku-Werkzeug ist gesperrt. Bitte das Paßwort der Programmsperre eingeben.\n"
-         "(Die Ladegeräte laufen weiter.)", QtWidgets.QLineEdit.Password)
+         parent, titel, (T.t("c_programmsperre.passwort_falsch_satz") if fehl else "") +
+         T.t("c_programmsperre.gesperrt_frage"), QtWidgets.QLineEdit.Password)
       if not ok:
          return False
       if pruefen(pw):
@@ -104,34 +104,30 @@ def einstellen(parent=None):
       Menu "Programmsperre …": enable or disable the lock, depending on the current state."""
    from PySide6 import QtWidgets
    if aktiv():
-      pw, ok = QtWidgets.QInputDialog.getText(parent, "Programmsperre ausschalten",
-                                              "Zum Ausschalten bitte das bisherige Paßwort eingeben:",
+      pw, ok = QtWidgets.QInputDialog.getText(parent, T.t("c_programmsperre.ausschalten_titel"),
+                                              T.t("c_programmsperre.ausschalten_frage"),
                                               QtWidgets.QLineEdit.Password)
       if not ok:
          return
       try:
          ausschalten(pw)
-         QtWidgets.QMessageBox.information(parent, "Programmsperre", "Die Programmsperre ist ausgeschaltet.")
+         QtWidgets.QMessageBox.information(parent, T.t("c_programmsperre.titel"), T.t("c_programmsperre.ausgeschaltet"))
       except ValueError as e:
-         QtWidgets.QMessageBox.warning(parent, "Programmsperre", str(e))
+         QtWidgets.QMessageBox.warning(parent, T.t("c_programmsperre.titel"), str(e))
       return
    if QtWidgets.QMessageBox.question(
-         parent, "Programmsperre einschalten",
-         "Mit Programmsperre fragt das Akku-Werkzeug beim Start nach einem Paßwort.\n\n"
-         "Das schützt vor neugierigen Mitbenutzern, nicht vor jemandem mit Zugriff auf Dein Benutzerkonto. "
-         "Paßwort vergessen? Notweg: Programm beenden und die Datei\n%s\nlöschen (steht auch in der Anleitung).\n\n"
-         "Jetzt einschalten?" % pfad()) != QtWidgets.QMessageBox.Yes:
+         parent, T.t("c_programmsperre.einschalten_titel"),
+         T.t("c_programmsperre.einschalten_frage") % pfad()) != QtWidgets.QMessageBox.Yes:
       return
    # Mac-App 0.9.3: Paßwortfeld mit sichtbaren Regeln, Live-Hinweis und Rückfrage statt stiller Sperre
    # 0.9.3: password field with visible rules, live hint and question instead of a silent block
    from . import passwortdialog
-   erg = passwortdialog.fragen(parent, "Programmsperre", richtlinie())
+   erg = passwortdialog.fragen(parent, T.KText("c_programmsperre.titel"), richtlinie())
    if erg is None:
       return
    pw, trotzdem = erg
    try:
       einschalten(pw, trotzdem=trotzdem)
-      QtWidgets.QMessageBox.information(parent, "Programmsperre", "Die Programmsperre ist eingeschaltet. "
-                                        "Ab dem nächsten Start fragt das Programm nach dem Paßwort.")
+      QtWidgets.QMessageBox.information(parent, T.t("c_programmsperre.titel"), T.t("c_programmsperre.eingeschaltet"))
    except ValueError as e:
-      QtWidgets.QMessageBox.warning(parent, "Programmsperre", str(e))
+      QtWidgets.QMessageBox.warning(parent, T.t("c_programmsperre.titel"), str(e))

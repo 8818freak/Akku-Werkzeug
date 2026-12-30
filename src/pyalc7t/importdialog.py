@@ -10,6 +10,9 @@
 # Die Kernlogik importieren(pfad, nummer, optionen) ist ohne Dialog testbar.
 # The core logic importieren(pfad, nummer, optionen) is testable without the dialog.
 #
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import datetime
 import os
 
@@ -18,8 +21,8 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from . import importe as IMP
 
 NAME = "pyalc7t"
-FORMATNAMEN = {"chargeprofessional": "ELV ChargeProfessional (CSV)", "logview": "Logview (CSV)",
-               "csv": "allgemeine CSV (Spalten zuordnen)", "amw": "eigene Meßdatei (.amw)", "unbekannt": "unbekannt"}
+FORMATNAMEN = {"chargeprofessional": "ELV ChargeProfessional (CSV)", "logview": T.KText("c_importdialog.logview_csv"),
+               "csv": T.KText("c_importdialog.allgemeine_csv_spalten_zuordnen"), "amw": T.KText("c_importdialog.eigene_messdatei_amw"), "unbekannt": "unbekannt"}
 
 
 def _u(text):
@@ -82,12 +85,12 @@ def reihe_lesen(pfad, optionen=None):
       return IMP.lesen_amw(pfad, start=o.get("start")), fmt
    if fmt == "csv":
       if not o.get("zuordnung"):
-         raise ValueError("Für eine allgemeine CSV bitte die Spalten zuordnen.")
+         raise ValueError(T.KText("c_importdialog.allgemeine_csv_spalten_zuordnen_2"))
       zo = dict(o["zuordnung"])
       if o.get("start") and not zo.get("start"):
          zo["start"] = o["start"]
       return IMP.lesen_csv(pfad, zo), fmt
-   raise ValueError("Das Format der Datei wurde nicht erkannt.")
+   raise ValueError(T.KText("c_importdialog.format_datei_wurde_erkannt"))
 
 
 def _vorlagewerte(nummer):
@@ -96,7 +99,7 @@ def _vorlagewerte(nummer):
    from .akkudb import akku
    a = akku(nummer)
    if a is None:
-      raise ValueError("Akku %s ist nicht erfaßt." % nummer)
+      raise ValueError(T.KText("c_importdialog.akku_erfasst") % nummer)
    from .alccore import dict_akku_typ
    return dict(zellen=a["zellen"] or 0, cnenn=a["cnenn"] or 0.0, ilad=a["ilad"] or 0.0, ientl=a["ientl"] or 0.0,
                akkutyp_text=dict_akku_typ.get(a["akkutyp"], "NiCd/NiMH") if a["akkutyp"] is not None else "NiCd/NiMH")
@@ -129,7 +132,7 @@ def importieren(pfad, nummer, optionen=None):
    o = dict(optionen or {})
    gefunden = akkudb.nummer_belegt(nummer)
    if not gefunden:
-      raise ValueError("Akku %s ist nicht erfaßt." % nummer)
+      raise ValueError(T.KText("c_importdialog.akku_erfasst") % nummer)
    nummer = gefunden
    werte = _vorlagewerte(nummer)
    for k in ("zellen", "cnenn", "ilad", "ientl", "akkutyp_text"):
@@ -137,7 +140,7 @@ def importieren(pfad, nummer, optionen=None):
          werte[k] = o[k]
    reihe, fmt = reihe_lesen(pfad, o)
    if not reihe.original and not reihe.punkte:
-      raise ValueError("Die Datei enthält keine Meßwerte.")
+      raise ValueError(T.KText("c_importdialog.datei_enthaelt_keine_messwerte"))
    zs = IMP.zusammenfassung(reihe) if reihe.punkte else None
    ordner = o.get("ordner") or import_ordner()
    os.makedirs(ordner, exist_ok=True)
@@ -148,11 +151,11 @@ def importieren(pfad, nummer, optionen=None):
       teil = nummer.replace("/", "-")
    stamm = os.path.splitext(os.path.basename(pfad))[0]
    zeit = (reihe.start or datetime.datetime.now()).strftime("%Y-%m-%d %H-%M")
-   ziel = _freier_name(ordner, "%s Akku %s %s.amw" % (zeit, teil, stamm))
+   ziel = _freier_name(ordner, T.kennung("%s Akku %s %s.amw") % (zeit, teil, stamm))
    IMP.als_amw(reihe, ziel, kanal=o.get("kanal") or reihe.meta.get("kanal") or 1, **werte)
    d = akkudb.messdatei_lesen(ziel)
    if not d or not d["start"]:
-      raise ValueError("Die umgewandelte Meßdatei ist nicht lesbar: %s" % ziel)
+      raise ValueError(T.KText("c_importdialog.umgewandelte_messdatei_lesbar") % ziel)
    if d["kanal"] is None:
       d["kanal"] = int(o.get("kanal") or 1)
    erg = dict(ziel=ziel, d=d, format=fmt, hinweise=list(reihe.hinweise), zusammenfassung=zs, doppelt=None, nummer=nummer)
@@ -181,7 +184,7 @@ class ImportDialog(QtWidgets.QDialog):
       """Dialog aufbauen: Dateiliste, Vorschau, Formatseiten, Akkufelder, Knöpfe.
       Build the dialog: file list, preview, format pages, battery fields, buttons."""
       super().__init__(parent)
-      self.setWindowTitle("Messungen importieren")
+      self.setWindowTitle(T.t("c_importdialog.messungen_importieren_2"))
       self.resize(900, 720)
       self.info = None
       lay = QtWidgets.QVBoxLayout(self)
@@ -191,8 +194,8 @@ class ImportDialog(QtWidgets.QDialog):
       self.liste.currentRowChanged.connect(self._datei_gewaehlt)
       zeile.addWidget(self.liste, 1)
       knoepfe = QtWidgets.QVBoxLayout()
-      b = QtWidgets.QPushButton("Dateien wählen …"); b.clicked.connect(self._dateien_waehlen); knoepfe.addWidget(b)
-      b = QtWidgets.QPushButton("Entfernen"); b.clicked.connect(self._entfernen); knoepfe.addWidget(b)
+      b = QtWidgets.QPushButton(T.t("c_importdialog.dateien_waehlen")); b.clicked.connect(self._dateien_waehlen); knoepfe.addWidget(b)
+      b = QtWidgets.QPushButton(T.t("c_importdialog.entfernen")); b.clicked.connect(self._entfernen); knoepfe.addWidget(b)
       knoepfe.addStretch(1)
       zeile.addLayout(knoepfe)
       lay.addLayout(zeile)
@@ -201,11 +204,11 @@ class ImportDialog(QtWidgets.QDialog):
       self.vorschau.setLineWrapMode(QtWidgets.QPlainTextEdit.NoWrap)
       f = QtGui.QFontDatabase.systemFont(QtGui.QFontDatabase.FixedFont); self.vorschau.setFont(f)
       self.vorschau.setMaximumHeight(150)
-      lay.addWidget(QtWidgets.QLabel("Anfang der Datei:"))
+      lay.addWidget(QtWidgets.QLabel(T.t("c_importdialog.anfang_datei")))
       lay.addWidget(self.vorschau)
       # Format
       fz = QtWidgets.QHBoxLayout()
-      fz.addWidget(QtWidgets.QLabel("Format:"))
+      fz.addWidget(QtWidgets.QLabel(T.t("c_importdialog.format")))
       self.format = _Kombi()
       for k in ("chargeprofessional", "logview", "csv", "amw"):
          self.format.addItem(FORMATNAMEN[k], k)
@@ -221,23 +224,24 @@ class ImportDialog(QtWidgets.QDialog):
       self.stapel.addWidget(self._seite_amw())
       lay.addWidget(self.stapel)
       # Akku
-      ag = QtWidgets.QGroupBox("Akku")
+      ag = QtWidgets.QGroupBox(T.t("c_importdialog.akku"))
       al = QtWidgets.QGridLayout(ag)
-      self.akku = QtWidgets.QLineEdit(nummer or ""); self.akku.setPlaceholderText("Akkunummer")
+      self.akku = QtWidgets.QLineEdit(nummer or ""); self.akku.setPlaceholderText(T.t("c_importdialog.akkunummer"))
       self.akku.editingFinished.connect(self._akku_vorbelegen)
-      b = QtWidgets.QPushButton("Wählen …"); b.clicked.connect(self._akku_waehlen)
+      b = QtWidgets.QPushButton(T.t("c_importdialog.waehlen")); b.clicked.connect(self._akku_waehlen)
       self.akku_info = QtWidgets.QLabel(); self.akku_info.setStyleSheet("color: gray")
-      al.addWidget(QtWidgets.QLabel("Nummer:"), 0, 0); al.addWidget(self.akku, 0, 1); al.addWidget(b, 0, 2)
+      al.addWidget(QtWidgets.QLabel(T.t("c_importdialog.nummer")), 0, 0); al.addWidget(self.akku, 0,
+                                                                                       1); al.addWidget(b, 0, 2)
       al.addWidget(self.akku_info, 0, 3, 1, 3)
       self.zellen = QtWidgets.QSpinBox(); self.zellen.setRange(0, 40)
       self.cnenn = QtWidgets.QDoubleSpinBox(); self.cnenn.setDecimals(3); self.cnenn.setRange(0, 500); self.cnenn.setSuffix(" Ah")
       self.ilad = QtWidgets.QDoubleSpinBox(); self.ilad.setDecimals(3); self.ilad.setRange(0, 50); self.ilad.setSuffix(" A")
       self.ientl = QtWidgets.QDoubleSpinBox(); self.ientl.setDecimals(3); self.ientl.setRange(0, 50); self.ientl.setSuffix(" A")
       self.kanal = QtWidgets.QSpinBox(); self.kanal.setRange(1, 9)
-      self.kanal.setToolTip("Kanalnummer, unter der die Messung im Verlauf erscheint")
+      self.kanal.setToolTip(T.t("c_importdialog.kanalnummer_unter_messung_verlauf"))
       # in zwei Zeilen zu je drei Feldern / in two rows of three fields
-      paare = (("Zellen:", self.zellen), ("Nennkapazität:", self.cnenn), ("Kanal:", self.kanal),
-               ("Ladestrom:", self.ilad), ("Entladestrom:", self.ientl))
+      paare = ((T.KText("c_importdialog.zellen"), self.zellen), (T.KText("c_importdialog.nennkapazitaet"), self.cnenn), (T.KText("c_importdialog.kanal"), self.kanal),
+               (T.KText("c_importdialog.ladestrom"), self.ilad), (T.KText("c_importdialog.entladestrom"), self.ientl))
       for j, (t, w) in enumerate(paare):
          r, s = 1 + j // 3, 2 * (j % 3)
          al.addWidget(QtWidgets.QLabel(t), r, s); al.addWidget(w, r, s + 1)
@@ -246,16 +250,16 @@ class ImportDialog(QtWidgets.QDialog):
       self.ergebnis = QtWidgets.QTextBrowser(); self.ergebnis.setMaximumHeight(130)
       lay.addWidget(self.ergebnis)
       unten = QtWidgets.QHBoxLayout()
-      b = QtWidgets.QPushButton("Probe lesen"); b.clicked.connect(self.probe); unten.addWidget(b)
+      b = QtWidgets.QPushButton(T.t("c_importdialog.probe_lesen")); b.clicked.connect(self.probe); unten.addWidget(b)
       try:
          from .akkudb import hilfeknopf
          unten.addWidget(hilfeknopf(self, "import"))
       except Exception:
-         pass
+         _plog.debug("ImportDialog.__init__: nur Hilfeknopf", exc_info=True)
       unten.addStretch(1)
-      self.los1 = QtWidgets.QPushButton("Diese Datei importieren"); self.los1.clicked.connect(lambda: self.importieren(False))
-      self.losalle = QtWidgets.QPushButton("Alle importieren"); self.losalle.clicked.connect(lambda: self.importieren(True))
-      zu = QtWidgets.QPushButton("Schließen"); zu.clicked.connect(self.accept)
+      self.los1 = QtWidgets.QPushButton(T.t("c_importdialog.diese_datei_importieren")); self.los1.clicked.connect(lambda: self.importieren(False))
+      self.losalle = QtWidgets.QPushButton(T.t("c_importdialog.alle_importieren")); self.losalle.clicked.connect(lambda: self.importieren(True))
+      zu = QtWidgets.QPushButton(T.t("knopf.schliessen")); zu.clicked.connect(self.accept)
       for w in (self.los1, self.losalle, zu):
          unten.addWidget(w)
       lay.addLayout(unten)
@@ -272,7 +276,7 @@ class ImportDialog(QtWidgets.QDialog):
    def _startfeld(self):
       """Ankreuzfeld plus Datum/Uhrzeit für eine abweichende Startzeit.
       Checkbox plus date/time field for an overriding start time."""
-      cb = QtWidgets.QCheckBox("Startzeit:")
+      cb = QtWidgets.QCheckBox(T.t("c_importdialog.startzeit"))
       dt = QtWidgets.QDateTimeEdit(QtCore.QDateTime.currentDateTime()); dt.setDisplayFormat("dd.MM.yyyy HH:mm:ss")
       dt.setCalendarPopup(True); dt.setEnabled(False)
       cb.toggled.connect(dt.setEnabled)
@@ -287,11 +291,12 @@ class ImportDialog(QtWidgets.QDialog):
       f.addRow(self.cp_start_an, self.cp_start)
       self.cp_intervall = QtWidgets.QDoubleSpinBox(); self.cp_intervall.setRange(0.1, 3600); self.cp_intervall.setValue(5)
       self.cp_intervall.setSuffix(" s")
-      f.addRow("Meßintervall:", self.cp_intervall)
+      f.addRow(T.t("c_importdialog.messintervall"), self.cp_intervall)
       self.cp_richtung = _Kombi()
-      for t, d in (("automatisch erkennen", "auto"), ("nur Laden", "laden"), ("nur Entladen", "entladen")):
+      for t, d in ((T.t("c_importdialog.automatisch_erkennen"), "auto"), (T.t("c_importdialog.laden"), "laden"),
+                   (T.t("c_importdialog.entladen"), "entladen")):
          self.cp_richtung.addItem(t, d)
-      f.addRow("Richtung:", self.cp_richtung)
+      f.addRow(T.t("c_importdialog.richtung"), self.cp_richtung)
       return w
 
    def _seite_logview(self):
@@ -299,7 +304,7 @@ class ImportDialog(QtWidgets.QDialog):
       w = QtWidgets.QWidget(); f = QtWidgets.QFormLayout(w); f.setContentsMargins(0, 0, 0, 0)
       self.lv_start_an, self.lv_start = self._startfeld()
       f.addRow(self.lv_start_an, self.lv_start)
-      f.addRow(QtWidgets.QLabel("Spalten und Einheiten werden aus der Kopfzeile erkannt."))
+      f.addRow(QtWidgets.QLabel(T.t("c_importdialog.spalten_einheiten_aus_kopfzeile")))
       return w
 
    def _seite_csv(self):
@@ -307,35 +312,40 @@ class ImportDialog(QtWidgets.QDialog):
       Settings page for generic CSV: column mapping, units, separator, header lines."""
       w = QtWidgets.QWidget(); g = QtWidgets.QGridLayout(w); g.setContentsMargins(0, 0, 0, 0)
       self.sp = {}
-      for j, (schl, titel) in enumerate((("zeit", "Zeit"), ("spannung", "Spannung"), ("strom", "Strom"),
-                                         ("kapazitaet", "Kapazität"), ("richtung", "Richtung"))):
+      for j, (schl, titel) in enumerate((("zeit", T.KText("detail.zeit")), ("spannung", T.KText("detail.spannung")), ("strom", T.KText("detail.strom")),
+                                         ("kapazitaet", T.KText("c_importdialog.kapazitaet")), ("richtung",
+                                                                                                T.KText("c_importdialog.richtung_2")))):
          cb = _Kombi(); self.sp[schl] = cb
          g.addWidget(QtWidgets.QLabel(titel + ":"), j, 0); g.addWidget(cb, j, 1)
       self.zeit_art = _Kombi()
-      for t, d in (("Sekunden", "sekunden"), ("Minuten", "minuten"), ("hh:mm:ss", "hh:mm:ss"), ("Datum und Uhrzeit", "datum_zeit")):
+      for t, d in ((T.t("c_importdialog.sekunden"), "sekunden"), (T.t("c_importdialog.minuten"), "minuten"),
+                   ("hh:mm:ss", "hh:mm:ss"), (T.t("c_importdialog.datum_uhrzeit"), "datum_zeit")):
          self.zeit_art.addItem(t, d)
       self.u_einheit = _Kombi(); self.u_einheit.addItem("V", 1.0); self.u_einheit.addItem("mV", 0.001)
       self.i_einheit = _Kombi(); self.i_einheit.addItem("A", 1.0); self.i_einheit.addItem("mA", 0.001)
       self.c_einheit = _Kombi(); self.c_einheit.addItem("Ah", 1.0); self.c_einheit.addItem("mAh", 0.001)
       self.vorzeichen = _Kombi()
-      for t, d in (("Laden positiv", "laden_positiv"), ("Entladen positiv", "entladen_positiv"),
-                   ("ohne Vorzeichen (Richtung schätzen)", "ohne")):
+      for t, d in ((T.t("c_importdialog.laden_positiv"), "laden_positiv"), (T.t("c_importdialog.entladen_positiv"), "entladen_positiv"),
+                   (T.t("c_importdialog.ohne_vorzeichen_richtung_schaetzen"), "ohne")):
          self.vorzeichen.addItem(t, d)
       g.addWidget(self.zeit_art, 0, 2); g.addWidget(self.u_einheit, 1, 2); g.addWidget(self.i_einheit, 2, 2)
       g.addWidget(self.vorzeichen, 2, 3); g.addWidget(self.c_einheit, 3, 2)
       self.trenner = _Kombi()
-      for t, d in (("automatisch", None), ("Semikolon ;", ";"), ("Komma ,", ","), ("Tabulator", "\t"), ("Leerzeichen", " ")):
+      for t, d in (("automatisch", None), (T.t("c_importdialog.semikolon"), ";"), (T.t("c_importdialog.komma"), ","),
+                   (T.t("c_importdialog.tabulator"), "\t"), (T.t("c_importdialog.leerzeichen"), " ")):
          self.trenner.addItem(t, d)
       self.dezimal = _Kombi()
-      for t, d in (("automatisch", None), ("Komma ,", ","), ("Punkt .", ".")):
+      for t, d in (("automatisch", None), (T.t("c_importdialog.komma"), ","), (T.t("c_importdialog.punkt"), ".")):
          self.dezimal.addItem(t, d)
       self.kopfzeilen = QtWidgets.QSpinBox(); self.kopfzeilen.setRange(0, 200)
       self.intervall = QtWidgets.QDoubleSpinBox(); self.intervall.setRange(0.1, 3600); self.intervall.setValue(1); self.intervall.setSuffix(" s")
       self.csv_start_an, self.csv_start = self._startfeld()
-      g.addWidget(QtWidgets.QLabel("Trenner:"), 0, 4); g.addWidget(self.trenner, 0, 5)
-      g.addWidget(QtWidgets.QLabel("Dezimalzeichen:"), 1, 4); g.addWidget(self.dezimal, 1, 5)
-      g.addWidget(QtWidgets.QLabel("Kopfzeilen überspringen:"), 2, 4); g.addWidget(self.kopfzeilen, 2, 5)
-      g.addWidget(QtWidgets.QLabel("Abstand ohne Zeitspalte:"), 3, 4); g.addWidget(self.intervall, 3, 5)
+      g.addWidget(QtWidgets.QLabel(T.t("c_importdialog.trenner")), 0, 4); g.addWidget(self.trenner, 0, 5)
+      g.addWidget(QtWidgets.QLabel(T.t("c_importdialog.dezimalzeichen")), 1, 4); g.addWidget(self.dezimal, 1, 5)
+      g.addWidget(QtWidgets.QLabel(T.t("c_importdialog.kopfzeilen_ueberspringen")), 2, 4); g.addWidget(self.kopfzeilen,
+                                                                                                       2, 5)
+      g.addWidget(QtWidgets.QLabel(T.t("c_importdialog.abstand_ohne_zeitspalte")), 3, 4); g.addWidget(self.intervall,
+                                                                                                      3, 5)
       g.addWidget(self.csv_start_an, 4, 4); g.addWidget(self.csv_start, 4, 5)
       g.setColumnStretch(1, 1)
       return w
@@ -343,16 +353,15 @@ class ImportDialog(QtWidgets.QDialog):
    def _seite_amw(self):
       """Hinweisseite für eigene .amw-Dateien. / Info page for own .amw files."""
       w = QtWidgets.QWidget(); f = QtWidgets.QVBoxLayout(w); f.setContentsMargins(0, 0, 0, 0)
-      f.addWidget(QtWidgets.QLabel("Eigene Meßdateien werden unverändert übernommen (Zellen, Nennkapazität und "
-                                   "Ströme stehen schon in der Datei)."))
+      f.addWidget(QtWidgets.QLabel(T.t("c_importdialog.eigene_messdateien_unveraendert_uebernom")))
       return w
 
    # --- Dateien / files
    def _dateien_waehlen(self):
       """Dateiauswahl öffnen und gewählte Dateien in die Liste aufnehmen.
       Open the file picker and add the chosen files to the list."""
-      pfade, _ = QtWidgets.QFileDialog.getOpenFileNames(self, "Meßdateien wählen", arbeitsordner(),
-                                                        "Meßdaten (*.csv *.txt *.amw *.log *.tsv);;Alle Dateien (*)")
+      pfade, _ = QtWidgets.QFileDialog.getOpenFileNames(self, T.t("c_importdialog.messdateien_waehlen"), arbeitsordner(),
+                                                        T.t("c_importdialog.messdaten_csv_txt_amw"))
       for p in pfade:
          self._datei_hinzu(p)
       if pfade:
@@ -393,11 +402,11 @@ class ImportDialog(QtWidgets.QDialog):
       try:
          text, _ = IMP._text_lesen(pfad)
       except Exception as e:
-         self.vorschau.setPlainText(_u("Nicht lesbar: %s") % e); return
+         self.vorschau.setPlainText(_u(T.KText("c_importdialog.lesbar")) % e); return
       self.vorschau.setPlainText("\n".join(text.splitlines()[:25]))
       self.info = IMP.erkennen(pfad)
       fmt = self.info["format"]
-      self.erkannt.setText(_u("erkannt: %s") % _u(FORMATNAMEN.get(fmt, fmt)))
+      self.erkannt.setText(_u(T.KText("c_importdialog.erkannt")) % _u(FORMATNAMEN.get(fmt, fmt)))
       if fmt in ("chargeprofessional", "logview", "csv", "amw"):
          self.format.setze(fmt)
       else:
@@ -414,12 +423,13 @@ class ImportDialog(QtWidgets.QDialog):
       info = self.info or {}
       spalten = info.get("spalten") or []
       for cb in self.sp.values():
-         cb.clear(); cb.addItem("– keine –", None)
+         cb.clear(); cb.addItem(T.t("c_importdialog.keine", "de"), None)
          for j, n in enumerate(spalten):
             cb.addItem("%d: %s" % (j + 1, n), j)
       try:
          z = IMP._logview_spalten(spalten)
       except Exception:
+         _plog.debug("ImportDialog._csv_vorbelegen: Vorbelegung der Spalten", exc_info=True)
          z = {}
       for schl, quelle in (("zeit", "zeit"), ("spannung", "spannung"), ("strom", "strom"),
                            ("kapazitaet", "ladung"), ("richtung", "richtung")):
@@ -461,7 +471,8 @@ class ImportDialog(QtWidgets.QDialog):
    def _akku_waehlen(self):
       """Akku aus der Datenbank wählen lassen. / Let the user pick a battery from the database."""
       from .akkudb import akku_waehlen
-      nr = akku_waehlen(self, "Import", "Messung welchem Akku zuordnen?", self.akku.text().strip())
+      nr = akku_waehlen(self, T.t("c_importdialog.import"), T.t("c_importdialog.messung_welchem_akku_zuordnen"),
+                        self.akku.text().strip())
       if nr:
          self.akku.setText(nr)
          self._akku_vorbelegen()
@@ -472,10 +483,11 @@ class ImportDialog(QtWidgets.QDialog):
       from .akkudb import akku, nummer_belegt
       nr = nummer_belegt(self.akku.text().strip()) if self.akku.text().strip() else None
       if not nr:
-         self.akku_info.setText("nicht erfaßt" if self.akku.text().strip() else ""); return
+         self.akku_info.setText(T.t("c_importdialog.erfasst") if self.akku.text().strip() else ""); return
       a = akku(nr)
       self.akku.setText(nr)
-      self.akku_info.setText(" · ".join(x for x in (a["bezeichnung"], a["vname"]) if x) or "kein Akkutyp")
+      self.akku_info.setText(" · ".join(x for x in (a["bezeichnung"],
+                                                    a["vname"]) if x) or T.t("c_importdialog.kein_akkutyp"))
       self.zellen.setValue(a["zellen"] or 0); self.cnenn.setValue(a["cnenn"] or 0)
       self.ilad.setValue(a["ilad"] or 0); self.ientl.setValue(a["ientl"] or 0)
 
@@ -516,7 +528,7 @@ class ImportDialog(QtWidgets.QDialog):
          reihe, fmt = reihe_lesen(pfad, self.optionen())
          zs = IMP.zusammenfassung(reihe) if reihe.punkte else None
       except Exception as e:
-         self.ergebnis.setHtml("<span style='color:#d22'>%s</span>" % (_u("Fehler: %s") % _u(e))); return
+         self.ergebnis.setHtml("<span style='color:#d22'>%s</span>" % (_u(T.KText("c_importdialog.fehler")) % _u(e))); return
       self.ergebnis.setHtml(self._zusammenfassung_html(os.path.basename(pfad), reihe, zs))
 
    @staticmethod
@@ -524,15 +536,16 @@ class ImportDialog(QtWidgets.QDialog):
       """Kurzbericht einer gelesenen Reihe als HTML. / Short report of a read series as HTML."""
       # Mac-App 0.9.2: jede Teilzeile einzeln übersetzt, Zahlen und Datum je Sprache
       # Mac app 0.9.2: every part translated on its own, numbers and date per language
-      z = ["<b>%s</b>: " % name + _u("Programm %s") % _u(reihe.programm or "?")]
+      z = ["<b>%s</b>: " % name + _u(T.KText("c_importdialog.programm")) % _u(reihe.programm or "?")]
       if reihe.start:
-         z.append(_u(", Beginn %s") % _datum_zeit(reihe.start))
+         z.append(_u(T.KText("c_importdialog.beginn")) % _datum_zeit(reihe.start))
       if zs:
-         z.append(_u(", Dauer %d:%02d h, %d Meßpunkte") % (zs["dauer"] // 3600, zs["dauer"] % 3600 // 60, zs["n"]))
+         z.append(_u(T.KText("c_importdialog.dauer_h_messpunkte")) % (zs["dauer"] // 3600, zs["dauer"] % 3600 // 60,
+                                                                      zs["n"]))
          if zs["geladen"]:
-            z.append(_u(", geladen %s Ah") % _ah(zs["geladen"]))
+            z.append(_u(T.KText("c_importdialog.geladen_ah")) % _ah(zs["geladen"]))
          if zs["entladen"]:
-            z.append(_u(", entladen %s Ah") % _ah(zs["entladen"]))
+            z.append(_u(T.KText("c_importdialog.entladen_ah")) % _ah(zs["entladen"]))
       z.append(".")
       if reihe.hinweise:
          z.append("<ul style='margin:2px 0'>" + "".join("<li>%s</li>" % _u(h) for h in reihe.hinweise) + "</ul>")
@@ -544,7 +557,8 @@ class ImportDialog(QtWidgets.QDialog):
       from .akkudb import nummer_belegt
       nr = nummer_belegt(self.akku.text().strip()) if self.akku.text().strip() else None
       if not nr:
-         QtWidgets.QMessageBox.information(self, "Import", "Bitte zuerst einen erfaßten Akku wählen."); return
+         QtWidgets.QMessageBox.information(self, T.t("c_importdialog.import"),
+                                           T.t("c_importdialog.zuerst_erfassten_akku_waehlen")); return
       if alle:
          pfade = [self.liste.item(i).data(QtCore.Qt.UserRole) for i in range(self.liste.count())]
       else:
@@ -567,8 +581,7 @@ class ImportDialog(QtWidgets.QDialog):
             zeilen.append("<li style='color:#d22'>%s: %s</li>" % (os.path.basename(pfad), _u(e))); continue
          if erg["doppelt"]:
             if QtWidgets.QMessageBox.question(
-                  self, "Import", "%s ist schon als Vorgang bei Akku %s eingetragen (gleicher Kanal und Beginn).\n\n"
-                  "Trotzdem noch einmal bei Akku %s eintragen?" % (os.path.basename(pfad), erg["doppelt"], nr)) \
+                  self, T.t("c_importdialog.import"), T.t("c_importdialog.schon_als_vorgang_akku") % (os.path.basename(pfad), erg["doppelt"], nr)) \
                   == QtWidgets.QMessageBox.Yes:
                from . import akkudb
                akkudb.messung_zuordnen(erg["d"], nr)
@@ -577,20 +590,23 @@ class ImportDialog(QtWidgets.QDialog):
                   os.remove(erg["ziel"])
                except OSError:
                   pass
-               zeilen.append("<li>%s: %s</li>" % (os.path.basename(pfad), _u("übersprungen (schon bei Akku %s)") % erg["doppelt"]))
+               zeilen.append("<li>%s: %s</li>" % (os.path.basename(pfad),
+                                                  _u(T.KText("c_importdialog.uebersprungen_schon_akku")) % erg["doppelt"]))
                continue
          self.importiert += 1
          d = erg["d"]
          # Mac-App 0.9.2: Zeile je Sprache (Dezimalzeichen, Datum, Wörter) / line per language
-         t = "%s → %s: %s, %s" % (os.path.basename(pfad), _u("Akku %s") % nr, _u(d["programm"]), _datum_zeit(d["start"]))
+         t = "%s → %s: %s, %s" % (os.path.basename(pfad), _u(T.KText("c_importdialog.akku_2")) % nr, _u(d["programm"]),
+                                  _datum_zeit(d["start"]))
          if d["entladen"]:
-            t += _u(", entladen %s Ah") % _ah(d["entladen"])
+            t += _u(T.KText("c_importdialog.entladen_ah")) % _ah(d["entladen"])
          if d["geladen"]:
-            t += _u(", geladen %s Ah") % _ah(d["geladen"])
+            t += _u(T.KText("c_importdialog.geladen_ah")) % _ah(d["geladen"])
          if erg["hinweise"]:
             t += " <span style='color:gray'>(%s)</span>" % "; ".join(_u(h) for h in erg["hinweise"])
          zeilen.append("<li>%s</li>" % t)
-      self.ergebnis.setHtml("<b>%s</b><ul style='margin:2px 0'>%s</ul>" % (_u("Import"), "".join(zeilen)))
+      self.ergebnis.setHtml("<b>%s</b><ul style='margin:2px 0'>%s</ul>" % (_u(T.KText("c_importdialog.import")),
+                                                                           "".join(zeilen)))
 
 
 def import_dialog(parent, nummer=None, dateien=None):
@@ -603,7 +619,7 @@ def import_dialog(parent, nummer=None, dateien=None):
 
 def einrichten(alc, menu):
    """Menüpunkt „Messungen importieren …“ anlegen. / Create the menu item "Messungen importieren …"."""
-   a = menu.addAction("Messungen importieren …")
+   a = menu.addAction(T.t("c_importdialog.messungen_importieren"))
    a.setMenuRole(QtGui.QAction.NoRole)
    a.triggered.connect(lambda: import_dialog(alc.ui))
    alc.import_aktion = a

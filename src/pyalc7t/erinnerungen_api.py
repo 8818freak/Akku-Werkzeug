@@ -5,6 +5,9 @@
 # Mac app 0.4.1: due reminders as JSON for /api/v1/erinnerungen – preparation for phone notifications. No Qt, read-only.
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+from . import texte as T
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import datetime
 
 
@@ -19,7 +22,6 @@ def erinnerungen(jetzt=None, mit_bald=True, sprache="de"):
    Jeder Eintrag hat eine stabile id (art:nummer), damit eine App Mitteilungen nicht doppelt zeigt.
    Mac-App 0.9.0: art_name, text und grund in der Sprache des Aufrufers (sprache="de"|"en").
    each entry has a stable id (kind:number) so an app does not notify twice. Texts in the caller's language."""
-   from . import texte as T
    tr = lambda x: T.uebersetzen(x, sprache) if x else ""      # noqa: E731
    jetzt = jetzt or datetime.datetime.now()
    aus = []
@@ -41,17 +43,17 @@ def erinnerungen(jetzt=None, mit_bald=True, sprache="de"):
       for r in rows:
          messen = r["phase"] == "messen"
          aus.append(dict(id="selbstentladung:%s" % r["nummer"], art="selbstentladung",
-                         art_name=tr("Selbstentladungsprüfung"),
+                         art_name=T.t("erinnerung.api_selbstentladung", sprache),
                          nummer=r["nummer"], bezeichnung=r["bezeichnung"] or "", faellig=r["faellig_am"] or None,
                          zustand="faellig" if messen else "laeuft",
-                         text=tr("Wartezeit vorbei – Restkapazität messen" if messen else "Wartezeit läuft")))
+                         text=T.t("erinnerung.api_wartezeit_vorbei" if messen else "erinnerung.api_wartezeit_laeuft", sprache)))
    except Exception:
-      pass
+      _plog.exception("erinnerungen: Selbstentladungsprüfungen fehlen still in der Schnittstelle")
    try:
       from . import lebenslauf as LL
       for nr, bez, grund in LL.alle_vorschlaege(jetzt):
-         aus.append(dict(id="alterung:%s" % nr, art="alterung", art_name=tr("Alterung"), nummer=nr, bezeichnung=bez,
-                         faellig=None, zustand="faellig", text=tr("Ausmustern erwägen"), grund=str(tr(grund))))
+         aus.append(dict(id="alterung:%s" % nr, art="alterung", art_name=T.t("erinnerung.api_alterung", sprache), nummer=nr, bezeichnung=bez,
+                         faellig=None, zustand="faellig", text=T.t("erinnerung.api_ausmustern", sprache), grund=str(tr(grund))))
    except Exception:
-      pass
+      _plog.exception("erinnerungen: Alterungsvorschläge fehlen still")
    return {"stand": _iso(jetzt), "eintraege": aus}

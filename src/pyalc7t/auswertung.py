@@ -7,20 +7,25 @@
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 #
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import datetime
 import json
 import math
 import os
 import threading
 
-X_ARTEN = (("zeit", "Zeit (Minuten)"), ("ladung", "Ladung (mAh)"))
-REIHEN = (("u", "Spannung (V)"), ("i", "Strom (A)"), ("c", "Ladung (mAh)"), ("t", "Temperatur (°C)"))
+X_ARTEN = (("zeit", T.KText("vm093c.x_zeit")), ("ladung", T.KText("w_ausw.y_c")))
+REIHEN = (("u", T.KText("w_ausw.y_u")), ("i", T.KText("w_ausw.y_i")), ("c", T.KText("w_ausw.y_c")), ("t",
+                                                                                                     T.KText("w_ausw.y_t")))
 # Mac-App 0.8.9: berechnete Kurven aus vorhandenen Größen (Funktionsvergleich Punkt 10): Leistung U·I (mit dem Vorzeichen
 # des Stroms), bewegte Energie (Wh, Betrag, trapezförmig) und fortlaufender Innenwiderstands-Schätzwert (mΩ, aus
 # Stromsprüngen; enthält Kontakte und Leitungen, nur ein Anhaltspunkt).
 # 0.8.9: computed curves from existing values: power U·I (signed like the current), energy moved (Wh, absolute) and a
 # running internal-resistance estimate (mΩ, from current steps; includes contacts and leads, only a guide).
-BERECHNET = (("p", "Leistung (W)"), ("e", "Energie (Wh)"), ("ri", "Innenwiderstand, geschätzt (mΩ)"))
+BERECHNET = (("p", T.KText("c_auswertung.leistung_w")), ("e", T.KText("c_auswertung.energie_wh")), ("ri",
+                                                                                                    T.KText("c_auswertung.ri_geschaetzt")))
 ALLE_REIHEN = REIHEN + BERECHNET
 # Grenzen der Ri-Schätzung / limits of the Ri estimate
 RI_DI_MIN_A = 0.05        # kleinster Stromsprung / smallest current step
@@ -58,6 +63,7 @@ def lauf_lesen(pfad):
          if z and z[0] is not None and w is not None:
             temps[int(z[0])] = float(w)
    except Exception:
+      _plog.debug("lauf_lesen: Temperaturkurve fehlt", exc_info=True)
       temps = {}
    tz = sorted(temps)
    punkte, c, vor = [], 0.0, None
@@ -254,15 +260,15 @@ def statistik(lauf, grenzen=None):
       except (TypeError, ValueError):
          return None
    if zahl("u_max") is not None and erg["u_max"] > zahl("u_max"):
-      v.append("Spannung %.3f V über der Grenze %.3f V" % (erg["u_max"], zahl("u_max")))
+      v.append(T.KText("c_auswertung.u_ueber") % (erg["u_max"], zahl("u_max")))
    if zahl("u_min") is not None and erg["u_min"] < zahl("u_min"):
-      v.append("Spannung %.3f V unter der Grenze %.3f V" % (erg["u_min"], zahl("u_min")))
+      v.append(T.KText("c_auswertung.u_unter") % (erg["u_min"], zahl("u_min")))
    if zahl("i_max") is not None and erg["i_max"] > zahl("i_max"):
-      v.append("Strom %.3f A über der Grenze %.3f A" % (erg["i_max"], zahl("i_max")))
+      v.append(T.KText("c_auswertung.i_ueber") % (erg["i_max"], zahl("i_max")))
    if zahl("t_max") is not None and erg["t_max"] is not None and erg["t_max"] > zahl("t_max"):
-      v.append("Temperatur %.1f °C über der Grenze %.1f °C" % (erg["t_max"], zahl("t_max")))
+      v.append(T.KText("c_auswertung.t_ueber") % (erg["t_max"], zahl("t_max")))
    if zahl("dauer_max_h") is not None and dauer > zahl("dauer_max_h") * 3600:
-      v.append("Dauer %.1f h über der Grenze %.1f h" % (dauer / 3600.0, zahl("dauer_max_h")))
+      v.append(T.KText("c_auswertung.dauer_ueber") % (dauer / 3600.0, zahl("dauer_max_h")))
    return erg
 
 
@@ -373,7 +379,7 @@ def vorlage_speichern(name, cfg):
    """Vorlage unter einem Namen speichern (nur bekannte Schlüssel). / saves a preset under a name (known keys only)."""
    name = str(name or "").strip()[:60]
    if not name:
-      raise ValueError("Bitte einen Namen angeben")
+      raise ValueError(T.KText("c_auswertung.name_fehlt"))
    with _LOCK:      # Mac-App 0.9.2: Lesen + Schreiben zusammen / read + write together
       d = vorlagen()
       d[name] = {k: cfg.get(k, v) for k, v in STANDARD_VORLAGE.items()}

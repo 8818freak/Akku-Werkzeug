@@ -8,6 +8,9 @@
 # Druckernamen kommen nur aus lpstat; Befehle laufen ohne Shell. Für Tests: ausfuehren ersetzen (nie echt drucken).
 # printing only on explicit request; printer names only from lpstat; no shell. Tests replace ausfuehren.
 #
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import os
 import queue
 import subprocess
@@ -21,15 +24,15 @@ from . import plattform
 # 0.8.9: texts of the Windows printing in one place (for a later translation)
 TXT_DOKUMENT = "Akku-Etiketten"
 TXT_PROGRAMM = "Mathias Akku-Werkzeug"
-TXT_WIN_UNBEKANNT = "Drucker „%s“ ist unter Windows nicht eingerichtet (bekannt: %s)"
+TXT_WIN_UNBEKANNT = T.KText("c_drucken.win_unbekannt")
 TXT_WIN_KEINER = "keinen"
-TXT_WIN_UNGUELTIG = "Drucker „%s“ läßt sich nicht ansprechen"
-TXT_WIN_FEHLER = "Druck fehlgeschlagen: %s"
-TXT_WIN_ZEIT = "Der Druck wurde nicht rechtzeitig ausgeführt (Programm beschäftigt?)"
-TXT_WIN_KEIN_GUI = "Für den Druck unter Windows fehlt die Qt-Grafik (QGuiApplication)"
-TXT_WIN_GESENDET = "An %s gesendet"
-TXT_WIN_PDF = "Ein fertiges PDF kann unter Windows nicht direkt gedruckt werden – bitte win_etiketten_drucken benutzen"
-TXT_WIN_ROH_FEHLER = "Rohdruck (ZPL) an „%s“ fehlgeschlagen: %s"
+TXT_WIN_UNGUELTIG = T.KText("c_drucken.win_ungueltig")
+TXT_WIN_FEHLER = T.KText("vm093k.da_090")
+TXT_WIN_ZEIT = T.KText("c_drucken.win_zeit")
+TXT_WIN_KEIN_GUI = T.KText("c_drucken.win_kein_gui")
+TXT_WIN_GESENDET = T.KText("vm093k.da_091")
+TXT_WIN_PDF = T.KText("c_drucken.win_pdf")
+TXT_WIN_ROH_FEHLER = T.KText("c_drucken.win_roh_fehler")
 # Toleranz beim Zuordnen der Etikettengröße zu einem Papierformat des Treibers (mm)
 # tolerance when matching the label size to a driver paper size (mm)
 WIN_TOLERANZ_MM = 1.0
@@ -47,7 +50,7 @@ def _ausfuehren_echt(befehl):
       r = subprocess.run(befehl, capture_output=True, text=True, timeout=20)
       return r.returncode, (r.stdout or "") + (r.stderr or "")
    except FileNotFoundError:
-      return 127, "%s nicht gefunden – ist CUPS installiert?" % befehl[0]
+      return 127, T.KText("c_drucken.cups_fehlt") % befehl[0]
    except Exception as e:
       return 1, str(e)
 
@@ -211,12 +214,12 @@ def vorlage_fuer(nummer, drucker_info, vorlage=None):
       if vorlage.startswith("ppd:"):
          vorlage = EB.medium_aus_ppd(vorlage[4:]) or vorlage
       if vorlage not in EB.MEDIEN:
-         raise ValueError("Etikettenvorlage „%s“ unbekannt" % vorlage)
+         raise ValueError(T.KText("vm093k.da_087") % vorlage)
       cfg["medium"] = vorlage
    if cfg["medium"] not in EB.MEDIEN:
-      raise ValueError("Etikettenvorlage „%s“ unbekannt" % cfg["medium"])
+      raise ValueError(T.KText("vm093k.da_087") % cfg["medium"])
    if cfg["bauform"] not in EB.BAUFORMEN:
-      raise ValueError("Bauform „%s“ unbekannt" % cfg["bauform"])
+      raise ValueError(T.KText("vm093k.da_088") % cfg["bauform"])
    return cfg
 
 
@@ -236,9 +239,9 @@ def lp_befehl(drucker, cfg, ppd, pfad, kopien=1):
       m = EB.MEDIEN[cfg["medium"]]
       b, h = m.get("seite") or (m.get("b"), m.get("h"))
       if b and h:
-         befehl += ["-o", "media=Custom.%sx%smm" % (("%.1f" % b).rstrip("0").rstrip("."),
+         befehl += ["-o", T.kennung("media=Custom.%sx%smm") % (("%.1f" % b).rstrip("0").rstrip("."),
                                                     ("%.1f" % h).rstrip("0").rstrip("."))]
-   befehl += ["-o", "fit-to-page=false", pfad]
+   befehl += ["-o", T.kennung("fit-to-page=false"), pfad]
    return befehl
 
 
@@ -250,13 +253,13 @@ def pdf_drucken(pfad, drucker, cfg, kopien=1):
       # Mac-App 0.8.9: ohne QtPdf kein PDF-Druck unter Windows / no PDF printing on Windows without QtPdf
       return dict(ok=False, meldung=TXT_WIN_PDF)
    if drucker not in [d["name"] for d in drucker_liste()]:
-      return dict(ok=False, meldung="Drucker „%s“ ist nicht eingerichtet" % drucker)
+      return dict(ok=False, meldung=T.KText("vm093k.da_089") % drucker)
    med = EB.MEDIEN.get(cfg.get("medium"), {})
    ppd = med.get("ppd") if med.get("seite") else None
    rc, aus = ausfuehren(lp_befehl(drucker, cfg, ppd, pfad, kopien))
    if rc != 0:
-      return dict(ok=False, meldung="Druck fehlgeschlagen: %s" % aus.strip()[:300])
-   return dict(ok=True, meldung="An %s gesendet" % drucker, auftrag=aus.strip())
+      return dict(ok=False, meldung=T.KText("vm093k.da_090") % aus.strip()[:300])
+   return dict(ok=True, meldung=T.KText("vm093k.da_091") % drucker, auftrag=aus.strip())
 
 
 def etikett_drucken(nummern, drucker, vorlage=None, kopien=1, start=0, daten=None, ungerade=None, sofort=False):
@@ -270,14 +273,14 @@ def etikett_drucken(nummern, drucker, vorlage=None, kopien=1, start=0, daten=Non
    from . import etiketten_wahl as EW
    nummern = [str(n).strip() for n in (nummern or []) if str(n).strip()]
    if not nummern:
-      return dict(ok=False, meldung="Keine Akkunummer angegeben")
+      return dict(ok=False, meldung=T.KText("vm093k.da_092"))
    liste = drucker_liste()
    info = next((d for d in liste if d["name"] == drucker), None)
    if info is None and _ist_windows():
       return dict(ok=False, meldung=TXT_WIN_UNBEKANNT % (
          drucker, ", ".join(d["name"] for d in liste) or TXT_WIN_KEINER))
    if info is None:
-      return dict(ok=False, meldung="Drucker „%s“ ist nicht eingerichtet (lpstat kennt: %s)" % (
+      return dict(ok=False, meldung=T.KText("c_drucken.lpstat_kennt") % (
          drucker, ", ".join(d["name"] for d in liste) or "keinen"))
    kopien = max(1, min(50, int(kopien or 1)))
    # je Vorlage ein Auftrag (Akkus verschiedener Bauform → verschiedene Etikettengrößen)
@@ -324,7 +327,7 @@ def etikett_drucken(nummern, drucker, vorlage=None, kopien=1, start=0, daten=Non
                f.write(etiketten_zpl.zpl(nrn, cfg, daten, kopien=kop))
             rc, aus = ausfuehren(["lp", "-d", drucker, "-t", "Akku-Etiketten", "-o", "raw", pfad])
             if rc != 0:
-               return dict(ok=False, meldung="Druck fehlgeschlagen: %s" % aus.strip()[:300], seiten=seiten)
+               return dict(ok=False, meldung=T.KText("vm093k.da_090") % aus.strip()[:300], seiten=seiten)
             seiten += len(nrn) * kop; auftraege.append(aus.strip())
          finally:
             try:
@@ -347,7 +350,7 @@ def etikett_drucken(nummern, drucker, vorlage=None, kopien=1, start=0, daten=Non
             f.write(roh)
          rc, aus = ausfuehren(lp_befehl(drucker, cfg, ppd, pfad))
          if rc != 0:
-            return dict(ok=False, meldung="Druck fehlgeschlagen: %s" % aus.strip()[:300], seiten=seiten)
+            return dict(ok=False, meldung=T.KText("vm093k.da_090") % aus.strip()[:300], seiten=seiten)
          auftraege.append(aus.strip())
       finally:
          try:
@@ -360,12 +363,12 @@ def etikett_drucken(nummern, drucker, vorlage=None, kopien=1, start=0, daten=Non
       if not erg.get("ok"):
          return dict(erg, seiten=seiten + erg.get("seiten", 0))
       seiten += erg.get("seiten", 0); gedruckt += len(gesammelt); gesammelt = []; stand = []
-   text = "%d Etikett(en) an %s gesendet" % (gedruckt, drucker) if gedruckt else "Nichts gedruckt"
+   text = T.KText("c_drucken.gesendet") % (gedruckt, drucker) if gedruckt else T.KText("c_drucken.nichts")
    offen = [x for x in stand if x["wartend"]]
    if offen:
       # „1 von 2 gesammelt – jetzt drucken oder weiter sammeln“ / "1 of 2 collected – print now or keep collecting"
       text = (text + "; " if gedruckt else "") + "; ".join(
-         "%d von %d gesammelt – jetzt drucken oder weiter sammeln" % (x["wartend"], x["plaetze"]) for x in offen)
+         T.KText("c_drucken.gesammelt") % (x["wartend"], x["plaetze"]) for x in offen)
    return dict(ok=True, meldung=text, seiten=seiten, auftrag="; ".join(a for a in auftraege if a),
                gesammelt=len(gesammelt), warteschlange=EW.anzahl(), stand=stand)
 
@@ -377,10 +380,10 @@ def warteschlange_drucken(drucker):
    from . import etiketten_pdf
    from . import etiketten_wahl as EW
    if drucker not in [d["name"] for d in drucker_liste()]:
-      return dict(ok=False, meldung="Drucker „%s“ ist nicht eingerichtet" % drucker)
+      return dict(ok=False, meldung=T.KText("vm093k.da_089") % drucker)
    gruppen = EW.entnehmen()
    if not gruppen:
-      return dict(ok=True, meldung="Die Warteschlange ist leer", seiten=0)
+      return dict(ok=True, meldung=T.KText("vm093k.da_093"), seiten=0)
    seiten = 0; offen = list(gruppen)
    for g in gruppen:
       cfg, druck, _orig = g
@@ -405,9 +408,9 @@ def warteschlange_drucken(drucker):
             pass
       if rc != 0:
          EW.zurueckstellen(offen)
-         return dict(ok=False, meldung="Druck fehlgeschlagen: %s" % aus.strip()[:300], seiten=seiten)
+         return dict(ok=False, meldung=T.KText("vm093k.da_090") % aus.strip()[:300], seiten=seiten)
       seiten += n; offen.remove(g)
-   return dict(ok=True, meldung="Warteschlange gedruckt (%d Seite(n))" % seiten, seiten=seiten)
+   return dict(ok=True, meldung=T.KText("vm093k.da_094") % seiten, seiten=seiten)
 
 
 # --------------------------------------------------------------------------- Windows (0.8.9)
@@ -506,7 +509,7 @@ class _Druckfaden(object):
       self.schlange = queue.Queue()
       self.bereit = threading.Event()
       self.fehler = None
-      self.faden = threading.Thread(target=self._lauf, name="Etikettendruck", daemon=True)
+      self.faden = threading.Thread(target=self._lauf, name=T.kennung("Etikettendruck"), daemon=True)
       self.faden.start()
       self.bereit.wait(WIN_FRIST_LISTE)
 
@@ -569,6 +572,7 @@ def _win_drucker_liste():
          try:
             modell = P.printerInfo(n).makeAndModel() or ""
          except Exception:
+            _plog.debug("_win_drucker_liste.arbeit: Druckerdaten optional je Drucker", exc_info=True)
             modell = ""
          profil = profil_raten(n) or profil_raten(modell)
          gross = (n + " " + modell).lower()
@@ -578,6 +582,7 @@ def _win_drucker_liste():
    try:
       return _im_qt_faden(arbeit, WIN_FRIST_LISTE)
    except Exception:
+      _plog.warning("_win_drucker_liste: Druckerliste leer ohne Ursache", exc_info=True)
       return []
 
 
@@ -599,7 +604,7 @@ def _win_seiten(drucker):
          if g.id() == QtGui.QPageSize.A4:
             aus.append("A4")
          elif g.id() == QtGui.QPageSize.Letter:
-            aus.append("Letter")
+            aus.append(T.kennung("Letter"))
          else:
             s = g.size(QtGui.QPageSize.Millimeter)
             aus.append("%sx%smm" % (_mm(s.width()), _mm(s.height())))
@@ -607,6 +612,7 @@ def _win_seiten(drucker):
    try:
       return _im_qt_faden(arbeit, WIN_FRIST_LISTE)
    except Exception:
+      _plog.warning("_win_seiten: Seitenformate leer ohne Ursache", exc_info=True)
       return []
 
 

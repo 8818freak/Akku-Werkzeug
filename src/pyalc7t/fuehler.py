@@ -14,6 +14,8 @@ import json
 import os
 import threading
 
+from . import texte as T
+
 W1_PFAD = "/sys/bus/w1/devices"         # Tests setzen einen eigenen Ordner / tests use their own folder
 TAKT_S = 30
 RUECK_K = 2.0
@@ -110,7 +112,7 @@ def mqtt_deuten(nutzlast):
       except ValueError:
          pass
       d = json.loads(s)
-      for k in ("temperature", "temperatur", "temp", "value", "Temperature"):
+      for k in ("temperature", "temperatur", "temp", "value", T.kennung("Temperature")):
          if isinstance(d, dict) and k in d:
             return float(d[k])
    except (ValueError, TypeError, UnicodeDecodeError):
@@ -139,7 +141,7 @@ class Abfrage(object):
             self.mqtt.abo_dazu(t, lambda n, t=t: self.wert("mqtt:" + t, mqtt_deuten(n), "MQTT"))
       if self.cfg.get("temper") or self.cfg.get("ds18b20"):
          self._lauf.clear()
-         self._faden = threading.Thread(target=self._schleife, name="Fühler", daemon=True)
+         self._faden = threading.Thread(target=self._schleife, name=T.kennung("Fühler"), daemon=True)
          self._faden.start()
 
    def stoppen(self):
@@ -186,7 +188,7 @@ class Abfrage(object):
          self.ueber.add(sid)
          from . import meldungen
          wo = (" (%s)" % zu) if zu else ""
-         meldungen.melden("warnung", "Temperaturfühler %s%s: %.1f °C über der Grenze %.1f °C" % (
+         meldungen.melden("warnung", T.t("c_fuehler.ueber_grenze", "de") % (
             sid.split(":", 1)[-1], wo, temp, grenze), geraet=zu.split("/")[0] if zu else "")
       elif temp < grenze - RUECK_K and sid in self.ueber:
          self.ueber.discard(sid)
@@ -228,5 +230,5 @@ def temperaturzeile(sek, geraet=None, fuehler_c=None):
    z = "# Temperatur: %06d Akku %s Trafo %s Kühlkörper %s" % (int(sek), f(geraet.get("akku")), f(geraet.get("trafo")),
                                                              f(geraet.get("kuehler")))
    if fuehler_c is not None:
-      z += " Fühler %s" % f(fuehler_c)
+      z += T.kennung(" Fühler %s") % f(fuehler_c)    # Meßdatei-Format / measurement file format
    return z + "\n"

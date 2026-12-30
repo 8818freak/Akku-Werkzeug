@@ -21,6 +21,9 @@
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
+from .alcconfig import AlcConfigError as _AlcConfigError
 import hashlib
 import json
 import locale
@@ -43,6 +46,7 @@ _K = None              # dict: schluessel → {sprache: text} / key → {languag
 _UE = None             # dict: sprache → {deutsch: text} (Übersetzungen) / language → {German: text}
 _U = None              # = _UE["en"] (bisheriger Name, Tests) / former name
 _MUSTER = None         # sprache → [(regex, Vorlage, platzhalter)] für %-Texte / for %-texts
+_INDEX = None          # sprache → _Vorauswahl der Muster (Mac-App 0.9.3.1) / pre-selection of the patterns
 _HERKUNFT = None       # (sprache, schluessel) → Dateiname / (language, key) → file name
 _DOPPELT = None        # [(schluessel, datei1, datei2)]
 _INFO = None           # sprache → {code, name, name_de, name_en, dezimal, datum, rueckfall}
@@ -86,7 +90,7 @@ def sprachwahl_beschriftung(eigen=""):
 def _laden():
    """Lädt einmalig alle Sprachordner (unter Sperre, da mehrere Threads Texte holen) und merkt Doppelte.
    loads all language folders once (under a lock, as several threads fetch texts) and notes duplicates."""
-   global _K, _U, _UE, _MUSTER, _HERKUNFT, _DOPPELT, _INFO
+   global _K, _U, _UE, _MUSTER, _INDEX, _HERKUNFT, _DOPPELT, _INFO
    with _LOCK:
       if _K is not None:
          return
@@ -143,17 +147,22 @@ def _laden():
          for code, w in texte_.items():
             if code != "de":
                ue[code].setdefault(de, w)
-      muster = {}
+      muster, index = {}, {}
       for code, u in ue.items():
          m_ = []
          for de, w in u.items():
             if "%" in de:
                rx, n_pl = _muster(de)
                if rx is not None and n_pl:
-                  m_.append((rx, w, n_pl))
+                  m_.append((rx, w, n_pl, _raender(de)))
+         # Vorrang: längstes Regex-Muster zuerst, bei gleicher Länge Katalogreihenfolge (stabile Sortierung).
+         # precedence: longest regex pattern first, equal length in catalogue order (stable sort).
          m_.sort(key=lambda m: -len(m[0].pattern))
-         muster[code] = m_
-      _K, _UE, _U, _MUSTER, _HERKUNFT, _DOPPELT, _INFO = k, ue, ue["en"], muster, herkunft, doppelt, info
+         index[code] = _Vorauswahl([m[3] for m in m_])
+         muster[code] = [m[:3] for m in m_]
+      _K, _UE, _U, _MUSTER, _INDEX, _HERKUNFT, _DOPPELT, _INFO = \
+         k, ue, ue["en"], muster, index, herkunft, doppelt, info
+      _kandidaten_cache.clear()
 
 
 _RE_PL = re.compile(r"%(?:\([a-z_]+\))?[-+0#]*\d*(?:\.\d+)?[sdif]|%%")
@@ -180,6 +189,139 @@ def _muster(de):
       return re.compile("^" + "".join(teile) + "$", re.S), n
    except re.error:
       return None, 0
+
+
+# DE: Mac-App 0.9.3.1 (Leistung): Vorauswahl der %-Muster. Bisher lief jeder nicht exakt bekannte Text (und jedes
+#     Stück einer zerlegten Zeile) nacheinander durch alle rund 1400 Regex-Muster – etwa 0,6 ms je Treffer und
+#     3 ms je Fehltreffer, bei jeder Qt-Beschriftung und Logbuchzeile. Ein Muster kann nur passen, wenn der Text mit
+#     seinem festen Anfang (Text vor dem ersten Platzhalter) beginnt und mit seinem festen Ende aufhört (wegen „$“
+#     auch vor einem einzelnen Zeilenende am Schluß). Die Muster werden deshalb nach den ersten bzw. (bei leerem
+#     Anfang) letzten Zeichen in Fächer einsortiert; geprüft werden nur die Kandidaten aus den passenden Fächern, und
+#     zwar in der bisherigen Reihenfolge (Index in _MUSTER). Da kein ausgelassenes Muster hätte passen können, ist
+#     das Ergebnis gleich (tests/test_texte_leistung0931.py vergleicht mit dem vollen Durchlauf, _VORAUSWAHL=False).
+# EN: 0.9.3.1 (performance): pre-selection of the %-patterns. Before, every text not known exactly (and every piece
+#     of a split line) went through all ~1400 regex patterns one after another. A pattern can only match if the
+#     text starts with its fixed head (text before the first placeholder) and ends with its fixed tail (because of
+#     "$" also before one final line end). The patterns are therefore filed into buckets by their first or (with an
+#     empty head) last characters; only the candidates from the matching buckets are tried, in the previous order
+#     (index in _MUSTER). As no skipped pattern could have matched, the result is the same.
+_VORAUSWAHL = True     # False = alle Muster prüfen (Vergleichstest) / False = try all patterns (comparison test)
+_kandidaten_cache = {}
+_KANDIDATEN_MAX = 8192
+
+
+def _raender(de):
+   """(fester Anfang, festes Ende, längstes festes Mittelstück) einer %-Vorlage, „%%“ als „%“.
+   (fixed head, fixed tail, longest fixed middle piece) of a %-template, "%%" as "%"."""
+   stuecke, jetzt, pos = [], [], 0
+   for m in _RE_PL.finditer(de):
+      jetzt.append(de[pos:m.start()])
+      if m.group(0) == "%%":
+         jetzt.append("%")
+      else:
+         stuecke.append("".join(jetzt))
+         jetzt = []
+      pos = m.end()
+   jetzt.append(de[pos:])
+   stuecke.append("".join(jetzt))
+   return stuecke[0], stuecke[-1], max(stuecke[1:-1] or [""], key=len)
+
+
+_FACH = 3              # Zeichen des ersten Fachs / characters of the first bucket level
+
+
+def _faecher(texte):
+   """{(Länge, Text): [i]} → zweistufig: kurze Texte (< _FACH) je Länge, lange nach den ersten _FACH Zeichen,
+   darunter je Länge. / two levels: short texts per length, long ones by their first _FACH characters, then per
+   length."""
+   kurz, lang = {}, {}
+   for i, x in texte:
+      if len(x) < _FACH:
+         kurz.setdefault(len(x), {}).setdefault(x, []).append(i)
+      else:
+         lang.setdefault(x[:_FACH], {}).setdefault(len(x), {}).setdefault(x, []).append(i)
+   return sorted(kurz.items()), {k: sorted(v.items()) for k, v in lang.items()}
+
+
+def _suchen(faecher, text, c):
+   """Alle Einträge, deren Text ein Anfang von „text“ ist, an c anhängen. / append all entries whose text is a
+   prefix of "text" to c."""
+   kurz, lang = faecher
+   n = len(text)
+   for laenge, d in kurz:
+      if laenge > n:
+         break
+      x = d.get(text[:laenge])
+      if x:
+         c.extend(x)
+   if n >= _FACH:
+      for laenge, d in lang.get(text[:_FACH], ()):
+         if laenge > n:
+            break
+         x = d.get(text[:laenge])
+         if x:
+            c.extend(x)
+
+
+class _Vorauswahl(object):
+   """Fächer der Muster einer Sprache: nach festem Anfang, bei leerem Anfang nach festem Ende (umgedreht), sonst
+   „immer prüfen“; danach Filter auf Ende und längstes Mittelstück.
+   pattern buckets of one language: by fixed head, with an empty head by fixed tail (reversed), else "always try";
+   then a filter on tail and longest middle piece."""
+   __slots__ = ("anfang", "ende", "immer", "rest")
+
+   def __init__(self, raender):
+      anf, end, self.immer, self.rest = [], [], [], []
+      for i, (a, e, mitte) in enumerate(raender):
+         self.rest.append((e, mitte))
+         if a:
+            anf.append((i, a))
+         elif e:
+            end.append((i, e[::-1]))
+         else:
+            self.immer.append(i)
+      self.anfang, self.ende = _faecher(anf), _faecher(end)
+      # „immer“-Muster nach Mittelstück gruppiert: ein Substring-Test je verschiedenem Mittelstück
+      # "always" patterns grouped by middle piece: one substring test per distinct middle piece
+      gruppen = {}
+      for i in self.immer:
+         gruppen.setdefault(self.rest[i][1], []).append(i)
+      self.immer = list(gruppen.items())
+
+   def kandidaten(self, text):
+      """Indizes der Muster, die passen könnten, aufsteigend (= bisherige Reihenfolge).
+      indices of the patterns that could match, ascending (= previous order)."""
+      c = []
+      _suchen(self.anfang, text, c)
+      # „$“ passt auch vor einem einzelnen Zeilenende am Schluß / "$" also matches before one final line end
+      t2 = text[:-1] if text.endswith("\n") else None
+      _suchen(self.ende, text[::-1], c)
+      if t2 is not None:
+         _suchen(self.ende, t2[::-1], c)
+      rest = self.rest
+      if t2 is None:
+         c = [i for i in c if text.endswith(rest[i][0]) and rest[i][1] in text]
+      else:
+         c = [i for i in c if (text.endswith(rest[i][0]) or t2.endswith(rest[i][0])) and rest[i][1] in text]
+      for mitte, liste in self.immer:                # festes Ende leer / empty fixed tail
+         if mitte in text:
+            c.extend(liste)
+      return tuple(sorted(set(c)))
+
+
+def _kandidaten(text, code):
+   """Vorauswahl mit kleinem Zwischenspeicher (rein vom Katalog abhängig). / pre-selection with a small cache."""
+   if not _VORAUSWAHL:
+      return range(len(_MUSTER.get(code, ())))
+   schl = (code, text)
+   c = _kandidaten_cache.get(schl)
+   if c is None:
+      vw = _INDEX.get(code)
+      c = vw.kandidaten(text) if vw is not None else ()
+      if len(_kandidaten_cache) >= _KANDIDATEN_MAX:
+         _kandidaten_cache.clear()
+      _kandidaten_cache[schl] = c
+   return c
 
 
 def neu_laden():
@@ -299,8 +441,8 @@ def einstellung_setzen(wert):
       ALCCONFIG.put("pyalc7t", "sprache", wert)
       try:
          ALCCONFIG.save()
-      except Exception:
-         pass
+      except (_AlcConfigError, AttributeError):
+         _plog.debug("einstellung_setzen", exc_info=True)
    except Exception:
       pass
    return wert
@@ -346,6 +488,15 @@ def t(schluessel, sprache_=None, **werte):
    if not p:
       return _format(schluessel, werte)
    return _format(_text(p, s), werte)
+
+
+def kennung(wert):
+   """Mac-App 0.9.3.1: markiert ein (deutsches) Wort als gespeicherten Bezeichner – Datenbankwert, Dateiformat,
+   Geräteprotokoll –, nicht als Anzeigetext; gibt den Wert unverändert zurück. Angezeigt wird so ein Wert nur über
+   einen Katalogschlüssel (tests/test_keine_texte0931.py, Doku/Texte_Konvention_0931.md).
+   0.9.3.1: marks a (German) word as a stored identifier – database value, file format, device protocol – not as a
+   display text; returns the value unchanged. Such a value is shown only through a catalogue key."""
+   return wert
 
 
 def beide(schluessel, **werte):
@@ -428,7 +579,9 @@ def ueber(text, code, tiefe=0):
          w = None if w2 is None else " – " + w2
       if w is not None:
          return PROGRAMMNAME + w
-   for rx, vorlage, _n in _MUSTER.get(code, ()):
+   muster = _MUSTER.get(code, ())
+   for i in _kandidaten(text, code):
+      rx, vorlage, _n = muster[i]
       m = rx.match(text)
       # Mac-App 0.9.3: eine Zeile „Teil · Teil“ nicht von einem Muster ohne „·“ verschlucken lassen (sonst landet
       # der Rest ungeteilt in einem Platzhalter) – das übernimmt die Stückübersetzung unten.
@@ -605,7 +758,7 @@ def programm_en(name):
    English program name ("Entladen" → "Discharge", not "Discharged") or None."""
    try:
       from .api_texte import PROGRAMME_EN
-   except Exception:
+   except ImportError:
       return None
    return PROGRAMME_EN.get(name)
 

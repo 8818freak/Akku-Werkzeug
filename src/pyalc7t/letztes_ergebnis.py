@@ -15,6 +15,8 @@ import json
 import os
 import threading
 
+from . import texte as T
+
 from .alccore import AKSTAT_AKKU_ANG, AKSTAT_AKKU_LEER, AKSTAT_AKKU_VOLL, AKSTAT_FEHLER, AKSTAT_KEIN_AKKU, \
    KSTAT_AKTIV, KSTAT_INAKTIV, dict_akku_status
 
@@ -47,13 +49,13 @@ def ende_ergebnis(kanstatus, akstatus, eigener_stopp=False, cgr=False, igr=False
    (window, web page, API, pilot, care) switched the channel off itself; otherwise "ended by the device" – the device
    reports "connected" after its own end as well."""
    if cgr:
-      return "Abbruch: Kapazitätsgrenze"
+      return T.t("vm093e.abbruch_grenze", "de")
    if igr:
-      return "Abbruch: %s zu hoch" % (igr_richtung or "Strom")
+      return T.t("vm093e.abbruch_hoch", "de") % (igr_richtung or T.t("detail.strom", "de"))
    if umgestellt is not None:
-      return "am Gerät umgestellt auf %s" % umgestellt
+      return T.t("vm093e.umgestellt", "de") % umgestellt
    if kanstatus == KSTAT_INAKTIV and akstatus == AKSTAT_AKKU_ANG:
-      return "von Hand beendet" if eigener_stopp else "vom Gerät beendet"
+      return T.t("vm093e.von_hand", "de") if eigener_stopp else T.t("vm093h.vom_geraet", "de")
    return dict_akku_status.get(akstatus, "beendet")
 
 
@@ -157,7 +159,6 @@ def anzeige(schl, kanstatus, akstatus, sprache=None):
    s = schluessel_aus(e.get("ergebnis")) if e else None
    if s is None:
       return None
-   from . import texte as T
    art, code, _ampel = ARTEN[s]
    return s, art, code, T.t("ergebnis." + s, sprache)
 
@@ -171,7 +172,6 @@ def feld_setzen(kd, schl, kanstatus, akstatus):
    aligns the snapshot's channel entry with the tile (same text and colour kind as in the window): device full/empty
    → "full"/"empty"; "no battery" → "no battery"; otherwise ready → result of the last run. The numeric statuscode
    stays the device's (notifications, MQTT, pilot)."""
-   from . import texte as T
    code = int(kd.get("statuscode") or 0)
    if code == 5 and akstatus in (AKSTAT_AKKU_VOLL, AKSTAT_AKKU_LEER):
       s = "zustand_voll" if akstatus == AKSTAT_AKKU_VOLL else "zustand_leer"

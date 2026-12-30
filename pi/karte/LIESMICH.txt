@@ -1,0 +1,90 @@
+Mathias Akku-Werkzeug – Raspberry Pi: Karte vorbereiten (Ordner „Akku-Werkzeug-Pi“)
+====================================================================================
+English below.
+
+Was man braucht
+- Raspberry Pi 3 B oder neuer, SD-Karte ab 8 GB, LAN-Kabel, gutes Netzteil.
+- Den offiziellen Raspberry Pi Imager: https://www.raspberrypi.com/software/
+- Python braucht man NICHT.
+
+So geht es
+1. Raspberry Pi Imager starten. Gerät wählen. Betriebssystem: „Raspberry Pi OS (other)“ →
+   „Raspberry Pi OS Lite (64-bit)“. SD-Karte wählen.
+2. Anpassungen setzen (empfohlen, für den Betrieb ohne Bildschirm nötig):
+   - Rechnername: akkuwerkzeug
+   - Benutzername und Kennwort: frei wählbar (für SSH und Notfälle, nicht für die Webseite)
+   - Zeitzone und Tastatur nach Wunsch; WLAN nur, wenn kein LAN-Kabel geht
+   - SSH: nur einschalten, wenn man es braucht
+   - Raspberry Pi Connect: aus lassen
+3. Schreiben. Danach die Karte aus dem Rechner ziehen und wieder einstecken.
+   Es erscheint das Laufwerk „bootfs“.
+4. Starter doppelklicken:
+   - Mac:     „Auf Pi-Karte kopieren.command“ (verweigert macOS das Öffnen: Systemeinstellungen →
+              Datenschutz & Sicherheit → „Dennoch öffnen“)
+   - Windows: „Auf Pi-Karte kopieren.bat“ (bei der SmartScreen-Warnung: „Weitere Informationen“ → „Trotzdem ausführen“;
+              erscheint statt dessen „Datei öffnen – Sicherheitswarnung“: „Ausführen“)
+   Der Starter kopiert den Ordner „akkuwerkzeug“ auf „bootfs“, prüft die Prüfsummen und trägt den Aufruf der
+   Ersteinrichtung in die Datei user-data ein. Die Angaben aus dem Imager bleiben erhalten
+   (Sicherung: user-data.vor-akkuwerkzeug).
+5. Karte auswerfen, in den Pi stecken, LAN-Kabel und Strom anschließen.
+   Fünf bis zehn Minuten warten. Dann im Browser: http://akkuwerkzeug.local:8657/
+   Dort das Paßwort für die Webseite festlegen.
+
+Von Hand (ohne Starter)
+1. Den Ordner „akkuwerkzeug“ (aus diesem Ordner) auf das Laufwerk „bootfs“ kopieren.
+2. Die Datei „user-data“ auf „bootfs“ mit einem Texteditor öffnen (TextEdit: Format → In reinen Text umwandeln;
+   Windows: Editor). Gibt es eine Zeile „runcmd:“, darunter am Ende der Liste diese Zeile mit derselben Einrückung
+   wie die anderen Einträge anfügen; sonst am Ende der Datei beide Zeilen anfügen:
+       runcmd:
+         - [ bash, /boot/firmware/akkuwerkzeug/erststart.sh ]
+   Nur Leerzeichen verwenden, keine Tabulatoren.
+3. Wurde im Imager nichts angepaßt (Datei enthält nur Kommentare), statt dessen
+   akkuwerkzeug/user-data.akkuwerkzeug nach „bootfs“ kopieren und in „user-data“ umbenennen.
+
+Wenn etwas nicht klappt
+- Auf „bootfs“ im Ordner „akkuwerkzeug“ stehen nach dem ersten Start ERGEBNIS.txt und erststart.log.
+- Ausführlich: Handbuch „Einrichtung und Verwaltung“, Kapitel 3 „Raspberry Pi“.
+
+-------------------------------------------------------------------------------------------------------------------
+Mathias Akku-Werkzeug (Mathias' battery tool) – Raspberry Pi: prepare the card (folder "Akku-Werkzeug-Pi")
+
+What you need
+- Raspberry Pi 3 B or newer, SD card of 8 GB or more, LAN cable, a good power supply.
+- The official Raspberry Pi Imager: https://www.raspberrypi.com/software/
+- You do NOT need Python.
+
+How it works
+1. Start Raspberry Pi Imager. Choose the device. Operating system: "Raspberry Pi OS (other)" →
+   "Raspberry Pi OS Lite (64-bit)". Choose the SD card.
+2. Set the customisation (recommended, needed for operation without a screen):
+   - host name: akkuwerkzeug
+   - user name and password: your choice (for SSH and emergencies, not for the web page)
+   - time zone and keyboard as you like; Wi-Fi only if a LAN cable is not possible
+   - SSH: only switch on if you need it
+   - Raspberry Pi Connect: leave off
+3. Write. Then pull the card out of the computer and insert it again. The drive "bootfs" appears.
+4. Double-click the starter:
+   - Mac:     "Auf Pi-Karte kopieren.command" (if macOS refuses to open it: System Settings →
+              Privacy & Security → "Open Anyway")
+   - Windows: "Auf Pi-Karte kopieren.bat" (at the SmartScreen warning: "More info" → "Run anyway"; if
+              "Open File – Security Warning" appears instead: "Run")
+   The starter copies the folder "akkuwerkzeug" to "bootfs", verifies the checksums and adds the first-boot call
+   to the file user-data. The Imager settings are kept (backup: user-data.vor-akkuwerkzeug).
+5. Eject the card, insert it into the Pi, connect LAN cable and power.
+   Wait five to ten minutes. Then in the browser: http://akkuwerkzeug.local:8657/
+   Set the password for the web page there.
+
+By hand (without the starter)
+1. Copy the folder "akkuwerkzeug" (from this folder) to the drive "bootfs".
+2. Open the file "user-data" on "bootfs" in a text editor (TextEdit: Format → Make Plain Text; Windows: Notepad).
+   If there is a line "runcmd:", add this line at the end of its list with the same indentation as the other
+   entries; otherwise add both lines at the end of the file:
+       runcmd:
+         - [ bash, /boot/firmware/akkuwerkzeug/erststart.sh ]
+   Use spaces only, no tabs.
+3. If nothing was customised in the Imager (the file holds only comments), copy
+   akkuwerkzeug/user-data.akkuwerkzeug to "bootfs" instead and rename it to "user-data".
+
+If something goes wrong
+- After the first start, ERGEBNIS.txt and erststart.log are in the folder "akkuwerkzeug" on "bootfs".
+- In detail: manual "Einrichtung und Verwaltung" (setup and administration), chapter 3 "Raspberry Pi".

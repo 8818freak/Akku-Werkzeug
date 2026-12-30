@@ -60,6 +60,13 @@ stoppen_frage = "Stoppen – Kanal {kanal}?"
 # ---------------------------------------------------------------------------------------------------------------------
 # Einrichtung / setup
 [w_einr]
+# 0.9.3.1 (Pi-Test): Modell ohne Vorauswahl, Token verdeckt / model without preselection, token masked
+modell_waehlen = "Modell wählen …"
+modell_fehlt = "Bitte bei jeder Zeile mit Anschluß ein Modell wählen (oder die Zeile mit ✕ entfernen)."
+token_anzeigen = "Anzeigen"
+token_verbergen = "Verbergen"
+token_kopieren = "Kopieren"
+token_kopiert = "Kopiert."
 titel = "Einrichtung"
 willkommen = "Willkommen"
 willkommen_text = "Bitte zuerst den ersten Benutzer (Verwalter) anlegen. Vorher läßt sich nichts anderes einstellen. Die Einrichtung ist nur aus dem Heimnetz erreichbar; der Dienst geht dabei nicht ins Internet. Weitere Benutzer mit eigenen Rechten lassen sich danach unter „Benutzer“ anlegen."
@@ -208,7 +215,7 @@ besitzer_optional = "Besitzer (optional)"
 warteschlange = "Etikett-Warteschlange"
 jetzt_drucken = "Jetzt drucken"
 leeren = "Leeren"
-nv_besser = "Am besten wäre {titel} ({programm}, etwa {dauer}), aber das Gerät ist nicht verbunden."
+nv_besser = "Am besten wäre {titel} ({programm}, etwa {dauer}), aber das Gerät ist aus (nicht verbunden)."
 belegt_besser = "Am besten wäre {titel}, aber belegt."
 belegt_besser_rest = "Am besten wäre {titel}, aber belegt – frei in etwa {dauer}."
 kein_verbundener = "Zur Zeit ist kein verbundener Kanal passend frei."

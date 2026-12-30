@@ -14,21 +14,26 @@
 #   folgenden Schritte mit der erwarteten Kapazität C_erw.  Alles in drei Fassungen:
 #   kurz (lo), typisch (typ), lang (hi) – daraus werden Spannen.
 #
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import datetime
 import math
 import statistics
+
+from . import texte as T
 
 # Programme (wie alccore)
 P_LADEN, P_ENTLADEN, P_ENTL_LADEN, P_TEST, P_ZYKLISCH, P_AUFFRISCHEN = 0, 1, 2, 3, 4, 5
 P_WARTUNG, P_FORMIEREN = 7, 8          # Mac-App 3.2.1: ALC 8xxx
 FOLGE = {P_LADEN: "L", P_ENTLADEN: "E", P_ENTL_LADEN: "EL", P_TEST: "LEL", P_AUFFRISCHEN: "PELEL",
          P_WARTUNG: "LW"}
-NAME = {P_LADEN: "Laden", P_ENTLADEN: "Entladen", P_ENTL_LADEN: "Entladen/Laden", P_TEST: "Test",
-        P_ZYKLISCH: "Zyklisch", P_AUFFRISCHEN: "Auffrischen", P_WARTUNG: "Wartung", P_FORMIEREN: "Formieren"}
+# Mac-App 0.9.3.1: Namen aus dem Katalog (deutsch wie bisher, Anzeige über _tr) / names from the catalogue (German)
+NAME = {P_LADEN: T.t("c_restzeit.p_laden", "de"), P_ENTLADEN: T.t("c_restzeit.p_entladen", "de"), P_ENTL_LADEN: T.t("c_restzeit.p_entl_laden", "de"), P_TEST: T.t("vm093e.prog_test", "de"),
+        P_ZYKLISCH: T.t("c_restzeit.p_zyklisch", "de"), P_AUFFRISCHEN: T.t("c_restzeit.p_auffrischen", "de"), P_WARTUNG: T.t("c_restzeit.p_wartung", "de"), P_FORMIEREN: T.t("c_restzeit.p_formieren", "de")}
 # Schritte: E entladen, L laden, P Impulse, F Formierladung (Formierstrom, Faktor 1,6),
 # S auf Lagerspannung bringen (Lithium/NiZn, Wartung FW 2.08), W Wartung/Erhaltung (offen bis zur Entnahme)
-SCHRITTNAME = {"E": "Entladen", "L": "Laden", "P": "Impulse", "F": "Formierladung", "S": "Lagerspannung",
-               "W": "Wartung (bis zur Entnahme)"}
+SCHRITTNAME = {"E": T.t("c_restzeit.p_entladen", "de"), "L": T.t("c_restzeit.p_laden", "de"), "P": T.t("vm093e.rz_impulse", "de"), "F": T.t("vm093e.rz_formierladung", "de"),
+               "S": T.t("c_restzeit.s_lagerspannung", "de"), "W": T.t("vm093e.rz_wartung_entnahme", "de")}
 SOC_NACH = {"E": 0.0, "L": 1.0, "P": 0.5, "F": 1.0, "S": 0.5, "W": 1.0}
 FORMIER_FAKTOR = 1.6          # Formierladung: 160 % der Kapazität mit kleinem Strom (übliche Regel C/10 · 16 h)
 
@@ -65,8 +70,8 @@ BLEI_I_ENDE = 0.10            # Ladeende bei Strom < 10 % des Ladestroms (Annahm
 SCHRITT_PAUSE = 60            # Sekunden zwischen zwei Schritten (Umschalten), ohne Verlauf
 PFLEGE_PAUSE = 120            # Sekunden zwischen zwei Pflege-Programmen (Programmieren + Start)
 IMPULS_DAUER = (60, 300, 900)  # Auffrischen: Prüfung + Impulse
-CHEMIE_NAME = {"nimh": "NiMH", "lsd": "NiMH (LSD)", "nicd": "NiCd", "blei": "Blei", "liion": "Li-Ion 4,1 V",
-               "lipo": "Li-Po 4,2 V", "li435": "Li-4,35 V", "lifepo4": "LiFePO4", "nizn": "NiZn"}
+CHEMIE_NAME = {"nimh": "NiMH", "lsd": T.t("c_restzeit.c_lsd", "de"), "nicd": "NiCd", "blei": T.t("c_restzeit.c_blei", "de"), "liion": T.t("vm093e.rz_li41", "de"),
+               "lipo": T.t("vm093e.rz_li42", "de"), "li435": T.t("vm093e.rz_li435", "de"), "lifepo4": "LiFePO4", "nizn": "NiZn"}
 SELBSTENTLADUNG = {"nimh": 0.008, "lsd": 0.001, "nicd": 0.005, "blei": 0.0012}   # Anteil je Tag
 
 
@@ -262,9 +267,8 @@ def schaetzen(lage, jetzt=None):
    jetzt = jetzt or datetime.datetime.now()
    L = lage
    if L.get("erhaltung"):
-      return dict(zustand="erhaltung", zeile1=_tr("Erhaltungsladung – fertig"), zeile2="",   # 0.9.3: Sprache / language
-                  tooltip=_tr("Das Gerät hat das Ladeende erkannt und hält den Akku mit kleinem Strom voll. "
-                              "Der Akku kann jederzeit entnommen werden."))
+      return dict(zustand="erhaltung", zeile1=_tr(T.t("vm093e.rz_erhaltung", "de")), zeile2="",   # 0.9.3: Sprache / language
+                  tooltip=_tr(T.t("vm093e.rz_erhaltung_tip", "de")))
    chemie = L.get("chemie", "nimh")
    fam = _familie(chemie)
    zellen = max(L.get("zellen") or 1, 1)
@@ -281,29 +285,29 @@ def schaetzen(lage, jetzt=None):
       c_erw = c_mess
       alt = L.get("c_gemessen_tage")
       c_spanne = (0.85 if (alt or 0) > 180 else 0.92, 1.0, 1.05)
-      basis.append("Kapazität: zuletzt gemessen %s Ah%s" % (_z(c_mess, 2), (" (vor %d Tagen)" % alt) if alt is not None else ""))
+      basis.append(T.t("vm093e.rz_kap_gemessen", "de") % (_z(c_mess, 2), (T.t("vm093e.rz_vor_tagen", "de") % alt) if alt is not None else ""))
    elif c_nenn:
       faktor = L.get("gesundheit_faktor") or 1.0
       c_erw = c_nenn * faktor
       c_spanne = (0.7, 1.0, 1.05)
-      basis.append("Kapazität: Nennkapazität %s Ah%s (noch nie gemessen)" % (
-         _z(c_nenn, 2), (" × %s (Gesundheit)" % _z(faktor, 2)) if faktor != 1.0 else ""))
+      basis.append(T.t("vm093e.rz_kap_nenn", "de") % (
+         _z(c_nenn, 2), (T.t("vm093e.rz_gesundheit", "de") % _z(faktor, 2)) if faktor != 1.0 else ""))
    else:
       return dict(zustand=None, zeile1="", zeile2="", tooltip="")
    c_rate = ilad / max(c_erw, 0.05)
    f_typ = ladefaktor(chemie, c_rate)
    if kal.get("f_lad"):
       f = (max(1.0, kal["f_lad"] - 0.08), kal["f_lad"], kal["f_lad"] + 0.08)
-      basis.append("Ladefaktor %s aus %d früheren Ladungen (Tabelle: %s)" % (_z(kal["f_lad"], 2), kal.get("n_f", 0), _z(f_typ, 2)))
+      basis.append(T.t("vm093e.rz_ladefaktor_frueher", "de") % (_z(kal["f_lad"], 2), kal.get("n_f", 0), _z(f_typ, 2)))
    else:
       f = (max(1.0, f_typ - 0.15), f_typ, f_typ + 0.1)
-      basis.append("Ladefaktor %s (%s, %s C)" % (_z(f_typ, 2), CHEMIE_NAME.get(chemie, chemie), _z(c_rate, 2)))
+      basis.append(T.t("vm093e.rz_ladefaktor_tabelle", "de") % (_z(f_typ, 2), CHEMIE_NAME.get(chemie, chemie), _z(c_rate, 2)))
    k_l = kal.get("k_lad") or 1.0
    k_e = kal.get("k_entl") or 1.0
    pause = kal.get("pause") if kal.get("pause") is not None else (
       L["pause_s"] + 30 if L.get("pause_s") is not None else SCHRITT_PAUSE)     # Gerätepause (8xxx) + Umschalten
    if kal.get("n"):
-      basis.append("Verlauf: %d frühere Läufe (%d mit diesem Programm), Zeitfaktor Laden %s / Entladen %s" % (
+      basis.append(T.t("vm093e.rz_verlauf", "de") % (
          kal["n"], kal.get("n_gleich", 0), _z(k_l, 2), _z(k_e, 2)))
    # Ladegrenze der App: Laden wird bei 120 % der Nennkapazität abgebrochen (außer Auffrischen)
    lade_grenze = (L.get("cnenn") or 0) * 1.2 if prog != P_AUFFRISCHEN and L.get("cnenn") else None
@@ -322,14 +326,13 @@ def schaetzen(lage, jetzt=None):
       gewinn = (caps[-1] - caps[-2]) / caps[-2] if len(caps) >= 2 and caps[-2] > 0 else None
       if aktuell == "L" and gewinn is not None and gewinn < ZYKLUS_SCHWELLE:
          zyk = [j, j, j]
-         zyklus_info = "letzter Zyklus (+%d %%)" % round(100 * gewinn)
+         zyklus_info = T.t("c_restzeit.letzter_zyklus", "de") % round(100 * gewinn)
       else:
          mindest = j + 1 if (aktuell == "L" and gewinn is not None) else max(j, 2)
          zyk = [max(zyk[0], mindest), max(zyk[1], mindest), max(zyk[2], mindest + 1)]
-         zyklus_info = "Zyklus %d/≈%d" % (max(j, 1), zyk[1])
-         annahmen.append("Zyklisch: ca. %d Zyklen angenommen (%d–%d)%s; das Gerät hört auf, wenn die Kapazität "
-                         "nicht mehr steigt (hier: Gewinn unter %s %%)" % (
-                            zyk[1], zyk[0], zyk[2], " nach früheren Läufen" if kal.get("zyklen") else "",
+         zyklus_info = T.t("c_restzeit.zyklus_n", "de") % (max(j, 1), zyk[1])
+         annahmen.append(T.t("vm093e.rz_zyklen", "de") % (
+                            zyk[1], zyk[0], zyk[2], T.t("vm093e.rz_frueher", "de") if kal.get("zyklen") else "",
                             _z(100 * ZYKLUS_SCHWELLE, 1)))
 
    # DE: Mac-App 0.9.3 (Windows-Test, Einfach-Seite „noch etwa 58:46 h“ statt 2:20 h): Direkt nach dem Start steigt
@@ -358,7 +361,7 @@ def schaetzen(lage, jetzt=None):
       ermitteln = True
 
    ergebnisse = []
-   schrittname = SCHRITTNAME.get(aktuell or "", "Start")
+   schrittname = SCHRITTNAME.get(aktuell or "", T.t("knopf.start", "de"))
    ober_schritt = ober_gesamt = offen = False
    schritt_hinweis = ""
    for s, szen in enumerate(("lo", "typ", "hi")):
@@ -389,12 +392,12 @@ def schaetzen(lage, jetzt=None):
          t = rest / i * 3600 * k_e
          if rest <= 0.0 and s != 0:
             t = (600, 1200)[s - 1]
-            schritt_hinweis = "mehr entnommen als erwartet – Ende kann jederzeit kommen"
+            schritt_hinweis = T.t("vm093e.rz_mehr_entnommen", "de")
          # Knie der Entladekurve: Spannung fällt steil Richtung Entladeschluß
          knie = _knie_sek(L.get("verlauf") or [], zellen, chemie)
          if knie is not None:
             t = min(t, knie * (0.6, 1.0, 1.5)[s])
-            schritt_hinweis = "Spannung fällt steil – Entladeschluß naht"
+            schritt_hinweis = T.t("vm093e.rz_steil", "de")
          t_schritt = t
          soc_nach = 0.0
          c = max(c, centl)              # mehr entnommen als erwartet → größere Kapazität für die Folgeschritte
@@ -407,7 +410,7 @@ def schaetzen(lage, jetzt=None):
             if soc is None and fam == "nickel":
                soc = soc_aus_spannung((L.get("u_ladebeginn") or 0) / zellen)
                if soc:
-                  annahmen.append("Ladezustand aus der Spannung bei Ladebeginn grob geschätzt (%d–%d %%)" % (
+                  annahmen.append(T.t("vm093e.rz_soc_spannung", "de") % (
                      round(100 * soc[0]), round(100 * soc[2])))
             if soc:
                fill = c * (1 - soc[(2, 1, 0)[s]])
@@ -419,7 +422,7 @@ def schaetzen(lage, jetzt=None):
             t = _blei_rest(L, fill, ff, ilad, i, clad, s, chemie)
             if t is None:
                offen = True
-               schritt_hinweis = "Konstantspannungsphase – Dauer schwer schätzbar"
+               schritt_hinweis = T.t("vm093e.rz_cv", "de")
                t = (1800, 3600, 4 * 3600)[s]
          else:
             need = ff * fill
@@ -429,7 +432,7 @@ def schaetzen(lage, jetzt=None):
             t = rest / i * 3600 * k_l
             if rest <= 0.0 and s != 0:
                t = (300, 1200)[s - 1]
-               schritt_hinweis = "mehr eingeladen als erwartet – Ladeende (−ΔU) kann jederzeit kommen"
+               schritt_hinweis = T.t("vm093e.rz_mehr_geladen", "de")
          t_schritt = t
          soc_nach = 1.0
       elif art == "P":
@@ -446,7 +449,7 @@ def schaetzen(lage, jetzt=None):
       erster = True
       t_vorher = 0.0
       if s == 1:
-         schritte_typ = ([(SCHRITTNAME.get(art, art) + " (läuft)", t_schritt)] if aktuell else [])
+         schritte_typ = ([(T.t("c_restzeit.laeuft", "de") % SCHRITTNAME.get(art, art), t_schritt)] if aktuell else [])
       for art2 in folge[pos + 1:]:
          if not erster or aktuell:
             t_rest += pause
@@ -477,11 +480,10 @@ def schaetzen(lage, jetzt=None):
       s_gesamt = tuple(a + b for a, b in zip(s_gesamt, w))
       if warte.get("obergrenze"):
          ober_gesamt = True
-      annahmen.append("wartet auf Kanal %d: dessen Restzeit (%s, ohne evtl. folgende Pflege-Programme) ist eingerechnet – Kanal 1 und 2 "
-                      "arbeiten nacheinander" % (warte["kanal"], dauer_text(w)))
+      annahmen.append(T.t("vm093e.rz_wartet", "de") % (warte["kanal"], dauer_text(w)))
    folge, pos = typ[2], typ[3]
    if not aktuell:
-      schrittname = "wartet" if warte else "Start"
+      schrittname = T.t("c_restzeit.wartet", "de") if warte else T.t("knopf.start", "de")
    fertig = tuple(jetzt + datetime.timedelta(seconds=x) for x in s_gesamt)
 
    # --- Texte
@@ -489,10 +491,9 @@ def schaetzen(lage, jetzt=None):
    if zyklus_info:
       extra.append(zyklus_info)
    elif len(folge) > 1 and aktuell:
-      from . import texte as _T                  # Mac-App 0.9.1
-      extra.append(_T.t("restzeit.schritt", nr=pos + 1, von=len(folge)))
+      extra.append(T.t("restzeit.schritt", nr=pos + 1, von=len(folge)))
    if L.get("pflege_rest"):
-      extra.append("+%d Pflege" % len(L["pflege_rest"]))
+      extra.append(T.t("c_restzeit.plus_pflege", "de") % len(L["pflege_rest"]))
    meta = dict(schritt=schrittname, aktuell=aktuell, offen=offen, ober_schritt=ober_schritt,
                ober_gesamt=ober_gesamt or (ober_schritt and pos == len(folge) - 1),
                wartet=(warte["kanal"] if warte else None), extra=extra,
@@ -500,17 +501,17 @@ def schaetzen(lage, jetzt=None):
                ermitteln=ermitteln)
    z1, z2 = texte(meta, s_schritt, s_gesamt, jetzt)
 
-   tip = ["<b>Restzeit – Schätzung</b>",
-          "Programm %s: %s" % (NAME.get(prog, "?"), " → ".join(SCHRITTNAME[a] for a in folge)),
-          ("Laufender Schritt: %s, %s" % (schrittname, dauer_text(s_schritt, ober_schritt, offen=offen))) if aktuell
-          else "Programm hat noch nicht begonnen – Schätzung ab Programmanfang",
-          "Gesamt: %s – %s (typisch %s)" % (_hm(s_gesamt[0]), _hm(s_gesamt[2]), _hm(s_gesamt[1]))]
+   tip = [T.t("vm093e.rz_titel", "de"),
+          T.t("vm093e.rz_programm", "de") % (NAME.get(prog, "?"), " → ".join(SCHRITTNAME[a] for a in folge)),
+          (T.t("vm093e.rz_schritt", "de") % (schrittname, dauer_text(s_schritt, ober_schritt, offen=offen))) if aktuell
+          else T.t("vm093e.rz_nicht_begonnen", "de"),
+          T.t("vm093e.rz_gesamt", "de") % (_hm(s_gesamt[0]), _hm(s_gesamt[2]), _hm(s_gesamt[1]))]
    if schritte_typ:
       # Mac-App 0.9.3: Vorspann und Schrittnamen gleich in der Programmsprache / prefix and step names in the language
-      tip.append(_tr("Schritte (typisch, ohne Pausen von je ca. %s): ") % _hm(pause) + " · ".join(
+      tip.append(_tr(T.t("vm093e.rz_schritte", "de")) % _hm(pause) + " · ".join(
          ("%s %s" % (_tr(n), _hm(t))) if t > 0 else _tr(n) for n, t in schritte_typ))
    if "W" in folge:
-      tip.append("Wartung: danach hält das Gerät den Akku bis zur Entnahme – das ist in der Gesamtzeit nicht enthalten")
+      tip.append(T.t("vm093e.rz_wartung", "de"))
    if schritt_hinweis:
       tip.append("<i>%s</i>" % schritt_hinweis)
    if L.get("soc_quelle"):
@@ -519,12 +520,11 @@ def schaetzen(lage, jetzt=None):
       annahmen.insert(0, L["leistung_hinweis"])
    tip += basis + annahmen
    if L.get("pflege_rest"):
-      tip.append("Pflegekette: danach noch %s (je ca. 2 min zum Umprogrammieren)" % " → ".join(
+      tip.append(T.t("vm093e.rz_pflegekette", "de") % " → ".join(
          NAME.get(p, "?") for p in L["pflege_rest"]))
    if ober_schritt or ober_gesamt:
-      tip.append("Ladezustand beim Start unbekannt → nur Obergrenze (≤) bzw. Spanne")
-   tip.append("<span style='color:gray'>Ende über −ΔU bzw. Entladeschluß bestimmt das Gerät selbst; "
-              "schwache Zellen werden früher voll/leer.</span>")
+      tip.append(T.t("vm093e.rz_soc_unbekannt", "de"))
+   tip.append(T.t("vm093e.rz_ende", "de"))
    return dict(zustand="laeuft", schritt=schrittname, schritte=schritte_typ, s_schritt=s_schritt, s_gesamt=s_gesamt,
                obergrenze_schritt=ober_schritt, obergrenze_gesamt=ober_gesamt, offen_gesamt=offen,
                fertig=fertig, pos=pos, meta=meta, zeile1=z1, zeile2=z2, hinweis=schritt_hinweis,
@@ -673,6 +673,7 @@ def _dezimal():
       from . import texte as T
       return T._sprachwert(T.sprache(), "dezimal", ",")
    except Exception:
+      _plog.debug("_dezimal: Sprachwert", exc_info=True)
       return ","
 
 
@@ -682,6 +683,7 @@ def _ca(text):
       from .texte import uebersetzen as _ue
       return _ue("ca. %s") % text
    except Exception:
+      _plog.debug("_ca: Übersetzung", exc_info=True)
       return "ca. %s" % text
 
 
@@ -794,7 +796,7 @@ def _laeufe_aus_db(nummer, limit=12):
       try:
          gesamt = (datetime.datetime.strptime(r["ende"], "%Y-%m-%d %H:%M") -
                    datetime.datetime.strptime(r["start"], "%Y-%m-%d %H:%M")).total_seconds()
-      except Exception:
+      except (ValueError, TypeError, IndexError):
          pass
       phasen = []
       d = GES.amw_lesen(r["messdatei"]) if r["messdatei"] else None
@@ -850,6 +852,7 @@ def kalibrierung_fuer_akku(nummer, programm_name):
       _kal_cache[nummer] = (schl, time.monotonic(), kal, time.monotonic())
       return kal
    except Exception:
+      _plog.debug("kalibrierung_fuer_akku: Kalibrierung leer", exc_info=True)
       return {}
 
 
@@ -876,6 +879,7 @@ def lage_aus_kanal(k, mit_warten=True):
          info = akkudb.kachel_info(nr)
          a = akkudb.akku(nr)
       except Exception:
+         _plog.debug("lage_aus_kanal: Kachelinfo, im Takt", exc_info=True)
          info = None
    chemie = chemie_art(k.AKTyp if a is None or a["akkutyp"] is None else a["akkutyp"],
                        (a["chemie"] if a is not None else "") or "", bool(a["lsd"]) if a is not None and a["lsd"] else False)
@@ -892,7 +896,7 @@ def lage_aus_kanal(k, mit_warten=True):
          lage["c_gemessen_tage"] = (datetime.datetime.now() - am).days
       except Exception:
          pass
-   aufz = getattr(k, "Aufz", False)
+   aufz = getattr(k, T.kennung("Aufz"), False)
    if aufz and abs(k.IMess) > 0.005:
       lage["richtung"] = "L" if k.IRichtg == STRR_LADEN else ("E" if k.IRichtg == STRR_ENTLADEN else None)
    elif aufz and getattr(k, "ph_liste", None) is not None and k.IRichtg in (STRR_LADEN, STRR_ENTLADEN):
@@ -950,9 +954,8 @@ def lage_aus_kanal(k, mit_warten=True):
          # nur, wenn der letzte Vorgang vor diesem Programm endete (Aufzeichnungsbeginn danach)
          if soc:
             lage["soc_start"] = soc
-            lage["soc_quelle"] = "Ladezustand beim Start aus dem letzten Vorgang (%s vor %d Tagen) – falls der Akku " \
-                                 "inzwischen benutzt wurde, stimmt das nicht" % (
-                                    "„voll“" if kal["letzter"][0] == "voll" else "„leer“", round(kal["letzter"][1]))
+            lage["soc_quelle"] = T.t("vm093e.rz_soc_vorgang", "de") % (
+               T.t("vm093e.rz_voll", "de") if kal["letzter"][0] == "voll" else T.t("vm093e.rz_leer", "de"), round(kal["letzter"][1]))
    if info and info.get("bewertung") and info["bewertung"][0] >= 3 and not lage.get("c_gemessen"):
       lage["gesundheit_faktor"] = 0.8
    try:
@@ -961,13 +964,13 @@ def lage_aus_kanal(k, mit_warten=True):
       if d and (not nr or d.get("nummer") == nr):
          lage["pflege_rest"] = list(d["kette"][d["schritt"] + 1:])
    except Exception:
-      pass
+      _plog.debug("lage_aus_kanal: Pflegerest, im Takt", exc_info=True)
    # Kanal 1/2: wartet dieser Kanal auf den Nachbarn?
    paar = None
    try:
       paar = k.alc7t.commobject.endstufen_paar(k.kanalnummer)   # Mac-App 3.0: nur ALC 7000 / only ALC 7000
    except Exception:
-      pass
+      _plog.debug("lage_aus_kanal: Endstufenpaar, im Takt", exc_info=True)
    if mit_warten and paar:
       try:
          andere = k.alc7t.kanaele[paar]
@@ -981,7 +984,7 @@ def lage_aus_kanal(k, mit_warten=True):
                   lage["richtung"] = None
                   lage["phasen"] = list(getattr(k, "ph_liste", None) or []) if aufz else []
       except Exception:
-         pass
+         _plog.debug("lage_aus_kanal: Wartezeit auf Nachbarkanal, im Takt", exc_info=True)
    return lage
 
 
@@ -1004,6 +1007,7 @@ def leistung_frei(k):
             belegt += abs(float(o.UMess or 0) * float(o.IMess or 0))
       return max(0.0, g["va"] - belegt), g
    except Exception:
+      _plog.debug("leistung_frei: Leistungsbudget unbekannt", exc_info=True)
       return None
 
 
@@ -1019,8 +1023,7 @@ def _leistung_kappen(k, lage):
    imax = frei / u
    if imax < lage["ilad"] - 1e-6:
       lage["ilad"] = max(imax, 0.005)
-      lage["leistung_hinweis"] = ("Kanal %s teilen sich %s VA Ladeleistung – neben den ladenden Nachbarn bleiben etwa "
-                                  "%s A; die Schätzung rechnet damit" % (
+      lage["leistung_hinweis"] = (T.t("vm093e.rz_leistung", "de") % (
                                      "+".join(str(x) for x in g["kanaele"]), _z(g["va"], 0), _z(imax, 2)))
 
 
@@ -1058,15 +1061,15 @@ def vorab_text(e):
    # EN: Mac app 0.9.2: pieces in the program language (translation table; without catalogue it stays German)
    try:
       from .texte import uebersetzen as _ue
-   except Exception:
+   except ImportError:
       _ue = lambda x: x
    t = _ue("ca. %s") % _kurz(typ)
    if e.get("obergrenze_gesamt"):
-      t += _ue(" (höchstens %s, Ladezustand unbekannt)") % _kurz(hi)
+      t += _ue(T.t("c_restzeit.hoechstens", "de")) % _kurz(hi)
    elif hi - lo > max(600, 0.15 * typ):
       t += " (%s–%s)" % (_kurz(lo), _kurz(hi))
    if e.get("offen_gesamt"):
-      t += _ue(", Ende offen")
+      t += _ue(T.t("c_restzeit.ende_offen", "de"))
    return t
 
 
@@ -1076,7 +1079,7 @@ def fuer_kanal_vorab(k, jetzt=None):
    from .alccore import KSTAT_AKTIV, STAT_ENABLED
    if getattr(k, "status", None) != STAT_ENABLED or getattr(k, "KanStatus", None) == KSTAT_AKTIV:
       return None
-   if not getattr(k, "CNenn", 0) or getattr(k, "Progr", None) is None:
+   if not getattr(k, "CNenn", 0) or getattr(k, T.kennung("Progr"), None) is None:
       return None
    from .alccore import AKSTAT_AKKU_ANG
    if getattr(k, "AkStatus", None) != AKSTAT_AKKU_ANG and not (getattr(k, "akku_nr", "") or ""):
@@ -1089,7 +1092,7 @@ def fuer_kanal_vorab(k, jetzt=None):
          a = akkudb.akku(nr)
          ch_text = (a["chemie"] if a is not None else "") or ""
       except Exception:
-         pass
+         _plog.debug("fuer_kanal_vorab: Chemie des Akkus", exc_info=True)
    lage = dict(prog=k.Progr, chemie=chemie_art(k.AKTyp, ch_text), zellen=k.AnzZellen or 1, ilad=k.ILad,
                ientl=k.IEntl, cnenn=k.CNenn)
    _zusatz(k, lage)
@@ -1113,6 +1116,7 @@ def _tr(text):
       from . import texte as _T
       return _T.uebersetzen(text)
    except Exception:
+      _plog.debug("_tr: Übersetzung", exc_info=True)
       return text
 
 

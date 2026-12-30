@@ -245,6 +245,33 @@ Copy-Item -LiteralPath (Join-Path $Projekt 'werkzeuge\paket_pruefen.py') -Destin
 Copy-Item -LiteralPath (Join-Path $Projekt 'werkzeuge\handbuch_fassung.py') -Destination $Quelle -Force
 $global:LASTEXITCODE = 0
 
+# Mac-App 0.9.3.1 (vierter Windows-Test): Kopie über die Freigabe Datei für Datei mit SHA-256 gegenprüfen. Frisch
+# geänderte Dateien kamen schon mit Nullbytes am Ende an (gleiche Größe und Zeit) – dann einmal neu kopieren, sonst Abbruch.
+# 0.9.3.1 (fourth Windows test): verify the copy over the share file by file with SHA-256. Freshly changed files arrived
+# with trailing zero bytes (same size and time) – then copy once more, otherwise stop.
+$srcProjekt = Join-Path $Projekt 'src'
+$srcQuelle = Join-Path $Quelle 'src'
+$abweichend = @()
+foreach ($f in Get-ChildItem -LiteralPath $srcQuelle -Recurse -File) {
+    $rel = $f.FullName.Substring($srcQuelle.Length).TrimStart('\')
+    $orig = Join-Path $srcProjekt $rel
+    if (-not (Test-Path -LiteralPath $orig)) { continue }
+    if ((Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $orig -Algorithm SHA256).Hash) {
+        Start-Sleep -Seconds 2
+        Copy-Item -LiteralPath $orig -Destination $f.FullName -Force
+        if ((Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $orig -Algorithm SHA256).Hash) {
+            $abweichend += $rel
+        } else {
+            Schreibe ('Neu kopiert (Prüfsumme stimmte erst nicht): ' + $rel) 'Yellow'
+        }
+    }
+}
+if ($abweichend.Count -gt 0) {
+    Abbruch ('Kopie über die Freigabe fehlerhaft (Prüfsumme weicht ab): ' + ($abweichend -join ', ')) @(
+        'Ein paar Sekunden warten (die Dateien wurden eben erst geändert), dann bauen.bat noch einmal starten.')
+}
+Schreibe 'Kopie der Quellen mit SHA-256 gegengeprüft: in Ordnung.' 'Green'
+
 # --------------------------------------------------------------------------- 4. venv + Pakete / packages
 Abschnitt 'Python-Umgebung (venv) und Pakete'
 $Venv = Join-Path $Arbeitsordner 'venv'
@@ -413,6 +440,14 @@ if (-not $OhneProbe) {
         }
     }
     if ($probeOk) { $Probe = 'in Ordnung' } else { $Probe = 'MIT FEHLERN (siehe oben)' }
+}
+
+# Mac-App 0.9.3.1 (vierter Windows-Test): mit fehlerhafter Kurzprobe kein Ergebnis und kein ZIP ablegen
+# 0.9.3.1 (fourth Windows test): with a failed quick test, store no result and no ZIP
+if (-not $OhneProbe -and $Probe -ne 'in Ordnung') {
+    Abbruch ('Kurzprobe nicht in Ordnung – kein Ergebnis und kein ZIP abgelegt.') @(
+        'Die Meldungen der Kurzprobe oben lesen (Probeordner: ' + (Join-Path $Arbeitsordner 'probe') + ').',
+        'Nach der Behebung bauen.bat noch einmal starten.')
 }
 
 # --------------------------------------------------------------------------- 7. Ergebnis / result

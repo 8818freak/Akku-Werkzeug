@@ -16,6 +16,9 @@ EN: Cells without a positive nub reach the recessed positive contact of some cha
     contact hint when the device reports "no battery"; for all other batteries nothing changes.
 """
 
+from . import texte as T
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 MARKE = "FT"          # kleines Kennzeichen in Listen und auf Etiketten / small mark in lists and on labels
 
 
@@ -32,7 +35,7 @@ def _wert(x):
       return 1
    if s in ("0", "false", "nein", "no", "aus", "off"):
       return 0
-   raise ValueError("flachkopf: „%s“ ungültig (ja/nein/erben)" % x)
+   raise ValueError(T.t("c_flachkopf.flachkopf_ungueltig_ja_nein_erben", "de") % x)
 
 
 def eingabe(x):
@@ -85,6 +88,7 @@ def ist(nummer, frisch=False):
       from .akkudb import akku
       w = von_zeile(akku(str(nummer)))
    except Exception:
+      _plog.exception("ist: Flachkopf-Kennzeichen gilt bei Fehler als „nein“ (sicherheitsrelevant)")
       w = False
    _CACHE[str(nummer)] = (jetzt, w)
    return w
@@ -106,11 +110,11 @@ def api_felder(r):
 def akku_setzen(nummer, wert, wer="", c=None):
    """Merkmal am Akku setzen (None = wie Akkutyp); Änderung kommt ins Logbuch (deutsch, wie alle Logbuchtexte).
    set the attribute on a battery (None = like type); the change is logged (German, like all log texts)."""
-   from . import akkudb, texte as T
+   from . import akkudb
    w = _wert(wert)
    alt = akkudb.akku(nummer)
    if alt is None:
-      raise ValueError("Akku unbekannt")
+      raise ValueError(T.t("c_api_texte.akku_unbekannt", "de"))
    vorher = _feld(alt, "flachkopf")
    vorher = None if vorher is None or str(vorher) == "" else int(vorher)
    if vorher == w:
@@ -129,7 +133,6 @@ def akku_setzen(nummer, wert, wer="", c=None):
 
 def hinweis(sprache_=None):
    """Der Kontakt-Hinweis (Magnet/Messing-Aufsatz, nicht auflöten). / the contact hint (magnet/brass cap, no solder)."""
-   from . import texte as T
    return T.t("flachkopf.hinweis", sprache_)
 
 
@@ -138,7 +141,6 @@ def einlegen_hinweis(akku_nr, sprache_=None):
    0.9.3: hint for the charging pilot at the step "insert the battery" – only for flat-top batteries, else ""."""
    if not akku_nr or not ist(akku_nr):
       return ""
-   from . import texte as T
    return T.t("flachkopf.einlegen", sprache_)
 
 
@@ -164,6 +166,7 @@ def kanal_feld(k, verbunden=True):
          getattr(k, "KanStatus", None) == KSTAT_AKTIV or bool(getattr(k, "start_abgelehnt", "")))
       return kanal_hinweis(getattr(k, "akku_nr", "") or getattr(k, "akku_anzeige", ""), kein)
    except Exception:
+      _plog.exception("kanal_feld: Flachkopf-Warnhinweis entfällt still (sicherheitsrelevant)")
       return ""
 
 
@@ -181,17 +184,17 @@ def melden(text_de, akku_nr, geraet="", kanal=None):
    if not (akku_nr and ist(akku_nr)):
       return False
    try:
-      from . import meldungen as MZ, texte as T
+      from . import meldungen as MZ
       en = T.uebersetzen(text_de, "en")
       en = "%s %s" % (en if en != text_de else text_de, hinweis("en"))
       MZ.melden("fehler", "%s %s" % (text_de, hinweis("de")), akku=str(akku_nr), geraet=geraet, kanal=kanal,
                 text_en=en)
       return True
    except Exception:
+      _plog.exception("melden: Flachkopf-Meldung wird nicht zugestellt")
       return False
 
 
 def name_schnellvorlage(name, sprache_=None):
    """„… Flachkopf“ an einen Vorlagennamen hängen. / append "… flat top" to a template name."""
-   from . import texte as T
    return T.t("flachkopf.vorlage_name", sprache_, name=name)

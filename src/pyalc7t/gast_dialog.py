@@ -7,6 +7,10 @@
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 #
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
+from .alcconfig import AlcConfigError as _AlcConfigError
 import datetime
 
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -23,16 +27,16 @@ class GastAnlegen(QtWidgets.QDialog):
       """Baut das Formular auf. / builds the form."""
       super().__init__(parent)
       self.setObjectName("gast_anlegen")
-      self.setWindowTitle("Gastakku anlegen")
+      self.setWindowTitle(T.t("c_gast_dialog.anlegen_titel"))
       self.nummer = None
       lay = QtWidgets.QVBoxLayout(self)
-      t = QtWidgets.QLabel("Nächste Nummer: <b>%s</b>. Gastakkus zählen nicht in eigene Statistiken und Fälligkeiten."
+      t = QtWidgets.QLabel(T.t("c_gast_dialog.naechste_nummer")
                            % G.naechste_nummer())
       t.setWordWrap(True)
       lay.addWidget(t)
       form = QtWidgets.QFormLayout()
-      self.aus_vorlage = QtWidgets.QRadioButton("aus einem Akkutyp (Vorlage)")
-      self.von_hand = QtWidgets.QRadioButton("Typ, Zellen und Kapazität angeben")
+      self.aus_vorlage = QtWidgets.QRadioButton(T.t("c_gast_dialog.aus_akkutyp_vorlage"))
+      self.von_hand = QtWidgets.QRadioButton(T.t("c_gast_dialog.typ_zellen_kapazitaet_angeben"))
       self.vorlage = QtWidgets.QComboBox()
       from .akkudb import vorlagen
       for v in vorlagen():
@@ -51,18 +55,18 @@ class GastAnlegen(QtWidgets.QDialog):
       self.cnenn = QtWidgets.QDoubleSpinBox(); self.cnenn.setRange(0.01, 500); self.cnenn.setDecimals(3)
       self.cnenn.setValue(2.0); self.cnenn.setSuffix(" Ah")
       form.addRow(self.aus_vorlage)
-      form.addRow("Akkutyp:", self.vorlage)
+      form.addRow(T.t("c_gast_dialog.akkutyp"), self.vorlage)
       form.addRow(self.von_hand)
       hz = QtWidgets.QHBoxLayout()
-      hz.addWidget(self.typ); hz.addWidget(QtWidgets.QLabel("Zellen")); hz.addWidget(self.zellen)
-      hz.addWidget(QtWidgets.QLabel("Kapazität")); hz.addWidget(self.cnenn)
+      hz.addWidget(self.typ); hz.addWidget(QtWidgets.QLabel(T.t("detail.zellen"))); hz.addWidget(self.zellen)
+      hz.addWidget(QtWidgets.QLabel(T.t("c_gast_dialog.kapazitaet"))); hz.addWidget(self.cnenn)
       form.addRow("", hz)
-      self.bez = QtWidgets.QLineEdit(); self.bez.setPlaceholderText("optional, z. B. „Akku aus der Taschenlampe“")
+      self.bez = QtWidgets.QLineEdit(); self.bez.setPlaceholderText(T.t("c_gast_dialog.optional_z_b_akku"))
       self.besitzer = QtWidgets.QLineEdit(); self.besitzer.setPlaceholderText("optional")
       self.notiz = QtWidgets.QLineEdit(); self.notiz.setPlaceholderText("optional")
-      form.addRow("Bezeichnung:", self.bez)
-      form.addRow("Besitzer:", self.besitzer)
-      form.addRow("Notiz:", self.notiz)
+      form.addRow(T.t("c_gast_dialog.bezeichnung"), self.bez)
+      form.addRow(T.t("c_gast_dialog.besitzer"), self.besitzer)
+      form.addRow(T.t("c_gast_dialog.notiz"), self.notiz)
       lay.addLayout(form)
       (self.aus_vorlage if self.vorlage.count() else self.von_hand).setChecked(True)
       self.aus_vorlage.setEnabled(self.vorlage.count() > 0)
@@ -70,7 +74,7 @@ class GastAnlegen(QtWidgets.QDialog):
          r.toggled.connect(self._umschalten)
       self._umschalten()
       bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Cancel)
-      bb.addButton("Anlegen", QtWidgets.QDialogButtonBox.AcceptRole)
+      bb.addButton(T.t("app_anlegen.anlegen"), QtWidgets.QDialogButtonBox.AcceptRole)
       bb.accepted.connect(self.anlegen); bb.rejected.connect(self.reject)
       lay.addWidget(bb)
 
@@ -94,7 +98,7 @@ class GastAnlegen(QtWidgets.QDialog):
                                     cnenn=self.cnenn.value(), besitzer=self.besitzer.text().strip(),
                                     notiz=self.notiz.text().strip(), bezeichnung=self.bez.text().strip())
       except ValueError as e:
-         QtWidgets.QMessageBox.warning(self, "Gastakku", str(e)); return
+         QtWidgets.QMessageBox.warning(self, T.t("c_gast_dialog.gastakku"), str(e)); return
       self.accept()
 
 
@@ -105,15 +109,15 @@ class PapierkorbDialog(QtWidgets.QDialog):
       """Baut die Liste mit den Knöpfen auf. / builds the list with its buttons."""
       super().__init__(parent)
       self.setObjectName("gast_papierkorb")
-      self.setWindowTitle("Papierkorb – entfernte Gastakkus")
+      self.setWindowTitle(T.t("c_gast_dialog.papierkorb_entfernte_gastakkus"))
       lay = QtWidgets.QVBoxLayout(self)
       self.liste = QtWidgets.QListWidget()
       lay.addWidget(self.liste)
       z = QtWidgets.QHBoxLayout()
-      b = QtWidgets.QPushButton("Wiederherstellen"); b.clicked.connect(self.wiederherstellen); z.addWidget(b)
-      b = QtWidgets.QPushButton("Endgültig löschen"); b.clicked.connect(self.loeschen); z.addWidget(b)
+      b = QtWidgets.QPushButton(T.t("c_gast_dialog.wiederherstellen")); b.clicked.connect(self.wiederherstellen); z.addWidget(b)
+      b = QtWidgets.QPushButton(T.t("c_gast_dialog.endgueltig_loeschen")); b.clicked.connect(self.loeschen); z.addWidget(b)
       z.addStretch(1)
-      b = QtWidgets.QPushButton("Schließen"); b.clicked.connect(self.accept); z.addWidget(b)
+      b = QtWidgets.QPushButton(T.t("knopf.schliessen")); b.clicked.connect(self.accept); z.addWidget(b)
       lay.addLayout(z)
       self.resize(460, 320)
       self.laden()
@@ -122,7 +126,7 @@ class PapierkorbDialog(QtWidgets.QDialog):
       """Füllt die Liste mit dem Papierkorb-Inhalt. / fills the list with the recycle bin content."""
       self.liste.clear()
       for e in G.papierkorb():
-         it = QtWidgets.QListWidgetItem("%s – entfernt %s" % (e["nummer"], e["zeit"].replace("T", " ")[:16]))
+         it = QtWidgets.QListWidgetItem(T.t("c_gast_dialog.entfernt") % (e["nummer"], e["zeit"].replace("T", " ")[:16]))
          it.setData(QtCore.Qt.UserRole, e["id"])
          self.liste.addItem(it)
 
@@ -138,8 +142,9 @@ class PapierkorbDialog(QtWidgets.QDialog):
       try:
          nr = G.wiederherstellen(i)
       except ValueError as e:
-         QtWidgets.QMessageBox.warning(self, "Papierkorb", str(e)); return
-      QtWidgets.QMessageBox.information(self, "Papierkorb", "Gastakku %s ist wieder da." % nr)
+         QtWidgets.QMessageBox.warning(self, T.t("c_gast_dialog.papierkorb"), str(e)); return
+      QtWidgets.QMessageBox.information(self, T.t("c_gast_dialog.papierkorb"),
+                                        T.t("c_gast_dialog.gastakku_wieder_da") % nr)
       self.laden()
 
    def loeschen(self):
@@ -147,8 +152,8 @@ class PapierkorbDialog(QtWidgets.QDialog):
       i = self._id()
       if i is None:
          return
-      if QtWidgets.QMessageBox.question(self, "Papierkorb", "Endgültig löschen? Das läßt sich nicht rückgängig "
-                                        "machen.") == QtWidgets.QMessageBox.Yes:
+      if QtWidgets.QMessageBox.question(self, T.t("c_gast_dialog.papierkorb"),
+                                        T.t("c_gast_dialog.endgueltig_loeschen_laesst_sich")) == QtWidgets.QMessageBox.Yes:
          G.papierkorb_leeren(i)
          self.laden()
 
@@ -161,15 +166,14 @@ class GastDialog(QtWidgets.QDialog):
       super().__init__(parent)
       self.setObjectName("gaeste")
       self.alc = alc
-      self.setWindowTitle("Gastakkus")
+      self.setWindowTitle(T.t("app_gast.gastakkus"))
       lay = QtWidgets.QVBoxLayout(self)
-      t = QtWidgets.QLabel("Gastakkus (G-001 …) sind fremde Akkus, z. B. von Freunden. Sie können alles – auch "
-                           "Ladelotse und Erstaufnahme –, stehen aber nicht in den eigenen Statistiken, Fälligkeiten "
-                           "und Erinnerungen. Der Bericht für den Besitzer enthält keine eigenen Daten.")
+      t = QtWidgets.QLabel(T.t("c_gast_dialog.erklaerung"))
       t.setWordWrap(True)
       lay.addWidget(t)
       self.tab = QtWidgets.QTableWidget(0, 5)
-      self.tab.setHorizontalHeaderLabels(["Nummer", "Besitzer", "Akkutyp", "Gast seit", "Zuletzt benutzt"])
+      self.tab.setHorizontalHeaderLabels([T.t("liste.nummer"), T.t("detail.besitzer"), T.t("c_gast_dialog.akkutyp_2"),
+                                          T.t("c_gast_dialog.gast_seit"), T.t("c_gast_dialog.zuletzt_benutzt")])
       self.tab.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
       self.tab.setSelectionMode(QtWidgets.QAbstractItemView.SingleSelection)
       self.tab.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
@@ -178,19 +182,20 @@ class GastDialog(QtWidgets.QDialog):
       self.tab.doubleClicked.connect(self.akku_zeigen)
       lay.addWidget(self.tab, 1)
       z1 = QtWidgets.QHBoxLayout()
-      for text, fn in (("Neu …", self.neu), ("Ladelotse …", self.lotse), ("Etikett …", self.etikett),
-                       ("Bericht für den Besitzer …", self.bericht), ("Im Akkufenster zeigen", self.akku_zeigen)):
+      for text, fn in ((T.t("c_gast_dialog.neu"), self.neu), (T.t("c_gast_dialog.ladelotse"), self.lotse), (T.t("c_gast_dialog.etikett"), self.etikett),
+                       (T.t("c_gast_dialog.bericht_besitzer"), self.bericht), (T.t("c_gast_dialog.akkufenster_zeigen"),
+                                                                               self.akku_zeigen)):
          b = QtWidgets.QPushButton(text); b.clicked.connect(fn); z1.addWidget(b)
       z1.addStretch(1)
       lay.addLayout(z1)
       z2 = QtWidgets.QHBoxLayout()
-      for text, fn in (("In eigenen Bestand übernehmen …", self.uebernehmen), ("Entfernen (Papierkorb)", self.entfernen),
-                       ("Papierkorb …", self.papierkorb)):
+      for text, fn in ((T.t("c_gast_dialog.eigenen_bestand_uebernehmen"), self.uebernehmen), (T.t("c_gast_dialog.entfernen_papierkorb"), self.entfernen),
+                       (T.t("c_gast_dialog.papierkorb_2"), self.papierkorb)):
          b = QtWidgets.QPushButton(text); b.clicked.connect(fn); z2.addWidget(b)
       z2.addStretch(1)
-      z2.addWidget(QtWidgets.QLabel("Nachfragen nach"))
-      self.tage = QtWidgets.QSpinBox(); self.tage.setRange(0, 365); self.tage.setSpecialValueText("nie")
-      self.tage.setSuffix(" Tagen ohne Nutzung")
+      z2.addWidget(QtWidgets.QLabel(T.t("c_gast_dialog.nachfragen_nach")))
+      self.tage = QtWidgets.QSpinBox(); self.tage.setRange(0, 365); self.tage.setSpecialValueText(T.t("vm093c.ew_nie"))
+      self.tage.setSuffix(T.t("c_gast_dialog.tagen_ohne_nutzung"))
       try:
          from .alcconfig import ALCCONFIG
          self.tage.setValue(int(ALCCONFIG.get("pyalc7t", "gast_nachfrage_tage", 30) or 0))
@@ -198,7 +203,7 @@ class GastDialog(QtWidgets.QDialog):
          self.tage.setValue(30)
       self.tage.valueChanged.connect(self._tage_merken)
       z2.addWidget(self.tage)
-      b = QtWidgets.QPushButton("Schließen"); b.clicked.connect(self.accept); z2.addWidget(b)
+      b = QtWidgets.QPushButton(T.t("knopf.schliessen")); b.clicked.connect(self.accept); z2.addWidget(b)
       lay.addLayout(z2)
       self.resize(820, 420)
       self.laden()
@@ -228,7 +233,8 @@ class GastDialog(QtWidgets.QDialog):
       r = self.tab.currentRow()
       if r < 0 or not self.tab.selectedItems():
          if frage:
-            QtWidgets.QMessageBox.information(self, "Gastakkus", "Bitte zuerst einen Gastakku wählen.")
+            QtWidgets.QMessageBox.information(self, T.t("app_gast.gastakkus"),
+                                              T.t("c_gast_dialog.zuerst_gastakku_waehlen"))
          return None
       return self.tab.item(r, 0).text()
 
@@ -241,7 +247,7 @@ class GastDialog(QtWidgets.QDialog):
             from . import etiketten_bauform_dialog
             etiketten_bauform_dialog.nach_anlegen(self, d.nummer)
          except Exception:
-            pass
+            _plog.debug("GastDialog.neu: Etikettangebot nach dem Anlegen", exc_info=True)
       return d.nummer
 
    def lotse(self):
@@ -285,16 +291,15 @@ class GastDialog(QtWidgets.QDialog):
       if not nr:
          return
       from .akkudb import naechste_freie
-      neu, ok = QtWidgets.QInputDialog.getText(self, "Übernehmen", "Gastakku %s in den eigenen Bestand übernehmen.\n"
-                                               "Neue Nummer (die Geschichte wandert mit):" % nr,
+      neu, ok = QtWidgets.QInputDialog.getText(self, T.t("knopf.uebernehmen"), T.t("c_gast_dialog.gastakku_eigenen_bestand_uebernehmen") % nr,
                                                QtWidgets.QLineEdit.Normal, naechste_freie())
       if not ok:
          return
       try:
          neu = G.uebernehmen(nr, neu.strip() or None)
       except ValueError as e:
-         QtWidgets.QMessageBox.warning(self, "Übernehmen", str(e)); return
-      QtWidgets.QMessageBox.information(self, "Übernehmen", "Jetzt eigener Akku %s." % neu)
+         QtWidgets.QMessageBox.warning(self, T.t("knopf.uebernehmen"), str(e)); return
+      QtWidgets.QMessageBox.information(self, T.t("knopf.uebernehmen"), T.t("c_gast_dialog.jetzt_eigener_akku") % neu)
       self.laden()
 
    def entfernen(self):
@@ -302,8 +307,8 @@ class GastDialog(QtWidgets.QDialog):
       nr = self.gewaehlt()
       if not nr:
          return
-      if QtWidgets.QMessageBox.question(self, "Entfernen", "Gastakku %s samt Geschichte in den Papierkorb legen?\n"
-                                        "(Wiederherstellen ist möglich.)" % nr) != QtWidgets.QMessageBox.Yes:
+      if QtWidgets.QMessageBox.question(self, T.t("c_gast_dialog.entfernen"),
+                                        T.t("c_gast_dialog.gastakku_samt_geschichte_papierkorb") % nr) != QtWidgets.QMessageBox.Yes:
          return
       G.entfernen(nr)
       self.laden()
@@ -322,28 +327,27 @@ class NachfrageDialog(QtWidgets.QDialog):
       super().__init__(parent)
       self.setObjectName("gast_nachfrage")
       self.alc = alc
-      self.setWindowTitle("Gastakkus – noch behalten?")
+      self.setWindowTitle(T.t("c_gast_dialog.gastakkus_behalten"))
       lay = QtWidgets.QVBoxLayout(self)
-      t = QtWidgets.QLabel("Diese Gastakkus wurden lange nicht benutzt. Noch behalten?")
+      t = QtWidgets.QLabel(T.t("c_gast_dialog.diese_gastakkus_wurden_lange"))
       t.setWordWrap(True)
       lay.addWidget(t)
       self.liste = QtWidgets.QListWidget()
       for g in faellige:
-         it = QtWidgets.QListWidgetItem("%s%s – %s, zuletzt %s" % (g["nummer"], (" (%s)" % g["besitzer"]) if g["besitzer"]
+         it = QtWidgets.QListWidgetItem(T.t("c_gast_dialog.zuletzt") % (g["nummer"], (" (%s)" % g["besitzer"]) if g["besitzer"]
                                                                    else "", g["vname"], g["zuletzt"] or g["gast_seit"]))
          it.setData(QtCore.Qt.UserRole, g["nummer"])
          it.setFlags(it.flags() | QtCore.Qt.ItemIsUserCheckable)
          it.setCheckState(QtCore.Qt.Unchecked)
          self.liste.addItem(it)
       lay.addWidget(self.liste)
-      hinweis = QtWidgets.QLabel("Angehakte kommen in den Papierkorb (wiederherstellbar). Die übrigen werden "
-                                 "erst nach der eingestellten Frist wieder nachgefragt.")
+      hinweis = QtWidgets.QLabel(T.t("c_gast_dialog.angehakte_kommen_papierkorb_wiederherste"))
       hinweis.setWordWrap(True); hinweis.setStyleSheet("color: gray")
       lay.addWidget(hinweis)
       bb = QtWidgets.QDialogButtonBox()
-      bb.addButton("Angehakte entfernen", QtWidgets.QDialogButtonBox.AcceptRole)
-      bb.addButton("Alle behalten", QtWidgets.QDialogButtonBox.RejectRole)
-      g = bb.addButton("Gastakkus …", QtWidgets.QDialogButtonBox.ActionRole)
+      bb.addButton(T.t("c_gast_dialog.angehakte_entfernen"), QtWidgets.QDialogButtonBox.AcceptRole)
+      bb.addButton(T.t("c_gast_dialog.alle_behalten"), QtWidgets.QDialogButtonBox.RejectRole)
+      g = bb.addButton(T.t("app_akkus.gastakkus"), QtWidgets.QDialogButtonBox.ActionRole)
       g.clicked.connect(self._liste)
       bb.accepted.connect(self.entfernen); bb.rejected.connect(self.behalten)
       lay.addWidget(bb)
@@ -356,9 +360,9 @@ class NachfrageDialog(QtWidgets.QDialog):
          it = self.liste.item(i)
          if it.checkState() != QtCore.Qt.Checked:
             try:
-               ereignis(it.data(QtCore.Qt.UserRole), None, "info", "Gastakku: weiter behalten (Nachfrage)")
+               ereignis(it.data(QtCore.Qt.UserRole), None, "info", T.KText("vm093f.lb_gast_behalten"))
             except Exception:
-               pass
+               _plog.exception("NachfrageDialog._merken: Logbucheintrag geht verloren")
 
    def entfernen(self):
       """Angehakte in den Papierkorb, die übrigen als behalten merken. / bin the ticked ones, keep the rest."""
@@ -407,9 +411,10 @@ def nachfrage_beim_start(alc):
       # Mac app 0.9.2: save at once (so far only on quit – after a crash/kill the question came again)
       try:
          ALCCONFIG.save()
-      except Exception:
-         pass
+      except (_AlcConfigError, AttributeError):
+         _plog.debug("nachfrage_beim_start", exc_info=True)
    except Exception:
+      _plog.exception("nachfrage_beim_start: Gast-Nachfrage fällt still aus")
       return None
    d = NachfrageDialog(getattr(alc, "ui", None), faellig, alc)
    d.setAttribute(QtCore.Qt.WA_DeleteOnClose)
@@ -420,10 +425,10 @@ def nachfrage_beim_start(alc):
 def einrichten(alc, menu):
    """Menüpunkte „Gastakkus …“ und „Gastakku anlegen …“; Nachfrage 20 s nach dem Start.
    menu items and the start question 20 s after start."""
-   a = menu.addAction("Gastakkus …")
+   a = menu.addAction(T.t("app_akkus.gastakkus"))
    a.setMenuRole(QtGui.QAction.NoRole)
    a.triggered.connect(lambda: oeffnen(alc))
-   b = menu.addAction("Gastakku anlegen …")
+   b = menu.addAction(T.t("c_gast_dialog.anlegen_menue"))
    b.setMenuRole(QtGui.QAction.NoRole)
    b.setShortcut(QtGui.QKeySequence("Ctrl+Shift+G"))
 
@@ -435,7 +440,7 @@ def einrichten(alc, menu):
             from . import etiketten_bauform_dialog
             etiketten_bauform_dialog.nach_anlegen(getattr(alc, "ui", None), d.nummer)
          except Exception:
-            pass
+            _plog.debug("einrichten._neu: Etikettangebot nach dem Anlegen", exc_info=True)
    b.triggered.connect(_neu)
    QtCore.QTimer.singleShot(20000, lambda: nachfrage_beim_start(alc))
    alc.gast_aktionen = (a, b)

@@ -3,11 +3,18 @@
 #   akkuwerkzeug-netzablage smb //server/freigabe[/ordner] BENUTZER   (Paßwort wird abgefragt)
 #   akkuwerkzeug-netzablage nfs server:/pfad
 #   akkuwerkzeug-netzablage usb LABEL=AKKUDATEN|UUID=…               (ext4 oder vfat)
-#   akkuwerkzeug-netzablage sd                                        zurück auf die SD-Karte
+#   akkuwerkzeug-netzablage sd [--trotzdem]                           zurück auf die SD-Karte
 #   akkuwerkzeug-netzablage pruefen                                   erreichbar? schreibbar?
-# Die SQLite-Datenbank liegt nie direkt auf SMB/NFS: bei smb/nfs wird der RAM-Puffer eingeschaltet, der die
-# Datenbank per Backup-API auf das Netzlaufwerk sichert. Zugangsdaten: /etc/akkuwerkzeug/ablage-zugang (600).
-# The SQLite database never lives directly on SMB/NFS: the RAM buffer is switched on and backs it up there.
+# Bei smb/nfs wird der RAM-Puffer eingeschaltet, der die Datenbank per Backup-API auf das Netzlaufwerk sichert.
+# 0.9.3.1: Sind die Daten größer als 25 % des RAM, bleibt der Puffer aus und der Dienst arbeitet mit Warnung DIREKT
+# auf dem Netzlaufwerk (vorher fälschlich auf der veralteten SD-Karte). Zugangsdaten: /etc/akkuwerkzeug/ablage-zugang.
+# With smb/nfs the RAM buffer is switched on and backs the database up to the share. 0.9.3.1: data larger than 25 %
+# of RAM → buffer stays off and the service works DIRECTLY on the share, with a warning.
+# 0.9.3.1: Bei USB arbeitet der Dienst direkt auf dem Laufwerk. Treffen SD- und Ablage-Daten aufeinander (Einrichten,
+# Rückweg „sd“), gewinnt der neuere Stand; der ältere wird mit Zeitstempel weggelegt, nie gelöscht
+# (/var/lib/akkuwerkzeug-ablagesicherung bzw. <Laufwerk>/ablagesicherung, Protokoll.txt dort).
+# 0.9.3.1: with USB the service works directly on the drive. When SD and USB data meet, the newer state wins; the
+# older one is put aside with a time stamp, never deleted.
 set -eu
 . /usr/lib/akkuwerkzeug/pi-gemeinsam.sh
 
@@ -23,23 +30,27 @@ fstab_setzen() {
 daten_hinueber() {
     mkdir -p "$ABLAGE_PUNKT"
     systemctl stop akkuwerkzeug.service || true
-    if ! mount "$ABLAGE_PUNKT" 2>/dev/null && ! mountpoint -q "$ABLAGE_PUNKT"; then
+    if ! mount "$ABLAGE_PUNKT" 2>/dev/null && ! eingehaengt "$ABLAGE_PUNKT"; then
         echo "Einhängen fehlgeschlagen – nichts umgestellt." >&2
         fstab_setzen ""
         systemctl start akkuwerkzeug.service
         exit 3
     fi
-    mkdir -p "$ABLAGE_PUNKT/daten"
-    if [ -d "$DATEN/daten" ] && [ -z "$(ls -A "$ABLAGE_PUNKT/daten" 2>/dev/null)" ]; then
-        # Erstbefüllung: SQLite über Backup-API / initial fill
-        AKKUWERKZEUG_RAM=/nicht-da python3 - "$DATEN/daten" "$ABLAGE_PUNKT/daten" <<'EOP'
-import sys
-sys.path.insert(0, "/usr/lib/akkuwerkzeug")
-import ram_abgleich
-ram_abgleich.kopieren(sys.argv[1], sys.argv[2])
-EOP
+    # 0.9.3.1: für usb, smb und nfs: neuerer Stand gewinnt, älterer wird weggelegt (ram_abgleich.py uebergang;
+    # ersetzt die frühere Erstbefüllung, die bei nicht leerer Freigabe die SD-Daten still liegen ließ)
+    # 0.9.3.1: for usb, smb and nfs: newer state wins, older one is put aside (replaces the former initial fill)
+    if ! python3 /usr/lib/akkuwerkzeug/ram_abgleich.py uebergang "$1"; then
+        echo "Abgleich SD-Karte/Ablage fehlgeschlagen – nichts umgestellt, nichts gelöscht." >&2
+        fstab_setzen ""
+        systemctl start akkuwerkzeug.service
+        exit 3
     fi
+    mkdir -p "$ABLAGE_PUNKT/daten"
     chown -R akkuwerkzeug:akkuwerkzeug "$ABLAGE_PUNKT/daten" 2>/dev/null || true
+    # 0.9.3.1: Fehlerprotokoll des Dienstes folgt den Daten (USB direkt, smb/nfs über den RAM-Puffer)
+    # 0.9.3.1: the service's error log follows the data (USB directly, smb/nfs via the RAM buffer)
+    mkdir -p "$ABLAGE_PUNKT/protokoll"
+    chown akkuwerkzeug:akkuwerkzeug "$ABLAGE_PUNKT/protokoll" 2>/dev/null || true
 }
 
 case "${1:-}" in
@@ -53,7 +64,7 @@ case "${1:-}" in
         chmod 600 "$ZUGANG"
         uid=$(id -u akkuwerkzeug); gid=$(id -g akkuwerkzeug)
         fstab_setzen "$quelle $ABLAGE_PUNKT cifs credentials=$ZUGANG,uid=$uid,gid=$gid,file_mode=0640,dir_mode=0750,_netdev,nofail,x-systemd.automount,x-systemd.mount-timeout=20 0 0"
-        daten_hinueber
+        daten_hinueber smb
         setzen ABLAGE smb; setzen ABLAGE_QUELLE "$quelle"
         /usr/sbin/akkuwerkzeug-sd-schonen ram-an
         ;;
@@ -62,7 +73,7 @@ case "${1:-}" in
         quelle=${2:?Export fehlt, z. B. nas:/export/akkus}
         command -v mount.nfs >/dev/null || { echo "nfs-common fehlt: sudo apt install nfs-common"; exit 1; }
         fstab_setzen "$quelle $ABLAGE_PUNKT nfs _netdev,nofail,soft,timeo=50,x-systemd.automount,x-systemd.mount-timeout=20 0 0"
-        daten_hinueber
+        daten_hinueber nfs
         setzen ABLAGE nfs; setzen ABLAGE_QUELLE "$quelle"
         /usr/sbin/akkuwerkzeug-sd-schonen ram-an
         ;;
@@ -70,22 +81,44 @@ case "${1:-}" in
         nur_root
         quelle=${2:?z. B. LABEL=AKKUDATEN}
         fstab_setzen "$quelle $ABLAGE_PUNKT auto nofail,noatime,x-systemd.automount,x-systemd.device-timeout=10 0 2"
-        daten_hinueber
+        daten_hinueber usb
         setzen ABLAGE usb; setzen ABLAGE_QUELLE "$quelle"
         systemctl start akkuwerkzeug.service
         ;;
     sd)
         nur_root
-        systemctl stop akkuwerkzeug.service || true
-        if mountpoint -q "$ABLAGE_PUNKT" && [ -d "$ABLAGE_PUNKT/daten" ]; then
-            AKKUWERKZEUG_RAM=/nicht-da python3 - "$ABLAGE_PUNKT/daten" "$DATEN/daten" <<'EOP'
-import sys
-sys.path.insert(0, "/usr/lib/akkuwerkzeug")
-import ram_abgleich
-ram_abgleich.kopieren(sys.argv[1], sys.argv[2])
-EOP
-            chown -R akkuwerkzeug:akkuwerkzeug "$DATEN/daten"
-            umount "$ABLAGE_PUNKT" || true
+        trotzdem=""; [ "${2:-}" = "--trotzdem" ] && trotzdem=--trotzdem
+        art=$(wert ABLAGE)
+        systemctl stop akkuwerkzeug.service || true             # RAM-Puffer sichert dabei / RAM buffer saves
+        if [ "${art:-sd}" != sd ]; then
+            # 0.9.3.1: erst offene Abgleiche (Notablage, Übergang), dann nur zurückkopieren, wenn die Daten der
+            # Ablage wirklich neuer sind; der SD-Stand wird vorher immer weggelegt (ram_abgleich.py rueckweg).
+            # 0.9.3.1: copy back only if the storage data is really newer; the SD state is always put aside first.
+            python3 /usr/lib/akkuwerkzeug/ram_abgleich.py vorbereiten || {
+                echo "Abgleich vor dem Rückweg fehlgeschlagen – nichts umgestellt." >&2
+                systemctl start akkuwerkzeug.service; exit 3; }
+            rc=0; python3 /usr/lib/akkuwerkzeug/ram_abgleich.py rueckweg $trotzdem || rc=$?
+            if [ "$rc" = 3 ] && [ -t 0 ]; then
+                read -r -p "Die SD-Karte hat den NEUEREN Stand. Trotzdem die älteren Ablage-Daten zurückkopieren? (der SD-Stand wird weggelegt, nicht gelöscht) [j/N] " antwort
+                case "$antwort" in
+                    j|J|ja|Ja) rc=0; python3 /usr/lib/akkuwerkzeug/ram_abgleich.py rueckweg --trotzdem || rc=$? ;;
+                esac
+            fi
+            case "$rc" in
+                0) ;;
+                3) echo "Abgebrochen – nichts umgestellt. Bewußt überschreiben: sudo akkuwerkzeug-netzablage sd --trotzdem" >&2
+                   systemctl start akkuwerkzeug.service; exit 5 ;;
+                4) if [ -z "$trotzdem" ]; then
+                       echo "Ablage nicht erreichbar – nichts umgestellt (die Daten liegen dort). Laufwerk anschließen" \
+                            "oder bewußt ohne diese Daten umstellen: sudo akkuwerkzeug-netzablage sd --trotzdem" >&2
+                       systemctl start akkuwerkzeug.service; exit 4
+                   fi
+                   echo "Ablage nicht erreichbar – stelle trotzdem um, ohne deren Daten (ausdrücklich verlangt)." >&2 ;;
+                *) echo "Zurückkopieren fehlgeschlagen – nichts umgestellt, nichts gelöscht." >&2
+                   systemctl start akkuwerkzeug.service; exit 3 ;;
+            esac
+            [ -d "$DATEN/daten" ] && chown -R akkuwerkzeug:akkuwerkzeug "$DATEN/daten"
+            umount "$ABLAGE_PUNKT" 2>/dev/null || true
         fi
         fstab_setzen ""
         setzen ABLAGE sd; setzen ABLAGE_QUELLE ""
@@ -95,17 +128,21 @@ EOP
     pruefen)
         echo "ABLAGE=$(wert ABLAGE) QUELLE=$(wert ABLAGE_QUELLE)"
         [ "$(wert ABLAGE)" = "sd" ] && { echo "Daten liegen auf der SD-Karte."; exit 0; }
-        ls "$ABLAGE_PUNKT" >/dev/null 2>&1 || true          # löst automount aus / triggers automount
-        if mountpoint -q "$ABLAGE_PUNKT"; then
+        rc=0
+        if eingehaengt "$ABLAGE_PUNKT"; then                  # löst automount aus / triggers automount
             t="$ABLAGE_PUNKT/daten/.schreibprobe"
             if sudo -u akkuwerkzeug sh -c "echo ok > '$t' && rm -f '$t'" 2>/dev/null; then
                 echo "Erreichbar und schreibbar: $ABLAGE_PUNKT"
             else
-                echo "Eingehängt, aber NICHT schreibbar für akkuwerkzeug"; exit 4
+                echo "Eingehängt, aber NICHT schreibbar für akkuwerkzeug"; rc=4
             fi
         else
-            echo "NICHT erreichbar: $ABLAGE_PUNKT"; exit 4
+            echo "NICHT erreichbar: $ABLAGE_PUNKT"; rc=4
         fi
+        # 0.9.3.1: Betriebsart melden (RAM-Puffer, direkt auf dem Netzlaufwerk, Notablage, Abgleich offen)
+        # 0.9.3.1: report the operating mode (RAM buffer, directly on the share, fallback folder, comparison pending)
+        ablage_betrieb "$(wert ABLAGE)" "$DATEN" "$RAM_ORDNER"
+        exit "$rc"
         ;;
     *) sed -n '2,8p' "$0"; exit 1 ;;
 esac

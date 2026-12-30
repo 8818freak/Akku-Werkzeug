@@ -19,10 +19,34 @@ AUSGENOMMEN = {"No Qt bindings found", "hidapi fehlt (pip install hidapi) / hida
 FEHLER_DATEIEN = ("alcrs232.py", "alckanal.py", "alcconfig.py", "userconfig.py", "sammlungen.py")
 
 
+_KATALOG = {"t", "_t", "tt", "KText"}
+_DATEI = [None]          # gerade gelesene Datei (für _de("k") = c_<modul>.k) / file being read
+
+
+def _katalog(n):
+   """Mac-App 0.9.3.1: deutscher Katalogwert eines Aufrufs t("k", "de") / KText("k") / _de("k") oder None.
+   0.9.3.1: German catalogue value of a call t("k", "de") / KText("k") / _de("k") or None."""
+   if not (isinstance(n, ast.Call) and n.args and isinstance(n.args[0], ast.Constant)):
+      return None
+   f = n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", "")
+   k = n.args[0].value
+   if f == "_j" and isinstance(k, int):           # treiber_skyrc: _j(n) = vm093j.fe_<n>
+      k = "vm093j.fe_%03d" % k
+   elif not isinstance(k, str):
+      return None
+   elif f == "_de" and _DATEI[0]:
+      k = "c_%s.%s" % (_DATEI[0][:-3], k)
+   elif f not in _KATALOG:
+      return None
+   return T.t(k, "de") if T.hat(k) else None
+
+
 def _literal(n):
-   """Deutscher Vorlagentext eines Ausdrucks („…“ % x, „…“ + x) oder None. / template text of an expression."""
+   """Deutscher Vorlagentext eines Ausdrucks („…“ % x, „…“ + x, Katalogabruf) oder None. / template text."""
    if isinstance(n, ast.Constant) and isinstance(n.value, str):
       return n.value
+   if isinstance(n, ast.Call):
+      return _katalog(n)
    if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Mod):
       return _literal(n.left)
    if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add):
@@ -39,6 +63,7 @@ def fehlertexte():
    dateien = [f for f in os.listdir(SRC) if f.endswith(".py") and (f.startswith("treiber") or f in FEHLER_DATEIEN)]
    for f in sorted(dateien):
       baum = ast.parse(open(os.path.join(SRC, f), encoding="utf-8").read())
+      _DATEI[0] = f
       for n in ast.walk(baum):
          werte = []
          if isinstance(n, ast.Raise) and isinstance(n.exc, ast.Call):
@@ -113,7 +138,9 @@ class A_Fehlertexte(unittest.TestCase):
       """Startprüfung des ALC-7000-Treibers liefert deutsche Zeilen, die Anzeige übersetzt sie alle.
       start check of the ALC 7000 driver returns German lines; the display translates all of them."""
       quelle = open(os.path.join(SRC, "treiber.py"), encoding="utf-8").read()
-      self.assertIn('"Ladestrom größer 1A.\\n"', quelle)
+      # Mac-App 0.9.3.1: Zeile aus dem Katalog, deutsch gespeichert / line from the catalogue, stored in German
+      self.assertIn('_T.t("vm093j.fe_080", "de") + "\\n"', quelle)
+      self.assertEqual(T.t("vm093j.fe_080", "de"), "Ladestrom größer 1A.")
       zeilen = ["Ladestrom größer 1A.", "Entladestrom größer 1 A.", "Ladestrom höher als doppelte Nennkapazität.",
                 "Höchstens 6 Zellen NiMH an Kanal 3.", "Ladestrom größer 3,50 A.", "Akkuspannung zu hoch."]
       en = T.uebersetzen("\n".join(zeilen) + "\n", "en")
@@ -127,6 +154,7 @@ class B_LotseMeldungen(unittest.TestCase):
       offen = []
       for f in ("lotse.py", "lotse_dialog.py", "lotse_quelle.py"):
          baum = ast.parse(open(os.path.join(SRC, f), encoding="utf-8").read())
+         _DATEI[0] = f
          for n in ast.walk(baum):
             if not (isinstance(n, ast.Call) and getattr(n.func, "attr", getattr(n.func, "id", "")) in
                     ("melden", "ereignis", "ende")):

@@ -52,3 +52,9 @@ pi/KARTE_SCHREIBEN.md
 
 # 0.9.3: geheimer Signaturschlüssel für .akkuupdate – nie einchecken / secret update signing key – never commit
 Signatur/
+
+# Pi-Abbild-Bau: Grundsystem, Pakete, fertige Abbilder (groß) / Pi image build: base OS, packages, images
+pi/abbild/arbeit/
+
+# 0.9.3.1 Weg A: Ordner Akku-Werkzeug-Pi und Zip (Bauausgabe) / folder and zip (build output)
+pi/karte/ausgabe/

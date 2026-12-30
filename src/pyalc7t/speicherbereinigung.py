@@ -17,6 +17,8 @@ EN: Python's automatic garbage collection runs in whichever thread happens to al
 
 Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 """
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import gc
 
 from PySide6 import QtCore
@@ -159,8 +161,10 @@ def _alte_laeufe_auswerten(ordner):
          if rest.strip():
             zeit = datetime.datetime.fromtimestamp(os.path.getmtime(pfad)).strftime("%Y-%m-%d %H:%M:%S")
             with open(os.path.join(ordner, ABSTURZ_DATEI), "a", encoding="utf-8") as f:
-               f.write("=== Lauf %s, beendet ohne sauberes Ende, letzte Schrift %s / run ended without clean exit, "
-                       "last write %s ===\n" % (m.group(1), zeit, zeit))
+               # Mac-App 0.9.3.1: zweisprachige Zeile aus dem Katalog / bilingual line from the catalogue
+               from . import texte as T
+               f.write("=== %s / %s ===\n" % tuple(T.t("c_speicherbereinigung.lauf_ohne_ende", sp, lauf=m.group(1),
+                                                         zeit=zeit) for sp in ("de", "en")))
                f.write(rest if rest.endswith("\n") else rest + "\n")
          os.remove(pfad)
       except OSError:
@@ -190,6 +194,7 @@ def absturzprotokoll_einrichten(ordner=None):
       faulthandler.enable(file=_absturz_datei, all_threads=True)
       return os.path.join(ordner, ABSTURZ_DATEI)
    except Exception:
+      _plog.warning("absturzprotokoll_einrichten: Absturzprotokoll wird nicht eingerichtet, ohne", exc_info=True)
       return None
 
 

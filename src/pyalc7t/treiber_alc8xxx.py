@@ -29,6 +29,8 @@
 #
 # AM ECHTEN GERÄT UNGETESTET – bitte Rückmeldung. / UNTESTED ON REAL HARDWARE – feedback welcome.
 #
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import re
 import time
 import serial
@@ -44,6 +46,7 @@ STX, ETX, ENQ = 0x02, 0x03, 0x05
 # Mac app 3.1: battery types, programs, channel limits, variants and byte layouts live in the
 # driver files; only the logic of the "elv-stx" protocol family stays here.
 from . import treiberdatei
+from . import texte as _T   # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 
 
 def _standard():
@@ -79,8 +82,9 @@ def stufe_art(s):
    return "notaus"
 
 
-STUFE_TEXT = {"leerlauf": "Leerlauf", "pause": "Pause/Warten", "entladen": "Entladen", "laden": "Laden",
-              "erhaltung": "Erhaltungsladung", "entl_ende": "Entladen beendet", "notaus": "Notabschaltung"}
+# Mac-App 0.9.3.1: Katalogtexte (str-Wert deutsch, landen in gespeicherten Meldungen) / catalogue texts (str value German)
+STUFE_TEXT = {s: _T.KText("c_treiber_alc8xxx.stufe_" + s) for s in ("leerlauf", "pause", "entladen", "laden", "erhaltung",
+                                                                     "entl_ende", "notaus")}
 
 def kodieren(nutz):
    """Nutzdaten in einen Rahmen packen (Ersetzung nach [A] Tabelle 3).
@@ -165,7 +169,7 @@ class KanalParameter(_SatzObjekt):
       # b ohne Befehlsbuchstaben / b without the command letter
       satz = cls._satz(beschreibung)
       if len(b) < satz.laenge(neu=False) - 2:
-         raise Rs232Error("Kanalparameter zu kurz (%d Byte)" % len(b))
+         raise Rs232Error(_T.t("vm093j.fe_059", "de") % len(b))
       return cls(**satz.lesen(b, neu=True))
 
    def als_befehl(self, mit_vollfaktor, beschreibung=None):
@@ -182,7 +186,7 @@ class KanalParameter(_SatzObjekt):
 # Mac-App 0.8.8 (G30): Zeichensatz für Akkunamen in der Gerätedatenbank (ELV-Anleitung): a–z A–Z 0–9 . - / ö ä ü ß
 # und Leerzeichen, höchstens 9 Zeichen. Großumlaute werden klein, „_“ wird „-“, alles andere fällt weg.
 # 0.8.8 (G30): character set for battery names in the device database; at most 9 characters.
-DB_NAME_ZEICHEN = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-/öäüß ")
+DB_NAME_ZEICHEN = set(_T.kennung("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-/öäüß "))
 DB_NAME_ERSATZ = {"Ä": "ä", "Ö": "ö", "Ü": "ü", "_": "-", "ẞ": "ß", ",": "."}
 
 
@@ -203,7 +207,7 @@ class DatenbankEintrag(_SatzObjekt):
       """Baut einen Datenbankeintrag aus einer d-Antwort. / builds a database entry from a d reply."""
       satz = cls._satz(beschreibung)
       if len(b) < satz.laenge(neu=False):
-         raise Rs232Error("Datenbankeintrag zu kurz (%d Byte)" % len(b))
+         raise Rs232Error(_T.t("vm093j.fe_034", "de") % len(b))
       return cls(**satz.lesen(b, neu=neu))
 
    def als_befehl(self, neu, beschreibung=None):
@@ -283,7 +287,7 @@ class Alc8xxxTreiber(object):
          self._offen = True
          time.sleep(0.3)
       except Exception:
-         raise Rs232Error("Kann serielle Schnittstelle " + str(self.__device__) + " nicht öffnen")
+         raise Rs232Error(_T.t("vm093j.fe_208", "de") % self.__device__)
 
    def close(self):
       """Schließt die Schnittstelle; danach gilt sie immer als geschlossen. / closes the port; it is always marked closed."""
@@ -291,7 +295,7 @@ class Alc8xxxTreiber(object):
          if self.ser is not None:
             self.ser.close()
       except Exception:
-         raise Rs232Error("Kann serielle Schnittstelle nicht schließen")
+         raise Rs232Error(_T.t("vm093j.fe_070", "de"))
       finally:
          self._offen = False
 
@@ -320,7 +324,7 @@ class Alc8xxxTreiber(object):
          if b == STX:
             inhalt = bytearray(); continue
          inhalt.append(b)
-      raise Rs232Error("Timeout beim Lesen von serieller Schnittstelle")
+      raise Rs232Error(_T.t("vm093j.fe_100", "de"))
 
    def anfrage(self, nutz, erwartet=None, frist=None, versuche=3):
       """Befehl senden und die passende Antwort liefern (ohne Befehlsbuchstaben), bis zu „versuche“ Mal.
@@ -333,7 +337,7 @@ class Alc8xxxTreiber(object):
          from . import sammlungen
          if not sammlungen.schreiben_freigegeben(self.b, self.seriennummer):
             raise Rs232Error(sammlungen.sperrtext(self.b, self.seriennummer))
-      letzter = "keine Antwort"
+      letzter = _T.t("c_treiber_alm.keine_antwort", "de")
       for versuch in range(versuche):
          t0 = time.monotonic()
          try:
@@ -344,7 +348,7 @@ class Alc8xxxTreiber(object):
          try:
             self.ser.write(rahmen)
          except Exception:
-            raise Rs232Error("Kann nicht auf serielle Schnittstelle schreiben")
+            raise Rs232Error(_T.t("vm093j.fe_068", "de"))
          try:
             d, roh = self._lesen_rahmen(frist)
          except Rs232Error as e:
@@ -355,11 +359,11 @@ class Alc8xxxTreiber(object):
          if d and chr(d[0]) == erwartet:
             return d[1:]
          if d is None and roh:
-            letzter = "Gerät lehnt den Befehl ab (NAK)"
+            letzter = _T.t("c_treiber_alc8xxx.nak", "de")
          elif d:
-            letzter = "unerwartete Antwort „%s“" % chr(d[0])
+            letzter = _T.t("c_treiber_alc8xxx.unerwartete_antwort", "de") % chr(d[0])
          time.sleep(0.15)
-      raise Rs232Error("Befehl %s: %s" % (chr(nutz[0]), letzter))
+      raise Rs232Error(_T.t("vm093j.fe_024", "de") % (chr(nutz[0]), letzter))
 
    # ------------------------------------------------------------------ Kennung / identification
    def verbinden(self):
@@ -369,11 +373,11 @@ class Alc8xxxTreiber(object):
       roh = bytes(d)
       text = bytes(x for x in roh if 32 <= x < 127).decode("ascii", "replace")
       if not text:
-         raise Rs232Error("Gerät liefert keine Kennung")
+         raise Rs232Error(_T.t("vm093j.fe_046", "de"))
       buchst = text[0]
       var = self.b.variante(buchst)
       if not var:
-         raise Rs232Error("Unbekannte Gerätekennung „%s“" % text)
+         raise Rs232Error(_T.t("vm093j.fe_109", "de") % text)
       name, neu = var["name"], bool(var.get("fw2"))
       if var.get("abgelehnt"):
          raise Rs232Error("%s: %s" % (name, var["abgelehnt"]))
@@ -404,16 +408,14 @@ class Alc8xxxTreiber(object):
       self.kennung = name
       hinweis = ""
       if buchst not in erlaubt:
-         hinweis = ("Eingestellt ist „%s“, das Gerät meldet sich aber als %s (Kennung %s). "
-                    "Bitte in den Einstellungen das passende Modell wählen." % (self.b.name, name, buchst))
+         hinweis = _T.t("c_treiber_alc8xxx.falsches_modell", "de") % (self.b.name, name, buchst)
       # Mac-App 0.8.8 (G36): Kanalindex 1–3 nur lesend prüfen – „p“ mit Index 0 sollte abgelehnt werden (NAK)
       # 0.8.8 (G36): check the 1–3 channel index read-only – "p" with index 0 should be refused (NAK)
       self.index_hinweis = ""
       if self.b.kanal_im_rahmen == "nummer":
          try:
             self.anfrage(bytes([ord("p"), 0]), versuche=1)
-            self.index_hinweis = ("Kanalindex unklar: das Gerät antwortet auch auf Index 0 – bitte im Treibertest "
-                                  "(Prüfpunkt „kanalindex“) prüfen und melden; Schreiben bleibt gesperrt.")
+            self.index_hinweis = _T.t("c_treiber_alc8xxx.kanalindex_unklar", "de")
          except Rs232Error:
             self.index_hinweis = ""            # erwartet: NAK / expected: NAK
          if self.index_hinweis:
@@ -425,11 +427,13 @@ class Alc8xxxTreiber(object):
          try:
             lp = len(self.anfrage(bytes([ord("p"), self._k(1)]), versuche=1))
             ld = len(self.anfrage(bytes([ord("d"), 0]), versuche=1))
-            self.satz_hinweis = ("Lesesätze wie belegt (p %d, d %d Byte)" % (lp, ld)) if (lp, ld) == (20, 23) else \
-               ("Lesesätze anders als belegt (p %d statt 20, d %d statt 23 Byte) – bitte melden" % (lp, ld))
+            satz_ok = (lp, ld) == (20, 23)
+            self.satz_hinweis = (_T.t("c_treiber_alc8xxx.saetze_wie_belegt", "de") % (lp, ld)) if satz_ok else \
+               (_T.t("c_treiber_alc8xxx.saetze_anders", "de") % (lp, ld))
          except Rs232Error as e:
-            self.satz_hinweis = "Satzlängen nicht prüfbar (%s)" % e
-         if not self.satz_hinweis.startswith("Lesesätze wie"):
+            satz_ok = False
+            self.satz_hinweis = _T.t("c_treiber_alc8xxx.satzlaengen_nicht", "de") % e
+         if not satz_ok:
             hinweis += (" " if hinweis else "") + self.satz_hinweis
       return dict(kennung=name, version="FW %s, Serien-Nr. %s" % (self.version, self.seriennummer or "?"),
                   modell=name, kanaele=kan, hinweis=hinweis)
@@ -492,6 +496,28 @@ class Alc8xxxTreiber(object):
    def stufe_text(self, kanal):
       return STUFE_TEXT.get(stufe_art(self._stufe.get(kanal)), "")
 
+   def stufe_pause(self, kanal):
+      """DE: Mac-App 0.9.3.1: zuletzt gelesene Ladestufe ist „Pause/Warten“ (zustand.pause_von, Zahlcode 4 in Kachel
+      und Schnittstelle). Liest nichts vom Gerät. / EN: 0.9.3.1: last stage read is "pause/wait" (code 4 on tile and
+      interface). Reads nothing from the device."""
+      return stufe_art(self._stufe.get(kanal)) == "pause"
+
+   def vorgang_fertig(self, kanal, progr, akstatus):
+      """DE: Mac-App 0.9.3.1: Ist der Vorgang trotz „aktiv“ sicher zu Ende? Maßgeblich ist die zuletzt gelesene
+      Ladestufe (kein neuer Gerätezugriff): „Erhaltungsladung“ folgt erst auf den letzten Ladeschritt (zwischen den
+      Schritten steht das Gerät in „Pause/Warten“) → fertig, gleich welches Programm. „Entladen beendet“ nur beim
+      reinen Entladen; bei mehrstufigen Programmen könnte es ein Zwischenstand sein → nicht fertig.
+      EN: 0.9.3.1: has the run surely ended although "active"? Decisive is the last stage read (no new device
+      access): "trickle charge" only follows the last charge step (between steps the device is in "pause/wait") →
+      finished, whatever the program. "Discharge ended" only for plain discharge; for multi-step programs it could
+      be an intermediate state → not finished."""
+      art = stufe_art(self._stufe.get(kanal))
+      if art == "erhaltung":
+         return akstatus == AKSTAT_AKKU_VOLL
+      if art == "entl_ende":
+         return akstatus == AKSTAT_AKKU_LEER and progr == PROG_ENTLADEN
+      return False
+
    # ------------------------------------------------------------------ Lesen (ALC-7000-Begriffe) / reading
    def read_Progr(self, kanal):
       """Programm des Kanals als ALC-7000-Programmcode der App. / channel program as the app's ALC 7000 program code."""
@@ -547,7 +573,7 @@ class Alc8xxxTreiber(object):
       else:
          w = d[1:9]
       if len(w) < 4:
-         raise Rs232Error("Meßwert zu kurz")
+         raise Rs232Error(_T.t("vm093j.fe_085", "de"))
       u = u16(w, 0); i_ = u16(w, 2); c = u32(w, 4) if len(w) >= 8 else 0
       u = 0 if u == 0xFFFF else u
       i_ = 0 if i_ == 0xFFFF else i_
@@ -577,10 +603,10 @@ class Alc8xxxTreiber(object):
       """Akkutyp vormerken; prüft, ob Gerät und Firmware ihn kennen. / pend the battery type; checks device and firmware."""
       g = self.b.typ_nach_app(typ, chemie)
       if g is None:
-         raise Rs232Error("Akkutyp „%s“ kann das %s nicht laden" % (dict_akku_typ.get(typ, typ), self.b.name))
+         raise Rs232Error(_T.t("vm093j.fe_014", "de") % (dict_akku_typ.get(typ, typ), self.b.name))
       ab = self.b.typ_nach_code(g).get("ab_firmware")
       if not self.fw_mindestens(ab):
-         raise Rs232Error("Akkutyp „%s“ braucht Firmware %s oder neuer (Gerät: %s)" % (dict_akku_typ.get(typ, typ), ab, self.version))
+         raise Rs232Error(_T.t("vm093j.fe_013", "de") % (dict_akku_typ.get(typ, typ), ab, self.version))
       self._vormerken(kanal, "typ", g)
 
    def write_AnzZellen(self, kanal, n):
@@ -623,14 +649,14 @@ class Alc8xxxTreiber(object):
          art = stufe_art(self._stufe_lesen(kanal))
          if art == "leerlauf":
             return
-      raise Rs232Error("Kanal %d arbeitet noch (%s) – erst beenden" % (kanal, STUFE_TEXT.get(art, art)))
+      raise Rs232Error(_T.t("vm093j.fe_055", "de") % (kanal, STUFE_TEXT.get(art, art)))
 
    def write_Progr(self, kanal, programm):
       """Alle vorgemerkten Werte samt Programm mit einem P-Befehl übertragen ([A] 18.1).
       Send all pending values plus program in one P command."""
       pr = self.b.prog_nach_app(programm)
       if pr is None:
-         raise Rs232Error("Programm wird von diesem Gerät nicht unterstützt")
+         raise Rs232Error(_T.t("c_treiber_alm.programm_nicht", "de"))
       self._leerlauf_herstellen(kanal)
       alt = self._params(kanal, frisch=True)
       neu = KanalParameter(**{f: getattr(alt, f) for f in KanalParameter.FELDER})
@@ -646,10 +672,10 @@ class Alc8xxxTreiber(object):
       t = self.b.typ_nach_code(neu.typ)
       erlaubt = t.get("programme_vor_2_08") if (t.get("programme_vor_2_08") and not self.fw_mindestens("2.08")) else t.get("programme")
       if erlaubt and pr["app"] not in erlaubt:
-         raise Rs232Error("Programm „%s“ ist für %s nicht erlaubt" % (pr["name"], typ_name(neu.typ, self.b)))
+         raise Rs232Error(_T.t("c_treiber_alm.programm_nicht_erlaubt", "de") % (pr["name"], typ_name(neu.typ, self.b)))
       vfmax = int(t.get("vollfaktor_max", 150))
       if neu.vollfaktor not in (None, 250) and neu.vollfaktor > vfmax:
-         self._vf_korr = "Maximale Ladung %d %% → %d %% (Höchstwert für %s)" % (neu.vollfaktor, vfmax, t["name"])
+         self._vf_korr = _T.t("c_treiber_alc8xxx.vollfaktor", "de") % (neu.vollfaktor, vfmax, t["name"])
          neu.vollfaktor = vfmax
       else:
          self._vf_korr = ""
@@ -659,7 +685,7 @@ class Alc8xxxTreiber(object):
       akt_korr = ""
       if (neu.flags or 0) & 1 and (kanal not in self.b.aktivator_kanaele or t["app"] != "blei" or pr["app"] == "entladen"):
          if t["app"] == "agm" and kanal in self.b.aktivator_kanaele and pr["app"] != "entladen":
-            akt_korr = "Aktivator nur bei Blei, nicht bei AGM – nicht gesetzt"
+            akt_korr = _T.t("c_treiber_alc8xxx.aktivator_agm", "de")
          neu.flags &= ~1
       if (neu.flags or 0) & 2 and (kanal not in [int(x) for x in kd.get("fuehler", [])] or t["app"] not in ("nicd", "nimh", "lifepo4")):
          neu.flags &= ~2
@@ -672,7 +698,7 @@ class Alc8xxxTreiber(object):
             ta = None
          if ta is None:
             neu.flags &= ~2
-            akt_korr = (akt_korr + ", " if akt_korr else "") + "Temperaturfühler mißt nicht (ABE0h) – Bit 1 nicht gesetzt"
+            akt_korr = (akt_korr + ", " if akt_korr else "") + _T.t("c_treiber_alc8xxx.fuehler_misst_nicht", "de")
       if not neu.iform:
          # Formierstrom: 0,1 C, höchstens der Ladestrom / forming current: 0.1 C, at most the charge current
          neu.iform = max(100, min(neu.ilad or 100, round(neu.kap / 1.0e7 * 0.1 * 10000)))
@@ -680,26 +706,27 @@ class Alc8xxxTreiber(object):
       ist = KanalParameter.aus_antwort(d, self.b)
       self._p[kanal] = ist
       korr = []
-      for f, name, fakt, einh in (("zellen", "Zellenzahl", 1, ""), ("ilad", "Ladestrom", 10000.0, " A"),
-                                  ("ientl", "Entladestrom", 10000.0, " A"), ("kap", "Kapazität", 1.0e7, " Ah"),
-                                  ("iform", "Formierstrom", 10000.0, " A"),
-                                  ("typ", "Akkutyp", 1, ""), ("prog", "Programm", 1, "")):
+      for f, name, fakt, einh in (("zellen", _T.t("c_treiber_alc8xxx.korr_zellen", "de"), 1, ""), ("ilad", _T.t("c_treiber.ladestrom", "de"), 10000.0, " A"),
+                                  ("ientl", _T.t("c_treiber.entladestrom", "de"), 10000.0, " A"),
+                                  ("kap", _T.t("c_treiber_alc8xxx.korr_kapazitaet", "de"), 1.0e7, " Ah"),
+                                  ("iform", _T.t("c_treiber_alc8xxx.korr_formierstrom", "de"), 10000.0, " A"),
+                                  ("typ", _T.t("begriffe.akkutyp", "de"), 1, ""), ("prog", _T.t("detail.v_programm", "de"), 1, "")):
          if getattr(ist, f) != getattr(neu, f):
             korr.append("%s %s → %s%s" % (name, _z(getattr(neu, f) / fakt), _z(getattr(ist, f) / fakt), einh))
       if getattr(self, "_vf_korr", ""):
          korr.insert(0, self._vf_korr)
       if akt_korr:
          korr.append(akt_korr)
-      self._korrektur[kanal] = ("Das Gerät hat beim Programmieren korrigiert: " + ", ".join(korr)) if korr else ""
+      self._korrektur[kanal] = (_T.t("c_treiber_alc8xxx.korrigiert", "de") % ", ".join(korr)) if korr else ""
       if ist.zellen == 0 and neu.zellen:
-         raise Rs232Error("Das Gerät lehnt %d Zellen ab (zu viele für Kanal und Akkutyp)" % neu.zellen)
+         raise Rs232Error(_T.t("vm093j.fe_030", "de") % neu.zellen)
 
    def kanal_wiederherstellen(self, kanal, werte):
       """Kanalparameter aus einer Gerätesicherung schreiben – nur im Leerlauf, startet nichts.
       Write channel parameters from a device backup – only when idle, starts nothing."""
       art = stufe_art(self._stufe_lesen(kanal))
       if art != "leerlauf":
-         raise Rs232Error("Kanal %d arbeitet (%s) – übersprungen" % (kanal, STUFE_TEXT.get(art, art)))
+         raise Rs232Error(_T.t("vm093j.fe_054", "de") % (kanal, STUFE_TEXT.get(art, art)))
       p = KanalParameter(**{f: werte.get(f) for f in KanalParameter.FELDER})
       p.kanal = self._k(kanal)
       d = self.anfrage(b"P" + p.als_befehl(self.neu, self.b), erwartet="p", frist=5.0)
@@ -779,9 +806,9 @@ class Alc8xxxTreiber(object):
       Reads a parameter group -> dict of raw values."""
       g = self.b.parameter.get(art)
       if g is None:
-         raise Rs232Error("Parametergruppe „%s“ kennt das %s nicht" % (art, self.b.name))
+         raise Rs232Error(_T.t("vm093j.fe_093", "de") % (art, self.b.name))
       if g.get("nur_fw2") and not self.neu:
-         raise Rs232Error("Diese Parameter gibt es erst ab Firmware 2.00")
+         raise Rs232Error(_T.t("vm093j.fe_036", "de"))
       return self.b.parameter_saetze[art].lesen(self.anfrage(g["lesen"].encode(), erwartet=g.get("antwort", g["lesen"])))
 
    def freigeschaltet(self, art):
@@ -799,19 +826,19 @@ class Alc8xxxTreiber(object):
       Writes a parameter group after unlock and cross checks; returns the device's reply."""
       g = self.b.parameter.get(art)
       if g is None or not g.get("schreiben"):
-         raise Rs232Error("Parametergruppe „%s“ ist nicht schreibbar" % art)
+         raise Rs232Error(_T.t("vm093j.fe_091", "de") % art)
       satz = self.b.parameter_saetze[art]
       if g.get("nur_lesen"):
          # Mac-App 3.2: nur nach Freischaltung, nur bestätigte Felder, nur innerhalb der Grenzen
          # only after unlock, only confirmed fields, only within limits
          frei = self.freigeschaltet(art)
          if not frei:
-            raise Rs232Error("Parametergruppe „%s“ ist nur lesbar – erst am Gerät prüfen und freischalten" % art)
+            raise Rs232Error(_T.t("vm093j.fe_092", "de") % art)
          jetzt = self.parameter_lesen(art)
          for f in satz.felder:
             if f.name in werte and werte[f.name] != jetzt.get(f.name):
                if f.name not in frei:
-                  raise Rs232Error("%s ist nicht freigeschaltet (am Gerät nicht bestätigt)" % f.titel)
+                  raise Rs232Error(_T.t("vm093j.fe_001", "de") % f.titel)
                t = f.pruefen(f.anzeige(werte[f.name]))
                if t:
                   raise Rs232Error(t)
@@ -829,14 +856,14 @@ class Alc8xxxTreiber(object):
       alle.update(werte)
       q = querpruefung(alle)
       if q:
-         raise Rs232Error("Nicht geschrieben – Spannungen passen nicht zusammen: " + "; ".join(q))
+         raise Rs232Error(_T.t("vm093j.fe_209", "de") % "; ".join(q))
       d = self.anfrage(g["schreiben"].encode() + satz.schreiben(werte), erwartet=g.get("antwort", g["lesen"]), frist=5.0)
       return satz.lesen(d)
 
    # ------------------------------------------------------------------ Datenlogger / data logger
    def logger_loeschen(self, kanal):
       if not self.neu:
-         raise Rs232Error("Logger löschen gibt es erst ab Firmware 2.00 (vorher löscht ein neuer Vorgang den Logger)")
+         raise Rs232Error(_T.t("vm093j.fe_083", "de"))
       # Antwort „l“ + Kanal (Mac-App 0.8.8: so im Mitschnitt FW 2.08 und Thread 485982) / reply "l" + channel
       self.anfrage(bytes([ord("L"), self._k(kanal)]), erwartet="l", frist=5.0)
 
@@ -846,7 +873,7 @@ class Alc8xxxTreiber(object):
       i command (FW ≥ 2 only): (last start point, [11 ring entries]), FFFFh = empty."""
       d = self.anfrage(bytes([ord("i"), self._k(kanal)]))
       if len(d) < 3:
-         raise Rs232Error("Indexantwort zu kurz")
+         raise Rs232Error(_T.t("vm093j.fe_053", "de"))
       return u16(d, 1), [u16(d, 3 + 2 * j) for j in range(11) if 3 + 2 * j + 1 < len(d)]
 
    def logger_kopf(self, kanal, start):
@@ -854,7 +881,7 @@ class Alc8xxxTreiber(object):
       Kapazität, Ströme, Pause) als dict. / b command: header data of a run as a dict."""
       d = self.anfrage(bytes([ord("b"), self._k(kanal)]) + p16(start), frist=3.0)
       if len(d) < 27:
-         raise Rs232Error("Kopfdaten zu kurz (%d Byte)" % len(d))
+         raise Rs232Error(_T.t("vm093j.fe_076", "de") % len(d))
       bcd = lambda x: 10 * (x >> 4) + (x & 0x0F)
       try:
          import datetime as _dt
@@ -878,10 +905,10 @@ class Alc8xxxTreiber(object):
    def uhr_lesen(self):
       """c-Befehl: Uhrzeit des ALC 5000 Mobile als datetime. / c command: clock of the ALC 5000 Mobile."""
       if not self.b.kann("echtzeituhr"):
-         raise Rs232Error("Das %s hat keine Echtzeituhr" % self.b.name)
+         raise Rs232Error(_T.t("vm093j.fe_027", "de") % self.b.name)
       d = self.anfrage(b"c", erwartet="c")
       if len(d) < 6:
-         raise Rs232Error("Uhrzeit-Antwort zu kurz")
+         raise Rs232Error(_T.t("vm093j.fe_107", "de"))
       bcd = lambda x: 10 * (x >> 4) + (x & 0x0F)
       import datetime as _dt
       return _dt.datetime(2000 + bcd(d[5]), bcd(d[4]), bcd(d[3]), bcd(d[2]), bcd(d[1]), bcd(d[0]))
@@ -889,7 +916,7 @@ class Alc8xxxTreiber(object):
    def uhr_stellen(self, zeit):
       """C-Befehl: stellt die Uhr (6 × BCD, nur ALC 5000 Mobile). / C command: sets the clock (ALC 5000 Mobile only)."""
       if not self.b.kann("echtzeituhr"):
-         raise Rs232Error("Das %s hat keine Echtzeituhr" % self.b.name)
+         raise Rs232Error(_T.t("vm093j.fe_027", "de") % self.b.name)
       bcd = lambda x: ((x // 10) << 4) | (x % 10)
       roh = bytes(bcd(x) for x in (zeit.second, zeit.minute, zeit.hour, zeit.day, zeit.month, zeit.year % 100))
       self.anfrage(b"C" + roh, erwartet="c", frist=3.0)
@@ -897,16 +924,16 @@ class Alc8xxxTreiber(object):
    def aktiver_akku_lesen(self):
       """n-Befehl (ALC 3000 PC): Datenbankplatz des aktiven Akkus. / n command: active battery slot."""
       if not self.b.kann("transponder"):
-         raise Rs232Error("Den aktiven Akku gibt es nur beim ALC 3000 PC")
+         raise Rs232Error(_T.t("vm093j.fe_035", "de"))
       d = self.anfrage(b"n", erwartet="n")
       if len(d) < 1:
-         raise Rs232Error("Antwort zu kurz")
+         raise Rs232Error(_T.t("vm093j.fe_019", "de"))
       return d[0]
 
    def aktiven_akku_setzen(self, platz):
       """N-Befehl (ALC 3000 PC): setzt den aktiven Akku. / N command: sets the active battery."""
       if not self.b.kann("transponder"):
-         raise Rs232Error("Den aktiven Akku gibt es nur beim ALC 3000 PC")
+         raise Rs232Error(_T.t("vm093j.fe_035", "de"))
       self.anfrage(bytes([ord("N"), int(platz)]), erwartet="n")
 
    def transponder(self, platz, anlernen=True):
@@ -914,7 +941,7 @@ class Alc8xxxTreiber(object):
       Die Antwort ist nicht beschrieben – die App wartet auf irgendeine Antwort.
       K command: learn (1) or delete (0) the transponder of a slot; reply not documented."""
       if not self.b.kann("transponder"):
-         raise Rs232Error("Transponder gibt es nur beim ALC 3000 PC")
+         raise Rs232Error(_T.t("vm093j.fe_101", "de"))
       self.anfrage(bytes([ord("K"), int(platz), 1 if anlernen else 0]), frist=5.0, versuche=1)
 
    def logger_vorgaenge(self, kanal):
@@ -1035,42 +1062,44 @@ class Alc8xxxTreiber(object):
       Liefert die Meldungen ("" = in Ordnung). / safety check before start; returns messages ("" = fine)."""
       m = ""
       if self.b.typ_nach_app(kanal.AKTyp) is None:
-         m += "Das %s kennt den Akkutyp „%s“ nicht.\n" % (self.b.name, dict_akku_typ.get(kanal.AKTyp, "?"))
+         m += _T.t("c_treiber_alm.typ_unbekannt", "de") % (self.b.name, dict_akku_typ.get(kanal.AKTyp, "?")) + "\n"
       umax = dict_akku_uzelle_max.get(kanal.AKTyp, 1.6)
       if kanal.AnzZellen and kanal.UMess > umax * kanal.AnzZellen:
-         m += "Akkuspannung zu hoch.\n"
+         m += _T.t("vm093j.fe_011", "de") + "\n"
       code = self.b.typ_nach_app(kanal.AKTyp)
       t = self.b.typ_nach_code(code) if code is not None else None
       nr = getattr(kanal, "kanalnummer", 1)
       if t:
          zm = t.get("zellen_max")
          if zm and kanal.AnzZellen and kanal.AnzZellen > zm[min(nr, len(zm)) - 1]:
-            m += "Höchstens %d Zellen %s an Kanal %d.\n" % (zm[min(nr, len(zm)) - 1], t["name"], nr)
+            m += _T.t("vm093j.fe_049", "de") % (zm[min(nr, len(zm)) - 1], t["name"], nr) + "\n"
          lc = float(t.get("lade_c_max", 2))
          if kanal.CNenn and kanal.ILad > kanal.CNenn * lc + 0.001:
-            m += "Ladestrom über %s C (Höchstwert für %s; mit Temperaturfühler an Kanal 1 bis 4 C bei NiCd/NiMH/LiFePO4).\n" % (
-               ("%g" % lc).replace(".", ","), t["name"])
+            m += _T.t("c_treiber_alc8xxx.lade_c_max", "de") % (
+               ("%g" % lc).replace(".", ","), t["name"]) + "\n"
          ec = self.entlade_c_max(t)
          if kanal.CNenn and kanal.IEntl > kanal.CNenn * ec + 0.001:
-            m += "Entladestrom über %s C (Höchstwert für %s).\n" % (("%g" % ec).replace(".", ","), t["name"])
+            m += _T.t("c_treiber_alc8xxx.entlade_c_max", "de") % (("%g" % ec).replace(".", ","), t["name"]) + "\n"
       elif kanal.CNenn and kanal.ILad > kanal.CNenn * 2:
-         m += "Ladestrom höher als doppelte Nennkapazität.\n"
+         m += _T.t("vm093j.fe_081", "de") + "\n"
       # Mac-App 3.6: Kapazitätsbereich je Kanal (Anleitung) / capacity range per channel
       kap = self.b.daten.get("kanaele", {}).get("kapazitaet")
       if kap and kanal.CNenn:
          lo, hi = kap[min(nr, len(kap)) - 1]
          if not lo - 1e-9 <= kanal.CNenn <= hi + 1e-9:
-            m += "Nennkapazität außerhalb %s–%s Ah an Kanal %d.\n" % (_z(float(lo)), _z(float(hi)), nr)
+            m += _T.t("c_treiber_alc8xxx.kapazitaet_kanal", "de") % (_z(float(lo)), _z(float(hi)), nr) + "\n"
       smin = self.b.daten.get("kanaele", {}).get("strom_min")
       if smin and kanal.ILad and kanal.ILad < smin[min(nr, len(smin)) - 1] - 1e-6:
-         m += "Ladestrom unter dem Mindeststrom des Kanals (%s A).\n" % ("%g" % smin[min(nr, len(smin)) - 1]).replace(".", ",")
+         m += _T.t("c_treiber_alc8xxx.lade_min", "de") % ("%g" % smin[min(nr, len(smin)) - 1]).replace(".", ",") + "\n"
       m += leistung_pruefen(self.b, kanal, t)
       return m
 
 
 # Mac-App 0.8.8 (L2/L3): Lagerspannungs-Felder (z) → Kürzel der Lade-/Erhaltefelder / storage fields → type suffix
 LAGER_ZU_TYP = {"lager_li41": "liion", "lager_li42": "lipo", "lager_li435": "li435", "lager_nizn": "nizn"}
-QUER_NAMEN = {"nc": "NiCd", "nimh": "NiMH", "liion": "Li-Ion (Li-4.1)", "lipo": "LiPo (Li-4.2)", "pb": "Blei",
+# Mac-App 0.9.3.1: Namen aus dem Katalog (str-Wert deutsch) / names from the catalogue (str value German)
+QUER_NAMEN = {"nc": "NiCd", "nimh": "NiMH", "liion": _T.KText("c_treiber_alc8xxx.quer_liion"),
+              "lipo": _T.KText("c_treiber_alc8xxx.quer_lipo"), "pb": _T.KText("chemie.blei"),
               "lifepo": "LiFePO4", "li435": "Li-4.35", "nizn": "NiZn", "agm": "AGM/CA"}
 
 
@@ -1090,11 +1119,11 @@ def querpruefung(w):
       ue, uh, ul = v("ue_" + x), v("uh_" + x), v("ul_" + x)
       name = QUER_NAMEN.get(x, x)
       if ue and uh and ue >= uh:
-         fehler.append("%s: Entladeschluß %s V nicht unter der Erhaltespannung %s V" % (name, z(ue), z(uh)))
+         fehler.append(_T.t("vm093j.fe_003", "de") % (name, z(ue), z(uh)))
       elif ue and ul and ue >= ul:
-         fehler.append("%s: Entladeschluß %s V nicht unter der Ladespannung %s V" % (name, z(ue), z(ul)))
+         fehler.append(_T.t("vm093j.fe_004", "de") % (name, z(ue), z(ul)))
       if uh and ul and uh > ul:
-         fehler.append("%s: Erhaltespannung %s V über der Ladespannung %s V" % (name, z(uh), z(ul)))
+         fehler.append(_T.t("vm093j.fe_005", "de") % (name, z(uh), z(ul)))
    for f, x in LAGER_ZU_TYP.items():
       lg, uh, ul = v(f), v("uh_" + x), v("ul_" + x)
       name = QUER_NAMEN.get(x, x)
@@ -1103,9 +1132,9 @@ def querpruefung(w):
       if x == "nizn":
          uh = None
       if lg and uh and lg > uh:
-         fehler.append("%s: Lagerspannung %s V über der Erhaltespannung %s V" % (name, z(lg), z(uh)))
+         fehler.append(_T.t("vm093j.fe_007", "de") % (name, z(lg), z(uh)))
       elif lg and ul and lg >= ul:
-         fehler.append("%s: Lagerspannung %s V nicht unter der Ladespannung %s V" % (name, z(lg), z(ul)))
+         fehler.append(_T.t("vm093j.fe_006", "de") % (name, z(lg), z(ul)))
    return fehler
 
 
@@ -1133,15 +1162,14 @@ def leistung_pruefen(b, kanal, t=None):
       if lf:
          frei = lf[0]
          if frei < float(g["va"]) - 0.05:
-            nachbarn = " neben den gerade ladenden Nachbarkanälen (frei noch %s VA)" % _z(round(frei, 1))
+            nachbarn = _T.t("c_treiber_alc8xxx.nachbarn", "de") % _z(round(frei, 1))
    except Exception:
-      pass
+      _plog.warning("leistung_pruefen: Nachbarkanäle werden dann nicht eingerechnet (Prüfung läuft mit", exc_info=True)
    bedarf = unenn * float(kanal.ILad)
    if bedarf > frei + 0.05:
-      return ("Kanal %s teilen sich %s VA Ladeleistung: %s V × %s A = %s VA paßt nicht%s. Bitte den Ladestrom auf "
-              "höchstens %s A senken oder warten, bis der Nachbarkanal fertig ist.\n" % (
+      return (_T.t("c_treiber_alc8xxx.leistung", "de") % (
                  "+".join(str(x) for x in g["kanaele"]), _z(float(g["va"])), _z(round(unenn, 2)), _z(float(kanal.ILad)),
-                 _z(round(bedarf, 1)), nachbarn, _z(round(max(frei, 0.0) / unenn, 3))))
+                 _z(round(bedarf, 1)), nachbarn, _z(round(max(frei, 0.0) / unenn, 3)))) + "\n"
    return ""
 
 

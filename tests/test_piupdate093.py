@@ -335,7 +335,17 @@ class PiUpdate(unittest.TestCase):
       self.sys.datenstand_einspielen(self.port)
       self.vorher = _daten_lesen(self.sys.daten)
       self.sys.starten()
-      self.assertTrue(self._warten("0.9.0"), self._log())
+      ok = self._warten("0.9.0")
+      # Mac-App 0.9.3.1: Portwettlauf im Gesamtlauf („Address already in use“) – einmal mit neuem Port wiederholen
+      # 0.9.3.1: port race in the full run ("Address already in use") – retry once with a new port
+      if not ok and "Address already in use" in self._log():
+         self.sys.anhalten()
+         self.port = _freier_port()
+         self.sys.datenstand_einspielen(self.port)
+         self.vorher = _daten_lesen(self.sys.daten)
+         self.sys.starten()
+         ok = self._warten("0.9.0")
+      self.assertTrue(ok, self._log())
 
    def tearDown(self):
       self.sys.anhalten()

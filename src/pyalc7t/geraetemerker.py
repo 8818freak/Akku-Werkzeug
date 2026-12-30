@@ -28,6 +28,9 @@
 # "also offer switched-off own devices" is OFF by default: requested "when activated", and suggesting a device that
 # does not answer right now costs an extra step – a deliberate choice.
 #
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import datetime
 import hashlib
 import json
@@ -36,8 +39,10 @@ import threading
 
 EIGEN, LEIH = "eigen", "leih"
 WERTE = (EIGEN, LEIH)
-TEXTE = {EIGEN: "eigenes Gerät", LEIH: "Leih- oder Testgerät", None: "noch nicht entschieden"}
-TEXTE_EN = {EIGEN: "own device", LEIH: "loan or test device", None: "not decided yet"}
+TEXTE = {EIGEN: T.KText("app_uebersicht.eigenes_geraet"), LEIH: T.KText("app_uebersicht.leih_testgeraet"),
+         None: T.KText("c_geraetemerker.nicht_entschieden")}
+TEXTE_EN = {EIGEN: T.t("app_uebersicht.eigenes_geraet", "en"), LEIH: T.t("app_uebersicht.leih_testgeraet", "en"),
+            None: T.t("c_geraetemerker.nicht_entschieden", "en")}
 
 _LOCK = threading.RLock()
 _CACHE = {"pfad": None, "mtime": None, "daten": None}
@@ -189,7 +194,7 @@ def verbunden(modell, port, sn="", name="", modellname="", kennung="", version="
 def setzen(merk_id, merken, name=None):
    """Merk-Status ändern ("eigen" | "leih"). Liefert den Eintrag oder None. / change the status."""
    if merken not in WERTE:
-      raise ValueError("merken muß „eigen“ oder „leih“ sein")
+      raise ValueError(T.KText("c_geraetemerker.merken_eigen_leih"))
    with _LOCK:
       d = _lesen()
       g = next((x for x in d["geraete"] if x.get("id") == merk_id), None)
@@ -257,12 +262,12 @@ def faehigkeiten(co):
             if b.typ_nach_app(t, "") is not None:
                typen.append(n)
          except Exception:
-            pass
+            _plog.debug("faehigkeiten: Typ wird in der Fähigkeitenliste ausgelassen", exc_info=True)
    except Exception:
-      pass
+      _plog.debug("faehigkeiten: Fähigkeiten unvollständig", exc_info=True)
    try:
       fuehler = [int(x) for x in (getattr(b, "daten", {}) or {}).get("kanaele", {}).get("fuehler", [])]
-   except Exception:
+   except (ValueError, TypeError, AttributeError):
       fuehler = []
    return kanaele, typen, fuehler
 
@@ -300,6 +305,14 @@ def api_liste(bild_geraete, en=False):
    # Mac-App 0.9.2: eigener Name, Aufstellort, Kanalnamen und Anzeige nur ERGÄNZT (alte Apps lesen weiter „name“)
    # Mac app 0.9.2: own name, location, channel names and display only ADDED (old apps keep reading "name")
    sp = "en" if en else "de"
+   # DE: Mac-App 0.9.3.1 (zweiter Windows-Test): „akkutypen“ sind reine Anzeigenamen des Treibers – mit lang=en
+   #     übersetzt („Blei“ → „Lead-acid“); gespeichert bleibt im Merker der deutsche Name.
+   # EN: 0.9.3.1 (second Windows test): "akkutypen" are plain display names of the driver – translated with lang=en;
+   #     the remembered entry keeps the German name.
+   if en:
+      from . import texte as _T
+      for x in erg:
+         x["akkutypen"] = [_T.uebersetzen(a, "en") if isinstance(a, str) else a for a in x.get("akkutypen") or []]
    return [dict(x, **anzeige_felder(x, sp)) for x in erg]
 
 
@@ -439,6 +452,7 @@ def bild_ergaenzen(geraete):
          erg.append(dict(g, kanaele=kan, **f) if "kanaele" in g else dict(g, **f))
       return erg
    except Exception:
+      _plog.exception("bild_ergaenzen: gesamte Ergänzung des Gerätebildes entfällt")
       return geraete
 
 
@@ -453,6 +467,7 @@ def _typ_hersteller(treiber):
          b = treiberdatei.beschreibung(treiber)
          _HERSTELLER[treiber] = (getattr(b, "name", "") or "", getattr(b, "hersteller", "") or "") if b else ("", "")
       except Exception:
+         _plog.debug("_typ_hersteller: Herstellername leer", exc_info=True)
          _HERSTELLER[treiber] = ("", "")
    return _HERSTELLER[treiber]
 
@@ -525,6 +540,7 @@ def fw_zusatz(treiber, fw, sprache_=None):
       from . import firmware
       return firmware.zusatz_fuer(treiber, fw, sprache_ or "de")
    except Exception:
+      _plog.debug("fw_zusatz: Firmware-Zusatz", exc_info=True)
       return ""
 
 
@@ -611,6 +627,7 @@ def anzeige_felder(kennung_oder_eintrag, sprache_=None, eintraege=None):
          from . import firmware
          fh = firmware.hinweis_fuer(p["treiber"], p["fw"], sprache_ or "de")
       except Exception:
+         _plog.debug("anzeige_felder: Firmware-Hinweis", exc_info=True)
          fh = None
    return dict(anzeigename=p["eigen"], ort=p["ort"], kanalnamen=p["kanalnamen"],
                anzeige=anzeige(kennung_oder_eintrag, True, sprache_, eintraege), anzeige_zeile1=z1,

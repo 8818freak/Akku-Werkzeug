@@ -5,16 +5,20 @@
 # API (right "akkus"); afterwards optionally "print label?" through the existing label path.
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+from . import texte as T
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import datetime
 import re
 import sqlite3
 
 from .alccore import dict_akku_typ, dict_akku_typ_lang
 
-BAUFORMEN = ["AA (Mignon)", "AAA (Micro)", "C (Baby)", "D (Mono)", "9V-Block", "Sub-C", "AAAA", "Knopfzelle",
+# gespeicherte Bauform-Werte (Vorschläge, frei eingebbar) / stored form-factor values (suggestions, free input)
+BAUFORMEN = T.kennung(["AA (Mignon)", "AAA (Micro)", "C (Baby)", "D (Mono)", "9V-Block", "Sub-C", "AAAA", "Knopfzelle",
              "Akkupack", "Bleiakku", "F", "LA", "4/5A", "4/3A", "4/3FA", "4/5SubC", "LIR2032", "18650", "21700",
              "26650", "38120", "Prismatisch", "Pouch", "LFP-Block", "Pb-Block", "Pb-Starter", "Pb-Motorrad",
-             "Pb-Zelle rund"]
+             "Pb-Zelle rund"])
 _DATUM = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -35,7 +39,7 @@ def _zahl(x):
    try:
       return float(str(x).replace(",", "."))
    except ValueError:
-      raise ValueError("„%s“ ist keine Zahl" % x)
+      raise ValueError(T.t("vm093k.da_081", "de") % x)
 
 
 def auswahl(sprache=None, treiber=None):
@@ -73,6 +77,7 @@ def _schnell(sprache, treiber):
    try:
       return dict(vorlagen=SV.liste(sprache, treiber), gruppen=[dict(id=g, text=t) for g, t in SV.gruppen(sprache)])
    except Exception:
+      _plog.exception("_schnell: Vorlagenliste bliebe unbemerkt leer")
       return dict(vorlagen=[], gruppen=[])
 
 
@@ -83,21 +88,21 @@ def typ_anlegen(d):
    from . import empfehlung as EMP
    name = _text(d, "name", 80)
    if not name:
-      raise ValueError("Bitte einen Namen für den Akkutyp angeben")
+      raise ValueError(T.t("vm093k.da_082", "de"))
    if name.startswith("Gast:"):
-      raise ValueError("Namen mit „Gast:“ sind für Gastakkus reserviert")
+      raise ValueError(T.t("vm093k.da_083", "de"))
    try:
       akkutyp = int(d.get("akkutyp"))
       zellen = int(d.get("zellen"))
    except (TypeError, ValueError):
-      raise ValueError("Akkutyp und Zellenzahl angeben")
+      raise ValueError(T.t("vm093k.da_084", "de"))
    cnenn = _zahl(d.get("cnenn"))
    if akkutyp not in dict_akku_typ:
-      raise ValueError("Akkutyp %s unbekannt" % akkutyp)
+      raise ValueError(T.t("vm093k.da_085", "de") % akkutyp)
    if not 1 <= zellen <= 40:
-      raise ValueError("Zellen 1–40")
+      raise ValueError(T.t("vm093k.da_086", "de"))
    if cnenn is None or not 0.01 <= cnenn <= 500:
-      raise ValueError("Kapazität 0,01–500 Ah")
+      raise ValueError(T.t("vm093k.da_071", "de"))
    profil = str(d.get("profil") or "normal")
    # Mac-App 0.9.2: „fest“ nur mit beiden Strömen (sonst gäbe es keine Werte) / "fixed" only with both currents
    if profil not in dict(EMP.PROFILE) or (profil == "fest" and not (d.get("ilad") and d.get("ientl"))):
@@ -110,7 +115,7 @@ def typ_anlegen(d):
    ilad = round(cnenn * 0.1, 3) if not ilad else ilad
    ientl = round(cnenn * 0.1, 3) if not ientl else ientl
    if ilad > 2 * cnenn or ientl > 2 * cnenn or ilad <= 0 or ientl <= 0:
-      raise ValueError("Ströme müssen über 0 und höchstens doppelt so hoch wie die Kapazität sein")
+      raise ValueError(T.t("vm093k.da_072", "de"))
    werte = (name, akkutyp, zellen, cnenn, ilad, ientl, _text(d, "notiz", 400), _text(d, "hersteller", 80),
             _text(d, "typbez", 80), _text(d, "bauform", 40), _text(d, "chemie", 40), profil)
    try:
@@ -124,7 +129,7 @@ def typ_anlegen(d):
          c.execute("UPDATE vorlagen SET flachkopf=? WHERE id=?", (_flachkopf_typ(d.get("flachkopf")), vid))
          r = c.execute("SELECT kennung FROM vorlagen WHERE id=?", (vid,)).fetchone()
    except sqlite3.IntegrityError:
-      raise ValueError("Einen Akkutyp „%s“ gibt es schon" % name)
+      raise ValueError(T.t("vm093k.da_073", "de") % name)
    return dict(id=vid, kennung=(r[0] if r else "") or "", name=name)
 
 
@@ -142,7 +147,7 @@ def _vorlage_id(d):
          try:
             vid = int(d.get("vorlage_id"))
          except (TypeError, ValueError):
-            raise ValueError("vorlage_id ungültig")
+            raise ValueError(T.t("vm093k.da_074", "de"))
          if c.execute("SELECT 1 FROM vorlagen WHERE id=?", (vid,)).fetchone():
             return vid
       k = str(d.get("vorlage_kennung") or d.get("vorlage") or "").strip()
@@ -150,7 +155,7 @@ def _vorlage_id(d):
          r = c.execute("SELECT id FROM vorlagen WHERE kennung=? OR name=?", (k, k)).fetchone()
          if r:
             return r[0]
-   raise ValueError("Bitte einen vorhandenen Akkutyp wählen (oder zuerst anlegen)")
+   raise ValueError(T.t("vm093k.da_075", "de"))
 
 
 def akku_anlegen(d, wer=""):
@@ -161,19 +166,19 @@ def akku_anlegen(d, wer=""):
    vid = _vorlage_id(d)
    nr = _text(d, "nummer", 20) or naechste_freie()
    if G.ist_gastnummer(nr):
-      raise ValueError("Nummern G-… sind Gastakkus vorbehalten")
+      raise ValueError(T.t("vm093k.da_076", "de"))
    if not re.fullmatch(r"[A-Za-z0-9ÄÖÜäöüß._/-]{1,20}", nr):
-      raise ValueError("Nummer: nur Buchstaben, Ziffern und . _ / - (höchstens 20 Zeichen)")
+      raise ValueError(T.t("vm093k.da_077", "de"))
    doppelt = nummer_belegt(nr)
    if doppelt:
-      raise ValueError("Die Nummer %s ist schon vergeben (Akku %s). Niedrigste freie Nummer: %s" % (
+      raise ValueError(T.t("vm093k.da_078", "de") % (
          nr, doppelt, naechste_freie()))
    heute = datetime.date.today().isoformat()
    datum = _text(d, "datum", 10) or heute
    kauf = _text(d, "kaufdatum", 10)
    for x in (datum, kauf):
       if x and not _DATUM.match(x):
-         raise ValueError("Datum bitte als JJJJ-MM-TT")
+         raise ValueError(T.t("vm093k.da_079", "de"))
    preis = _zahl(d.get("preis"))
    from . import flachkopf as FK
    fk = FK.eingabe(d.get("flachkopf"))        # Mac-App 0.9.3: None = wie Akkutyp / None = like the type
@@ -185,8 +190,10 @@ def akku_anlegen(d, wer=""):
                    (kauf, _text(d, "haendler", 80), preis, nr))
          c.execute("UPDATE akkus SET flachkopf=? WHERE nummer=?", (fk, nr))
    except sqlite3.IntegrityError:
-      raise ValueError("Die Nummer %s gibt es schon" % nr)
-   ereignis(nr, None, "info", "Akku angelegt%s" % ((" (über %s)" % wer) if wer else ""))
+      raise ValueError(T.t("vm093k.da_080", "de") % nr)
+   # gespeichert deutsch (Lebenslauf) / stored in German
+   ereignis(nr, None, "info", T.t("c_akku_anlegen.angelegt_ueber", "de") % wer if wer
+            else T.t("c_akku_anlegen.angelegt", "de"))
    a = akku(nr)
    return dict(nummer=nr, vorlage=a["vname"] if a else "", flachkopf=FK.von_zeile(a) if a else False)
 
@@ -195,10 +202,11 @@ def etikett_info(darf_drucken, drucken_an):
    """Für die Antwort nach dem Anlegen: soll gefragt werden, und geht Drucken hier überhaupt?
    for the reply after creating: ask?, and is printing possible at all?"""
    from . import etiketten_wahl as EW
+   from .texte import KText
    grund = ""
    if not drucken_an:
-      grund = "Drucken über die Schnittstelle ist ausgeschaltet (Schnittstellen → HTTP: „Drucken erlauben“)"
+      grund = KText("aufr0931.api_drucken_aus")        # Mac-App 0.9.3.1: Katalog statt fest / catalogue
    elif not darf_drucken:
-      grund = "Recht „Etiketten drucken“ fehlt"
+      grund = T.t("c_api_texte.recht_etiketten_drucken_fehlt", "de")
    return dict(frage=EW.nach_anlegen(), moeglich=not grund, grund=grund, ungerade=EW.ungerade_regel(),
                warteschlange=EW.anzahl())

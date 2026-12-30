@@ -560,8 +560,10 @@ class Oberflaeche(Basis):
 
    def test_konto_seite(self):
       from pyalc7t import webseiten
+      # Mac-App 0.9.3.1: Texte setzt ausliefern() aus dem Katalog / texts are filled by ausliefern() from the catalogue
+      seite = webseiten.ausliefern(webseiten.KONTO, "de").decode("utf-8")
       for t in ("p_ruhe", "p_nur", "ich/geraete", "ich/geraet_entfernen", "Meine Handys"):
-         self.assertIn(t, webseiten.KONTO)
+         self.assertIn(t, seite)
 
 
 if __name__ == "__main__":

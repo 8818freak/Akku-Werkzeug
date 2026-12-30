@@ -345,6 +345,17 @@ class _Raster:
         return punkte
 
 
+def _fehler(schluessel, **werte):
+    """Mac-App 0.9.3.1: ValueError mit Text aus dem Katalog; eigenständig geladen (ohne Paket, z. B. im Test)
+    bleibt es beim Schlüssel samt Werten. / ValueError with a text from the catalogue; loaded standalone (without
+    the package, e.g. in the test) it carries the key and the values."""
+    try:
+        from . import texte as _T
+    except ImportError:
+        return ValueError(schluessel, werte)
+    return ValueError(_T.KText(schluessel, **werte))
+
+
 def _version_waehlen(laenge, ecc):
     """Kleinste Version, in die der Text samt Kopf paßt; sonst ValueError.
     Smallest version that fits the text plus header; otherwise ValueError."""
@@ -352,9 +363,7 @@ def _version_waehlen(laenge, ecc):
         kopf = 4 + (8 if v <= 9 else 16)
         if kopf + 8 * laenge <= _datenwoerter(v, ecc) * 8:
             return v
-    raise ValueError(
-        "Text zu lang für QR-Version %d/%s (%d Byte) / text too long for QR version %d/%s (%d bytes)"
-        % (MAX_VERSION, ecc, laenge, MAX_VERSION, ecc, laenge))
+    raise _fehler("c_qrcode_mini.zu_lang", version=MAX_VERSION, stufe=ecc, laenge=laenge)
 
 
 def matrix(text: str, ecc: str = "M") -> list[list[bool]]:
@@ -364,7 +373,7 @@ def matrix(text: str, ecc: str = "M") -> list[list[bool]]:
     `ecc` is one of the levels "L", "M", "Q", "H". ValueError if the text is too long."""
     ecc = str(ecc).upper()
     if ecc not in _ECC_BITS:
-        raise ValueError("Unbekannte Fehlerkorrekturstufe / unknown error-correction level: %r" % ecc)
+        raise _fehler("c_qrcode_mini.stufe_unbekannt", stufe=repr(ecc))
     nutzdaten = text.encode("utf-8")
     version = _version_waehlen(len(nutzdaten), ecc)
     woerter = _verschraenken(_bitstrom(nutzdaten, version, ecc), version, ecc)

@@ -6,7 +6,11 @@
 #    apt-Updateprüfung aus). Zeitabgleich (systemd-timesyncd) bleibt an.
 #                                            1. switch off services that go online without consent
 #                                               (remove rpi-connect-lite, apt update timers off); NTP stays on
-# 2. SSH einschalten (Testabbild)            2. enable SSH (test image)
+# 2. SSH nur im internen Testabbild einschalten (Schalterdatei ssh-einschalten, legt abbild_bauen.sh an). Auf der mit
+#    dem Raspberry Pi Imager geschriebenen Karte (Weg A, 0.9.3.1) entscheidet die Imager-Anpassung über SSH.
+#                                            2. enable SSH only in the internal test image (marker file
+#                                               ssh-einschalten); on a card written with the Imager (way A) the
+#                                               Imager customisation decides about SSH
 # 3. OHNE Internet installieren: python3-serial + akkuwerkzeug_*.deb liegen auf der Boot-Partition
 #    (Prüfsummen in SHA256SUMS, beim Bau gegen das signierte Debian-Archiv geprüft), dpkg -i.
 #    Nur wenn das scheitert: Rückfall über das Internet (apt-get).
@@ -69,8 +73,14 @@ systemctl mask apt-daily.timer apt-daily-upgrade.timer apt-daily.service apt-dai
 ABGESCHALTET="$ABGESCHALTET, apt-daily/apt-daily-upgrade (maskiert)"
 echo "Abgeschaltet: $ABGESCHALTET (Zeitabgleich systemd-timesyncd bleibt an)"
 
-# 2. SSH (Testabbild) / SSH (test image) ------------------------------------------------------------------------
-systemctl enable --now ssh || echo "WARNUNG: ssh nicht eingeschaltet"
+# 2. SSH nur im internen Testabbild / SSH only in the internal test image ----------------------------------------
+# Mac-App 0.9.3.1 (Weg A): sonst bleibt SSH so, wie die Imager-Anpassung es eingestellt hat.
+# 0.9.3.1 (way A): otherwise SSH stays as set by the Imager customisation.
+if [ -f "$ORDNER/ssh-einschalten" ]; then
+    systemctl enable --now ssh || echo "WARNUNG: ssh nicht eingeschaltet"
+else
+    echo "SSH: unverändert (Einstellung aus dem Raspberry Pi Imager)"
+fi
 
 # 3. Pakete von der Boot-Partition prüfen / verify packages from the boot partition -----------------------------
 DEB=$(ls "$ORDNER"/akkuwerkzeug_*_all.deb 2>/dev/null | tail -n1)

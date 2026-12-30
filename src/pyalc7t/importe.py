@@ -28,9 +28,11 @@ import os
 import re
 import shutil
 from dataclasses import dataclass, field
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 
 # Programmnamen wie in der App (akkudb.PROGRAMME) / program names as used by the app
-PROGRAMMNAMEN = ("Laden", "Entladen", "Entladen/Laden", "Test", "Zyklisch", "Auffrischen")
+PROGRAMMNAMEN = (T.kennung("Laden"), T.kennung("Entladen"), T.kennung("Entladen/Laden"), T.kennung("Test"),
+                 T.kennung("Zyklisch"), T.kennung("Auffrischen"))
 
 # Kleinster Strom, der noch als „fließt“ gilt (A) / smallest current still regarded as flowing (A)
 I_MIN = 0.005
@@ -210,9 +212,9 @@ def _punkte_ordnen(roh, hinweise):
       aus.append((sek, float(u), abs(float(i)), r))
       letzte = sek
    if doppelt:
-      hinweise.append("%d Meßwerte in derselben Sekunde wie der vorige ausgelassen (Auflösung 1 s)." % doppelt)
+      hinweise.append(T.KText("c_importe.messwerte_derselben_sekunde_wie") % doppelt)
    if rueck:
-      hinweise.append("%d Meßwerte mit rückläufiger Zeit ausgelassen." % rueck)
+      hinweise.append(T.KText("c_importe.messwerte_ruecklaeufiger_zeit_ausgelasse") % rueck)
    return aus
 
 
@@ -269,20 +271,20 @@ def programm_ableiten(punkte, hinweise=None):
    if hinweise is None:
       hinweise = []
    if f == "":
-      hinweise.append("Keine Stromrichtung erkennbar – als „Laden“ übernommen.")
-      return "Laden"
+      hinweise.append(T.KText("c_importe.keine_stromrichtung_erkennbar_als"))
+      return T.kennung("Laden")
    if f == "L":
-      return "Laden"
+      return T.kennung("Laden")
    if f == "E":
-      return "Entladen"
+      return T.kennung("Entladen")
    if f == "EL":
       return "Entladen/Laden"
    if f == "LEL":
-      return "Test"
+      return T.kennung("Test")
    if f == "LE":
-      hinweise.append("Phasenfolge Laden→Entladen (ohne Nachladen) – als „Test“ übernommen.")
-      return "Test"
-   return "Zyklisch"
+      hinweise.append(T.KText("c_importe.phasenfolge_laden_entladen_ohne"))
+      return T.kennung("Test")
+   return T.kennung("Zyklisch")
 
 
 def _richtung_aus_verlauf(seg):
@@ -318,13 +320,13 @@ def _auto_richtung(roh, hinweise, kap=None):
       seg = roh[a:b]
       r, unsicher = _richtung_aus_verlauf(seg)
       if unsicher and seg:
-         hinweise.append("Richtung ab %d s unsicher geschätzt (Spannung kaum verändert) – als %s angenommen." % (
-            int(seg[0][0] - roh[0][0]), "Laden" if r == "L" else "Entladen"))
+         hinweise.append(T.KText("c_importe.richtung_ab_unsicher_geschaetzt") % (
+            int(seg[0][0] - roh[0][0]), T.kennung("Laden") if r == "L" else T.kennung("Entladen")))
       for p in seg:
          aus.append((p[0], p[1], p[2], r if p[2] > I_MIN else ""))
    if len(grenzen) > 2:
-      hinweise.append("%d Abschnitte am Rücksprung des Kapazitätszählers erkannt." % (len(grenzen) - 1))
-   hinweise.append("Stromrichtung ist in der Quelle nicht enthalten – aus dem Spannungsverlauf geschätzt.")
+      hinweise.append(T.KText("c_importe.abschnitte_am_ruecksprung_kapazitaetszae") % (len(grenzen) - 1))
+   hinweise.append(T.KText("c_importe.stromrichtung_quelle_enthalten_aus"))
    return aus
 
 
@@ -364,7 +366,7 @@ def erkennen(pfad):
    if (zeilen and zeilen[0].startswith("# Messdatendatei des Programms pyalc7t")) or \
          (pfad.lower().endswith(".amw") and any(re.match(r"^\s+\d+\s+[\d.]+\s+[\d.]+\s*$", z) for z in kopf)):
       erg.update(format="amw", trenner=None, dezimal=".",
-                 spalten=["Zeit [Sek]", "Spannung [V]", "Strom [A]"],
+                 spalten=[T.kennung("Zeit [Sek]"), T.kennung("Spannung [V]"), T.kennung("Strom [A]")],
                  beispiel=[z.split() for z in zeilen if z.strip() and not z.startswith("#")][:5])
       return erg
    # ChargeProfessional
@@ -394,7 +396,7 @@ def erkennen(pfad):
    if kz is not None:
       spalten = tab[kz]
    else:
-      spalten = ["Spalte %d" % (j + 1) for j in range(breite)]
+      spalten = [T.KText("c_importe.spalte_n") % (j + 1) for j in range(breite)]
    erg.update(format="csv" if daten else "unbekannt", trenner=tr, dezimal=dez, kopfzeile=kz,
               spalten=spalten, beispiel=daten[:5])
    if daten and kz is not None:
@@ -446,13 +448,13 @@ def lesen_chargeprofessional(pfad, start=None, intervall=5, richtung="auto"):
       roh.append((nr * intervall, u, i / 1000.0, ""))
       kap.append(c)
    if pausen:
-      hinweise.append("%d Zeilen ohne Strommeßwert (Pause/65535) mit Strom 0 übernommen." % pausen)
+      hinweise.append(T.KText("c_importe.zeilen_ohne_strommesswert_pause") % pausen)
    if richtung == "laden":
       roh = [(s, u, i, "L" if i > I_MIN else "") for s, u, i, _ in roh]
-      hinweise.append("Richtung fest als Laden angenommen.")
+      hinweise.append(T.KText("c_importe.richtung_fest_als_laden"))
    elif richtung == "entladen":
       roh = [(s, u, i, "E" if i > I_MIN else "") for s, u, i, _ in roh]
-      hinweise.append("Richtung fest als Entladen angenommen.")
+      hinweise.append(T.KText("c_importe.richtung_fest_als_entladen"))
    else:
       roh = _auto_richtung(roh, hinweise, kap)
    reihe = Messreihe(start=start, quelle="ChargeProfessional-CSV %s" % os.path.basename(pfad), hinweise=hinweise)
@@ -469,7 +471,7 @@ def lesen_chargeprofessional(pfad, start=None, intervall=5, richtung="auto"):
 def _start_ergaenzen(reihe, pfad):
    if reihe.start is None:
       reihe.start = _dateizeit(pfad)
-      reihe.hinweise.append("Startzeit nicht in der Quelle – Dateizeit verwendet.")
+      reihe.hinweise.append(T.KText("c_importe.startzeit_quelle_dateizeit_verwendet"))
 
 
 # --------------------------------------------------------------------------- Logview
@@ -529,15 +531,15 @@ def lesen_logview(pfad, start=None):
    A start time is taken from date+time columns, else the file time.
    """
    info = erkennen(pfad)
-   hinweise = ["Logview-Format heuristisch erkannt (Exportformat nicht dokumentiert) – bitte Werte prüfen."]
+   hinweise = [T.KText("c_importe.logview_heuristisch")]
    if info["kopfzeile"] is None:
-      raise ValueError("Keine Kopfzeile mit Spaltennamen gefunden / no header line found")
+      raise ValueError("%s / %s" % T.beide("c_importe.keine_kopfzeile"))
    text, _ = _text_lesen(pfad)
    tab = _zeilen_teilen(text, info["trenner"] or ";")
    kopf = tab[info["kopfzeile"]]
    z = _logview_spalten(kopf)
    if z["zeit"] is None or z["spannung"] is None:
-      raise ValueError("Zeit- oder Spannungsspalte nicht gefunden / time or voltage column not found")
+      raise ValueError("%s / %s" % T.beide("c_importe.spalten_fehlen"))
    dez = info["dezimal"]
    ez = _einheit(kopf[z["zeit"]])
    eu = _einheit(kopf[z["spannung"]])
@@ -547,7 +549,7 @@ def lesen_logview(pfad, start=None):
    fu = 0.001 if eu == "mv" else 1.0
    fi = 0.001 if ei == "ma" else 1.0
    if z["strom"] is not None and ei not in ("a", "ma"):
-      hinweise.append("Einheit des Stroms unbekannt – als A angenommen.")
+      hinweise.append(T.KText("c_importe.einheit_stroms_unbekannt_als"))
    fc = 1.0 if ec == "ah" else 0.001       # Ladung in Ah / charge in Ah
    roh, kap, vz_neg = [], [], False
    t_vor, tag_add, startzeit = None, 0, None
@@ -574,7 +576,7 @@ def lesen_logview(pfad, start=None):
       if t is None and fz is None:
          t = _zahl(tz, dez)
          if t is not None and not any("Zeiteinheit" in h for h in hinweise):
-            hinweise.append("Zeiteinheit unbekannt – als Sekunden angenommen.")
+            hinweise.append(T.KText("c_importe.zeiteinheit_unbekannt_als_sekunden"))
       u = _zahl(r[z["spannung"]], dez)
       if t is None or u is None:
          continue
@@ -594,15 +596,15 @@ def lesen_logview(pfad, start=None):
       kap.append(abs(c) * fc if c is not None else None)
       t_vor = t
    if not roh:
-      raise ValueError("Keine Meßwerte gefunden / no measured values found")
+      raise ValueError("%s / %s" % T.beide("c_importe.keine_messwerte"))
    if z["strom"] is None and z["ladung"] is not None:
       _strom_aus_ladung(roh, kap)
-      hinweise.append("Keine Stromspalte – Strom aus der Änderung der Ladung berechnet.")
+      hinweise.append(T.KText("c_importe.strom_aus_ladung"))
    if any(p[3] for p in roh):
       roh = [(p[0], p[1], p[2], p[3] if abs(p[2]) > I_MIN else "") for p in roh]
    elif vz_neg:
       roh = [(p[0], p[1], p[2], ("L" if p[2] > 0 else "E") if abs(p[2]) > I_MIN else "") for p in roh]
-      hinweise.append("Richtung aus dem Vorzeichen des Stroms (negativ = Entladen).")
+      hinweise.append(T.KText("c_importe.richtung_aus_vorzeichen_stroms"))
    else:
       roh = _auto_richtung([tuple(p) for p in roh], hinweise, kap if any(c is not None for c in kap) else None)
    reihe = Messreihe(start=start or startzeit, quelle="Logview-CSV %s" % os.path.basename(pfad), hinweise=hinweise)
@@ -666,7 +668,7 @@ def lesen_csv(pfad, zuordnung):
              kopfzeilen=0, trenner=None, dezimal=None, intervall=1.0, start=None)
    zo.update(zuordnung or {})
    if zo["spannung"] is None:
-      raise ValueError("Spannungsspalte fehlt / voltage column missing")
+      raise ValueError("%s / %s" % T.beide("c_importe.spannung_fehlt"))
    text, _ = _text_lesen(pfad)
    zeilen = text.splitlines()[int(zo["kopfzeilen"] or 0):]
    tr = zo["trenner"] or _trenner_raten([z for z in zeilen[:40] if z.strip()])
@@ -722,20 +724,20 @@ def lesen_csv(pfad, zuordnung):
       t_vor = t
       zaehler += 1
    if not roh:
-      raise ValueError("Keine Meßwerte gefunden / no measured values found")
+      raise ValueError("%s / %s" % T.beide("c_importe.keine_messwerte"))
    if zo["strom"] is None:
       if zo["kapazitaet"] is not None:
          _strom_aus_ladung(roh, kap)
-         hinweise.append("Keine Stromspalte – Strom aus der Kapazitätsänderung berechnet.")
+         hinweise.append(T.KText("c_importe.strom_aus_kapazitaet"))
       else:
-         hinweise.append("Weder Strom noch Kapazität – Kapazitäten können nicht berechnet werden.")
+         hinweise.append(T.KText("c_importe.weder_strom_kapazitaet_kapazitaeten"))
    if zo["zeit"] is None:
-      hinweise.append("Keine Zeitspalte – Abstand %g s angenommen." % float(zo["intervall"]))
+      hinweise.append(T.KText("c_importe.keine_zeitspalte_abstand_g") % float(zo["intervall"]))
    bekannt = zo["richtung"] is not None or (zo["strom"] is not None and zo["strom_vorzeichen"] != "ohne")
    if bekannt:
       roh = [(p[0], p[1], p[2], p[3] if abs(p[2]) > I_MIN else "") for p in roh]
       if zo["richtung"] is None and not any(p[3] == "E" for p in roh) and not any(p[3] == "L" for p in roh):
-         hinweise.append("Kein Strom über %g A – Richtung unbekannt." % I_MIN)
+         hinweise.append(T.KText("c_importe.kein_strom_ueber_g") % I_MIN)
    else:
       roh = _auto_richtung([tuple(p) for p in roh], hinweise, kap if any(c is not None for c in kap) else None)
    reihe = Messreihe(start=zo["start"] or startzeit, quelle="CSV %s" % os.path.basename(pfad), hinweise=hinweise)
@@ -754,7 +756,7 @@ def amw_zusammenfassung(pfad):
    """Kopf, Schluß und Kennwerte einer .amw – nachgebildet nach akkudb.messdatei_lesen (ohne Qt).
    Header, trailer and key figures of an .amw – modelled on akkudb.messdatei_lesen (without Qt)."""
    d = dict(pfad=pfad, start=None, kanal=None, programm="?", zellen=None, cnenn=None,
-            dauer=0, geladen=None, entladen=None, umax=0.0, umin=None, dp=None, ergebnis="unvollständig", n=0)
+            dauer=0, geladen=None, entladen=None, umax=0.0, umin=None, dp=None, ergebnis=T.KText("c_importe.unvollstaendig"), n=0)
    try:
       with open(pfad, encoding="utf-8", errors="replace") as f:
          zeilen = f.read().splitlines()
@@ -783,7 +785,7 @@ def amw_zusammenfassung(pfad):
          if "Programmende" in z and d["ergebnis"] == "unvollständig":
             d["ergebnis"] = "beendet"
          if "Abbruch" in z:
-            d["ergebnis"] = "Abbruch: " + z.split("Abbruch:", 1)[-1].strip()[:60]
+            d["ergebnis"] = T.KText("c_importe.abbruch") + z.split("Abbruch:", 1)[-1].strip()[:60]
          continue
       t = z.split()
       if len(t) >= 3:
@@ -806,14 +808,15 @@ def lesen_amw(pfad, start=None):
    Phases as in gesundheit.amw_lesen: from the notes "Umgeschaltet auf …"."""
    info = amw_zusammenfassung(pfad)
    if info is None:
-      raise ValueError("Datei nicht lesbar / file not readable")
+      raise ValueError("%s / %s" % T.beide("c_importe.datei_nicht_lesbar"))
    with open(pfad, encoding="utf-8", errors="replace") as f:
       zeilen = f.read().splitlines()
    punkte, phase, offen = [], None, []
    meta = dict(kanal=info["kanal"], zellen=info["zellen"], cnenn=info["cnenn"])
    for z in zeilen:
       if z.startswith("#"):
-         for rx, feld in ((r"Ladestrom:\s+([\d.]+) A", "ilad"), (r"Entladestrom:\s+([\d.]+) A", "ientl")):
+         for rx, feld in ((T.kennung(r"Ladestrom:\s+([\d.]+) A"), "ilad"), (T.kennung(r"Entladestrom:\s+([\d.]+) A"),
+                                                                            "ientl")):
             m = re.search(rx, z)
             if m and feld not in meta:
                meta[feld] = float(m.group(1))
@@ -847,7 +850,7 @@ def lesen_amw(pfad, start=None):
          punkte[k][3] = ph
    reihe = Messreihe(start=start or info["start"], punkte=[tuple(p) for p in punkte],
                      programm=info["programm"] if info["programm"] in PROGRAMMNAMEN else programm_ableiten(punkte),
-                     quelle="eigene Meßdatei %s" % os.path.basename(pfad), meta=meta, original=pfad)
+                     quelle=T.KText("c_importe.eigene_messdatei") % os.path.basename(pfad), meta=meta, original=pfad)
    if reihe.start is None:
       _start_ergaenzen(reihe, pfad)
    reihe.meta["ergebnis"] = info["ergebnis"]
@@ -908,11 +911,15 @@ def _sauber(text):
    """Freitext für eine Kommentarzeile entschärfen (keine Zeilenumbrüche, keine Schlüsselwörter der Leser).
    Defuse free text for a comment line (no line breaks, no keywords of the readers)."""
    t = " ".join(str(text).split())
-   for wort, ersatz in (("Abbruch", "Abbr."), ("Programmende", "Programm-Ende"), ("Programm:", "Programm"),
-                        ("Kanal:", "Kanal"), ("entladene Kapazit", "entladene Kap."),
-                        ("Nennkapazit", "Nenn-Kapazit"), ("Zuletzt", "zuletzt"), ("angelegt", "erstellt"),
-                        ("Umgeschaltet", "umgeschaltet"), ("Messwert beim", "Meßwert beim"),
-                        ("strom:", "strom"), ("Zellenzahl:", "Zellenzahl"), ("Delta-Peak", "Delta Peak")):
+   for wort, ersatz in ((T.kennung("Abbruch"), T.kennung("Abbr.")), (T.kennung("Programmende"), T.kennung("Programm-Ende")), (T.kennung("Programm:"), T.kennung("Programm")),
+                        (T.kennung("Kanal:"), T.kennung("Kanal")), (T.kennung("entladene Kapazit"),
+                                                                    T.kennung("entladene Kap.")),
+                        (T.kennung("Nennkapazit"), "Nenn-Kapazit"), (T.kennung("Zuletzt"), "zuletzt"), ("angelegt",
+                                                                                                        "erstellt"),
+                        (T.kennung("Umgeschaltet"), "umgeschaltet"), (T.kennung("Messwert beim"),
+                                                                      T.kennung("Meßwert beim")),
+                        ("strom:", "strom"), (T.kennung("Zellenzahl:"), T.kennung("Zellenzahl")), ("Delta-Peak",
+                                                                                                   T.kennung("Delta Peak"))):
       t = t.replace(wort, ersatz)
    return t
 
@@ -966,12 +973,13 @@ def als_amw(reihe, ziel, kanal=1, zellen=0, cnenn=0.0, ilad=0.0, ientl=0.0, akku
       if k > 0 and p[3] != pk[k - 1][3]:
          alt = ph[k_phase]
          k_phase += 1
-         w("# %06d %s\n" % (sek, "Messwert beim Umschalten: %1.3f V %1.3f A" % (p[1], p[2])))
+         w("# %06d %s\n" % (sek, T.kennung("Messwert beim Umschalten: %1.3f V %1.3f A") % (p[1], p[2])))
          if alt["richtung"] == "L":
             dp = max(0.0, alt["umax"] - alt["ulast"])
-            w("# %06d %s\n" % (sek, "Umgeschaltet auf Entladen - geladene Kapazität %6.3f Ah - Delta-Peak %5.3f V" % (alt["ah"], dp)))
+            w("# %06d %s\n" % (sek,
+                               T.kennung("Umgeschaltet auf Entladen - geladene Kapazität %6.3f Ah - Delta-Peak %5.3f V") % (alt["ah"], dp)))
          else:
-            w("# %06d %s\n" % (sek, "Umgeschaltet auf Laden - entladene Kapazität %6.3f Ah" % alt["ah"]))
+            w("# %06d %s\n" % (sek, T.kennung("Umgeschaltet auf Laden - entladene Kapazität %6.3f Ah") % alt["ah"]))
          continue
       w("  %06d        %2.3f      %1.3f\n" % (sek, p[1], abs(p[2])))
    lad = [a for a in ph if a["richtung"] == "L"]
@@ -1001,4 +1009,5 @@ def lesen(pfad, **kw):
       return lesen_amw(pfad, start=kw.get("start"))
    if fmt == "csv" and kw.get("zuordnung") is not None:
       return lesen_csv(pfad, kw["zuordnung"])
-   raise ValueError("Format %s: bitte Spaltenzuordnung angeben / please give a column mapping" % fmt)
+   raise ValueError("%s / %s" % (T.t("c_importe.zuordnung_fehlt", "de", format=fmt), T.t("c_importe.zuordnung_fehlt",
+                                                                                         "en", format=fmt)))

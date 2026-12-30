@@ -9,10 +9,11 @@
 # Listing ports opens nothing. Querying happens only on request and only on ports that no
 # connected device of the app uses.
 #
+from . import texte as _T   # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 from . import treiberdatei
 
 
-def schnittstellen(comports=None, hidliste=None):
+def schnittstellen(comports=None, hidliste=None, sprache_=None):
    """Liste dict(port, beschreibung, usb, hersteller, vorschlag=[Schlüssel …]).
    comports: für Tests eine Ersatzfunktion. / for tests a replacement function.
    Mac-App 0.5.0: dazu USB-HID-Geräte (SkyRC MC3000, nur aufgezählt) und ein Bluetooth-Eintrag.
@@ -32,8 +33,8 @@ def schnittstellen(comports=None, hidliste=None):
                           usb="0000:0001", hersteller=h.get("hersteller", ""), vorschlag=mc))
    ble = [b.schluessel for b in treiberdatei.alle()[0] if b.erkennung.get("ble_namen")]
    if ble and comports is None:
-      hid_erg.append(dict(port="ble:auto", beschreibung="Bluetooth LE – sucht beim Verbinden (%s)" % ", ".join(
-         treiberdatei.beschreibung(ble[0]).erkennung["ble_namen"]), usb="", hersteller="", vorschlag=ble))
+      hid_erg.append(dict(port="ble:auto", beschreibung=_T.t("c_geraetesuche.ble_suche", sprache_, namen=", ".join(
+         treiberdatei.beschreibung(ble[0]).erkennung["ble_namen"])), usb="", hersteller="", vorschlag=ble))
    if comports is None:
       try:
          from serial.tools import list_ports
@@ -76,7 +77,7 @@ def alm_abfragen(port, alm_modelle, oeffnen=None):
    Liefert dict(kennung, version, schluessel). Nur auf Knopfdruck aufrufen, nie an belegten Schnittstellen.
    detect an ALM at port ("f", then "v") and name the matching driver; only on request."""
    k = kennung_abfragen(port, alm_modelle[0].schluessel, oeffnen)
-   var = (k.get("version") or "").replace("Kennung", "").strip()
+   var = (k.get("version") or "").replace(_T.kennung("Kennung"), "").strip()
    k["schluessel"] = next((b.schluessel for b in alm_modelle if str(b.erkennung.get("variante", "")) == var), "")
    return k
 
@@ -85,13 +86,12 @@ def dialog(parent, belegt=()):
    """Suchdialog; liefert (port, schluessel) oder None. / search dialog; returns (port, key) or None."""
    from PySide6 import QtWidgets, QtCore
    d = QtWidgets.QDialog(parent)
-   d.setWindowTitle("Ladegerät suchen")
+   d.setWindowTitle(_T.t("c_geraetesuche.titel"))
    lay = QtWidgets.QVBoxLayout(d)
-   lay.addWidget(QtWidgets.QLabel("Gefundene Schnittstellen. Passende USB-Kennungen sind vorgewählt. "
-                                  "„Kennung abfragen“ spricht das Gerät kurz an (nicht bei Schnittstellen, "
-                                  "die schon verbunden sind)."))
+   lay.addWidget(QtWidgets.QLabel(_T.t("c_geraetesuche.hinweis")))
    tab = QtWidgets.QTableWidget(0, 4)
-   tab.setHorizontalHeaderLabels(["Schnittstelle", "USB", "Beschreibung", "Treiber / Kennung"])
+   tab.setHorizontalHeaderLabels([_T.t("c_geraetesuche.spalte_schnittstelle"), "USB",
+                                  _T.t("c_geraetesuche.spalte_beschreibung"), _T.t("c_geraetesuche.spalte_treiber")])
    tab.horizontalHeader().setStretchLastSection(True)
    tab.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
    lay.addWidget(tab)
@@ -99,12 +99,13 @@ def dialog(parent, belegt=()):
    zeilen = schnittstellen()
    for e in zeilen:
       r = tab.rowCount(); tab.insertRow(r)
-      tab.setItem(r, 0, QtWidgets.QTableWidgetItem(e["port"] + ("  (verbunden)" if e["port"] in belegt else "")))
+      tab.setItem(r, 0, QtWidgets.QTableWidgetItem(_T.t("c_geraetesuche.port_verbunden", port=e["port"])
+                                                  if e["port"] in belegt else e["port"]))
       tab.setItem(r, 1, QtWidgets.QTableWidgetItem(e["usb"]))
       tab.setItem(r, 2, QtWidgets.QTableWidgetItem(" ".join(x for x in (e["hersteller"], e["beschreibung"]) if x)))
       cb = QtWidgets.QComboBox()
       for b in modelle:
-         cb.addItem(b.name + ("" if b.getestet else " (ungetestet)"), b.schluessel)
+         cb.addItem(b.name if b.getestet else _T.t("c_geraetesuche.name_ungetestet", name=b.name), b.schluessel)
       if e["vorschlag"]:
          cb.setCurrentIndex(max(0, cb.findData(e["vorschlag"][0])))
       tab.setCellWidget(r, 3, cb)
@@ -113,12 +114,12 @@ def dialog(parent, belegt=()):
       tab.selectRow(0)
    status = QtWidgets.QLabel(); status.setWordWrap(True); lay.addWidget(status)
    knz = QtWidgets.QHBoxLayout(); lay.addLayout(knz)
-   frage = QtWidgets.QPushButton("Kennung abfragen"); knz.addWidget(frage)
+   frage = QtWidgets.QPushButton(_T.t("c_geraetesuche.kennung_knopf")); knz.addWidget(frage)
    # Mac-App 3.7: ALM-Geräte sprechen mit ungerader Parität (8O1) – nur auf Knopfdruck und nie an einer
    # Schnittstelle, an der schon ein Gerät eingetragen ist (z. B. das ALC 7000).
    # ALM units use odd parity – only on request and never on a port that already has a device.
    alm = [b for b in modelle if b.protokoll == "elv-alm"]
-   almknopf = QtWidgets.QPushButton("ALM erkennen (8O1)"); knz.addWidget(almknopf)
+   almknopf = QtWidgets.QPushButton(_T.t("c_geraetesuche.alm_knopf")); knz.addWidget(almknopf)
    almknopf.setEnabled(bool(alm))
    knz.addStretch(1)
    bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
@@ -133,14 +134,14 @@ def dialog(parent, belegt=()):
          return
       port = zeilen[r]["port"]
       if port in belegt:
-         status.setText("%s ist schon verbunden – nicht abgefragt." % port); return
+         status.setText(_T.t("c_geraetesuche.schon_verbunden", port=port)); return
       key = tab.cellWidget(r, 3).currentData()
-      status.setText("Frage %s ab …" % port); QtWidgets.QApplication.processEvents()
+      status.setText(_T.t("c_geraetesuche.frage", port=port)); QtWidgets.QApplication.processEvents()
       try:
          k = kennung_abfragen(port, key)
          status.setText("%s: %s, %s %s" % (port, k.get("kennung"), k.get("version"), k.get("hinweis", "")))
       except Exception as e:
-         status.setText("%s: keine Antwort mit diesem Treiber (%s)" % (port, getattr(e, "value", e)))
+         status.setText(_T.t("c_geraetesuche.keine_antwort", port=port, grund=_T.uebersetzen(str(getattr(e, "value", e)))))
    frage.clicked.connect(abfragen)
 
    def alm_erkennen():
@@ -151,13 +152,13 @@ def dialog(parent, belegt=()):
          return
       port = zeilen[r]["port"]
       if port in belegt:
-         status.setText("%s ist schon einem Gerät zugeordnet – nicht abgefragt." % port); return
-      status.setText("Frage %s mit 9600 Bd 8O1 ab …" % port); QtWidgets.QApplication.processEvents()
+         status.setText(_T.t("c_geraetesuche.schon_zugeordnet", port=port)); return
+      status.setText(_T.t("c_geraetesuche.frage_alm", port=port)); QtWidgets.QApplication.processEvents()
       try:
          k = alm_abfragen(port, alm)
       except Exception as e:
-         status.setText("%s: kein ALM erkannt (%s)" % (port, getattr(e, "value", e))); return
-      status.setText("%s: %s erkannt (%s)" % (port, k["kennung"], k["version"]))
+         status.setText(_T.t("c_geraetesuche.kein_alm", port=port, grund=_T.uebersetzen(str(getattr(e, "value", e))))); return
+      status.setText(_T.t("c_geraetesuche.alm_erkannt", port=port, kennung=k["kennung"], version=k["version"]))
       if k.get("schluessel"):
          tab.cellWidget(r, 3).setCurrentIndex(max(0, tab.cellWidget(r, 3).findData(k["schluessel"])))
    almknopf.clicked.connect(alm_erkennen)

@@ -4,7 +4,12 @@
 # Schwellen einstellbar (ALCCONFIG), Vorschläge nur als Hinweis – ausgemustert wird nur von Hand.
 # Mac app: battery life cycle and retirement suggestion (capacity below threshold, internal resistance
 # risen, age per chemistry). Thresholds configurable (ALCCONFIG); suggestions only – retiring is manual.
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
+from .alcconfig import AlcConfigError as _AlcConfigError
 import datetime
+
+from . import texte as _T
 
 # Mac-App 0.4.1: ohne Bildschirm (AKKUWERKZEUG_OHNE_QT=1 oder ohne PySide6) nur Platzhalter, die Berechnungen
 # arbeiten trotzdem (z. B. für /api/v1/erinnerungen im Dienst). / headless: placeholders; calculations still work.
@@ -23,7 +28,9 @@ STD_RI = 50           # % Anstieg des Innenwiderstands gegen den ersten Meßwert
 # Richtwerte Lebensdauer in Jahren je Chemie-Gruppe (Kalenderalterung, auch ungenutzt)
 # typical life in years per chemistry group (calendar ageing, also when unused)
 STD_ALTER = {"nimh": 6, "nicd": 8, "li": 5, "blei": 5}
-GRUPPENNAME = {"nimh": "NiMH", "nicd": "NiCd", "li": "Lithium", "blei": "Blei"}
+# Mac-App 0.9.3.1: Katalogschlüssel der Gruppennamen / catalogue keys of the group names
+GRUPPENNAME = {"nimh": "c_lebenslauf.gruppe_nimh", "nicd": "c_lebenslauf.gruppe_nicd", "li": "c_lebenslauf.gruppe_li",
+               "blei": "c_lebenslauf.gruppe_blei"}
 
 
 # --------------------------------------------------------------------------- Einstellungen
@@ -32,7 +39,7 @@ def _cfg(k, d):
    from .alcconfig import ALCCONFIG
    try:
       return ALCCONFIG.get(NAME, k, d)
-   except Exception:
+   except _AlcConfigError:
       return d
 
 
@@ -63,8 +70,8 @@ def einstellungen_setzen(an=None, kap=None, ri=None, alter=None):
       ALCCONFIG.put(NAME, "ausmuster_alter_" + g, int(j))
    try:
       ALCCONFIG.save()
-   except Exception:
-      pass
+   except (_AlcConfigError, AttributeError):
+      _plog.debug("einstellungen_setzen", exc_info=True)
 
 
 # --------------------------------------------------------------------------- Berechnung
@@ -105,6 +112,7 @@ def _widerstaende(nummer):
    try:
       e = GES.kurzbewertung(nummer)[3]
    except Exception:
+      _plog.debug("_widerstaende: Kurzbewertung", exc_info=True)
       e = None
    return (e or {}).get("widerstaende") or []
 
@@ -126,7 +134,7 @@ def vorschlag(nummer, jetzt=None):
    Retirement suggestion: None or reason text."""
    from .akkudb import akku, gemessene_kapazitaet
    # Mac-App 0.9.0: Gründe als Katalog-Bausteine (deutsch unverändert) / reasons as catalogue blocks
-   from .texte import KText, Zahl, Wort
+   from .texte import KText, Zahl
    a = akku(nummer)
    if a is None or a["ausgemustert"]:
       return None
@@ -144,7 +152,7 @@ def vorschlag(nummer, jetzt=None):
    gr = gruppe(a)
    grenze = st["alter"].get(gr)
    if j is not None and grenze and j > grenze:
-      gruende.append(KText("alterung.alter", jahre=Zahl(j, 1), gruppe=Wort(GRUPPENNAME[gr]), grenze=int(grenze)))
+      gruende.append(KText("alterung.alter", jahre=Zahl(j, 1), gruppe=KText(GRUPPENNAME[gr]), grenze=int(grenze)))
    return KText.verbinden(gruende, "; ") if gruende else None
 
 
@@ -158,6 +166,7 @@ def alle_vorschlaege(jetzt=None):
       try:
          v = vorschlag(r["nummer"], jetzt)
       except Exception:
+         _plog.debug("alle_vorschlaege: Akku fällt still aus den Vorschlägen", exc_info=True)
          v = None
       if v:
          erg.append((r["nummer"], r["bezeichnung"] or "", v))
@@ -177,8 +186,8 @@ def ausmustern(nummer, grund, jetzt=None):
       from . import einsatz
       einsatz.entnehmen(nummer)
    except Exception:
-      pass
-   ereignis(nummer, None, "notiz", "Ausgemustert seit %s%s" % (datetime.datetime.strptime(heute, "%Y-%m-%d").strftime("%d.%m.%Y"),
+      _plog.exception("ausmustern: Ausmustern: Entnahme aus dem Einsatz schlägt still fehl")
+   ereignis(nummer, None, "notiz", _T.t("c_lebenslauf.ausgemustert_seit", "de") % (datetime.datetime.strptime(heute, "%Y-%m-%d").strftime("%d.%m.%Y"),
                                                               (": " + grund) if grund else ""))
 
 
@@ -192,7 +201,6 @@ def html(nummer, jetzt=None, sprache=None):
    "life cycle" part for the battery detail view and the report. sprache: default program language; German
    templates stay in the code and go through the translation table."""
    from .akkudb import akku, db
-   from . import texte as _T
    sp = _T.sprache_pruefen(sprache) if sprache else _T.sprache()
    if sp == "de":
       u, z_, tag = (lambda x: x), _z, (lambda d: d.strftime("%d.%m.%Y"))
@@ -203,30 +211,30 @@ def html(nummer, jetzt=None, sprache=None):
    a = akku(nummer)
    if a is None:
       return ""
-   z = ["<p style='margin:10px 0 2px 0'><b>%s</b></p><table cellspacing=0 cellpadding=2>" % u("Lebenslauf")]
+   z = ["<p style='margin:10px 0 2px 0'><b>%s</b></p><table cellspacing=0 cellpadding=2>" % _T.t("c_lebenslauf.titel", sp)]
 
    def zeile(k, v):
-      z.append("<tr><td valign=top style='color:gray'>%s</td><td>%s</td></tr>" % (u(k), v))
+      z.append("<tr><td valign=top style='color:gray'>%s</td><td>%s</td></tr>" % (k, v))
 
    kauf = [x for x in ((tag(_datum(a["kaufdatum"])) if _datum(a["kaufdatum"]) else ""),
                        _T.t("nachtrag091.bei_haendler", sp, haendler=a["haendler"]) if a["haendler"] else "",
                        _T.t("nachtrag091.fuer_preis", sp, preis=z_(a["preis"], 2)) if a["preis"] else "") if x]
    if kauf:
-      zeile("Kauf:", " ".join(kauf))
+      zeile(_T.t("c_lebenslauf.kauf", sp), " ".join(kauf))
    j = alter_jahre(a, jetzt)
    if j is not None:
-      zeile("Alter:", _T.t("nachtrag091.jahre", sp, jahre=z_(j, 1)))
+      zeile(_T.t("c_lebenslauf.alter", sp), _T.t("nachtrag091.jahre", sp, jahre=z_(j, 1)))
    if a["einsatzort"]:
-      zeile("Einsatzort:", a["einsatzort"])
+      zeile(_T.t("c_lebenslauf.einsatzort", sp), a["einsatzort"])
    with db() as c:
       rows = c.execute("SELECT programm, ende, entladen, ergebnis FROM vorgaenge WHERE nummer=? ORDER BY id",
                        (nummer,)).fetchall()
    if rows:
       zyklen = sum(1 for r in rows if (r["entladen"] or 0) >= 0.05 and not (r["ergebnis"] or "").startswith("Abbruch"))
-      zeile("Nutzung:", u("%d Vorgänge, davon %d mit Entladung · erster %s, letzter %s") % (
+      zeile(_T.t("c_lebenslauf.nutzung", sp), _T.t("c_lebenslauf.nutzung_text", sp) % (
          len(rows), zyklen, (rows[0]["ende"] or "")[:10], (rows[-1]["ende"] or "")[:10]))
       if a["preis"] and zyklen:
-         zeile("Kaufpreis je Zyklus:", "%s €" % z_(a["preis"] / zyklen, 2))
+         zeile(_T.t("c_lebenslauf.preis_zyklus", sp), "%s €" % z_(a["preis"] / zyklen, 2))
    try:
       from . import gesundheit as GES
       e = GES.kurzbewertung(nummer)[3] or {}
@@ -234,47 +242,47 @@ def html(nummer, jetzt=None, sprache=None):
       if kap and a["cnenn"]:
          t = "%d %%" % round(100 * kap[-1][1] / a["cnenn"])
          if len(kap) >= 2:
-            t = u("%d %% → %d %% der Nennkapazität (%s bis %s)") % (
+            t = _T.t("c_lebenslauf.kapazitaet_text", sp) % (
                round(100 * kap[0][1] / a["cnenn"]), round(100 * kap[-1][1] / a["cnenn"]), kap[0][0][:10], kap[-1][0][:10])
-         zeile("Kapazität:", t)
+         zeile(_T.t("c_lebenslauf.kapazitaet", sp), t)
    except Exception:
-      pass
+      _plog.debug("html: Abschnitt Kapazität fehlt", exc_info=True)
    r = ri_anstieg(nummer)
    if r:
-      zeile("Innenwiderstand:", "%s Ω → %s Ω (%+d %%)" % (z_(r[0], 2), z_(r[1], 2), round(r[2])))
+      zeile(_T.t("c_lebenslauf.innenwiderstand", sp), "%s Ω → %s Ω (%+d %%)" % (z_(r[0], 2), z_(r[1], 2), round(r[2])))
    try:
       from . import energie
       n, k, anz = energie.akku_summe(nummer)
       if anz:
-         zeile("Strom aus dem Netz:", u("%s kWh ≈ %s € (%d Vorgänge)") % (z_(n / 1000.0, 3), z_(k, 2), anz))
+         zeile(_T.t("c_lebenslauf.strom_netz", sp), _T.t("c_lebenslauf.strom_netz_text", sp) % (z_(n / 1000.0, 3), z_(k, 2), anz))
    except Exception:
-      pass
+      _plog.debug("html: Abschnitt Energie fehlt", exc_info=True)
    # Mac-App 3.3: Alterungswarnung und Selbstentladung / ageing warning and self-discharge
    try:
       from . import verlauf as VER
       w = VER.warnung(nummer, sprache=sp)
       if w:
-         zeile("Alterung:", "<span style='color:#d22'>%s</span>" % w.replace(u("Alterung: "), ""))
+         zeile(_T.t("c_lebenslauf.alterung", sp), "<span style='color:#d22'>%s</span>" % w.replace(_T.t("c_lebenslauf.alterung_praefix", sp), ""))
    except Exception:
-      pass
+      _plog.debug("html: Abschnitt Alterung fehlt", exc_info=True)
    try:
       from . import lsd as LSD
       with db() as c:
          se = c.execute("""SELECT * FROM lsd_pruefung WHERE nummer=? AND phase='fertig' AND pro_monat IS NOT NULL
                            ORDER BY id DESC LIMIT 1""", (nummer,)).fetchone()
       if se is not None:
-         zeile("Selbstentladung:", u("%s %% je Monat (%s, %d Tage)") % (z_(se["pro_monat"], 1), (se["beendet"] or "")[:10],
+         zeile(_T.t("c_lebenslauf.selbstentladung", sp), _T.t("c_lebenslauf.selbstentladung_text", sp) % (z_(se["pro_monat"], 1), (se["beendet"] or "")[:10],
                                                                         round(se["tage"] or 0)))
    except Exception:
-      pass
+      _plog.debug("html: Abschnitt Selbstentladung fehlt", exc_info=True)
    z.append("</table>")
    if einstellungen()["an"]:
       v = vorschlag(nummer, jetzt)
       if v:
          # Mac-App 0.9.0: Grund in der Programmsprache; 0.9.1: Sprache des Aufrufers / reason in the caller's language
          z.append("<p style='margin:4px 0 2px 0;color:#d22'><b>%s</b> %s. "
-                  "<span style='color:gray'>%s</span></p>" % (u("Ausmustern erwägen:"), _T.uebersetzen(v, sp),
-                                                              u("(Akku bearbeiten → ausgemustert)")))
+                  "<span style='color:gray'>%s</span></p>" % (_T.t("c_lebenslauf.erwaegen", sp), _T.uebersetzen(v, sp),
+                                                              _T.t("c_lebenslauf.bearbeiten_hinweis", sp)))
    return "".join(z)
 
 
@@ -286,34 +294,34 @@ class AusmusterDialog(QtWidgets.QDialog):
       """Baut Schwellen-Formular, Vorschlagsliste und Knöpfe; jede Änderung wird sofort gespeichert.
          Builds the threshold form, the suggestion list and the buttons; every change is saved at once."""
       super().__init__(parent)
-      self.setWindowTitle("Ausmusterungs-Vorschläge")
+      self.setWindowTitle(_T.t("c_lebenslauf.vorschlaege_titel"))
       self.resize(860, 520)
       lay = QtWidgets.QVBoxLayout(self)
       st = einstellungen()
       form = QtWidgets.QFormLayout()
-      self.an = QtWidgets.QCheckBox("in der Akku-Ansicht Vorschläge zeigen"); self.an.setChecked(st["an"])
-      self.kap = QtWidgets.QSpinBox(); self.kap.setRange(10, 100); self.kap.setSuffix(" % der Nennkapazität")
+      self.an = QtWidgets.QCheckBox(_T.t("c_lebenslauf.vorschlaege_zeigen")); self.an.setChecked(st["an"])
+      self.kap = QtWidgets.QSpinBox(); self.kap.setRange(10, 100); self.kap.setSuffix(_T.t("c_hinweise.nenn_suffix"))
       self.kap.setValue(st["kap"])
-      self.ri = QtWidgets.QSpinBox(); self.ri.setRange(5, 1000); self.ri.setSuffix(" % über dem ersten Meßwert")
+      self.ri = QtWidgets.QSpinBox(); self.ri.setRange(5, 1000); self.ri.setSuffix(_T.t("c_lebenslauf.ri_suffix"))
       self.ri.setValue(st["ri"])
       form.addRow("", self.an)
-      form.addRow("Kapazität unter:", self.kap)
-      form.addRow("Innenwiderstand gestiegen um mehr als:", self.ri)
+      form.addRow(_T.t("c_hinweise.kapazitaet_unter"), self.kap)
+      form.addRow(_T.t("c_hinweise.ri_gestiegen"), self.ri)
       self.alter = {}
       w = QtWidgets.QWidget(); h = QtWidgets.QHBoxLayout(w); h.setContentsMargins(0, 0, 0, 0)
       for g, name in GRUPPENNAME.items():
-         s = QtWidgets.QSpinBox(); s.setRange(0, 40); s.setSuffix(" J."); s.setSpecialValueText("–")
-         s.setValue(st["alter"][g]); s.setToolTip("0 = Alter nicht berücksichtigen")
-         h.addWidget(QtWidgets.QLabel(name + ":")); h.addWidget(s)
+         s = QtWidgets.QSpinBox(); s.setRange(0, 40); s.setSuffix(_T.t("c_lebenslauf.jahre_suffix")); s.setSpecialValueText("–")
+         s.setValue(st["alter"][g]); s.setToolTip(_T.t("c_lebenslauf.alter_tip"))
+         h.addWidget(QtWidgets.QLabel(_T.t("c_hinweise.familie_zeile", name=_T.t(name)))); h.addWidget(s)
          self.alter[g] = s
       h.addStretch(1)
-      form.addRow("Älter als:", w)
+      form.addRow(_T.t("c_lebenslauf.aelter_als"), w)
       lay.addLayout(form)
       for s in [self.kap, self.ri] + list(self.alter.values()):
          s.valueChanged.connect(self._speichern)
       self.an.toggled.connect(self._speichern)
       self.tab = QtWidgets.QTableWidget(0, 3)
-      self.tab.setHorizontalHeaderLabels(["Akku", "Bezeichnung", "Grund"])
+      self.tab.setHorizontalHeaderLabels([_T.t("c_lebenslauf.spalte_akku"), _T.t("c_lebenslauf.spalte_bezeichnung"), _T.t("c_lebenslauf.spalte_grund")])
       self.tab.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
       self.tab.setSelectionMode(QtWidgets.QAbstractItemView.SingleSelection)
       self.tab.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
@@ -322,10 +330,10 @@ class AusmusterDialog(QtWidgets.QDialog):
       self.tab.doubleClicked.connect(self.oeffnen)
       lay.addWidget(self.tab, 1)
       kn = QtWidgets.QHBoxLayout()
-      for t, fn in (("Akku öffnen", self.oeffnen), ("Ausmustern …", self.ausmustern)):
+      for t, fn in ((_T.t("c_lebenslauf.oeffnen_knopf"), self.oeffnen), (_T.t("c_lebenslauf.ausmustern_knopf"), self.ausmustern)):
          b = QtWidgets.QPushButton(t); b.clicked.connect(fn); kn.addWidget(b)
       kn.addStretch(1)
-      zu = QtWidgets.QPushButton("Schließen"); zu.clicked.connect(self.reject); kn.addWidget(zu)
+      zu = QtWidgets.QPushButton(_T.t("knopf.schliessen")); zu.clicked.connect(self.reject); kn.addWidget(zu)
       lay.addLayout(kn)
       self.laden()
 
@@ -345,7 +353,6 @@ class AusmusterDialog(QtWidgets.QDialog):
          self.tab.setItem(i, 0, _NrItem(nr)); self.tab.setItem(i, 1, QtWidgets.QTableWidgetItem(bez))
          # Mac-App 0.9.0: Anzeige in der Programmsprache, der deutsche Grund (fürs Logbuch/DB) in UserRole
          # display in the program language, the German reason (for log/DB) in UserRole
-         from . import texte as _T
          zeig = _T.uebersetzen(grund)
          it = QtWidgets.QTableWidgetItem(zeig); it.setToolTip(zeig); it.setData(QtCore.Qt.UserRole, str(grund))
          self.tab.setItem(i, 2, it)
@@ -376,7 +383,7 @@ class AusmusterDialog(QtWidgets.QDialog):
       nr, grund = self._gewaehlt()
       if not nr:
          return
-      if QtWidgets.QMessageBox.question(self, "Ausmustern", "Akku %s als ausgemustert vermerken?\n\nGrund: %s" % (nr, grund)
+      if QtWidgets.QMessageBox.question(self, _T.t("c_lebenslauf.ausmustern_titel"), _T.t("c_lebenslauf.ausmustern_frage", nr=nr, grund=grund)
                                         ) != QtWidgets.QMessageBox.Yes:
          return
       ausmustern(nr, grund)
@@ -386,9 +393,9 @@ class AusmusterDialog(QtWidgets.QDialog):
 def einrichten(alc, menu):
    """Legt den Menüpunkt „Ausmusterungs-Vorschläge …“ im Akkus-Menü an. / creates the menu item in the
    batteries menu."""
-   a = menu.addAction("Ausmusterungs-Vorschläge …")
+   a = menu.addAction(_T.t("c_lebenslauf.menue"))
    a.setMenuRole(QtGui.QAction.NoRole)
-   a.setToolTip("Akkus mit zu wenig Kapazität, gestiegenem Innenwiderstand oder hohem Alter; Schwellen einstellen")
+   a.setToolTip(_T.t("c_lebenslauf.menue_tip"))
    a.triggered.connect(lambda: __import__("pyalc7t.fenster", fromlist=["x"]).zeigen("ausmustern", lambda: AusmusterDialog(getattr(alc, "ui", None))))
    alc.lebenslauf_aktion = a
    return a

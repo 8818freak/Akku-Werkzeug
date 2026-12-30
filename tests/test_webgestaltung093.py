@@ -226,14 +226,20 @@ class C_Einrichtung(unittest.TestCase):
       finally:
          srv.stoppen()
       hin = T.t("webg.desktop_hinweis", "de")
-      self.assertIn('"Einstellungen …"', lesen("alcwidgets.py"))
-      self.assertIn("„Einstellungen …“", hin)
-      self.assertIn('"Schnittstellen (HTTP, MQTT, Home Assistant, AGFEO) …"', lesen("schnittstellendialog.py"))
-      self.assertIn("„Schnittstellen (HTTP, MQTT, Home Assistant, AGFEO) …“", hin)
-      self.assertIn('"Akku-Etiketten drucken …"', lesen("etiketten.py"))
-      self.assertIn("„Akku-Etiketten drucken …“", hin)
-      self.assertIn('QtWidgets.QMenu("Akkus"', lesen("pyalc7tmain.py"))
-      self.assertIn("addMenu('Datei')", lesen("alcwidgets.py"))
+      # Mac-App 0.9.3.1: Menünamen kommen aus dem Katalog – Schlüssel im Code, deutscher Wert im Hinweis.
+      # 0.9.3.1: menu names come from the catalogue – key in the code, German value in the hint.
+      for datei, aufruf, schl, wert in (
+            ("alcwidgets.py", "setText", "c_alcwidgets.einstellungen", "Einstellungen …"),
+            ("schnittstellendialog.py", "QAction", "c_schnittstellendialog.schnittstellen_http_mqtt_home_assistant",
+             "Schnittstellen (HTTP, MQTT, Home Assistant, AGFEO) …"),
+            ("etiketten.py", "addAction", "c_etiketten.akku_etiketten_drucken", "Akku-Etiketten drucken …")):
+         self.assertRegex(lesen(datei), r'%s\(T\.t\("%s"\)' % (aufruf, re.escape(schl)))
+         self.assertEqual(T.t(schl, "de"), wert)
+         self.assertIn("„%s“" % wert, hin)
+      self.assertIn('QtWidgets.QMenu(T.t("c_pyalc7tmain.akkus")', lesen("pyalc7tmain.py"))
+      self.assertEqual(T.t("c_pyalc7tmain.akkus", "de"), "Akkus")
+      self.assertIn('addMenu(T.t("c_alcwidgets.datei"))', lesen("alcwidgets.py"))
+      self.assertEqual(T.t("c_alcwidgets.datei", "de"), "Datei")
       self.assertIn("Einstellungen", T.t("webg.desktop_hinweis", "en"))   # Menünamen bleiben deutsch / stay German
 
    def test_menuepunkt_im_dienst(self):

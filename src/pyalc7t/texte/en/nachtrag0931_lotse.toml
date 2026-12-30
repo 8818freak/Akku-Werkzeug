@@ -1,0 +1,107 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3.1: Ladelotse (fertiger Kanal in Erhaltungsladung, Kanäle aktualisieren) – Englisch
+# Mathias Akku-Werkzeug – supplement 0.9.3.1: charging pilot (finished channel in trickle charge, refresh channels) – English
+#
+# [lotse_dlg] wie in nachtrag093_vmbefunde9.toml (Fenster des Ladelotsen, lotse_dialog._t).
+# [lotse0931] wird rückwärts gesucht (deutscher Text → Übersetzung): Hinweise und Ablehnungen aus lotse.py.
+# [w_lotse] wie in web.toml (Weboberfläche Ladelotse). / [w_lotse] as in web.toml (web page charging pilot).
+# [lotse_dlg] as in nachtrag093_vmbefunde9.toml (pilot window, lotse_dialog._t).
+# [lotse0931] is looked up in reverse (German text → translation): hints and refusals from lotse.py.
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[lotse_dlg]
+erhaltung_frage = "The maintenance charge is still running on {titel} (the process has finished).\n\nEnd the maintenance charge and start here?"
+fertig_frage = "{titel} is still active, but no process is running any more.\n\nEnd the channel and start here?"
+wahl_belegt = "{titel} is busy now – new suggestion:"
+wahl_weg = "{titel} is no longer available – new suggestion:"
+# Gemeinsame Endstufe (Kanal 1/2 beim ALC 7000, ALM 7010/9010) / shared output stage
+partner_frage = "{titel} and {partner} share one output stage. The maintenance charge is still running on {partner} (the process has finished) – otherwise {titel} would never start.\n\nEnd the maintenance charge on {partner} and start {titel}?\n\nAfterwards please remove the battery from {partner} – it is no longer being charged."
+partner_frage_aktiv = "{titel} and {partner} share one output stage. {partner} is still active, but its process has finished – otherwise {titel} would never start.\n\nEnd {partner} and start {titel}?\n\nAfterwards please remove the battery from {partner}."
+beide_frage = "{titel} and {partner} share one output stage and have both finished (maintenance charge).\n\nEnd the maintenance charge on both and start on {titel}?\n\nAfterwards please remove the battery from {partner} – it is no longer being charged."
+entnehmen = "Remove the battery from {partner} – it is no longer being charged."
+nv_auch = "Also possible on a switched-on device:"
+auf_auffrischen = "Switch to refresh"
+plan_auffrischen = "Switch the selected plan to refresh"
+
+[lotse0931]
+h_erhaltung = "maintenance charge running – end it before starting"
+h_entladen = "discharge finished, channel still active – end it before starting"
+ab_erhaltung = "%s: maintenance charge running – end the maintenance charge first"
+ab_entladen = "%s: discharge finished, channel still active – end the channel first"
+stopp_fehler = "%s: could not be stopped."
+ladeteil_laeuft = "%s shares one output stage with %s, which is charging right now – starts only when %s has finished"
+ladeteil_erhaltung = "%s shares one output stage with %s, which is in maintenance charge – end it first"
+ladeteil_entladen = "%s shares one output stage with %s, which is still active (discharge finished) – end it first"
+ladeteil_h_erhaltung = "%s shares one output stage with %s (maintenance charge) – it is ended before the start, then remove the battery from %s"
+ladeteil_h_entladen = "%s shares one output stage with %s (discharge finished, still active) – it is ended before the start, then remove the battery from %s"
+ladeteil_beide = "%s and %s share one output stage and have both finished – both are ended before the start, then remove the battery from %s"
+ladeteil_beide_anderer = "%s and %s share one output stage and have both finished – only %s is offered"
+# Nachbarkanal 3/4 (empfehlung.nachbar_belegung), bisher ohne Übersetzung / neighbour channel 3/4, untranslated so far
+nb_laeuft = "%s is running with up to %s A"
+nb_haelfte = "a battery is connected to %s – half kept free"
+paar_endstufe_voll = "%s or %s (equivalent, shared output stage): the maintenance charge on %s will be ended, remove battery %s"
+paar_endstufe_leer = "%s or %s (equivalent, shared output stage): %s will be ended, remove battery %s"
+paar_endstufe_voll_ohne = "%s or %s (equivalent, shared output stage): the maintenance charge on %s will be ended, remove the battery"
+paar_endstufe_leer_ohne = "%s or %s (equivalent, shared output stage): %s will be ended, remove the battery"
+paar_strom_voll_ohne = "%s or %s (equivalent, shared current limit): the maintenance charge on %s will be ended, remove the battery"
+paar_strom_leer_ohne = "%s or %s (equivalent, shared current limit): %s will be ended, remove the battery"
+paar_endstufe_steckt = "%s or %s (equivalent, shared output stage): battery %s is already in %s"
+paar_strom_voll = "%s or %s (equivalent, shared current limit): the maintenance charge on %s will be ended, remove battery %s"
+paar_strom_leer = "%s or %s (equivalent, shared current limit): %s will be ended, remove battery %s"
+paar_strom_steckt = "%s or %s (equivalent, shared current limit): battery %s is already in %s"
+ziel_neu = "Charging pilot: battery %s – %s is busy – new suggestion: %s."
+ziel_wartet = "Charging pilot: battery %s – %s is busy – the plan waits for a free channel."
+ziel_laeuft = "Charging pilot: battery %s – %s is still working – the step has not finished, no re-plugging."
+auto_einlegen = "Charging pilot: insert battery %s in %s – %s has finished, then the plan starts by itself."
+auto_entnehmen = "Charging pilot: remove battery %s from %s – it is no longer being charged."
+auto_entnehmen_ohne = "Charging pilot: remove the battery from %s – it is no longer being charged."
+auto_start = "Charging pilot: %s has finished – it is ended, battery %s starts on %s."
+auto_stopp_fehler = "Charging pilot: %s: could not be ended."
+tief_auffrischen = "No battery detected – or battery %s is deeply discharged or has bad contact. Please check its seating and contacts. If it is inserted: refreshing would be better than “%s” (on ALC devices)."
+tief_kontakt = "No battery detected – or battery %s is deeply discharged or has bad contact. Please check its seating and contacts."
+tief_nicht_laden = "Voltage too low – battery %s is deeply discharged: do not charge (safety), check or retire the battery."
+tief_blei = "Voltage too low – lead battery %s is deeply discharged, possibly sulphated: treat only with the device's own regeneration."
+plan_umgestellt = "Charging pilot: battery %s – plan switched to %s."
+alt_keiner = "Better refresh – no suitable channel at the moment."
+alt_eins = "Better refresh – possible on %s (%s)."
+alt_zwei = "Better refresh – possible on %s (%s) or %s (%s)."
+alt_drei = "Better refresh – possible on %s (%s) or %s (%s) or %s (%s)."
+z_hier = "here"
+z_frei = "free"
+z_belegt = "busy"
+z_aus = "device off"
+z_fertig = "finished"
+alt_m_keiner = "Charging pilot: better refresh – no suitable channel at the moment."
+alt_m_eins = "Charging pilot: better refresh – possible on %s (%s)."
+alt_m_zwei = "Charging pilot: better refresh – possible on %s (%s) or %s (%s)."
+alt_m_drei = "Charging pilot: better refresh – possible on %s (%s) or %s (%s) or %s (%s)."
+dienst_nicht_auto = "Charging pilot: battery %s – %s has finished, but %s does not start by itself: %s"
+
+# Kachel: gemeinsame Endstufe und Akku-Entnahme (kachel.py, Mac-App 0.9.3.1) / tile: shared output stage, removal
+[kachel0931]
+wartet = "waiting"
+wartet_text = "{titel} is waiting: {partner} and {titel} share one output stage – starts by itself as soon as {partner} has finished"
+wartet_tip = "{titel} and {partner} share one power output stage in the device; the device serves them one after the other. While {partner} is charging, {titel} gets no current."
+vergeblich_text = "{titel} is waiting in vain: {partner} is in maintenance charge and does not release the output stage – <a href='partner_beenden'>end {partner} …</a>"
+vergeblich_tip = "When {partner} goes into maintenance charge, {titel} does not move up (confirmed at the device). {titel} can only run once {partner} has been ended."
+beenden_frage = "End the maintenance charge on {partner} and let {titel} start?\n\nAfterwards please remove the battery from {partner} – it is no longer being charged."
+entnehmen = "Remove the battery from {titel} – it is no longer being charged"
+entnehmen_tip = "The process on {titel} has ended, but the battery is still inserted. Many manuals recommend removing it then (it can discharge through an inactive channel)."
+entnommen_link = "done (battery removed)"
+entnommen_tip = "Click “done”: the note disappears. It also disappears by itself when the voltage drops to about 0 (battery removed) or another battery is assigned to the channel."
+plan_vorgesehen = "Charging pilot: battery {akku} ({zweck}) is planned for this channel"
+pause = "paused"
+
+[w_lotse]
+wahl_belegt = "{titel} is busy now – new suggestion."
+
+[plan0931]
+konflikt_eins = "Plan battery {akku} ({zweck}) wanted to use {kanal}"
+konflikt_frage = "A waiting plan of the charging pilot has reserved this channel (or its output-stage partner):\n\n{liste}\n\nStart anyway? The plan is re-rated afterwards (another channel or waiting)."
+konflikt_api = "A waiting plan of the charging pilot has reserved this channel (or its output-stage partner):\n\n{liste}\n\nNot started. To start anyway: send again with confirmation (plan_konflikt_bestaetigt); otherwise end the plan first."
+
+[api0931]
+entnehmen = "Remove battery {akku} from {partner} – it is no longer being charged."
+entnehmen_ohne = "Remove the battery from {partner} – it is no longer being charged."
+partner_start = "{partner} has finished and is ended, then: {start}. {entnehmen}"

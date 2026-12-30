@@ -21,6 +21,7 @@
 # session of the user, or (code without user) an own device key with the token's rights (Kopplungen.json, hashes
 # only, revocable). Open codes live in memory only. Available only with HTTP on and home network access on.
 
+from . import texte as T
 import hashlib
 import hmac
 import json
@@ -52,12 +53,12 @@ def _h(s):
 
 def verfuegbar(cfg_http):
    """(ok, grund): Koppeln geht nur mit HTTP an und Heimnetz an. / pairing needs HTTP on and home network on."""
+   from .texte import KText                         # Mac-App 0.9.3.1: Katalog statt fest / catalogue
    c = cfg_http or {}
    if not c.get("an", True):
-      return False, "Die HTTP-Schnittstelle ist aus (Schnittstellen → HTTP / Webseite)."
+      return False, KText("aufr0931.kopplung_http_aus")
    if not c.get("heimnetz"):
-      return False, ("„Auch aus dem Heimnetz erreichbar“ ist aus – so erreicht das Handy den Rechner nicht "
-                     "(Schnittstellen → HTTP / Webseite).")
+      return False, KText("aufr0931.kopplung_heimnetz_aus")
    return True, ""
 
 
@@ -214,14 +215,15 @@ def einloesen(code, adresse):
    """Code einlösen (einmalig) → dict(benutzer, name) oder ValueError.
    Redeems the code (only once) → dict(user, name) or ValueError; too many failures from one address → PermissionError."""
    if gesperrt(adresse):
-      raise PermissionError("Zu viele Fehlversuche – bitte eine Minute warten")
+      raise PermissionError(T.t("c_api_texte.zu_viele_fehlversuche_bitte_eine", "de"))
    # Mac-App 0.9.3: Zusatz „;s=…;f=…“ (ältere Apps schicken ihn mit) abschneiden / cut off the HTTPS suffix
    code = str(code or "").split(";")[0]
    with _SPERRE:
       e = _OFFEN.pop(_h(str(code or "").strip().upper()), None)
       if e is None or e["ablauf"] < time.time():
          _FEHL.setdefault(adresse, []).append(time.time())
-         raise ValueError("Kopplungscode unbekannt, schon benutzt oder abgelaufen – bitte einen neuen anzeigen")
+         from .texte import KText                   # Mac-App 0.9.3.1: Katalog / catalogue
+         raise ValueError(KText("aufr0931.kopplung_code_unbekannt"))
    return e
 
 
@@ -284,7 +286,7 @@ def geraet_neu(name):
    s = secrets.token_urlsafe(24)
    with _SPERRE:
       d = _laden()
-      d["geraete"].append(dict(id=secrets.token_hex(4), name=str(name or "Handy")[:60], hash=_h(s),
+      d["geraete"].append(dict(id=secrets.token_hex(4), name=str(name or T.t("w_konto.handy", "de"))[:60], hash=_h(s),
                                angelegt=_jetzt(), zuletzt=_jetzt()))
       _speichern(d)
    return s

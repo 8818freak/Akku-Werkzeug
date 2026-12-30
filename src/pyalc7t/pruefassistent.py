@@ -13,6 +13,8 @@
 # IMPORTANT: the assistant only reads measurements. It does NOT start a calibration and writes no
 # calibration values – calibration is only possible in the device's own calibration menu.
 #
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import datetime
 import re
 import html as _html
@@ -21,12 +23,21 @@ import time
 
 from .alccore import KSTAT_AKTIV, APP_NAME, MAC_VERSION
 
-ARTEN_TEXT = {"spannung": "Spannung", "nullstrom": "Nullpunkt Strom", "laden": "Ladestrom", "entladen": "Entladestrom"}
-
-
 def _T():
    from . import texte as T
    return T
+
+
+# Mac-App 0.9.3.1: Titel und Ergebniswörter deutsch gespeichert (Anzeige über _u), Texte aus dem Katalog
+# titles and result words stored in German (displayed via _u), texts from the catalogue
+def _de(k):
+   return _T().t("c_pruefassistent." + k, "de")
+
+
+ARTEN_TEXT = {a: _de("art_" + a) for a in ("spannung", "nullstrom", "laden", "entladen")}
+NICHT_PRUEFBAR = _de("e_nicht_pruefbar")
+BESTANDEN = _de("e_bestanden")
+NICHT_BESTANDEN = _de("e_nicht_bestanden")
 
 
 def _z(x, n=3, sp=None):
@@ -104,6 +115,7 @@ def messen(co, kanal, anzahl=5, pause=0.6):
    try:
       aktiv = co.read_KanStatus(kanal) == KSTAT_AKTIV
    except Exception:
+      _plog.debug("messen: Kanalstatus unbekannt", exc_info=True)
       aktiv = None
    return dict(u=sum(w[0] for w in werte) / len(werte), i=sum(w[1] for w in werte) / len(werte),
                aktiv=aktiv, einzeln=werte)
@@ -123,25 +135,25 @@ def bewerten(schritt, messung, referenz):
    if art == "nullstrom":
       referenz = 0.0
       if messung.get("aktiv"):
-         e.update(geraet=wert, referenz=None, abweichung=None, ergebnis="nicht prüfbar",
-                  hinweis="Kanal läuft noch – für den Nullpunkt muß er stehen.")
+         e.update(geraet=wert, referenz=None, abweichung=None, ergebnis=NICHT_PRUEFBAR,
+                  hinweis=_de("h_kanal_laeuft"))
          return e
    e["geraet"] = wert
    e["referenz"] = referenz
    if referenz is None:
-      e.update(abweichung=None, ergebnis="nicht prüfbar", hinweis="Kein Referenzwert eingegeben.")
+      e.update(abweichung=None, ergebnis=NICHT_PRUEFBAR, hinweis=_de("h_kein_referenzwert"))
       return e
    if art in ("laden", "entladen"):
       if messung.get("aktiv") is False:
-         e.update(abweichung=None, ergebnis="nicht prüfbar", hinweis="Kanal läuft nicht – bitte zuerst starten.")
+         e.update(abweichung=None, ergebnis=NICHT_PRUEFBAR, hinweis=_de("h_kanal_laeuft_nicht"))
          return e
       lo, hi = float(schritt.get("strom_min", 0)), float(schritt.get("strom_max", 1e9))
       if not (lo - 1e-9 <= referenz <= hi + 1e-9):
-         e.update(abweichung=wert - referenz, ergebnis="nicht prüfbar",
-                  hinweis="Strom außerhalb des Prüfbereichs %s–%s A." % (_z(lo), _z(hi)))
+         e.update(abweichung=wert - referenz, ergebnis=NICHT_PRUEFBAR,
+                  hinweis=_de("h_strom_bereich") % (_z(lo), _z(hi)))
          return e
    e["abweichung"] = wert - referenz
-   e["ergebnis"] = "bestanden" if abs(e["abweichung"]) <= tol + 1e-9 else "nicht bestanden"
+   e["ergebnis"] = BESTANDEN if abs(e["abweichung"]) <= tol + 1e-9 else NICHT_BESTANDEN
    return e
 
 
@@ -149,12 +161,12 @@ def gesamtergebnis(ergebnisse):
    """Gesamturteil: ein Fehlschlag reicht für „nicht bestanden“; Übersprungenes macht es „unvollständig“.
       Overall verdict: one failure means "not passed"; skipped steps make it "incomplete"."""
    if not ergebnisse:
-      return "keine Prüfung"
-   if any(e["ergebnis"] == "nicht bestanden" for e in ergebnisse):
-      return "nicht bestanden"
-   if any(e["ergebnis"] == "nicht prüfbar" for e in ergebnisse):
-      return "bestanden, aber unvollständig"
-   return "bestanden"
+      return _de("e_keine_pruefung")
+   if any(e["ergebnis"] == NICHT_BESTANDEN for e in ergebnisse):
+      return NICHT_BESTANDEN
+   if any(e["ergebnis"] == NICHT_PRUEFBAR for e in ergebnisse):
+      return _de("e_unvollstaendig")
+   return BESTANDEN
 
 
 def _geraetetext(text, sp=None):
@@ -169,7 +181,7 @@ def _geraetetext(text, sp=None):
    w = T.uebersetzen(text, sp)
    if w != text:
       return w
-   for de in ("(ungetestet – bitte Rückmeldung)", "Serien-Nr."):
+   for de in (_de("ungetestet"), "Serien-Nr."):
       if de in text:
          text = text.replace(de, T.uebersetzen(de, sp))
    return text
@@ -183,12 +195,12 @@ def protokoll_html(kopf, ergebnisse, sprache=None):
    texts from the driver file are translated where the table knows them."""
    sp = sprache or _T().sprache()
    u = lambda x: _u(x, sp)                                                  # noqa: E731
+   T_, k_ = _T().t, "c_pruefassistent."
    e_ = lambda x: _html.escape(str(x if x is not None else "–"))           # noqa: E731
-   z = ["<h2>%s</h2>" % e_(u("Prüfprotokoll Meßgenauigkeit")),
+   z = ["<h2>%s</h2>" % e_(T_(k_ + "protokoll_titel", sp)),
         "<table cellspacing='0' cellpadding='3'>"]
-   for t, k in (("Gerät", "geraet"), ("Seriennummer", "seriennummer"), ("Firmware", "firmware"),
-                ("Schnittstelle", "schnittstelle"), ("Datum", "datum"), ("Referenzmeßgerät", "referenz"),
-                ("Bemerkung", "bemerkung")):
+   for k in ("geraet", "seriennummer", "firmware", "schnittstelle", "datum", "referenz", "bemerkung"):
+      t = T_(k_ + "k_" + k, sp)
       if kopf.get(k):
          w = kopf[k]
          # DE: 0.9.2: Datum (datetime) und Gerätetexte in der Sprache des Protokolls
@@ -203,28 +215,27 @@ def protokoll_html(kopf, ergebnisse, sprache=None):
             if k == "firmware" and kopf.get("seriennummer"):
                w = re.sub(r",?\s*Serien-Nr\.\s*\S*\s*$", "", str(w)) or w
             w = _geraetetext(w, sp)
-         z.append("<tr><td><b>%s</b></td><td>%s</td></tr>" % (e_(u(t)), e_(w)))
+         z.append("<tr><td><b>%s</b></td><td>%s</td></tr>" % (e_(t), e_(w)))
    g = gesamtergebnis(ergebnisse)
-   farbe = "#080" if g == "bestanden" else ("#c00" if g == "nicht bestanden" else "#c60")
-   z.append("<tr><td><b>%s</b></td><td><b style='color:%s'>%s</b></td></tr></table>" % (e_(u("Gesamtergebnis")), farbe, e_(u(g))))
+   farbe = "#080" if g == BESTANDEN else ("#c00" if g == NICHT_BESTANDEN else "#c60")
+   z.append("<tr><td><b>%s</b></td><td><b style='color:%s'>%s</b></td></tr></table>" % (e_(T_(k_ + "gesamtergebnis", sp)), farbe, e_(u(g))))
    z.append("<p></p><table border='1' cellspacing='0' cellpadding='3' width='100%'><tr>"
-            + "".join("<th>%s</th>" % e_(u(t)) for t in ("Kanal", "Prüfung", "Gerät", "Referenz", "Abweichung",
-                                                          "Toleranz", "Ergebnis"))
+            + "".join("<th>%s</th>" % e_(T_(k_ + "s_" + t, sp)) for t in ("kanal", "pruefung", "geraet", "referenz", "abweichung",
+                                                                             "toleranz", "ergebnis"))
             + "</tr>")
    for e in ergebnisse:
       st = 3
       f = lambda v: "–" if v is None else "%s %s" % (_z(v, st, sp), e["einheit"])                       # noqa: E731
       fa = lambda v: "–" if v is None else "%s%s %s" % ("+" if v > 0 else "", _z(v, st, sp), e["einheit"])  # noqa: E731
-      fb = "#080" if e["ergebnis"] == "bestanden" else ("#c00" if e["ergebnis"] == "nicht bestanden" else "#c60")
+      fb = "#080" if e["ergebnis"] == BESTANDEN else ("#c00" if e["ergebnis"] == NICHT_BESTANDEN else "#c60")
       z.append("<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>± %s</td><td style='color:%s'>%s%s</td></tr>" % (
          e["kanal"], e_(u(e["titel"])), f(e.get("geraet")), f(e.get("referenz")), fa(e.get("abweichung")),
          "%s %s" % (_z(e["toleranz"], 4 if e["toleranz"] < 0.01 else 3, sp), e["einheit"]), fb, e_(u(e["ergebnis"])),
          ("<br><small>%s</small>" % e_(u(e["hinweis"]))) if e.get("hinweis") else ""))
    z.append("</table>")
-   z.append("<p><small>%s</small></p>" % e_(u("Gerätewerte: Mittel aus mehreren Messungen über die Schnittstelle. "
-                                             "Toleranzen und Prüfpunkte: %s.") % u(kopf.get("quelle") or "Treiberdatei")))
-   z.append("<p><small>%s</small></p>" % e_(u("Diese Prüfung vergleicht nur. Es wurde kein Abgleich ausgelöst und kein "
-                                             "Abgleichwert geschrieben. %s") % u(kopf.get("hinweis") or "")))
+   z.append("<p><small>%s</small></p>" % e_(T_(k_ + "fuss_mittel", sp, quelle=u(kopf.get("quelle")) if kopf.get("quelle")
+                                                 else T_(k_ + "treiberdatei", sp))))
+   z.append("<p><small>%s</small></p>" % e_(T_(k_ + "fuss_vergleich", sp, hinweis=u(kopf.get("hinweis") or ""))))
    return "".join(z)
 
 
@@ -232,7 +243,7 @@ def protokoll_pdf(kopf, ergebnisse, ziel, sprache=None):
    """Prüfprotokoll als PDF (Mac-App 0.9.2: in der Sprache). / test record as PDF (Mac app 0.9.2: in the language)."""
    from . import bericht
    return bericht.html_als_pdf(protokoll_html(kopf, ergebnisse, sprache), {}, ziel,
-                               "%s %s" % (_u("Prüfprotokoll", sprache), kopf.get("geraet", "")))
+                               "%s %s" % (_T().t("c_pruefassistent.pruefprotokoll", sprache), kopf.get("geraet", "")))
 
 
 # ------------------------------------------------------------------------------------------ Oberfläche / UI
@@ -243,8 +254,7 @@ def dialog(geraet):
    co = geraet.commobject
    b = getattr(co, "b", None) or getattr(geraet.info, "beschreibung", None)
    if not schritte_fuer(b):
-      QtWidgets.QMessageBox.information(geraet.ui, "Genauigkeit prüfen",
-                                        "Für dieses Gerät beschreibt die Treiberdatei keine Prüfschritte.")
+      QtWidgets.QMessageBox.information(geraet.ui, _T().t("c_pruefassistent.titel"), _T().t("c_pruefassistent.keine_schritte"))
       return
    # Mac-App 0.5.0: nicht-modal, je Gerät ein Fenster / non-modal, one window per device
    from . import fenster
@@ -270,7 +280,7 @@ def _dialog_klasse():
          self.ergebnisse = {}
          self.messung = None
          self.pos = -1
-         self.setWindowTitle("Genauigkeit prüfen – %s" % geraet.name)
+         self.setWindowTitle(_T().t("c_pruefassistent.titel_geraet", geraet=geraet.name))
          lay = QtWidgets.QVBoxLayout(self)
          self.kopf = QtWidgets.QLabel(); self.kopf.setWordWrap(True); lay.addWidget(self.kopf)
          self.text = QtWidgets.QLabel(); self.text.setWordWrap(True); self.text.setMinimumHeight(90)
@@ -283,33 +293,33 @@ def _dialog_klasse():
          lay.addWidget(self.text)
          # Seite 0: Referenzmeßgerät / page 0: reference meter
          self.form = QtWidgets.QFormLayout()
-         self.ref = QtWidgets.QLineEdit(); self.ref.setPlaceholderText("z. B. Fluke 87V, Seriennr. …, kalibriert 2026")
+         self.ref = QtWidgets.QLineEdit(); self.ref.setPlaceholderText(_T().t("c_pruefassistent.ref_tip"))
          self.bem = QtWidgets.QLineEdit()
-         self.form.addRow("Referenzmeßgerät:", self.ref)
-         self.form.addRow("Bemerkung:", self.bem)
+         self.form.addRow(_T().t("c_pruefassistent.ref_feld"), self.ref)
+         self.form.addRow(_T().t("c_pruefassistent.bem_feld"), self.bem)
          self.wform = QtWidgets.QWidget(); self.wform.setLayout(self.form); lay.addWidget(self.wform)
          # Schrittseite / step page
          self.zeile = QtWidgets.QHBoxLayout()
-         self.lesen = QtWidgets.QPushButton("Gerätewert lesen"); self.lesen.clicked.connect(self._lesen)
+         self.lesen = QtWidgets.QPushButton(_T().t("c_pruefassistent.lesen_knopf")); self.lesen.clicked.connect(self._lesen)
          self.wert = QtWidgets.QLabel("–")
-         self.eingabe = QtWidgets.QLineEdit(); self.eingabe.setPlaceholderText("Referenzwert")
+         self.eingabe = QtWidgets.QLineEdit(); self.eingabe.setPlaceholderText(_T().t("c_pruefassistent.referenzwert_tip"))
          self.einheit = QtWidgets.QLabel()
          # Mac-App 0.9.2: Einheit des Referenzstroms ausdrücklich wählen (A oder mA) statt „über 20 = mA“ zu raten
          # Mac app 0.9.2: choose the unit of the reference current explicitly (A or mA) instead of guessing
          self.einheit_i = QtWidgets.QComboBox()
          self.einheit_i.addItem("A", "A"); self.einheit_i.addItem("mA", "mA")
-         self.einheit_i.setToolTip("Einheit, in der das Referenzmeßgerät den Strom anzeigt")
-         for w in (self.lesen, self.wert, QtWidgets.QLabel("Referenz:"), self.eingabe, self.einheit, self.einheit_i):
+         self.einheit_i.setToolTip(_T().t("c_pruefassistent.einheit_tip"))
+         for w in (self.lesen, self.wert, QtWidgets.QLabel(_T().t("c_pruefassistent.referenz_feld")), self.eingabe, self.einheit, self.einheit_i):
             self.zeile.addWidget(w)
          self.wschritt = QtWidgets.QWidget(); self.wschritt.setLayout(self.zeile); lay.addWidget(self.wschritt)
          self.ergebnis = QtWidgets.QLabel(); self.ergebnis.setWordWrap(True); lay.addWidget(self.ergebnis)
          self.liste = QtWidgets.QTextBrowser(); lay.addWidget(self.liste)
          bb = QtWidgets.QHBoxLayout()
-         self.zurueck = QtWidgets.QPushButton("Zurück"); self.zurueck.clicked.connect(lambda: self._gehe(self.pos - 1))
-         self.ueber = QtWidgets.QPushButton("Überspringen"); self.ueber.clicked.connect(self._ueberspringen)
-         self.weiter = QtWidgets.QPushButton("Weiter"); self.weiter.clicked.connect(self._weiter)
-         self.pdf = QtWidgets.QPushButton("Prüfprotokoll als PDF …"); self.pdf.clicked.connect(self._pdf)
-         schl = QtWidgets.QPushButton("Schließen"); schl.clicked.connect(self.reject)
+         self.zurueck = QtWidgets.QPushButton(_T().t("knopf.zurueck")); self.zurueck.clicked.connect(lambda: self._gehe(self.pos - 1))
+         self.ueber = QtWidgets.QPushButton(_T().t("c_pruefassistent.ueberspringen_knopf")); self.ueber.clicked.connect(self._ueberspringen)
+         self.weiter = QtWidgets.QPushButton(_T().t("knopf.weiter")); self.weiter.clicked.connect(self._weiter)
+         self.pdf = QtWidgets.QPushButton(_T().t("c_pruefassistent.pdf_knopf")); self.pdf.clicked.connect(self._pdf)
+         schl = QtWidgets.QPushButton(_T().t("knopf.schliessen")); schl.clicked.connect(self.reject)
          for w in (self.zurueck, self.ueber, self.weiter):
             bb.addWidget(w)
          bb.addStretch(1); bb.addWidget(self.pdf); bb.addWidget(schl)
@@ -342,39 +352,32 @@ def _dialog_klasse():
          if erste:
             # DE: 0.9.2: Rahmentexte und (soweit bekannt) Treibertexte in der Programmsprache
             # EN: 0.9.2: frame texts and (where known) driver texts in the program language
-            self.kopf.setText("<b>%s</b> – %s" % (_u("Genauigkeit prüfen"),
+            self.kopf.setText("<b>%s</b> – %s" % (_T().t("c_pruefassistent.titel"),
                                                    _html.escape(_geraetetext(self.geraet.info.anzeigename()))))
-            self.text.setText(_u("Der Assistent vergleicht die Meßwerte des Geräts mit einem Referenzmeßgerät "
-                                 "(Multimeter, Amperemeter) und schreibt ein Prüfprotokoll. <b>Er gleicht nichts ab</b> und "
-                                 "schreibt keine Abgleichwerte. %s<br><br>Benötigt: Multimeter, ein zu etwa 50 %% geladener "
-                                 "Akkupack (2 bis 4 Zellen NiMH), Meßleitungen. Laufende Ladungen vorher beenden.<br>"
-                                 "Quelle der Prüfpunkte: %s") % (_html.escape(_u(hinweis)),
-                                                                 _html.escape(_u(self.pruefung.get("quelle", "")))))
-            self.weiter.setText("Prüfung beginnen")
+            self.text.setText(_T().t("c_pruefassistent.einleitung", hinweis=_html.escape(_u(hinweis)), quelle=_html.escape(_u(self.pruefung.get("quelle", "")))))
+            self.weiter.setText(_T().t("c_pruefassistent.beginnen_knopf"))
          elif ende:
-            self.kopf.setText("<b>%s</b> – %s: %s" % (_u("Fertig"), _u("Gesamtergebnis"), _u(gesamtergebnis(self._liste()))))
-            self.text.setText(_u("Das Prüfprotokoll kann jetzt als PDF gespeichert werden. Bei Abweichungen außerhalb der "
-                                 "Toleranz hilft nur der Abgleich im Gerät (siehe Abgleichanleitung). ") + _html.escape(_u(hinweis)))
+            self.kopf.setText(_T().t("c_pruefassistent.ende_kopf", fertig=_T().t("c_pruefassistent.fertig"), gesamt=_T().t("c_pruefassistent.gesamtergebnis"), ergebnis=_u(gesamtergebnis(self._liste()))))
+            self.text.setText(_T().t("c_pruefassistent.ende_text") + _html.escape(_u(hinweis)))
          else:
             st = self.schritte[self.pos]
-            self.kopf.setText(_u("<b>Schritt %d von %d · Kanal %d · %s</b>") % (self.pos + 1, len(self.schritte), st["kanal"],
-                                                                         _html.escape(_u(st.get("titel", "")))))
-            t = _html.escape(st.get("anleitung", ""))
+            self.kopf.setText(_T().t("c_pruefassistent.schritt_kopf", nr=self.pos + 1, anzahl=len(self.schritte), kanal=st["kanal"], titel=_html.escape(_u(st.get("titel", "")))))
+            # Mac-App 0.9.3.1: Anleitung aus der Treiberdatei übersetzt, die übrigen Zeilen aus dem Katalog
+            # instructions from the driver file translated, the other lines from the catalogue
+            teile = [_u(_html.escape(st.get("anleitung", "")))]
             if st.get("vorschlag") is not None:
-               t += "<br>Vorgeschlagener Strom: <b>%s A</b> (Prüfbereich %s–%s A)." % (
-                  _z(st["vorschlag"]), _z(st.get("strom_min", 0)), _z(st.get("strom_max", 0)))
-            t += "<br>Toleranz: ± %s %s." % (_z(st["toleranz"], 4 if st["toleranz"] < 0.01 else 3), "V" if st["art"] == "spannung" else "A")
+               teile.append(_T().t("c_pruefassistent.vorschlag", strom=_z(st["vorschlag"]), min=_z(st.get("strom_min", 0)), max=_z(st.get("strom_max", 0))))
+            teile.append(_T().t("c_pruefassistent.toleranz", wert=_z(st["toleranz"], 4 if st["toleranz"] < 0.01 else 3), einheit="V" if st["art"] == "spannung" else "A"))
             if st["art"] == "nullstrom":
-               t += "<br>Hier ist keine Referenz nötig – „Gerätewert lesen“ und „Weiter“."
-            # Mac-App 0.9.2: zusammengesetzt → Teile einzeln übersetzen / composed → translate the parts
-            self.text.setText("<br>".join(_u(x) for x in t.split("<br>")))
+               teile.append(_T().t("c_pruefassistent.keine_referenz"))
+            self.text.setText("<br>".join(teile))
             strom = st["art"] in ("laden", "entladen")
             self.einheit.setText("V" if st["art"] == "spannung" else "A")
             self.einheit.setVisible(not strom)
             self.einheit_i.setVisible(strom)
             self.einheit_i.setCurrentIndex(0)                  # jeder Schritt beginnt mit A / each step starts with A
             self.eingabe.setEnabled(st["art"] != "nullstrom")
-            self.weiter.setText("Übernehmen und weiter")
+            self.weiter.setText(_T().t("c_pruefassistent.uebernehmen_knopf"))
          self._liste_zeigen()
 
       def _liste(self):
@@ -383,7 +386,7 @@ def _dialog_klasse():
       def _liste_zeigen(self):
          """Zeigt die bisherigen Ergebnisse als Protokoll-Vorschau. / shows the results so far as a record preview."""
          if not self.ergebnisse:
-            self.liste.setHtml("<i>%s</i>" % _u("Noch keine Ergebnisse.")); return
+            self.liste.setHtml("<i>%s</i>" % _T().t("c_pruefassistent.keine_ergebnisse")); return
          self.liste.setHtml(protokoll_html(self._kopfdaten(), self._liste()))
 
       def _lesen(self):
@@ -393,16 +396,18 @@ def _dialog_klasse():
             20 s as a safeguard, even if no answer arrives."""
          from . import geraetefunktionen as GF
          st = self.schritte[self.pos]
-         self.lesen.setEnabled(False); self.wert.setText("lese …")
+         self.lesen.setEnabled(False); self.wert.setText(_T().t("c_pruefassistent.lese"))
 
          def fertig(m):
             """Meßwert übernehmen und anzeigen. / take over and show the reading."""
             self.lesen.setEnabled(True)
             self.messung = m
             w = m["u"] if st["art"] == "spannung" else m["i"]
-            self.wert.setText("Gerät: <b>%s %s</b>%s" % (_z(w), "V" if st["art"] == "spannung" else "A",
-                                                       "" if m.get("aktiv") is None else _u(" (Kanal läuft)" if m["aktiv"] else " (Kanal steht)")))
-         GF._job(self.geraet, "Prüfassistent: lese Kanal %d" % st["kanal"], lambda: messen(self.co, st["kanal"]), fertig, self)
+            zusatz = "" if m.get("aktiv") is None else _T().t(
+               "c_pruefassistent." + ("kanal_laeuft" if m["aktiv"] else "kanal_steht"))
+            self.wert.setText(_T().t("c_pruefassistent.geraetewert", wert=_z(w),
+                                     einheit="V" if st["art"] == "spannung" else "A", zusatz=zusatz))
+         GF._job(self.geraet, _T().t("c_pruefassistent.job_lesen", "de") % st["kanal"], lambda: messen(self.co, st["kanal"]), fertig, self)
          QtCore.QTimer.singleShot(20000, lambda: self.lesen.setEnabled(True))
 
       def _ueberspringen(self):
@@ -411,7 +416,7 @@ def _dialog_klasse():
          st = self.schritte[self.pos]
          self.ergebnisse[self.pos] = dict(kanal=st["kanal"], art=st["art"], titel=st.get("titel", ""), toleranz=st["toleranz"],
                                           einheit="V" if st["art"] == "spannung" else "A", geraet=None, referenz=None,
-                                          abweichung=None, ergebnis="nicht prüfbar", hinweis="übersprungen")
+                                          abweichung=None, ergebnis=NICHT_PRUEFBAR, hinweis=_de("e_uebersprungen"))
          self._gehe(self.pos + 1)
 
       def _weiter(self):
@@ -423,12 +428,12 @@ def _dialog_klasse():
             self._gehe(0); return
          st = self.schritte[self.pos]
          if self.messung is None:
-            QtWidgets.QMessageBox.information(self, "Genauigkeit prüfen", "Bitte zuerst „Gerätewert lesen“."); return
+            QtWidgets.QMessageBox.information(self, _T().t("c_pruefassistent.titel"), _T().t("c_pruefassistent.zuerst_lesen")); return
          ref = None
          if st["art"] != "nullstrom":
             ref = zahl(self.eingabe.text())
             if ref is None:
-               QtWidgets.QMessageBox.information(self, "Genauigkeit prüfen", "Bitte den Wert des Referenzmeßgeräts eingeben."); return
+               QtWidgets.QMessageBox.information(self, _T().t("c_pruefassistent.titel"), _T().t("c_pruefassistent.referenz_eingeben")); return
             if st["art"] != "spannung":
                eingabe, einheit = ref, self.einheit_i.currentData() or "A"
                ref, zweifel = referenz_strom(eingabe, einheit, st)
@@ -438,9 +443,9 @@ def _dialog_klasse():
                      return
          e = bewerten(st, self.messung, ref)
          self.ergebnisse[self.pos] = e
-         if e["ergebnis"] == "nicht prüfbar" and e.get("hinweis"):
-            if QtWidgets.QMessageBox.question(self, "Genauigkeit prüfen",
-                                              _u(e["hinweis"]) + _u("\n\nTrotzdem weiter?")) != QtWidgets.QMessageBox.Yes:
+         if e["ergebnis"] == NICHT_PRUEFBAR and e.get("hinweis"):
+            if QtWidgets.QMessageBox.question(self, _T().t("c_pruefassistent.titel"),
+                                              _u(e["hinweis"]) + _T().t("c_pruefassistent.trotzdem")) != QtWidgets.QMessageBox.Yes:
                return
          self._gehe(self.pos + 1)
 
@@ -452,12 +457,11 @@ def _dialog_klasse():
          z = _z(eingabe, 3).rstrip("0").rstrip(",.") or "0"
          mb = QtWidgets.QMessageBox(self)
          mb.setIcon(QtWidgets.QMessageBox.Question)
-         mb.setWindowTitle("Genauigkeit prüfen")
-         mb.setText(_u("Der Referenzstrom „%s %s“ paßt nicht zum Prüfbereich. Welche Einheit zeigt das "
-                       "Referenzmeßgerät?") % (z, einheit))
-         b_ma = mb.addButton(_u("%s mA (= %s A)") % (z, _z(eingabe / 1000.0, 4)), QtWidgets.QMessageBox.AcceptRole)
+         mb.setWindowTitle(_T().t("c_pruefassistent.titel"))
+         mb.setText(_T().t("c_pruefassistent.einheit_frage", wert=z, einheit=einheit))
+         b_ma = mb.addButton(_T().t("c_pruefassistent.ma_knopf", wert=z, ampere=_z(eingabe / 1000.0, 4)), QtWidgets.QMessageBox.AcceptRole)
          b_a = mb.addButton("%s A" % z, QtWidgets.QMessageBox.AcceptRole)
-         b_nein = mb.addButton(_u("Abbrechen"), QtWidgets.QMessageBox.RejectRole)
+         b_nein = mb.addButton(_T().t("knopf.abbrechen"), QtWidgets.QMessageBox.RejectRole)
          mb.setDefaultButton(b_nein)
          mb.exec()
          if mb.clickedButton() is b_ma:
@@ -470,19 +474,19 @@ def _dialog_klasse():
       def _pdf(self):
          """Prüfprotokoll als PDF speichern (und auf Wunsch öffnen). / save the test record as PDF (and open it
             if wanted)."""
-         name = "%s %s %s.pdf" % (_u("Prüfprotokoll"), self.geraet.name.replace("/", "-"), datetime.date.today().isoformat())
+         name = "%s %s %s.pdf" % (_T().t("c_pruefassistent.pruefprotokoll"), self.geraet.name.replace("/", "-"), datetime.date.today().isoformat())
          start = os.path.join(os.path.expanduser("~/Documents"), name)
          # Mac-App 0.8.8: „Speichern“ / „Speichern und öffnen“ / two buttons
          from .speichern import speichern_unter, oeffnen_falls
-         ziel, oeffnen = speichern_unter(self, "Prüfprotokoll speichern", start, "PDF (*.pdf)", "pdf")
+         ziel, oeffnen = speichern_unter(self, _T().t("c_pruefassistent.speichern_titel"), start, "PDF (*.pdf)", "pdf")
          if not ziel:
             return
          try:
             protokoll_pdf(self._kopfdaten(), self._liste(), ziel)
          except Exception as ex:
-            QtWidgets.QMessageBox.critical(self, "Prüfprotokoll", "Kann PDF nicht schreiben: %s" % ex); return
+            QtWidgets.QMessageBox.critical(self, _T().t("c_pruefassistent.pruefprotokoll"), _T().t("c_pruefassistent.pdf_fehler", fehler=ex)); return
          if not oeffnen_falls(ziel, oeffnen):
-            QtWidgets.QMessageBox.information(self, "Prüfprotokoll", "Gespeichert:\n%s" % ziel)
+            QtWidgets.QMessageBox.information(self, _T().t("c_pruefassistent.pruefprotokoll"), _T().t("c_pruefassistent.gespeichert", pfad=ziel))
 
    return _PruefDialog
 

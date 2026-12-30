@@ -24,24 +24,33 @@
 # built-in files in pyalc7t/treiber/*.toml, own files in <data folder>/Treiber/*.toml
 # (same key replaces the built-in file).
 #
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import os
 import glob
 import re
 import tomllib
 
 from .alccore import *
+from . import texte as _T   # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+
+
+def _de(k):
+   """Mac-App 0.9.3.1: Text aus dem Katalog, deutsch (Meldungen werden deutsch weitergegeben und erst bei der
+      Anzeige übersetzt). / text from the catalogue, German (messages are passed on in German, translated on display)."""
+   return _T.t("c_treiberdatei." + k, "de")
 
 FORMAT = "akku-werkzeug-treiber"
 FORMATVERSION = 1
 
 # Protokollfamilien mit Programmcode (Erweiterungspunkte) / protocol families with program code
 PROTOKOLLE = {
-   "alc7000": "ASCII-Protokoll des ALC 7000 Expert (9600 Bd, pyalc7t)",
-   "elv-stx": "Binärprotokoll der ELV-Ladegeräte ALC 3000/5000/8000/8500 (STX/ETX, 38400 Bd)",
+   "alc7000": _de("prot_alc7000"),
+   "elv-stx": _de("prot_elv_stx"),
    # Mac-App 3.7: ELV Akku-Lade-Meßgeräte ALM 7004/7006/7010/9010 (Doku/Protokolle_PMess4Win_ALMWIN.md)
-   "elv-alm": "ASCII-Protokoll der ELV-Akku-Lade-Meßgeräte ALM (SOH/EOT, 9600 Bd 8O1)",
+   "elv-alm": _de("prot_elv_alm"),
    # Mac-App 0.5.0: SkyRC MC3000 über USB-HID oder Bluetooth LE (Doku/Protokoll_SkyRC_MC3000.md)
-   "skyrc-mc3000": "Binärprotokoll des SkyRC MC3000 (USB-HID 64 Byte bzw. Bluetooth LE 20 Byte, Startbyte 0x0F)",
+   "skyrc-mc3000": _de("prot_skyrc"),
 }
 # Mac-App 3.7: Stromvorgaben der ALM-Familie (Befehl I) / current modes of the ALM family
 STROMMODI = {"C/20": "IC20", "C/10": "IC10", "C/5": "IC5", "C/1": "IC1", "super": "IS", "manuell": "IM"}
@@ -62,39 +71,39 @@ PROGRAMM_APP = {"laden": PROG_LADEN, "entladen": PROG_ENTLADEN, "entladen_laden"
 # bekannte Fähigkeiten (Funktionen der App) / known capabilities (app functions)
 # Mac-App 3.1: Schrittarten des Prüfassistenten / step kinds of the accuracy check assistant
 PRUEFARTEN = {
-   "spannung": "Akkuspannung (V) mit Referenz-Voltmeter vergleichen",
-   "nullstrom": "Stromanzeige bei ruhendem Kanal (A) – muß nahe 0 sein",
-   "laden": "Ladestrom (A) mit Amperemeter in Reihe vergleichen",
-   "entladen": "Entladestrom (A) mit Amperemeter in Reihe vergleichen",
+   "spannung": _de("art_spannung"),
+   "nullstrom": _de("art_nullstrom"),
+   "laden": _de("art_laden"),
+   "entladen": _de("art_entladen"),
 }
 
 FAEHIGKEITEN = {
-   "temperaturen": "Temperaturen lesen (Akku, Trafo, Kühlkörper)",
-   "datenbank": "Akku-Datenbank im Gerät",
-   "logger": "Datenlogger auslesen",
-   "logger_auswahl": "Datenlogger: einen der letzten Vorgänge wählen",
-   "logger_loeschen": "Datenlogger löschen",
-   "korrektur": "Gerät korrigiert zu große Werte und meldet sie zurück",
-   "formierstrom": "Formierstrom einstellbar",
-   "pause": "Pause zwischen Laden und Entladen einstellbar",
-   "vollfaktor": "Maximale Ladung (Vollfaktor) einstellbar",
+   "temperaturen": _de("fk_temperaturen"),
+   "datenbank": _de("fk_datenbank"),
+   "logger": _de("fk_logger"),
+   "logger_auswahl": _de("fk_logger_auswahl"),
+   "logger_loeschen": _de("fk_logger_loeschen"),
+   "korrektur": _de("fk_korrektur"),
+   "formierstrom": _de("fk_formierstrom"),
+   "pause": _de("fk_pause"),
+   "vollfaktor": _de("fk_vollfaktor"),
    "aktivator": "Bleiakku-Aktivator",
-   "seriennummer": "Seriennummer abfragbar",
-   "sicherung": "Alle Geräteeinstellungen sichern und wiederherstellen",
-   "echtzeituhr": "Echtzeituhr (Befehle c/C, Datum im Datenlogger gültig)",
-   "transponder": "Transponder und aktiver Akku (Befehle K, n/N)",
-   "pruefung": "Prüfassistent „Genauigkeit prüfen“ (liest nur, gleicht nicht ab)",
-   "funktionsfreigabe": "Funktionsfreigabe je Datenbankplatz",
+   "seriennummer": _de("fk_seriennummer"),
+   "sicherung": _de("fk_sicherung"),
+   "echtzeituhr": _de("fk_echtzeituhr"),
+   "transponder": _de("fk_transponder"),
+   "pruefung": _de("fk_pruefung"),
+   "funktionsfreigabe": _de("fk_funktionsfreigabe"),
 }
 
 FELDARTEN = ("zahl", "text", "bits", "auswahl")
 # Mac-App 3.6: Stand der Gegenprüfung je Treiber (Anzahl unabhängiger Quellen, die übereinstimmen)
 # cross-check level per driver (number of independent agreeing sources)
 GEGENPRUEFT = {
-   "quellen-3": "gegengeprüft mit drei unabhängigen Quellen",
-   "quellen-2": "gegengeprüft mit zwei unabhängigen Quellen",
-   "quellen-1": "nur eine Quelle",
-   "nein": "nicht gegengeprüft",
+   "quellen-3": _de("gp_3"),
+   "quellen-2": _de("gp_2"),
+   "quellen-1": _de("gp_1"),
+   "nein": _de("gp_nein"),
 }
 
 
@@ -109,7 +118,7 @@ class TreiberdateiFehler(Exception):
       super().__init__(self.text())
 
    def text(self):
-      return "Treiberdatei „%s“:\n– " % os.path.basename(self.datei or "?") + "\n– ".join(self.meldungen)
+      return _de("fehler_kopf") % os.path.basename(self.datei or "?") + "\n– " + "\n– ".join(self.meldungen)
 
 
 def kanal_hoechststrom(g, unenn, laden=True):
@@ -196,9 +205,9 @@ class Feld(object):
       if self.art != "zahl" or anzeige is None:
          return ""
       if self.min is not None and anzeige < self.min - 1e-9:
-         return "%s: %s unter dem Mindestwert %s %s" % (self.titel, anzeige, self.min, self.einheit)
+         return _de("unter_min") % (self.titel, anzeige, self.min, self.einheit)
       if self.max is not None and anzeige > self.max + 1e-9:
-         return "%s: %s über dem Höchstwert %s %s" % (self.titel, anzeige, self.max, self.einheit)
+         return _de("ueber_max") % (self.titel, anzeige, self.max, self.einheit)
       return ""
 
 
@@ -275,6 +284,7 @@ class Beschreibung(object):
             from . import sammlungen
             self.ungeprueft = sammlungen.status_von(datei) != "geprüft"
          except Exception:
+            _plog.debug("Beschreibung.__init__: Status gilt als ungeprüft (sichere Richtung)", exc_info=True)
             self.ungeprueft = True
       if d.get("status") == "ungeprüft":
          self.ungeprueft = True        # z. B. mit dem Treiber-Assistenten erstellt / e.g. made with the assistant
@@ -412,7 +422,7 @@ class Beschreibung(object):
       s = self.schnittstelle
       t = s.get("art", "seriell")
       if self.protokoll == "skyrc-mc3000":
-         return "USB-HID (VID/PID %s) oder Bluetooth LE" % ", ".join(self.erkennung.get("usb", []))
+         return _de("usb_ble") % ", ".join(self.erkennung.get("usb", []))
       return "%s, %s Bd %s%s%s" % (t, s.get("baud", 9600), s.get("datenbits", 8), s.get("paritaet", "N"), s.get("stopbits", 1))
 
 
@@ -432,120 +442,118 @@ def pruefen(d, datei=""):
    EN: checks a driver file; returns a list of errors (empty = fine)."""
    f = []
    if d.get("format") != FORMAT:
-      f.append("„format“ muß „%s“ sein" % FORMAT)
+      f.append(_de("p_format") % FORMAT)
    if int(d.get("formatversion", 0) or 0) > FORMATVERSION:
-      f.append("Formatversion %s ist neuer als diese App (%d) – bitte die App aktualisieren"
-               % (d.get("formatversion"), FORMATVERSION))
+      f.append(_de("p_formatversion") % (d.get("formatversion"), FORMATVERSION))
    for k in ("schluessel", "name", "protokoll"):
       if not isinstance(d.get(k), str) or not d.get(k):
-         f.append("Pflichtangabe „%s“ fehlt" % k)
+         f.append(_de("p_pflicht") % k)
    if d.get("protokoll") and d["protokoll"] not in PROTOKOLLE:
-      f.append("Protokoll „%s“ unbekannt (bekannt: %s) – dafür ist ein App-Update nötig"
-               % (d["protokoll"], ", ".join(PROTOKOLLE)))
+      f.append(_de("p_protokoll") % (d["protokoll"], ", ".join(PROTOKOLLE)))
    k = d.get("kanaele", {})
    try:
       n = int(k.get("anzahl", 0))
       if not 1 <= n <= 8:
-         f.append("kanaele.anzahl muß 1 bis 8 sein")
+         f.append(_de("p_anzahl"))
    except (TypeError, ValueError):
-      f.append("kanaele.anzahl ist keine Zahl"); n = 0
+      f.append(_de("p_anzahl_zahl")); n = 0
    for g in k.get("grenzen", []):
       if not 1 <= int(g.get("kanal", 0)) <= max(n, 1):
-         f.append("kanaele.grenzen: Kanal %s gibt es nicht" % g.get("kanal"))
+         f.append(_de("p_grenzen_kanal") % g.get("kanal"))
       for x in ("i_laden", "i_entladen"):
          if not isinstance(g.get(x), (int, float)) or g[x] <= 0:
-            f.append("kanaele.grenzen Kanal %s: „%s“ fehlt oder ist nicht positiv" % (g.get("kanal"), x))
+            f.append(_de("p_grenzen_wert") % (g.get("kanal"), x))
    for g in k.get("grenzen", []):
       st = g.get("i_stufen")
       if st is not None:
          if not isinstance(st, list) or not st or not all(isinstance(x, list) and len(x) == 2 and
                                                          all(isinstance(y, (int, float)) and y > 0 for y in x) for x in st):
-            f.append("kanaele.grenzen Kanal %s: i_stufen muß eine Liste [[bis V, höchstens A], …] sein" % g.get("kanal"))
+            f.append(_de("p_stufen_liste") % g.get("kanal"))
          elif [x[0] for x in st] != sorted(x[0] for x in st):
-            f.append("kanaele.grenzen Kanal %s: i_stufen nach Spannung aufsteigend ordnen" % g.get("kanal"))
+            f.append(_de("p_stufen_ordnen") % g.get("kanal"))
    # Mac-App 3.6: gemeinsame Ladeleistung, Gegenprüfung / shared charging power, cross-check level
    for g in k.get("leistung_gemeinsam", []):
       kl = g.get("kanaele") if isinstance(g, dict) else None
       if not isinstance(kl, list) or len(kl) < 2:
-         f.append("kanaele.leistung_gemeinsam: „kanaele“ muß eine Liste mit mindestens zwei Kanälen sein")
+         f.append(_de("p_lg_liste"))
       else:
          for x in kl:
             if not isinstance(x, int) or not 1 <= x <= max(n, 1):
-               f.append("kanaele.leistung_gemeinsam: Kanal %s gibt es nicht" % x)
+               f.append(_de("p_lg_kanal") % x)
       if not isinstance(g.get("va") if isinstance(g, dict) else None, (int, float)) or g["va"] <= 0:
-         f.append("kanaele.leistung_gemeinsam: „va“ fehlt oder ist nicht positiv")
+         f.append(_de("p_lg_va"))
    if k.get("im_rahmen", "nummer-1") not in ("nummer-1", "null", "nummer", "vorwahl"):
-      f.append("kanaele.im_rahmen muß „nummer-1“, „null“, „nummer“ oder „vorwahl“ sein")
+      f.append(_de("p_im_rahmen"))
    # Mac-App 3.9: Prüfpunkte für den Treibertestmodus / check points for the driver test mode
    pp = d.get("pruefpunkte", [])
    if not isinstance(pp, list):
-      f.append("pruefpunkte muß eine Tabellenliste sein ([[pruefpunkte]])")
+      f.append(_de("p_pp_liste"))
    else:
       ids = set()
       for i, p in enumerate(pp):
          if not isinstance(p, dict) or not str(p.get("id", "")).strip() or not str(p.get("frage", "")).strip():
-            f.append("pruefpunkte[%d]: id und frage sind Pflicht" % i)
+            f.append(_de("p_pp_pflicht") % i)
             continue
          if p["id"] in ids:
-            f.append("pruefpunkte: id „%s“ doppelt" % p["id"])
+            f.append(_de("p_pp_doppelt") % p["id"])
          ids.add(p["id"])
    zg = d.get("zusatzbefehle_gegenprueft", {})
    if not isinstance(zg, dict):
-      f.append("zusatzbefehle_gegenprueft muß eine Tabelle sein ({ fähigkeit = \"quellen-2\" })")
+      f.append(_de("p_zg_tabelle"))
    else:
       for k, w in zg.items():
          if k not in FAEHIGKEITEN:
-            f.append("zusatzbefehle_gegenprueft: Fähigkeit „%s“ unbekannt" % k)
+            f.append(_de("p_zg_faehigkeit") % k)
          if w not in GEGENPRUEFT:
-            f.append("zusatzbefehle_gegenprueft.%s = „%s“ unbekannt (bekannt: %s)" % (k, w, ", ".join(GEGENPRUEFT)))
+            f.append(_de("p_zg_wert") % (k, w, ", ".join(GEGENPRUEFT)))
    # Mac-App 0.9.2: Abschnitt [firmware] (Firmware-Hinweis) grob prüfen / rough check of the [firmware] section
    fwd = d.get("firmware")
    if fwd is not None:
       if not isinstance(fwd, dict):
-         f.append("firmware muß eine Tabelle sein ([firmware])")
+         f.append(_de("p_fw_tabelle"))
       else:
          for i, x in enumerate(fwd.get("fassungen") or []):
             if not isinstance(x, dict) or not str(x.get("fassung", "")).strip():
-               f.append("firmware.fassungen[%d]: „fassung“ ist Pflicht" % i)
+               f.append(_de("p_fw_fassung") % i)
          for k in ("bezug", "werkzeug", "anleitung"):
             lk = fwd.get(k)
             if lk is not None and not isinstance(lk, dict):
-               f.append("firmware.%s muß eine Tabelle sein" % k)
+               f.append(_de("p_fw_teil") % k)
             elif lk:
                for u in ("url", "archiv"):
                   if lk.get(u) and not str(lk[u]).startswith("https://"):
-                     f.append("firmware.%s.%s muß mit https:// beginnen" % (k, u))
+                     f.append(_de("p_fw_https") % (k, u))
                if lk.get("quelle_art", "archiv") not in ("archiv", "hersteller", "haendler", "keine"):
-                  f.append("firmware.%s.quelle_art muß archiv, hersteller, haendler oder keine sein" % k)
+                  f.append(_de("p_fw_quelle") % k)
    if "gegenprueft" in d and d["gegenprueft"] not in GEGENPRUEFT:
-      f.append("gegenprueft = „%s“ unbekannt (bekannt: %s)" % (d["gegenprueft"], ", ".join(GEGENPRUEFT)))
+      f.append(_de("p_gp") % (d["gegenprueft"], ", ".join(GEGENPRUEFT)))
    codes = set()
    for t in d.get("akkutypen", []):
       if t.get("app") not in AKKUTYP_APP:
-         f.append("Akkutyp „%s“: app = „%s“ unbekannt (bekannt: %s)" % (t.get("name"), t.get("app"), ", ".join(AKKUTYP_APP)))
+         f.append(_de("p_typ_app") % (t.get("name"), t.get("app"), ", ".join(AKKUTYP_APP)))
       if "code" not in t:
-         f.append("Akkutyp „%s“ ohne code" % t.get("name"))
+         f.append(_de("p_typ_code") % t.get("name"))
       elif t["code"] in codes:
-         f.append("Akkutyp-Code %s doppelt" % t["code"])
+         f.append(_de("p_typ_doppelt") % t["code"])
       codes.add(t.get("code"))
       for x in ("lade_c_max", "entlade_c_max", "entlade_c_max_vor_2_08"):
          if x in t and (not isinstance(t[x], (int, float)) or t[x] <= 0):
-            f.append("Akkutyp „%s“: %s muß eine Zahl > 0 sein" % (t.get("name"), x))
+            f.append(_de("p_typ_feld_zahl") % (t.get("name"), x))
       for p in t.get("programme", []):
          if p not in PROGRAMM_APP:
-            f.append("Akkutyp „%s“: Programm „%s“ unbekannt" % (t.get("name"), p))
+            f.append(_de("p_typ_programm") % (t.get("name"), p))
    if not d.get("akkutypen"):
-      f.append("keine Akkutypen angegeben")
+      f.append(_de("p_keine_typen"))
    for p in d.get("programme", []):
       if p.get("app") not in PROGRAMM_APP:
-         f.append("Programm „%s“: app = „%s“ unbekannt (bekannt: %s)" % (p.get("name"), p.get("app"), ", ".join(PROGRAMM_APP)))
+         f.append(_de("p_prog_app") % (p.get("name"), p.get("app"), ", ".join(PROGRAMM_APP)))
       if "code" not in p:
-         f.append("Programm „%s“ ohne code" % p.get("name"))
+         f.append(_de("p_prog_code") % p.get("name"))
    if not d.get("programme"):
-      f.append("keine Programme angegeben")
+      f.append(_de("p_keine_programme"))
    for x in d.get("faehigkeiten", []):
       if x not in FAEHIGKEITEN:
-         f.append("Fähigkeit „%s“ unbekannt (bekannt: %s)" % (x, ", ".join(FAEHIGKEITEN)))
+         f.append(_de("p_faehigkeit") % (x, ", ".join(FAEHIGKEITEN)))
 
    def felder_pruefen(wo, felder):
       """Feldliste eines Befehls prüfen (Namen eindeutig, Art/Bytes gültig). / checks the field list of a command."""
@@ -553,103 +561,103 @@ def pruefen(d, datei=""):
       for fd in felder:
          nm = fd.get("name")
          if not nm:
-            f.append("%s: Feld ohne Namen" % wo); continue
+            f.append(_de("p_feld_name") % wo); continue
          if nm in namen:
-            f.append("%s: Feld „%s“ doppelt" % (wo, nm))
+            f.append(_de("p_feld_doppelt") % (wo, nm))
          namen.add(nm)
          art = fd.get("art", "zahl")
          if art not in FELDARTEN:
-            f.append("%s.%s: art „%s“ unbekannt" % (wo, nm, art))
+            f.append(_de("p_feld_art") % (wo, nm, art))
          b = fd.get("bytes", 1)
          if art != "text" and b not in (1, 2, 4):
-            f.append("%s.%s: bytes muß 1, 2 oder 4 sein" % (wo, nm))
+            f.append(_de("p_feld_bytes") % (wo, nm))
          if art == "text" and not (isinstance(b, int) and 1 <= b <= 64):
-            f.append("%s.%s: Textlänge 1–64 Byte" % (wo, nm))
+            f.append(_de("p_feld_text") % (wo, nm))
          if fd.get("teiler", 1) in (0, 0.0):
-            f.append("%s.%s: teiler darf nicht 0 sein" % (wo, nm))
+            f.append(_de("p_feld_teiler") % (wo, nm))
    for name, s in d.get("saetze", {}).items():
       felder_pruefen("saetze.%s" % name, s.get("felder", []))
    for name, s in d.get("parameter", {}).items():
       if not s.get("lesen"):
-         f.append("parameter.%s: „lesen“ (Befehlsbuchstabe) fehlt" % name)
+         f.append(_de("p_param_lesen") % name)
       felder_pruefen("parameter.%s" % name, s.get("felder", []))
    if d.get("protokoll") == "elv-stx":
       for pflicht in ("kanal", "datenbank"):
          if pflicht == "datenbank" and "datenbank" not in d.get("faehigkeiten", []):
             continue
          if pflicht not in d.get("saetze", {}):
-            f.append("Protokoll elv-stx braucht saetze.%s" % pflicht)
+            f.append(_de("p_stx_satz") % pflicht)
       if not d.get("varianten"):
-         f.append("Protokoll elv-stx braucht [varianten] (Kennbuchstaben)")
+         f.append(_de("p_stx_varianten"))
    # Mac-App 3.7: Familie elv-alm – Codes sind ASCII-Werte der Befehlsbuchstaben, Varianten = Antwort auf „v“
    # elv-alm family: codes are ASCII values of the command letters, variants = reply to "v"
    if d.get("protokoll") == "elv-alm":
-      for wo, liste in (("Akkutyp", d.get("akkutypen", [])), ("Programm", d.get("programme", []))):
+      for wo, liste in ((_de("wo_akkutyp"), d.get("akkutypen", [])), (_de("wo_programm"), d.get("programme", []))):
          for t in liste:
             c = t.get("code")
             if not isinstance(c, int) or not 33 <= c <= 126:
-               f.append("%s „%s“: code muß der ASCII-Wert eines Buchstabens sein (z. B. 76 für „L“)" % (wo, t.get("name")))
+               f.append(_de("p_alm_code") % (wo, t.get("name")))
             elif "zeichen" in t and t["zeichen"] != chr(c):
-               f.append("%s „%s“: zeichen „%s“ paßt nicht zu code %d („%s“)" % (wo, t.get("name"), t["zeichen"], c, chr(c)))
+               f.append(_de("p_alm_zeichen") % (wo, t.get("name"), t["zeichen"], c, chr(c)))
       for t in d.get("akkutypen", []):
          if not isinstance(t.get("stufe_v", 1.2), (int, float)) or t.get("stufe_v", 1.2) <= 0:
-            f.append("Akkutyp „%s“: stufe_v muß eine Zahl > 0 sein" % t.get("name"))
+            f.append(_de("p_typ_stufe_v_zahl") % t.get("name"))
          if not isinstance(t.get("u_nenn"), (int, float)) or t["u_nenn"] <= 0:
-            f.append("Akkutyp „%s“: u_nenn (mV je Zelle) fehlt – nötig für die Nennspannungsstufen" % t.get("name"))
+            f.append(_de("p_alm_unenn") % t.get("name"))
       if not d.get("varianten"):
-         f.append("Protokoll elv-alm braucht [varianten] (Antworten auf „v“)")
+         f.append(_de("p_alm_varianten"))
       st = d.get("strom", {})
       for m in st.get("modi", []):
          if m not in STROMMODI:
-            f.append("strom.modi: „%s“ unbekannt (bekannt: %s)" % (m, ", ".join(STROMMODI)))
+            f.append(_de("p_alm_modus") % (m, ", ".join(STROMMODI)))
       if not st.get("modi"):
-         f.append("Protokoll elv-alm braucht strom.modi")
+         f.append(_de("p_alm_modi"))
       if str(d.get("schnittstelle", {}).get("paritaet", "O")) not in ("N", "E", "O"):
-         f.append("schnittstelle.paritaet muß „N“, „E“ oder „O“ sein")
+         f.append(_de("p_alm_paritaet"))
    # Mac-App 0.5.0: Familie skyrc-mc3000 – Betriebsart je Akkutyp, USB-Kennung, BLE-Dienst
    # skyrc-mc3000 family: operating mode per battery type, USB id, BLE service
    if d.get("protokoll") == "skyrc-mc3000":
       for t in d.get("akkutypen", []):
          ba = t.get("betriebsarten")
          if not isinstance(ba, dict) or not ba:
-            f.append("Akkutyp „%s“: betriebsarten fehlt (App-Programm → Gerätecode 0–4)" % t.get("name"))
+            f.append(_de("p_mc_ba") % t.get("name"))
             continue
          for p, c in ba.items():
             if p not in PROGRAMM_APP:
-               f.append("Akkutyp „%s“: betriebsarten.%s – Programm unbekannt" % (t.get("name"), p))
+               f.append(_de("p_mc_ba_prog") % (t.get("name"), p))
             if not isinstance(c, int) or not 0 <= c <= 4:
-               f.append("Akkutyp „%s“: betriebsarten.%s muß 0–4 sein" % (t.get("name"), p))
+               f.append(_de("p_mc_ba_code") % (t.get("name"), p))
          # Mac-App 0.8.8 (S17): Code 9 = Na-Ion nur mit ab_firmware 1.25 oder neuer (Firmware statisch belegt)
          # 0.8.8 (S17): code 9 = sodium-ion only with ab_firmware 1.25 or later
          if not isinstance(t.get("code"), int) or not 0 <= t["code"] <= 9:
-            f.append("Akkutyp „%s“: code muß 0–9 sein" % t.get("name"))
+            f.append(_de("p_mc_code") % t.get("name"))
          elif t["code"] == 9 and _fw_tupel(t.get("ab_firmware")) < (1, 25):
-            f.append("Akkutyp „%s“: code 9 (Na-Ion) nur mit ab_firmware = \"1.25\" oder neuer" % t.get("name"))
+            f.append(_de("p_mc_naion") % t.get("name"))
          if int(t.get("zellen_max", 1)) != 1:
-            f.append("Akkutyp „%s“: zellen_max muß 1 sein (ein Akku je Schacht)" % t.get("name"))
+            f.append(_de("p_mc_zellen") % t.get("name"))
       for u in d.get("erkennung", {}).get("usb", []):
          if not re.match(r"^[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}$", str(u)):
-            f.append("erkennung.usb: „%s“ muß „VVVV:PPPP“ (hex) sein" % u)
+            f.append(_de("p_mc_usb") % u)
       for z in d.get("zustaende", {}):
          if not str(z).isdigit():
-            f.append("zustaende: Schlüssel „%s“ muß eine Zahl sein" % z)
+            f.append(_de("p_mc_zustand") % z)
    # Mac-App 3.1: Prüfassistent „Genauigkeit prüfen“ / accuracy check assistant
    anz = int(d.get("kanaele", {}).get("anzahl", 0) or 0)
    for n, st in enumerate(d.get("pruefung", {}).get("schritte", []), 1):
-      wo = "pruefung.schritte[%d]" % n
+      wo = _de("p_schritt") % n
       if st.get("art") not in PRUEFARTEN:
-         f.append("%s: art „%s“ unbekannt (bekannt: %s)" % (wo, st.get("art"), ", ".join(PRUEFARTEN)))
+         f.append(_de("p_schritt_art") % (wo, st.get("art"), ", ".join(PRUEFARTEN)))
       if not st.get("titel"):
-         f.append("%s: titel fehlt" % wo)
+         f.append(_de("p_schritt_titel") % wo)
       if not isinstance(st.get("toleranz"), (int, float)) or st.get("toleranz") <= 0:
-         f.append("%s: toleranz muß eine Zahl > 0 sein" % wo)
+         f.append(_de("p_toleranz_zahl") % wo)
       for k in st.get("kanaele", []):
          if not (1 <= int(k) <= anz):
-            f.append("%s: Kanal %s gibt es nicht" % (wo, k))
+            f.append(_de("p_schritt_kanal") % (wo, k))
       if st.get("art") in ("laden", "entladen"):
          for k in ("strom_min", "strom_max"):
             if not isinstance(st.get(k), (int, float)):
-               f.append("%s: %s fehlt (A)" % (wo, k))
+               f.append(_de("p_schritt_strom") % (wo, k))
    return f
 
 
@@ -659,9 +667,9 @@ def _roh_lesen(datei):
       with open(datei, "rb") as fh:
          return tomllib.load(fh)
    except tomllib.TOMLDecodeError as e:
-      raise TreiberdateiFehler(datei, ["Schreibfehler in der Datei: %s" % e])
+      raise TreiberdateiFehler(datei, [_de("schreibfehler") % e])
    except OSError as e:
-      raise TreiberdateiFehler(datei, ["nicht lesbar: %s" % e])
+      raise TreiberdateiFehler(datei, [_de("nicht_lesbar") % e])
 
 
 def zusammenfuehren(basis, kind):
@@ -694,9 +702,9 @@ def _aufloesen(d, datei, roh, kette=()):
    if not basis:
       return d
    if basis in kette or basis == d.get("schluessel"):
-      raise TreiberdateiFehler(datei, ["basiert_auf „%s“: Kreis in der Vererbung (%s)" % (basis, " → ".join(kette + (basis,)))])
+      raise TreiberdateiFehler(datei, [_de("kreis") % (basis, " → ".join(kette + (basis,)))])
    if basis not in roh:
-      raise TreiberdateiFehler(datei, ["basiert_auf „%s“: keine Treiberdatei mit diesem Schlüssel gefunden" % basis])
+      raise TreiberdateiFehler(datei, [_de("keine_basis") % basis])
    bdatei, bd = roh[basis]
    return zusammenfuehren(_aufloesen(bd, bdatei, roh, kette + (d.get("schluessel", "?"),)), d)
 
@@ -733,7 +741,7 @@ def ordner_liste():
    """(Ordner, eigen, Herkunft) in Ladereihenfolge: eingebaut < Sammlung < eigene; die spätere gewinnt.
    EN: (folder, own, origin) in load order: built-in < collection < own; the later one wins."""
    from . import sammlungen
-   return ((eingebaut_ordner(), False, "eingebaut"), (sammlungen.ordner("Ladetreiber"), False, "sammlung"),
+   return ((eingebaut_ordner(), False, "eingebaut"), (sammlungen.ordner(_T.kennung("Ladetreiber")), False, "sammlung"),
            (eigener_ordner(), True, "eigen"))
 
 
@@ -808,9 +816,9 @@ def export_text(b, aufloesen=False):
    from . import tomlschreiber
    d = dict(b.daten)
    basis = d.pop("basis", None)
-   kopf = ["Ladetreiber für „Mathias Akku-Werkzeug“ – %s" % b.name,
-           "Eigenständig: basiert_auf „%s“ wurde beim Export aufgelöst." % basis,
-           "Driver file, stand-alone: basiert_auf was resolved on export."]
+   kopf = [_de("export_kopf") % b.name,
+           _de("export_eigen") % basis,
+           _T.t("c_treiberdatei.export_eigen_en", "en")]
    return tomlschreiber.dumps(d, kopf)
 
 

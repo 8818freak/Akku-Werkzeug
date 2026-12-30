@@ -16,6 +16,8 @@
 # after explicit consent (revocable), only on request, never automatic; configurable source; index.toml with
 # file, kind, version, SHA-256 and status; list of new/changed items with field comparison before installing;
 # own files are never overwritten; unverified drivers are read-only until confirmed per device.
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import datetime
 import hashlib
 import io
@@ -26,11 +28,32 @@ import urllib.parse
 import urllib.request
 import zipfile
 
+from . import texte as _T   # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+
+# Mac-App 0.9.3.1: gespeicherte Status-/Zustandswerte (Kennungen, Anzeige über den Katalog)
+# stored status/condition values (identifiers, displayed via the catalogue)
+GEPRUEFT = _T.kennung("geprüft")
+UNGEPRUEFT = _T.kennung("ungeprüft")
+GEAENDERT = _T.kennung("geändert")
+_STATUS_KEY = {GEPRUEFT: "status_geprueft", UNGEPRUEFT: "status_ungeprueft"}
+_ZUSTAND_KEY = {"neu": "zustand_neu", GEAENDERT: "zustand_geaendert", "gleich": "zustand_gleich", "fehler": "zustand_fehler"}
+
+
+def _status_text(s):
+   """Status zur Anzeige (unbekannte Werte unverändert). / status for display (unknown values unchanged)."""
+   return _T.t("c_sammlungen." + _STATUS_KEY[s]) if s in _STATUS_KEY else str(s)
+
+
+def _zustand_text(z):
+   """Zustand zur Anzeige. / condition for display."""
+   return _T.t("c_sammlungen." + _ZUSTAND_KEY[z]) if z in _ZUSTAND_KEY else str(z)
+
 NAME = "pyalc7t"
-ARCHIV = "8818freak/Akku-Werkzeug-Sammlungen"
+ARCHIV = _T.kennung("8818freak/Akku-Werkzeug-Sammlungen")
 STD_QUELLE = "https://github.com/%s/archive/refs/heads/main.zip" % ARCHIV
 INDEX_FORMAT = "akku-werkzeug-sammlungen-index"
-ARTEN = {"akkuvorlage": ("Akkuvorlagen", ".akkuvorlage"), "ladetreiber": ("Ladetreiber", ".ladetreiber")}
+# (Ordnername, Endung) – Ordnernamen sind Kennungen / (folder name, extension) – folder names are identifiers
+ARTEN = {"akkuvorlage": (_T.kennung("Akkuvorlagen"), ".akkuvorlage"), "ladetreiber": (_T.kennung("Ladetreiber"), ".ladetreiber")}
 GROESSE_MAX = 20 * 1024 * 1024        # Schutz gegen übergroße Archive / guard against oversized archives
 
 
@@ -74,7 +97,7 @@ def status_von(datei):
    """Status („geprüft“/„ungeprüft“) einer heruntergeladenen Datei; unbekannt = „ungeprüft“.
    status of a downloaded file; unknown = unverified."""
    e = _json_laden(_status_datei()).get(os.path.basename(datei))
-   return (e or {}).get("status", "ungeprüft")
+   return (e or {}).get("status", UNGEPRUEFT)
 
 
 def installiert():
@@ -138,29 +161,29 @@ class _Archiv(object):
       if self.zip is not None:
          namen = [n for n in self.zip.namelist() if n.endswith("index.toml")]
          if not namen:
-            raise SammlungFehler("Im Archiv fehlt die index.toml")
+            raise SammlungFehler(_T.t("vm093j.fe_050", "de"))
          namen.sort(key=lambda n: n.count("/"))
          self.praefix = namen[0][:-len("index.toml")]
       elif not os.path.isfile(os.path.join(self.ordner, "index.toml")):
-         raise SammlungFehler("Im Ordner fehlt die index.toml: %s" % self.ordner)
+         raise SammlungFehler(_T.t("vm093j.fe_052", "de") % self.ordner)
 
    def lesen(self, rel):
       """Liest eine Datei relativ zur Quelle; „..“ ist verboten (kein Ausbruch aus dem Archiv).
       reads a file relative to the source; ".." is forbidden (no escape from the archive)."""
       rel = rel.replace("\\", "/").lstrip("/")
       if ".." in rel.split("/"):
-         raise SammlungFehler("unzulässiger Pfad im Index: %s" % rel)
+         raise SammlungFehler(_T.t("vm093j.fe_117", "de") % rel)
       if self.zip is not None:
          try:
             return self.zip.read(self.praefix + rel)
          except KeyError:
-            raise SammlungFehler("Datei fehlt im Archiv: %s" % rel)
+            raise SammlungFehler(_T.t("vm093j.fe_032", "de") % rel)
       p = os.path.join(self.ordner, *rel.split("/"))
       try:
          with open(p, "rb") as f:
             return f.read()
       except OSError:
-         raise SammlungFehler("Datei fehlt: %s" % rel)
+         raise SammlungFehler(_T.t("vm093j.fe_033", "de") % rel)
 
 
 def holen(q=None, netz_erlaubt=None):
@@ -170,26 +193,26 @@ def holen(q=None, netz_erlaubt=None):
    u = urllib.parse.urlparse(q)
    if ist_netzquelle(q):
       if not (einwilligung() if netz_erlaubt is None else netz_erlaubt):
-         raise SammlungFehler("Ohne Einwilligung keine Verbindung ins Internet.")
+         raise SammlungFehler(_T.t("vm093j.fe_090", "de"))
       pass
       req = urllib.request.Request(q, headers={"User-Agent": "Akku-Werkzeug-Sammlungen"})
       with urllib.request.urlopen(req, timeout=30) as r:
          daten = r.read(GROESSE_MAX + 1)
       if len(daten) > GROESSE_MAX:
-         raise SammlungFehler("Archiv zu groß")
+         raise SammlungFehler(_T.t("vm093j.fe_020", "de"))
       return _Archiv(zipdaten=daten)
    if u.scheme.lower() == "file":
       pfad = urllib.parse.unquote(u.path)
    elif u.scheme == "" or len(u.scheme) == 1:   # Pfad (auch C:\…) / path
       pfad = os.path.expanduser(q)
    else:
-      raise SammlungFehler("Unbekannte Quelle: %s" % q)
+      raise SammlungFehler(_T.t("vm093j.fe_110", "de") % q)
    if os.path.isdir(pfad):
       return _Archiv(ordner_=pfad)
    if os.path.isfile(pfad):
       with open(pfad, "rb") as f:
          return _Archiv(zipdaten=f.read(GROESSE_MAX + 1))
-   raise SammlungFehler("Quelle nicht gefunden: %s" % pfad)
+   raise SammlungFehler(_T.t("vm093j.fe_095", "de") % pfad)
 
 
 def index_lesen(archiv):
@@ -197,11 +220,11 @@ def index_lesen(archiv):
    try:
       idx = tomllib.loads(archiv.lesen("index.toml").decode("utf-8"))
    except (UnicodeDecodeError, tomllib.TOMLDecodeError) as e:
-      raise SammlungFehler("index.toml nicht lesbar: %s" % e)
+      raise SammlungFehler(_T.t("vm093j.fe_113", "de") % e)
    if idx.get("format") != INDEX_FORMAT:
-      raise SammlungFehler("index.toml: format muß „%s“ sein" % INDEX_FORMAT)
+      raise SammlungFehler(_T.t("vm093j.fe_114", "de") % INDEX_FORMAT)
    if int(idx.get("formatversion", 0)) > 1:
-      raise SammlungFehler("index.toml: neueres Format – bitte das Programm aktualisieren")
+      raise SammlungFehler(_T.t("vm093j.fe_115", "de"))
    return idx
 
 
@@ -249,7 +272,7 @@ def _pruefen_treiber(name, daten, andere):
    try:
       d = tomllib.loads(daten.decode("utf-8"))
    except (UnicodeDecodeError, tomllib.TOMLDecodeError) as e:
-      return None, ["Schreibfehler in der Datei: %s" % e]
+      return None, [_T.t("c_sammlungen.schreibfehler", "de") % e]
    roh = dict(T._alle_roh()[0])
    roh.update(andere)
    aufgeloest = d
@@ -277,22 +300,22 @@ def vergleichen(archiv=None, q=None, netz_erlaubt=None):
       art = e.get("art")
       pfad = e.get("pfad", "")
       name = os.path.basename(pfad)
-      ein = dict(name=name, art=art, pfad=pfad, version=e.get("version", ""), status=e.get("status", "ungeprüft"),
+      ein = dict(name=name, art=art, pfad=pfad, version=e.get("version", ""), status=e.get("status", UNGEPRUEFT),
                  sha256=(e.get("sha256") or "").lower(), titel=e.get("titel", name), daten=None, zustand="fehler",
                  fehler=[], unterschiede=[], eigen_vorrang=[])
       erg["eintraege"].append(ein)
       if art not in ARTEN:
-         ein["fehler"].append("unbekannte Art „%s“" % art); continue
+         ein["fehler"].append(_T.t("c_sammlungen.art_unbekannt", "de") % art); continue
       if not name.endswith(ARTEN[art][1]):
-         ein["fehler"].append("Endung muß %s sein" % ARTEN[art][1]); continue
-      if ein["status"] not in ("geprüft", "ungeprüft"):
-         ein["status"] = "ungeprüft"
+         ein["fehler"].append(_T.t("c_sammlungen.endung", "de") % ARTEN[art][1]); continue
+      if ein["status"] not in (GEPRUEFT, UNGEPRUEFT):
+         ein["status"] = UNGEPRUEFT
       try:
          daten = archiv.lesen(pfad)
       except SammlungFehler as x:
          ein["fehler"].append(str(x)); continue
       if hashlib.sha256(daten).hexdigest() != ein["sha256"]:
-         ein["fehler"].append("SHA-256 stimmt nicht – Datei verändert oder Index veraltet"); continue
+         ein["fehler"].append(_T.t("c_sammlungen.sha_falsch", "de")); continue
       ein["daten"] = daten
       if art == "ladetreiber":
          try:
@@ -324,16 +347,16 @@ def vergleichen(archiv=None, q=None, netz_erlaubt=None):
          s = _pruefen_vorlagen(ein["name"], ein["daten"])
          if s["fehler"] and not s["vorlagen"]:
             ein["fehler"] += s["fehler"]; continue
-         ein["fehler"] += ["(Vorlage übersprungen) " + f for f in s["fehler"]]
+         ein["fehler"] += [_T.t("c_sammlungen.vorlage_uebersprungen", "de") % f for f in s["fehler"]]
          for v in s["vorlagen"]:
             alt = vorlagen_alt.get(v["id"])
             if alt is None:
-               ein["unterschiede"].append("neu: %s" % (v.get("bezeichnung") or v["id"]))
+               ein["unterschiede"].append(_T.t("c_sammlungen.neu_zeile", "de") % (v.get("bezeichnung") or v["id"]))
             else:
                diff = _feldvergleich({k: w for k, w in alt.items() if not k.startswith("_")},
                                      {k: w for k, w in v.items() if not k.startswith("_")})
                if diff:
-                  ein["unterschiede"].append("geändert: %s – %s" % (v.get("bezeichnung") or v["id"], "; ".join(
+                  ein["unterschiede"].append(_T.t("c_sammlungen.geaendert_zeile", "de") % (v.get("bezeichnung") or v["id"], "; ".join(
                      "%s %s → %s" % (f, _kurz(a), _kurz(n)) for f, a, n in diff[:8]) + (" …" if len(diff) > 8 else "")))
             if v["id"] in eigene_ids:
                ein["eigen_vorrang"].append(v["id"])
@@ -345,29 +368,29 @@ def vergleichen(archiv=None, q=None, netz_erlaubt=None):
          schl = d.get("schluessel")
          alt = treiber_alt.get(schl)
          if alt is None:
-            ein["unterschiede"].append("neuer Treiber: %s (%s)" % (d.get("name", schl), schl))
+            ein["unterschiede"].append(_T.t("c_sammlungen.neuer_treiber", "de") % (d.get("name", schl), schl))
          else:
             diff = _feldvergleich({k: w for k, w in alt.items() if k != "basis"}, d)
             for f, a, n in diff[:15]:
-               ein["unterschiede"].append("%s: %s → %s" % (f, _kurz(a), _kurz(n)))
+               ein["unterschiede"].append(_T.t("c_sammlungen.feld_zeile", "de", feld=f, alt=_kurz(a), neu=_kurz(n)))
             if len(diff) > 15:
-               ein["unterschiede"].append("… und %d weitere Felder" % (len(diff) - 15))
+               ein["unterschiede"].append(_T.t("c_sammlungen.weitere_felder", "de") % (len(diff) - 15))
          if schl in eigene_treiber:
             ein["eigen_vorrang"].append(schl)
       if alt_inst and alt_inst.get("sha256") == ein["sha256"]:
          ein["zustand"] = "gleich"
          if alt_inst.get("status") != ein["status"]:
-            ein["zustand"] = "geändert"
-            ein["unterschiede"] = ["Status: %s → %s" % (alt_inst.get("status", "–"), ein["status"])]
+            ein["zustand"] = GEAENDERT
+            ein["unterschiede"] = [_T.t("c_sammlungen.status_zeile", "de") % (alt_inst.get("status", "–"), ein["status"])]
       elif alt_inst or ein["unterschiede"] and not all(u.startswith("neu") for u in ein["unterschiede"]):
-         ein["zustand"] = "geändert"
+         ein["zustand"] = GEAENDERT
       elif not ein["unterschiede"]:
          ein["zustand"] = "gleich"     # entspricht der mitgelieferten Fassung / same as built-in
-         ein["unterschiede"] = ["entspricht der im Programm mitgelieferten Fassung"]
+         ein["unterschiede"] = [_T.t("c_sammlungen.wie_mitgeliefert", "de")]
       else:
          ein["zustand"] = "neu"
       if alt_inst and alt_inst.get("sha256") != ein["sha256"] and not ein["unterschiede"]:
-         ein["unterschiede"].append("nur Kommentare/Reihenfolge geändert")
+         ein["unterschiede"].append(_T.t("c_sammlungen.nur_kommentare", "de"))
    return erg
 
 
@@ -396,7 +419,7 @@ def uebernehmen(eintraege, q=None):
       from . import treiber
       treiber.modelle(True)
    except Exception:
-      pass
+      _plog.warning("uebernehmen: Treiberliste neu lesen", exc_info=True)
    return geschrieben
 
 
@@ -466,8 +489,8 @@ def aenderungen_seit_freigabe(b, seriennummer=""):
       return []
    alt = e.get("stand")
    if not isinstance(alt, dict):
-      return [("(Stand vor 3.4.1)", "unbekannt", "geändert")]
-   return _feldvergleich(alt, _kanonisch(b.daten)) or [("(Reihenfolge/Form)", "", "geändert")]
+      return [(_T.t("c_sammlungen.stand_alt", "de"), _T.t("allgemein.unbekannt", "de"), GEAENDERT)]
+   return _feldvergleich(alt, _kanonisch(b.daten)) or [(_T.t("c_sammlungen.reihenfolge", "de"), "", GEAENDERT)]
 
 
 def freigeben(b, seriennummer="", ja=True):
@@ -514,6 +537,7 @@ def erststart_noetig(b, seriennummer="", fw=""):
          if _FW.neuer_als_bekannt(b, fw):
             neu = _FW.zerlegen(fw)[1]
       except Exception:
+         _plog.debug("erststart_noetig: Firmware-Vergleich", exc_info=True)
          neu = ""
    if getattr(b, "getestet", False) and not neu:
       return False
@@ -532,6 +556,7 @@ def erststart_merken(b, seriennummer="", fw=""):
       from . import firmware as _FW
       fwn = _FW.zerlegen(fw)[1] if fw else ""
    except Exception:
+      _plog.debug("erststart_merken: Firmware merken", exc_info=True)
       fwn = ""
    d[_freigabe_schluessel(b, seriennummer)] = dict(treiber=b.schluessel, hash=treiber_hash(b), fw=fwn,
                                                    datum=datetime.datetime.now().isoformat(timespec="seconds"))
@@ -546,14 +571,13 @@ def sperrtext(b, seriennummer=""):
       from . import texte as T
       t = T.KText("treiber.schreibsperre_lang", name=b.name)
    else:
-      t = SPERRTEXT % b.name
+      t = _T.KText(SPERRTEXT, name=b.name)
    if aenderungen_seit_freigabe(b, seriennummer):
-      t += " Der Treiber (oder ein Basistreiber) hat sich seit der Freigabe geändert – bitte neu prüfen und freigeben."
+      t += _T.KText("c_sammlungen.seit_freigabe")
    return t
 
 
-SPERRTEXT = ("Ladetreiber „%s“ ist ungeprüft (heruntergeladen oder selbst erstellt) – "
-             "Schreibbefehle sind gesperrt. Freigabe je Gerät: Menü Gerät → „Ungeprüften Treiber freigeben …“.")
+SPERRTEXT = "c_sammlungen.sperrtext"      # Mac-App 0.9.3.1: Katalogschlüssel / catalogue key
 
 
 # --------------------------------------------------------------------------- Oberfläche / UI
@@ -561,16 +585,12 @@ def einwilligung_dialog(parent):
    """Einwilligung erfragen. True bei Ja. / ask for consent."""
    from PySide6 import QtWidgets
    mb = QtWidgets.QMessageBox(parent)
-   mb.setWindowTitle("Sammlungen aktualisieren")
+   mb.setWindowTitle(_T.t("c_sammlungen.aktualisieren_titel"))
    mb.setIcon(QtWidgets.QMessageBox.Question)
-   mb.setText("Darf das Programm für diese Funktion ins Internet?")
-   mb.setInformativeText(
-      "Nur wenn Sie „Sammlungen aktualisieren …“ wählen, lädt das Programm von\n%s\n"
-      "die Übersicht (index.toml) und die Akkuvorlagen/Ladetreiber herunter. Es werden keine Daten von Ihnen "
-      "gesendet, es gibt keine automatische Prüfung im Hintergrund.\n\nVor der Übernahme sehen Sie eine Liste "
-      "mit allen Änderungen. Die Einwilligung können Sie in den Einstellungen jederzeit widerrufen." % quelle())
-   ja = mb.addButton("Ja, auf Knopfdruck erlauben", QtWidgets.QMessageBox.AcceptRole)
-   mb.addButton("Nein", QtWidgets.QMessageBox.RejectRole)
+   mb.setText(_T.t("c_sammlungen.internet_frage"))
+   mb.setInformativeText(_T.t("c_sammlungen.internet_info", quelle=quelle()))
+   ja = mb.addButton(_T.t("c_sammlungen.ja_knopf"), QtWidgets.QMessageBox.AcceptRole)
+   mb.addButton(_T.t("knopf.nein"), QtWidgets.QMessageBox.RejectRole)
    mb.exec()
    if mb.clickedButton() is ja:
       einwilligung_setzen(True)
@@ -591,7 +611,7 @@ def aktualisieren(parent):
       erg = vergleichen(q=q)
    except Exception as e:
       QtWidgets.QApplication.restoreOverrideCursor()
-      QtWidgets.QMessageBox.warning(parent, "Sammlungen aktualisieren", "Konnte die Sammlungen nicht lesen:\n%s" % e)
+      QtWidgets.QMessageBox.warning(parent, _T.t("c_sammlungen.aktualisieren_titel"), _T.t("c_sammlungen.lesen_fehler", fehler=_T.uebersetzen(str(e))))
       return
    QtWidgets.QApplication.restoreOverrideCursor()
    VorschauDialog(parent, erg, q).exec()
@@ -611,18 +631,18 @@ def _vorschau_klasse():
          """Baut die Liste und den Detailbereich auf. / builds the list and the detail area."""
          super().__init__(parent)
          self.erg, self.q = erg, q
-         self.setWindowTitle("Sammlungen aktualisieren – Vorschau")
+         self.setWindowTitle(_T.t("c_sammlungen.vorschau_titel"))
          self.resize(860, 560)
          lay = QtWidgets.QVBoxLayout(self)
-         lay.addWidget(QtWidgets.QLabel("Quelle: <code>%s</code>%s" % (_html(q), (" · Stand %s" % _html(erg["stand"])) if erg["stand"] else "")))
+         lay.addWidget(QtWidgets.QLabel(_T.t("c_sammlungen.quelle", quelle=_html(q), stand=_T.t("c_sammlungen.stand", stand=_html(erg["stand"])) if erg["stand"] else "")))
          split = QtWidgets.QSplitter(QtCore.Qt.Vertical)
          self.liste = QtWidgets.QTreeWidget()
-         self.liste.setHeaderLabels(["Datei", "Art", "Version", "Status", "Zustand"])
+         self.liste.setHeaderLabels([_T.t("c_sammlungen.spalte_" + s) for s in ("datei", "art", "version", "status", "zustand")])
          self.liste.setRootIsDecorated(False)
          for e in erg["eintraege"]:
-            it = QtWidgets.QTreeWidgetItem([e["name"], "Akkuvorlage" if e["art"] == "akkuvorlage" else "Ladetreiber",
-                                            str(e["version"]), e["status"], e["zustand"]])
-            wahl = e["zustand"] in ("neu", "geändert")
+            it = QtWidgets.QTreeWidgetItem([e["name"], _T.t("c_sammlungen.art_akkuvorlage") if e["art"] == "akkuvorlage" else _T.t("c_sammlungen.art_ladetreiber"),
+                                            str(e["version"]), _status_text(e["status"]), _zustand_text(e["zustand"])])
+            wahl = e["zustand"] in ("neu", GEAENDERT)
             if e["zustand"] not in ("fehler", "gleich"):
                it.setFlags(it.flags() | QtCore.Qt.ItemIsUserCheckable)
                it.setCheckState(0, QtCore.Qt.Checked if wahl else QtCore.Qt.Unchecked)
@@ -636,37 +656,37 @@ def _vorschau_klasse():
          split.addWidget(self.text)
          split.setSizes([260, 300])
          lay.addWidget(split, 1)
-         hinweis = QtWidgets.QLabel(
-            "Übernommen wird nur in den Sammlungsordner; eigene Dateien werden nie überschrieben und haben Vorrang. "
-            "Ladetreiber mit Status „ungeprüft“ dürfen erst nach Freigabe je Gerät Einstellungen schreiben.")
+         hinweis = QtWidgets.QLabel(_T.t("c_sammlungen.hinweis"))
          hinweis.setWordWrap(True); hinweis.setStyleSheet("color:gray")
          lay.addWidget(hinweis)
          bb = QtWidgets.QDialogButtonBox()
-         self.ok = bb.addButton("Gewählte übernehmen", QtWidgets.QDialogButtonBox.AcceptRole)
-         bb.addButton("Schließen", QtWidgets.QDialogButtonBox.RejectRole)
+         self.ok = bb.addButton(_T.t("c_sammlungen.uebernehmen_knopf"), QtWidgets.QDialogButtonBox.AcceptRole)
+         bb.addButton(_T.t("knopf.schliessen"), QtWidgets.QDialogButtonBox.RejectRole)
          bb.accepted.connect(self._uebernehmen); bb.rejected.connect(self.reject)
          lay.addWidget(bb)
          if self.liste.topLevelItemCount():
             self.liste.setCurrentItem(self.liste.topLevelItem(0))
          else:
-            self.text.setHtml("Das Archiv enthält keine Dateien.")
+            self.text.setHtml(_T.t("c_sammlungen.leer"))
 
       def _zeigen(self, it, *a):
          """Zeigt die Einzelheiten und Unterschiede des gewählten Eintrags. / shows the details and differences of the selected entry."""
          if it is None:
             return
          e = it.data(0, QtCore.Qt.UserRole)
-         z = ["<b>%s</b> (%s, Version %s, %s)<br>" % (_html(e["titel"]), _html(e["name"]), _html(e["version"]), _html(e["status"]))]
+         z = [_T.t("c_sammlungen.kopf", titel=_html(e["titel"]), name=_html(e["name"]), version=_html(e["version"]), status=_html(_status_text(e["status"])))]
          if e["fehler"]:
-            z.append("<b style='color:#c00'>Fehler/Hinweise:</b><ul>%s</ul>" % "".join("<li>%s</li>" % _html(f) for f in e["fehler"]))
+            z.append("<b style='color:#c00'>%s</b><ul>%s</ul>" % (_T.t("c_sammlungen.fehler_hinweise"), "".join(
+               "<li>%s</li>" % _html(_T.uebersetzen(str(f))) for f in e["fehler"])))
          if e["unterschiede"]:
-            z.append("<b>Änderungen gegenüber dem Vorhandenen:</b><ul>%s</ul>" % "".join("<li>%s</li>" % _html(u) for u in e["unterschiede"]))
+            z.append("<b>%s</b><ul>%s</ul>" % (_T.t("c_sammlungen.aenderungen"), "".join(
+               "<li>%s</li>" % _html(_T.uebersetzen(str(u))) for u in e["unterschiede"])))
          elif e["zustand"] == "gleich":
-            z.append("Schon übernommen, unverändert.")
+            z.append(_T.t("c_sammlungen.schon_uebernommen"))
          if e["eigen_vorrang"]:
-            z.append("<i>Eigene Dateien haben Vorrang und bleiben unverändert für: %s</i>" % _html(", ".join(e["eigen_vorrang"])))
-         if e["art"] == "ladetreiber" and e["status"] != "geprüft":
-            z.append("<p style='color:#a60'>Ungeprüfter Treiber: zunächst nur Lesen; Schreibbefehle erst nach Freigabe je Gerät.</p>")
+            z.append("<i>%s</i>" % _T.t("c_sammlungen.eigen_vorrang", liste=_html(", ".join(e["eigen_vorrang"]))))
+         if e["art"] == "ladetreiber" and e["status"] != GEPRUEFT:
+            z.append("<p style='color:#a60'>%s</p>" % _T.t("c_sammlungen.ungeprueft_hinweis"))
          self.text.setHtml("".join(z))
 
       def gewaehlt(self):
@@ -682,12 +702,12 @@ def _vorschau_klasse():
          """Installiert die gewählten Einträge. / installs the selected entries."""
          w = self.gewaehlt()
          if not w:
-            QtWidgets.QMessageBox.information(self, "Sammlungen", "Nichts gewählt."); return
+            QtWidgets.QMessageBox.information(self, _T.t("c_sammlungen.sammlungen_titel"), _T.t("c_sammlungen.nichts_gewaehlt")); return
          try:
             pf = uebernehmen(w, self.q)
          except Exception as e:
-            QtWidgets.QMessageBox.warning(self, "Sammlungen", "Übernahme fehlgeschlagen: %s" % e); return
-         QtWidgets.QMessageBox.information(self, "Sammlungen", "%d Dateien übernommen nach\n%s" % (len(pf), basis_ordner()))
+            QtWidgets.QMessageBox.warning(self, _T.t("c_sammlungen.sammlungen_titel"), _T.t("c_sammlungen.uebernahme_fehler", fehler=_T.uebersetzen(str(e)))); return
+         QtWidgets.QMessageBox.information(self, _T.t("c_sammlungen.sammlungen_titel"), _T.t("c_sammlungen.uebernommen", n=len(pf), ordner=basis_ordner()))
          self.accept()
 
    return VorschauDialog
@@ -738,9 +758,9 @@ def befehl_gesperrt(b, seriennummer, faehigkeit):
       # DE: Mac-App 0.9.3: in der Programmsprache (unter Englisch blieb der Hinweis deutsch)
       # EN: 0.9.3: in the program language (the note stayed German in English)
       from . import texte as _T
-      return _T.uebersetzen("Dieser Befehl ist bisher nur aus %s bekannt und am Gerät noch nicht bestätigt." %
-                            {"quellen-1": "einer Quelle", "nein": "keiner gegengeprüften Quelle"}.get(
-                               b.zusatzbefehle_gegenprueft.get(faehigkeit, "nein"), "einer Quelle"))
+      return _T.uebersetzen(_T.t("vm093b.befehl_quelle", "de") %
+                            _T.t({"quellen-1": "vm093b.eine_quelle", "nein": "vm093b.keine_quelle"}.get(
+                               b.zusatzbefehle_gegenprueft.get(faehigkeit, "nein"), "vm093b.eine_quelle"), "de"))
    return ""
 
 
@@ -755,41 +775,33 @@ def freigabe_dialog(geraet):
    sn = getattr(co, "seriennummer", "") or ""
    parent = geraet.app.ui
    if b is None or not b.ungeprueft:
-      QtWidgets.QMessageBox.information(parent, "Treiberfreigabe", "Dieser Treiber ist geprüft – keine Freigabe nötig.")
+      QtWidgets.QMessageBox.information(parent, _T.t("c_sammlungen.freigabe_titel"), _T.t("c_sammlungen.schon_geprueft"))
       return
    diff = aenderungen_seit_freigabe(b, sn)
    if diff:
       zeilen = "\n".join("• %s: %s → %s" % (f, _kurz(a), _kurz(n)) for f, a, n in diff[:25])
       if len(diff) > 25:
-         zeilen += "\n… und %d weitere" % (len(diff) - 25)
-      t = ("Ladetreiber „%s“ wurde für dieses Gerät freigegeben, hat sich seitdem aber geändert (auch Änderungen "
-           "an Basistreibern zählen). Schreibbefehle sind wieder gesperrt.\n\nGeändert:\n%s\n\n"
-           "Nach Prüfung erneut freigeben?" % (b.name, zeilen))
-      if QtWidgets.QMessageBox.question(parent, "Treiber geändert – erneut freigeben?", t) == QtWidgets.QMessageBox.Yes:
+         zeilen += _T.t("c_sammlungen.weitere", n=len(diff) - 25)
+      t = _T.t("c_sammlungen.geaendert_frage", name=b.name, zeilen=zeilen)
+      if QtWidgets.QMessageBox.question(parent, _T.t("c_sammlungen.geaendert_titel"), t) == QtWidgets.QMessageBox.Yes:
          freigeben(b, sn, True)
       return
    if schreiben_freigegeben(b, sn):
-      if QtWidgets.QMessageBox.question(parent, "Treiberfreigabe", "Der Treiber „%s“ ist für dieses Gerät freigegeben.\n"
-                                        "Freigabe zurücknehmen?" % b.name) == QtWidgets.QMessageBox.Yes:
+      if QtWidgets.QMessageBox.question(parent, _T.t("c_sammlungen.freigabe_titel"), _T.t("c_sammlungen.zuruecknehmen", name=b.name)) == QtWidgets.QMessageBox.Yes:
          freigeben(b, sn, False)
       return
    # Mac-App 0.9.1: eingebaute Treiber ohne Gerätetest nennen den richtigen Grund / built-in drivers name the right reason
-   herkunft = ("eingebaut, am echten Gerät noch nicht geprüft – Schreiben gesperrt bis Gerätetest, Lesen geht. Bitte "
-               "vorher den Treibertest machen (Menü Gerät → Treibertest …)" if getattr(b, "herkunft", "") == "eingebaut"
-               else "aus einer heruntergeladenen Sammlung oder selbst erstellt")
-   t = ("Ladetreiber „%s“ (%s) ist ungeprüft (" + herkunft + ").\n\n"
-        "Gerät: %s%s\n\nBitte vorher prüfen: Stimmen die angezeigten Meßwerte, Akkutypen und Programme mit dem Gerät "
-        "überein? Ein falscher Treiber kann falsche Ströme oder Programme an das Gerät schicken.\n\n"
-        "Schreibbefehle (Einstellungen, Starten, Gerätedatenbank) für dieses Gerät freigeben?" % (
-           b.name, os.path.basename(b.datei), geraet.name, (" · Seriennummer %s" % sn) if sn else " (keine Seriennummer gelesen)"))
-   if QtWidgets.QMessageBox.question(parent, "Ungeprüften Treiber freigeben", t) == QtWidgets.QMessageBox.Yes:
+   herkunft = (_T.t("c_sammlungen.herkunft_eingebaut") if getattr(b, "herkunft", "") == "eingebaut" else _T.t("c_sammlungen.herkunft_sammlung"))
+   t = _T.t("c_sammlungen.freigabe_frage", name=b.name, datei=os.path.basename(b.datei), herkunft=herkunft,
+            geraet=geraet.name, sn=_T.t("c_sammlungen.seriennummer", sn=sn) if sn else _T.t("c_sammlungen.keine_seriennummer"))
+   if QtWidgets.QMessageBox.question(parent, _T.t("c_sammlungen.freigeben_titel"), t) == QtWidgets.QMessageBox.Yes:
       freigeben(b, sn, True)
 
 
 def einrichten(alc, menu):
    """Legt den Menüpunkt „Sammlungen aktualisieren …“ an. / adds the menu item "Sammlungen aktualisieren …"."""
    from PySide6 import QtGui
-   a = menu.addAction("Sammlungen aktualisieren …")
+   a = menu.addAction(_T.t("c_sammlungen.menue"))
    a.setMenuRole(QtGui.QAction.NoRole)
    a.triggered.connect(lambda: aktualisieren(alc.ui))
    return a

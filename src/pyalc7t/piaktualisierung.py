@@ -38,6 +38,7 @@ Aufbau einer .akkuupdate-Datei (signatur.py) / layout of an .akkuupdate file:
                     "plattform": "pi", "nutzlast": "deb", "datei": "akkuwerkzeug_0.9.3-1_all.deb",
                     "mindestens": "0.9.0", "erstellt": "…", "sha256": "…", "groesse": …}
 """
+from . import texte as T
 import datetime
 import hashlib
 import io
@@ -62,9 +63,16 @@ PAKET = "akkuwerkzeug"
 FORMAT = 1
 # DE: Erwarteter Name des Pi-Pakets im GitHub-Release (Leerzeichen macht GitHub zu Punkten; das Suchmuster paßt auf
 #     beide Schreibweisen). / EN: expected name of the Pi asset in the GitHub release (GitHub turns spaces into dots).
-ASSET_NAME = "Mathias Akku-Werkzeug Ver. %s Pi.akkuupdate"
+ASSET_NAME = T.kennung("Mathias Akku-Werkzeug Ver. %s Pi.akkuupdate")   # Dateiname / file name
 ASSET_MUSTER = r"Pi\.akkuupdate$"
 BEHALTEN = 5                         # so viele Sicherungen bleiben liegen / number of backups kept
+# Mac-App 0.9.3.1: Unterordner von /var/lib/akkuwerkzeug, die weder gesichert noch beim Wiederherstellen
+# angefasst werden: „ablage“ ist der Einhängepunkt bzw. Ordner der USB-/Netzablage (kann groß sein; Verschieben
+# über den Einhängepunkt könnte den Laufwerksinhalt löschen), „notablage“ ist der Notpuffer bei fehlendem
+# Laufwerk und darf nicht mit einem alten Stand überschrieben werden.
+# 0.9.3.1: subfolders of /var/lib/akkuwerkzeug that are neither backed up nor touched on restore: "ablage" is
+# the USB/network storage (mount point, may be large), "notablage" the emergency buffer when the drive is missing.
+NICHT_SICHERN = frozenset(("ablage", "notablage"))
 GESUNDHEIT_S = 150                   # so lange darf der neue Dienst zum Hochkommen brauchen / start-up allowance
 DATEINAME = re.compile(r"^[A-Za-z0-9._-]{1,120}\.akkuupdate$")
 SICHERUNG_ID = re.compile(r"^[0-9]{8}-[0-9]{6}[A-Za-z0-9._-]{0,80}$")
@@ -156,7 +164,7 @@ def _ar_teile(f):
    """Liefert {name: (lage, länge)} der Mitglieder eines ar-Archivs. / members of an ar archive."""
    f.seek(0)
    if f.read(8) != b"!<arch>\n":
-      raise ValueError("kein Debian-Paket (ar-Kopf fehlt) / not a Debian package")
+      raise ValueError(T.t("c_piaktualisierung.kein_debian_paket_ar_kopf", "de"))
    teile = {}
    while True:
       kopf = f.read(60)
@@ -177,7 +185,7 @@ def _entpacken(name, roh):
       return gzip.decompress(roh)
    if name.endswith(".tar"):
       return roh
-   raise ValueError("Kompression %s wird nicht unterstützt / compression not supported" % name)
+   raise ValueError(T.t("c_piaktualisierung.kompression_wird_nicht_unterstuetzt_compression", "de") % name)
 
 
 def deb_lesen(pfad, mit_daten=False):
@@ -188,7 +196,7 @@ def deb_lesen(pfad, mit_daten=False):
       steuer = next((n for n in teile if n.startswith("control.tar")), None)
       daten = next((n for n in teile if n.startswith("data.tar")), None)
       if not steuer or not daten:
-         raise ValueError("Debian-Paket unvollständig / Debian package incomplete")
+         raise ValueError(T.t("c_piaktualisierung.debian_paket_unvollstaendig_debian_package", "de"))
       f.seek(teile[steuer][0])
       roh = _entpacken(steuer, f.read(teile[steuer][1]))
       daten_roh = None
@@ -230,7 +238,7 @@ def akkuupdate_bauen(deb_pfad, geheim, ziel_ordner, mindestens="0.9.0"):
    info = deb_lesen(deb_pfad)
    f = info["felder"]
    if f.get("Package") != PAKET:
-      raise ValueError("falsches Paket %r / wrong package" % f.get("Package"))
+      raise ValueError(T.t("c_piaktualisierung.falsches_paket_wrong_package", "de") % f.get("Package"))
    with open(deb_pfad, "rb") as d:
       nutzlast = d.read()
    v = upstream(f.get("Version"))
@@ -251,17 +259,17 @@ def kopf_pruefen(kopf, laufend, streng=True):
    checks the header fields against the running version; streng=True requires a Pi package with a .deb payload."""
    v = str(kopf.get("version") or "")
    if not v:
-      raise ValueError("Kopf ohne Fassung / header without version")
+      raise ValueError(T.t("c_piaktualisierung.kopf_ohne_fassung_header_without", "de"))
    if streng:
       if kopf.get("paket") != PAKET or kopf.get("nutzlast") != "deb" or \
             not str(kopf.get("plattform") or "").startswith("pi"):
-         raise ValueError("Diese Datei ist kein Raspberry-Pi-Paket des Akku-Werkzeugs (paket=%s, plattform=%s) / "
-                          "not a Raspberry Pi package" % (kopf.get("paket"), kopf.get("plattform")))
+         raise ValueError(T.t("c_piaktualisierung.diese_datei_ist_kein_raspberry", "de") % (
+            kopf.get("paket"), kopf.get("plattform")))
    if not neuer(v, laufend):
-      raise ValueError("Fassung %s ist nicht neuer als die laufende %s / version is not newer" % (v, laufend))
+      raise ValueError(T.t("c_piaktualisierung.fassung_ist_nicht_neuer_als", "de") % (v, laufend))
    mind = kopf.get("mindestens")
    if mind and neuer(mind, laufend):
-      raise ValueError("Diese Aktualisierung setzt mindestens Fassung %s voraus (läuft: %s) / requires at least %s"
+      raise ValueError(T.t("c_piaktualisierung.diese_aktualisierung_setzt_mindestens_fassung", "de")
                        % (mind, laufend, mind))
    return v
 
@@ -320,18 +328,17 @@ def auftrag_schreiben(orte, art, **werte):
    """Legt einen Auftrag für den root-Helfer in den Eingang (mehr darf der Dienst nicht).
    puts an order for the root helper into the inbox (that is all the service may do)."""
    if art not in ("einspielen", "zurueck"):
-      raise ValueError("unbekannter Auftrag / unknown order")
+      raise ValueError(T.t("c_piaktualisierung.unbekannter_auftrag_unknown_order", "de"))
    if not helfer_da():
-      raise ValueError("Kein Aktualisierungshelfer installiert – bitte von Hand einspielen / no update helper")
+      raise ValueError(T.t("c_piaktualisierung.kein_aktualisierungshelfer_installiert_bitte_von", "de"))
    if wurzel_nur_lesen(orte):
-      raise ValueError("„SD-Karte schonen“ ist an: Die Wurzel ist nur lesbar, ein Update wäre nach dem Neustart "
-                       "weg. Bitte zuerst „akkuwerkzeug-sd-schonen aus“ und neu starten. / SD protection is on")
+      raise ValueError(T.t("c_piaktualisierung.sd_karte_schonen_ist_an", "de"))
    pfad = os.path.join(orte.eingang, "auftrag.json")
    if os.path.exists(pfad):
-      raise ValueError("Es wartet schon ein Auftrag / an order is already waiting")
+      raise ValueError(T.t("c_piaktualisierung.es_wartet_schon_ein_auftrag", "de"))
    st = _json_lesen(orte.stand, {}) or {}
    if st.get("laeuft"):
-      raise ValueError("Eine Aktualisierung läuft gerade / an update is running")
+      raise ValueError(T.t("c_piaktualisierung.eine_aktualisierung_laeuft_gerade_an", "de"))
    d = dict(werte, art=art, zeit=_jetzt())
    _json_schreiben(pfad, d, 0o660)
    return d
@@ -345,9 +352,9 @@ def _echt_ausfuehren(befehl, umgebung=None, zeit=900):
                          env=dict(os.environ, **(umgebung or {})))
       return r.returncode, (r.stdout or "") + (r.stderr or "")
    except FileNotFoundError:
-      return 127, "%s fehlt / missing" % befehl[0]
+      return 127, T.t("c_piaktualisierung.fehlt_missing", "de") % befehl[0]
    except subprocess.TimeoutExpired:
-      return 124, "Zeitüberschreitung / timeout: %s" % " ".join(befehl)
+      return 124, T.t("c_piaktualisierung.zeitueberschreitung_timeout", "de") % " ".join(befehl)
 
 
 def _http_stand(port):
@@ -426,17 +433,17 @@ class Helfer(object):
                if os.path.abspath(k) != os.path.abspath(ziel):
                   shutil.copy2(k, ziel)
                   os.chmod(ziel, 0o644)
-               self.log("Bisheriges Paket %s gesichert (aus %s)" % (fassung, os.path.dirname(k)))
+               self.log(T.t("c_piaktualisierung.bisheriges_paket_gesichert_aus", "de") % (fassung, os.path.dirname(k)))
                return ziel
          except (OSError, ValueError) as x:
-            self.log("   %s nicht brauchbar: %s" % (k, x))
+            self.log(T.t("c_piaktualisierung.nicht_brauchbar", "de") % (k, x))
       try:
          nachbauen(self.orte, ziel)
          if deb_lesen(ziel)["felder"].get("Version") == fassung:
-            self.log("Bisheriges Paket %s aus den installierten Dateien nachgebaut" % fassung)
+            self.log(T.t("c_piaktualisierung.bisheriges_paket_aus_den_installierten", "de") % fassung)
             return ziel
       except (OSError, ValueError, KeyError) as x:
-         self.log("Nachbau des bisherigen Pakets fehlgeschlagen: %s" % x)
+         self.log(T.t("c_piaktualisierung.nachbau_des_bisherigen_pakets_fehlgeschlagen", "de") % x)
       return None
 
    # ------------------------------------------------------------------ Sicherung / backup
@@ -452,9 +459,9 @@ class Helfer(object):
       return b
 
    def sichern(self, fassung, grund, nach="", paket=None):
-      """Sichert Daten (ohne Eingang), RAM-Puffer, /etc/akkuwerkzeug und systemd-Ergänzungen als tar.gz mit
+      """Sichert Daten (ohne Eingang, Ablage, Notablage), RAM-Puffer, /etc/akkuwerkzeug und systemd-Ergänzungen als tar.gz mit
       Zeitstempel; schreibt daneben eine JSON-Beschreibung. Liefert die Beschreibung.
-      backs up data (without inbox), RAM buffer, /etc/akkuwerkzeug and systemd drop-ins as a time-stamped tar.gz
+      backs up data (without inbox, storage, emergency storage), RAM buffer, /etc/akkuwerkzeug and systemd drop-ins as a time-stamped tar.gz
       plus a JSON description. Returns the description."""
       os.makedirs(self.orte.sicherungen, exist_ok=True)
       sid = time.strftime("%Y%m%d-%H%M%S") + "_" + re.sub(r"[^0-9A-Za-z.]", "_", fassung or "unbekannt")
@@ -480,7 +487,7 @@ class Helfer(object):
                t.add(ordner, arcname=name, recursive=False)
                for n in sorted(os.listdir(ordner)):
                   p = os.path.join(ordner, n)
-                  if os.path.realpath(p) == eingang:
+                  if os.path.realpath(p) == eingang or n in NICHT_SICHERN:
                      continue
                   t.add(p, arcname=name + "/" + n, filter=filter_)
             else:
@@ -491,7 +498,7 @@ class Helfer(object):
                groesse=os.path.getsize(tgz), dateien=dateien,
                sha256=_sha256_datei(tgz), bereiche=[n for n, o in self._bereiche() if os.path.lexists(o)])
       _json_schreiben(os.path.join(self.orte.sicherungen, sid + ".json"), m, 0o640)
-      self.log("Sicherung %s angelegt (%d Dateien, %.1f MB, Bereiche: %s)" % (
+      self.log(T.t("c_piaktualisierung.sicherung_angelegt_dateien_mb_bereiche", "de") % (
          sid, dateien, m["groesse"] / 1e6, ", ".join(m["bereiche"])))
       return m
 
@@ -500,7 +507,7 @@ class Helfer(object):
       Eingang bleibt. / restores a backup: unpack first, then move the current contents aside and swap."""
       tgz = os.path.join(self.orte.sicherungen, m["archiv"])
       if _sha256_datei(tgz) != m.get("sha256"):
-         raise ValueError("Sicherung %s beschädigt (Prüfsumme) / backup damaged" % m["id"])
+         raise ValueError(T.t("c_piaktualisierung.sicherung_beschaedigt_pruefsumme_backup_damaged", "de") % m["id"])
       arbeit = os.path.join(self.orte.ablage, "arbeit", m["id"])
       shutil.rmtree(arbeit, ignore_errors=True)
       os.makedirs(arbeit)
@@ -535,10 +542,12 @@ class Helfer(object):
             os.makedirs(ordner, exist_ok=True)
             for n in os.listdir(ordner):
                p = os.path.join(ordner, n)
-               if os.path.realpath(p) == eingang:
+               if os.path.realpath(p) == eingang or (name == "daten" and n in NICHT_SICHERN):
                   continue
                shutil.move(p, os.path.join(weg, name.replace("/", "_") + "__" + n))
             for n in os.listdir(quelle):
+               if name == "daten" and n in NICHT_SICHERN:
+                  continue      # ältere Sicherungen können sie noch enthalten / older backups may still hold them
                shutil.move(os.path.join(quelle, n), os.path.join(ordner, n))
          else:
             if os.path.lexists(ordner):
@@ -546,7 +555,7 @@ class Helfer(object):
             shutil.move(quelle, ordner)
       shutil.rmtree(arbeit, ignore_errors=True)
       shutil.rmtree(weg, ignore_errors=True)
-      self.log("Sicherung %s zurückgespielt" % m["id"])
+      self.log(T.t("c_piaktualisierung.sicherung_zurueckgespielt", "de") % m["id"])
 
    def aufraeumen(self):
       """Behält die neuesten BEHALTEN Sicherungen und die Pakete, die sie brauchen (plus das installierte).
@@ -563,7 +572,7 @@ class Helfer(object):
                   os.unlink(os.path.join(self.orte.sicherungen, x))
                except OSError:
                   pass
-         self.log("Alte Sicherung %s entfernt (es bleiben %d)" % (n[:-5], BEHALTEN))
+         self.log(T.t("c_piaktualisierung.alte_sicherung_entfernt_es_bleiben", "de") % (n[:-5], BEHALTEN))
       noetig = {(_json_lesen(os.path.join(self.orte.sicherungen, n), {}) or {}).get("paket") for n in js[-BEHALTEN:]}
       noetig.add("%s_%s_all.deb" % (PAKET, self.installiert()))
       try:
@@ -614,22 +623,24 @@ class Helfer(object):
          if a == b:
             continue
          if a is None:
-            self.log("Migration: neu angelegt %s" % rel); n += 1
+            self.log(T.t("c_piaktualisierung.migration_neu_angelegt", "de") % rel); n += 1
          elif b is None:
-            self.log("Migration: nicht mehr vorhanden %s (liegt in der Sicherung)" % rel); n += 1
+            self.log(T.t("c_piaktualisierung.migration_nicht_mehr_vorhanden_liegt", "de") % rel); n += 1
          elif a.get("art") == "sqlite" and b.get("art") == "sqlite":
             ta, tb = a.get("tabellen") or {}, b.get("tabellen") or {}
             for t in sorted(set(tb) - set(ta)):
-               self.log("Migration: %s neue Tabelle %s" % (rel, t)); n += 1
+               self.log(T.t("c_piaktualisierung.migration_neue_tabelle", "de") % (rel, t)); n += 1
             for t in sorted(set(ta) & set(tb)):
                if ta[t] != tb[t]:
-                  self.log("Migration: %s Tabelle %s Spalten %d → %d" % (rel, t, ta[t], tb[t])); n += 1
+                  self.log(T.t("c_piaktualisierung.migration_tabelle_spalten", "de") % (rel, t, ta[t], tb[t])); n += 1
             if a.get("user_version") != b.get("user_version"):
-               self.log("Migration: %s Schema %s → %s" % (rel, a.get("user_version"), b.get("user_version"))); n += 1
+               self.log(T.t("c_piaktualisierung.migration_schema", "de") % (
+                   rel, a.get("user_version"), b.get("user_version"))); n += 1
          elif a.get("groesse") != b.get("groesse"):
-            self.log("Migration: %s umgeschrieben (%s → %s Byte)" % (rel, a.get("groesse"), b.get("groesse"))); n += 1
+            self.log(T.t("c_piaktualisierung.migration_umgeschrieben_byte", "de") % (
+                rel, a.get("groesse"), b.get("groesse"))); n += 1
       if not n:
-         self.log("Migration: keine Formatänderung an den Daten festgestellt")
+         self.log(T.t("c_piaktualisierung.migration_keine_formataenderung_an_den", "de"))
       return n
 
    # ------------------------------------------------------------------ Gesundheit / health
@@ -656,18 +667,18 @@ class Helfer(object):
             if not an:
                self.schlafen(10)
                if self.systemctl("is-active", "--quiet", self.dienst):
-                  return True, "aktiv (Webseite abgeschaltet)"
+                  return True, T.t("vm093k.da_099", "de")
             st = self.http_stand(port)
             if isinstance(st, dict):
                if upstream(st.get("version")) == upstream(fassung):
-                  return True, "Webseite meldet Fassung %s" % st.get("version")
-               zuletzt = "Webseite meldet Fassung %s statt %s" % (st.get("version"), fassung)
+                  return True, T.t("vm093k.da_100", "de") % st.get("version")
+               zuletzt = T.t("c_piaktualisierung.webseite_meldet_fassung_statt", "de") % (st.get("version"), fassung)
             else:
-               zuletzt = "Webseite (Port %d) antwortet nicht" % port
+               zuletzt = T.t("c_piaktualisierung.webseite_port_antwortet_nicht", "de") % port
          else:
-            zuletzt = "Dienst nicht aktiv"
+            zuletzt = T.t("c_piaktualisierung.dienst_nicht_aktiv", "de")
          self.schlafen(2)
-      return False, zuletzt or "keine Antwort"
+      return False, zuletzt or T.t("c_piaktualisierung.keine_antwort", "de")
 
    # ------------------------------------------------------------------ Aufträge / orders
    def auftrag_holen(self):
@@ -675,7 +686,7 @@ class Helfer(object):
       order from the inbox (untrusted: known fields only)."""
       p = os.path.join(self.orte.eingang, "auftrag.json")
       if os.path.islink(self.orte.eingang):
-         self.log("Eingang ist ein Verweis – Auftrag abgelehnt / inbox is a symlink, order refused")
+         self.log(T.t("c_piaktualisierung.eingang_ist_ein_verweis_auftrag", "de"))
          return None
       try:
          fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
@@ -692,7 +703,7 @@ class Helfer(object):
       try:
          d = json.loads(roh.decode("utf-8"))
       except ValueError:
-         self.log("Auftrag unlesbar – verworfen")
+         self.log(T.t("c_piaktualisierung.auftrag_unlesbar_verworfen", "de"))
          return None
       return d if isinstance(d, dict) else None
 
@@ -700,11 +711,11 @@ class Helfer(object):
       """Kopiert die Datei aus dem (vom Dienst beschreibbaren) Eingang in die root-Ablage; nur reguläre Dateien,
       keine Verweise. / copies the file from the (service-writable) inbox into the root store; regular files only."""
       if not DATEINAME.match(name or ""):
-         raise ValueError("ungültiger Dateiname / invalid file name")
+         raise ValueError(T.t("c_piaktualisierung.ungueltiger_dateiname_invalid_file_name", "de"))
       fd = os.open(os.path.join(self.orte.eingang, name), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
       with os.fdopen(fd, "rb") as q:
          if not stat.S_ISREG(os.fstat(q.fileno()).st_mode):
-            raise ValueError("keine reguläre Datei / not a regular file")
+            raise ValueError(T.t("c_piaktualisierung.keine_regulaere_datei_not_a", "de"))
          ziel_o = os.path.join(self.orte.ablage, "eingang")
          os.makedirs(ziel_o, exist_ok=True)
          os.chmod(ziel_o, 0o700)
@@ -719,13 +730,13 @@ class Helfer(object):
       laufend_deb = self.installiert()
       self.stand(laeuft=True, art="einspielen", schritt="pruefen", ergebnis="", von=laufend_deb, nach="",
                  meldung="", sicherung="", beginn=_jetzt())
-      self.log("=== Aktualisierung angefordert von %s (installiert: %s)" % (
+      self.log(T.t("c_piaktualisierung.aktualisierung_angefordert_von_installiert", "de") % (
          str(auftrag.get("wer") or "?")[:60], laufend_deb or "–"))
       kopie = self._kopieren_aus_eingang(str(auftrag.get("datei") or ""))
       try:
          kopf, lage = signatur.paket_datei_pruefen(kopie, self.schluessel)
          neu = kopf_pruefen(kopf, laufend_deb or "0", streng=True)
-         self.log("Datei geprüft: Signatur und Prüfsumme in Ordnung, Fassung %s, sha256 %s…" % (
+         self.log(T.t("c_piaktualisierung.datei_geprueft_signatur_und_pruefsumme", "de") % (
             neu, str(kopf.get("sha256"))[:16]))
          deb = os.path.join(self.orte.pakete, "%s_%s_all.deb" % (PAKET, re.sub(r"[^0-9A-Za-z.+~-]", "_",
                                                                                str(kopf.get("deb_version") or neu))))
@@ -734,12 +745,12 @@ class Helfer(object):
             q.seek(lage)
             shutil.copyfileobj(q, z, 1 << 20)
          if _sha256_datei(deb + ".neu") != kopf.get("sha256"):
-            raise ValueError("Prüfsumme des ausgepackten Pakets stimmt nicht / checksum mismatch")
+            raise ValueError(T.t("c_piaktualisierung.pruefsumme_des_ausgepackten_pakets_stimmt", "de"))
          os.replace(deb + ".neu", deb)
          os.chmod(deb, 0o644)
          f = deb_lesen(deb)["felder"]
          if f.get("Package") != PAKET or upstream(f.get("Version")) != neu:
-            raise ValueError("Paket im Inneren paßt nicht zum Kopf (%s %s) / inner package mismatch" % (
+            raise ValueError(T.t("c_piaktualisierung.paket_im_inneren_passt_nicht", "de") % (
                f.get("Package"), f.get("Version")))
       finally:
          try:
@@ -749,39 +760,40 @@ class Helfer(object):
       self.stand(nach=f.get("Version"), schritt="sichern")
       alt_deb = self.altes_paket(laufend_deb) if laufend_deb else None
       if laufend_deb and not alt_deb:
-         self.log("WARNUNG: bisheriges Paket nicht verfügbar – Rückweg nur für die Daten möglich")
-      self.log("Dienst wird angehalten")
+         self.log(T.t("c_piaktualisierung.warnung_bisheriges_paket_nicht_verfuegbar", "de"))
+      self.log(T.t("c_piaktualisierung.dienst_wird_angehalten", "de"))
       self.systemctl("stop", self.dienst)
       vorher = self.datenstand()
-      m = self.sichern(laufend_deb, "vor Aktualisierung", nach=f.get("Version"), paket=alt_deb)
+      m = self.sichern(laufend_deb, T.t("c_piaktualisierung.vor_aktualisierung", "de"), nach=f.get("Version"), paket=alt_deb)
       self.stand(sicherung=m["id"], schritt="einspielen")
-      self.log("Spiele %s ein" % os.path.basename(deb))
+      self.log(T.t("c_piaktualisierung.spiele_ein", "de") % os.path.basename(deb))
       ok = self.dpkg_i(deb)
       if ok:
          self.systemctl("daemon-reload")
          self.systemctl("start", self.dienst)
          self.stand(schritt="gesundheit")
          ok, grund = self.gesund(f.get("Version"))
-         self.log("Gesundheitsprüfung: %s – %s" % ("in Ordnung" if ok else "FEHLGESCHLAGEN", grund))
+         self.log(T.t("c_piaktualisierung.gesundheitspruefung", "de") % (
+            T.t("vm093f.erst_in_ordnung", "de") if ok else T.t("c_piaktualisierung.fehlgeschlagen_gross", "de"), grund))
       else:
-         grund = "dpkg meldet einen Fehler"
-         self.log("Einspielen fehlgeschlagen: " + grund)
+         grund = T.t("c_piaktualisierung.dpkg_meldet_einen_fehler", "de")
+         self.log(T.t("c_piaktualisierung.einspielen_fehlgeschlagen", "de") + grund)
       if ok:
          self.migration_protokollieren(vorher, self.datenstand())
          self._eingang_leeren(auftrag.get("datei"))
          self.aufraeumen()
-         self.log("=== Fertig: Fassung %s läuft (Sicherung %s)" % (f.get("Version"), m["id"]))
+         self.log(T.t("c_piaktualisierung.fertig_fassung_laeuft_sicherung", "de") % (f.get("Version"), m["id"]))
          self.stand(laeuft=False, schritt="fertig", ergebnis="ok", ende=_jetzt(),
                     meldung="ok")
          return True
       # DE: Rückweg: vorige Fassung + Sicherung / EN: way back: previous version + backup
-      self.log("Rückweg: stelle Fassung %s mit Sicherung %s wieder her" % (laufend_deb, m["id"]))
+      self.log(T.t("c_piaktualisierung.rueckweg_stelle_fassung_mit_sicherung", "de") % (laufend_deb, m["id"]))
       self.stand(schritt="zurueck")
       wieder = self._zurueckstellen(m, alt_deb, laufend_deb)
       self.stand(laeuft=False, schritt="fertig", ergebnis="zurueckgestellt" if wieder else "fehler",
                  ende=_jetzt(), meldung=grund)
-      self.log("=== Ende: %s" % ("vorige Fassung läuft wieder" if wieder else
-                                  "RÜCKWEG UNVOLLSTÄNDIG – bitte Protokoll lesen"))
+      self.log(T.t("c_piaktualisierung.ende", "de") % (T.t("c_piaktualisierung.vorige_fassung_laeuft_wieder", "de") if wieder else
+                                  T.t("c_piaktualisierung.rueckweg_unvollstaendig_bitte_protokoll_lesen", "de")))
       return False
 
    def _zurueckstellen(self, m, alt_deb, fassung):
@@ -791,17 +803,19 @@ class Helfer(object):
       ok = True
       if alt_deb and os.path.isfile(alt_deb):
          ok = self.dpkg_i(alt_deb)
-         self.log("Altes Paket %s: %s" % (os.path.basename(alt_deb), "eingespielt" if ok else "FEHLER"))
+         self.log(T.t("c_piaktualisierung.altes_paket", "de") % (
+            os.path.basename(alt_deb), T.t("c_piaktualisierung.eingespielt" if ok else "c_piaktualisierung.fehler_gross", "de")))
       try:
          self.wiederherstellen(m)
       except (OSError, ValueError, tarfile.TarError) as x:
-         self.log("Zurückspielen der Sicherung fehlgeschlagen: %s" % x)
+         self.log(T.t("c_piaktualisierung.zurueckspielen_der_sicherung_fehlgeschlagen", "de") % x)
          ok = False
       self.systemctl("daemon-reload")
       self.systemctl("start", self.dienst)
       if fassung:
          g, grund = self.gesund(fassung)
-         self.log("Gesundheitsprüfung nach dem Rückweg: %s – %s" % ("in Ordnung" if g else "FEHLGESCHLAGEN", grund))
+         self.log(T.t("c_piaktualisierung.gesundheitspruefung_nach_dem_rueckweg", "de") % (
+            T.t("vm093f.erst_in_ordnung", "de") if g else T.t("c_piaktualisierung.fehlgeschlagen_gross", "de"), grund))
          ok = ok and g
       return ok
 
@@ -810,28 +824,30 @@ class Helfer(object):
       Daten der gewählten Sicherung zurück. / "back to the previous version": back up the current state first."""
       sid = str(auftrag.get("sicherung") or "")
       if not SICHERUNG_ID.match(sid):
-         raise ValueError("ungültige Sicherung / invalid backup")
+         raise ValueError(T.t("c_piaktualisierung.ungueltige_sicherung_invalid_backup", "de"))
       m = _json_lesen(os.path.join(self.orte.sicherungen, sid + ".json"))
       if not isinstance(m, dict) or m.get("id") != sid:
-         raise ValueError("Sicherung %s nicht gefunden / backup not found" % sid)
+         raise ValueError(T.t("c_piaktualisierung.sicherung_nicht_gefunden_backup_not", "de") % sid)
       jetzt = self.installiert()
       self.stand(laeuft=True, art="zurueck", schritt="sichern", ergebnis="", von=jetzt, nach=m.get("fassung"),
                  meldung="", sicherung=sid, beginn=_jetzt())
-      self.log("=== Zurück auf Fassung %s (Sicherung %s) angefordert von %s" % (
+      self.log(T.t("c_piaktualisierung.zurueck_auf_fassung_sicherung_angefordert", "de") % (
          m.get("fassung"), sid, str(auftrag.get("wer") or "?")[:60]))
       alt_deb = os.path.join(self.orte.pakete, m.get("paket") or "-")
       if not m.get("paket") or not os.path.isfile(alt_deb):
          alt_deb = None
-         self.log("WARNUNG: Paket der Fassung %s fehlt – nur die Daten werden zurückgespielt" % m.get("fassung"))
+         self.log(T.t("c_piaktualisierung.warnung_paket_der_fassung_fehlt", "de") % m.get("fassung"))
       jetzt_deb = self.altes_paket(jetzt) if jetzt else None
       self.systemctl("stop", self.dienst)
-      self.sichern(jetzt, "vor Rückweg", nach=m.get("fassung"), paket=jetzt_deb)
+      self.sichern(jetzt, T.t("c_piaktualisierung.vor_rueckweg", "de"), nach=m.get("fassung"), paket=jetzt_deb)
       self.stand(schritt="zurueck")
       ok = self._zurueckstellen(m, alt_deb, m.get("fassung") if alt_deb else jetzt)
       self.aufraeumen()
       self.stand(laeuft=False, schritt="fertig", ergebnis="ok" if ok else "fehler", ende=_jetzt(),
-                 meldung="" if ok else "Rückweg unvollständig")
-      self.log("=== Ende: %s" % ("Fassung %s läuft" % m.get("fassung") if ok else "RÜCKWEG UNVOLLSTÄNDIG"))
+                 meldung="" if ok else T.t("c_piaktualisierung.rueckweg_unvollstaendig", "de"))
+      self.log(T.t("c_piaktualisierung.ende", "de") % (
+         T.t("c_piaktualisierung.fassung_laeuft", "de") % m.get("fassung") if ok
+         else T.t("c_piaktualisierung.rueckweg_unvollstaendig_2", "de")))
       return ok
 
    def _eingang_leeren(self, name):
@@ -856,9 +872,9 @@ class Helfer(object):
             return 0 if self.einspielen(a) else 1
          if a.get("art") == "zurueck":
             return 0 if self.zurueck(a) else 1
-         raise ValueError("unbekannter Auftrag / unknown order")
+         raise ValueError(T.t("c_piaktualisierung.unbekannter_auftrag_unknown_order", "de"))
       except Exception as x:                  # noqa: BLE001 – jeder Fehler muß im Stand landen / must be reported
-         self.log("Abgebrochen: %s" % x)
+         self.log(T.t("c_piaktualisierung.abgebrochen", "de") % x)
          self.stand(laeuft=False, schritt="fertig", ergebnis="abgelehnt", ende=_jetzt(), meldung=str(x)[:300])
          # DE: Wurde der Dienst schon angehalten, wieder starten (es wurde noch nichts eingespielt)
          # EN: if the service was stopped already, start it again (nothing has been installed yet)
@@ -902,7 +918,7 @@ def nachbauen(orte, ziel):
       if d.get("Package") == PAKET and "installed" in d.get("Status", ""):
          felder = d
    if not felder:
-      raise ValueError("Paket nicht installiert / package not installed")
+      raise ValueError(T.t("c_piaktualisierung.paket_nicht_installiert_package_not", "de"))
    steuer_text = "".join("%s: %s\n" % (k, v) for k, v in felder.items()
                          if k not in ("Status", "Conffiles", "Config-Version"))
    steuer = io.BytesIO()
@@ -947,7 +963,7 @@ def main(argv=None):
    entry point for /usr/lib/akkuwerkzeug/aktualisieren (root, started by systemd)."""
    argv = list(sys.argv[1:] if argv is None else argv)
    if hasattr(os, "geteuid") and os.geteuid() != 0 and not os.environ.get("AKKUWERKZEUG_WURZEL"):
-      print("Nur als root (systemd-Einheit akkuwerkzeug-aktualisieren) / root only")
+      print(T.t("c_piaktualisierung.nur_als_root_systemd_einheit", "de"))
       return 2
    os.umask(0o027)
    return Helfer().ausfuehren()

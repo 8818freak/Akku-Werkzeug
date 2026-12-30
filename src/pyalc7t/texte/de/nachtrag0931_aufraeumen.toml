@@ -1,0 +1,41 @@
+# Mathias Akku-Werkzeug – Nachtrag 0.9.3.1: Aufräumversion (Fehlerbehebungen, API Englisch, Kosmetik) – Deutsch
+# Mathias Akku-Werkzeug – supplement 0.9.3.1: clean-up release (fixes, API English, cosmetics) – German
+#
+# [aufr0931] Schlüsseltexte (texte.t / KText). / key texts (texte.t / KText).
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[aufr0931]
+umbau_titel = "Datenbank nicht umgebaut"
+umbau_verweigert = "Die Akku-Datenbank wird in diesem Lauf nicht benutzt: Vor ihrem Umbau ließ sich keine Sicherung anlegen, und der Umbau ohne Sicherung wurde abgelehnt ({pfad}). Bitte Speicherplatz und Sicherungsordner prüfen (Einstellungen → Sicherung) und das Programm neu starten."
+umbau_frage_titel = "Datenbank ohne Sicherung umbauen?"
+umbau_frage = "Die Akku-Datenbank muß für diese Version umgebaut werden, aber vorher ließ sich an keinem Ort eine Sicherung anlegen (Speicherplatz oder Sicherungsordner prüfen).\n\nOhne Sicherung umbauen? Der Umbau geschieht in einem Schritt: Er gelingt ganz, oder die Datenbank bleibt wie vorher.\n\nNein: Die Datenbank wird in diesem Lauf nicht benutzt.\n\n{pfad}"
+umbau_rueckfrage_offen = "Die Akku-Datenbank wartet noch auf die Antwort zur Rückfrage „Ohne Sicherung umbauen?“."
+umbau_ohne_sicherung_titel = "Datenbank ohne Sicherung umgebaut"
+umbau_ohne_sicherung = "Vor dem Umbau der Akku-Datenbank ließ sich an keinem Ort eine Sicherung anlegen. Sie wurde trotzdem umgebaut, geschützt in einem Schritt: Er gelingt ganz, oder die Datenbank bleibt wie vorher ({pfad}). Bitte Speicherplatz und Sicherungsordner prüfen."
+umbau_gescheitert_titel = "Datenbankumbau gescheitert"
+umbau_gescheitert = "Der Umbau der Akku-Datenbank ist gescheitert und wurde vollständig zurückgenommen, die Datenbank ist unverändert ({pfad}). Grund: {grund}. {tun} Ein neuer Versuch folgt frühestens nach einer Minute."
+umbau_tun_voll = "Bitte auf dem Laufwerk Platz schaffen."
+umbau_tun_belegt = "Die Datenbank ist gerade von einem anderen Programm belegt – bitte andere Programme, die sie benutzen, schließen."
+umbau_tun_schreibschutz = "Die Datenbank ist schreibgeschützt – bitte die Schreibrechte des Ordners prüfen."
+umbau_tun_sonst = "Bitte das Programmprotokoll ansehen und das Programm neu starten; hilft das nicht, eine Sicherung zurückspielen."
+sicherung_ersatzort_titel = "Sicherung vor dem Datenbankumbau"
+sicherung_ersatzort = "Die Sicherung vor dem Datenbankumbau liegt ersatzweise in {pfad}. Bitte an einen sicheren Ort kopieren – dieser Ordner kann vom System geleert werden."
+vorgang_titel = "Vorgang nicht gespeichert"
+vorgang_nicht_gespeichert = "Der Vorgang von Akku {nummer} ließ sich nicht in die Datenbank eintragen. Er ist vorgemerkt und wird beim nächsten Speichern nachgetragen; Einzelheiten stehen im Protokoll."
+konfig_json = "Kann Konfiguration nicht in JSON umwandeln"
+konfig_schreiben = "Konfigurationsdatei kann nicht geschrieben werden"
+praxis_abbruch_pruefen = "{text} – der Kanal ließ sich nicht sicher beenden, bitte den Kanal am Gerät prüfen und notfalls von Hand stoppen."
+# Schnittstelle (?lang=en vollständig englisch) / interface (?lang=en fully English)
+api_drucken_aus = "Drucken über die Schnittstelle ist ausgeschaltet (Schnittstellen → HTTP: „Drucken erlauben“)"
+api_recht_akkus = "Recht „Akkus anlegen“ fehlt (Token: Schnittstellen → HTTP → „Akkus … anlegen erlauben“)"
+api_typ_angelegt = "Akkutyp angelegt"
+api_kopplung_hinweis = "In der Android-App unter „Verbindung“ → „Mit Code verbinden“ scannen. Gilt 10 Minuten und nur einmal."
+api_gekoppelt_als = "Gekoppelt als Benutzer „{benutzer}“"
+api_stoppen_fehlgeschlagen = "Stoppen fehlgeschlagen"
+api_neue_ca = "Neue Zertifizierungsstelle erzeugt – bitte auf allen Geräten neu vertrauen"
+api_neues_zertifikat = "Serverzertifikat neu erzeugt"
+kopplung_http_aus = "Die HTTP-Schnittstelle ist aus (Schnittstellen → HTTP / Webseite)."
+kopplung_heimnetz_aus = "„Auch aus dem Heimnetz erreichbar“ ist aus – so erreicht das Handy den Rechner nicht (Schnittstellen → HTTP / Webseite)."
+kopplung_code_unbekannt = "Kopplungscode unbekannt, schon benutzt oder abgelaufen – bitte einen neuen anzeigen"

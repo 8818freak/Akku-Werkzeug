@@ -24,6 +24,7 @@
 #
 from .alccore import *
 from .alcrs232 import cls_rs232, Rs232Error
+from . import texte as _T   # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 from . import treiberdatei
 
 
@@ -50,7 +51,7 @@ class TreiberInfo(object):
       return bool(self.beschreibung and self.beschreibung.kann(faehigkeit))
 
    def anzeigename(self):
-      return self.name if self.getestet else "%s (ungetestet – bitte Rückmeldung)" % self.name
+      return self.name if self.getestet else _T.KText("c_treiber.ungetestet", name=self.name)
 
 
 def quelle_text(quelle, sprache_=None):
@@ -59,10 +60,11 @@ def quelle_text(quelle, sprache_=None):
    der Treiberdatei stehen – es gibt sie nur auf deutsch.
    0.9.3: protocol source for display in the program language. Only the fixed addition "(nur gelesen)" is
    translated; titles of documents stay as written in the driver file – they exist in German only."""
-   from . import texte as T
+   T = _T
    q = quelle or ""
-   if "(nur gelesen)" in q and T.sprache_pruefen(sprache_ or T.sprache()) != "de":
-      q = q.replace("(nur gelesen)", T.t("desktop093.nur_gelesen", sprache_))
+   nur = T.t("desktop093.nur_gelesen", "de")         # Zusatz in der Treiberdatei / addition in the driver file
+   if nur in q and T.sprache_pruefen(sprache_ or T.sprache()) != "de":
+      q = q.replace(nur, T.t("desktop093.nur_gelesen", sprache_))
    return q
 
 
@@ -108,8 +110,8 @@ class Alc7000Treiber(cls_rs232):
       kennung = self.read_ident()
       version = self.read_version()
       if kennung != "ALC7000":
-         raise Rs232Error("An der Schnittstelle meldet sich kein ALC 7000 (Kennung: %s)" % kennung)
-      return dict(kennung=kennung, version=version, modell="ALC 7000 Expert", kanaele=4, hinweis="")
+         raise Rs232Error(_T.t("vm093j.fe_017", "de") % kennung)
+      return dict(kennung=kennung, version=version, modell=self.b.name if self.b else _T.kennung("ALC 7000 Expert"), kanaele=4, hinweis="")
 
    # Grenzen laut pyalc7t (Kanal 1/2: 3,5 A bzw. 28,8 W; Kanal 3+4 zusammen 1 A)
    # limits as in pyalc7t (channel 1/2: 3.5 A or 28.8 W; channels 3+4 together 1 A)
@@ -144,6 +146,18 @@ class Alc7000Treiber(cls_rs232):
    def temperaturen(self):
       return None
 
+   def vorgang_fertig(self, kanal, progr, akstatus):
+      """DE: Mac-App 0.9.3.1: Ist der Vorgang trotz „aktiv“ sicher zu Ende? Das ALC 7000 meldet weder Schritt noch
+      Zyklus, nur Programm und Akkuzustand; „voll“/„leer“ kommt in Test, Auffrischen und Zyklisch auch zwischen den
+      Schritten. Darum nur bei Programmen, deren einziger bzw. letzter Schritt „voll“/„leer“ meldet: Laden und
+      Entladen/Laden mit „voll“, Entladen mit „leer“ (empfehlung.ENDE_SICHER). Liest nichts vom Gerät.
+      EN: 0.9.3.1: has the run surely ended although "active"? The ALC 7000 reports neither step nor cycle, only
+      program and battery state; "full"/"empty" also comes between the steps of test, refresh and cycle. So only for
+      programs whose single or last step reports it: charge and discharge/charge with "full", discharge with
+      "empty" (empfehlung.ENDE_SICHER). Reads nothing from the device."""
+      from .empfehlung import ende_nach_programm
+      return ende_nach_programm(progr, akstatus)
+
    def write_AKTyp(self, kanal, typ, chemie=""):
       # Das ALC 7000 kennt nur NiCd/NiMH (0) und Blei (1) / the ALC 7000 only knows NiCd/NiMH and lead
       return super().write_AKTyp(kanal, AKKU_TYP_BLEI if typ == AKKU_TYP_BLEI else AKKU_TYP_NICD_NIMH)
@@ -156,7 +170,7 @@ class Alc7000Treiber(cls_rs232):
       The plausibility check from pyalc7t (cls_kanal.do_start), behaviour unchanged."""
       meldungen = ""
       if kanal.ILad > kanal.CNenn * 2:
-         meldungen += "Ladestrom höher als doppelte Nennkapazität.\n"
+         meldungen += _T.t("vm093j.fe_081", "de") + "\n"
       # Mac-App 0.8.8: höchstens lade_c_max (ALC 7000: 1 C, Testbericht FMT 4/2002) aus der Treiberdatei
       # 0.8.8: at most lade_c_max (ALC 7000: 1 C) from the driver file
       elif self.b and kanal.CNenn:
@@ -164,12 +178,12 @@ class Alc7000Treiber(cls_rs232):
          t0 = self.b.typ_nach_code(c0) if c0 is not None else None
          lc = (t0 or {}).get("lade_c_max")
          if lc and kanal.ILad > kanal.CNenn * float(lc) + 0.0005:
-            meldungen += "Ladestrom über %s C (Höchstwert für das ALC 7000).\n" % ("%g" % float(lc)).replace(".", ",")
+            meldungen += _T.t("vm093j.fe_082", "de") % ("%g" % float(lc)).replace(".", ",") + "\n"
       if kanal.AKTyp not in (AKKU_TYP_NICD_NIMH, AKKU_TYP_BLEI, AKKU_TYP_NICD, AKKU_TYP_NIMH):
-         meldungen += "Das ALC 7000 kann diese Akku-Chemie nicht laden.\n"
+         meldungen += _T.t("vm093j.fe_029", "de") + "\n"
       MaxZellenspannung = dict_akku_uzelle_max.get(kanal.AKTyp, 1.6)
       if kanal.UMess > MaxZellenspannung * kanal.AnzZellen:
-         meldungen += "Akkuspannung zu hoch.\n"
+         meldungen += _T.t("vm093j.fe_011", "de") + "\n"
       nr = kanal.kanalnummer
       # Mac-App 3.6: zusätzliche, belegte Grenzen aus der Treiberdatei (Zellen Kanal 3/4, Stromstufen Kanal 1/2,
       # Mindeststrom, Kapazität; Doku/Protokolle_PMess4Win_ALMWIN.md Abschnitt 3) – nur Verschärfungen.
@@ -181,18 +195,18 @@ class Alc7000Treiber(cls_rs232):
       if isinstance(zm, list) and zm:
          zm = zm[min(nr, len(zm)) - 1]
       if zm and kanal.AnzZellen and kanal.AnzZellen > int(zm):
-         meldungen += "Höchstens %d Zellen %s an Kanal %d.\n" % (int(zm), t["name"], nr)
+         meldungen += _T.t("vm093j.fe_049", "de") % (int(zm), t["name"], nr) + "\n"
       smin = kd.get("strom_min")
       if smin:
          s_min = smin[min(nr, len(smin)) - 1]
-         for wert, art in ((kanal.ILad, "Ladestrom"), (kanal.IEntl, "Entladestrom")):
+         for wert, art in ((kanal.ILad, _T.t("c_treiber.ladestrom", "de")), (kanal.IEntl, _T.t("c_treiber.entladestrom", "de"))):
             if wert and wert < s_min - 1e-6:
-               meldungen += "%s unter dem Mindeststrom des Kanals (%s A).\n" % (art, ("%g" % s_min).replace(".", ","))
+               meldungen += _T.t("vm093j.fe_002", "de") % (art, ("%g" % s_min).replace(".", ",")) + "\n"
       kap = kd.get("kapazitaet")
       if kap and kanal.CNenn:
          lo, hi = kap[min(nr, len(kap)) - 1]
          if not lo - 1e-9 <= kanal.CNenn <= hi + 1e-9:
-            meldungen += "Nennkapazität außerhalb %g–%g Ah.\n" % (lo, hi)
+            meldungen += _T.t("vm093j.fe_089", "de") % ("%g" % lo, "%g" % hi) + "\n"
       if nr in (KANAL1, KANAL2):
          if kanal.UNenn > 0:
             IMax = (28.8 / kanal.UNenn) + 0.0004
@@ -203,16 +217,16 @@ class Alc7000Treiber(cls_rs232):
                IMax = min(IMax, treiberdatei.kanal_hoechststrom(g, kanal.UNenn, True) + 0.0004)
             if kanal.ILad > IMax:
                kanal.ILad = IMax
-               meldungen += "Ladestrom größer %4.2f A.\n" % IMax
+               meldungen += _T.t("vm093j.fe_079", "de") % ("%4.2f" % IMax) + "\n"
             if kanal.IEntl > IMax:
                kanal.IEntl = IMax
-               meldungen += "Entladestrom größer %4.2f A.\n" % IMax
+               meldungen += _T.t("vm093j.fe_040", "de") % ("%4.2f" % IMax) + "\n"
       if nr in (KANAL3, KANAL4):
          andere = kanal.alc7t.kanaele[KANAL4 if nr == KANAL3 else KANAL3]
          if kanal.ILad + andere.ILad > 1.004:
-            meldungen += "Ladestrom größer 1A.\n"
+            meldungen += _T.t("vm093j.fe_080", "de") + "\n"
          if kanal.IEntl + andere.IEntl > 1.004:
-            meldungen += "Entladestrom größer 1 A.\n"
+            meldungen += _T.t("vm093j.fe_041", "de") + "\n"
       return meldungen
 
 
@@ -242,9 +256,8 @@ def info_aus(b):
    EN: builds a TreiberInfo from a driver file (a note on own/unverified origin is appended)."""
    return TreiberInfo(b.schluessel, b.name, klasse_fuer(b.protokoll), b.kanaele, b.getestet, b.quelle,
                       b.app_programme(), b.app_typen(), b.schnittstelle_text(),
-                      b.hinweis + (" (eigene Treiberdatei: %s)" % b.datei if b.eigen else "") +
-                      (" (aus heruntergeladener Sammlung, ungeprüft: Schreiben erst nach Freigabe je Gerät)"
-                       if getattr(b, "ungeprueft", False) else ""), beschreibung=b)
+                      b.hinweis + (_T.KText("c_treiber.eigene_datei", datei=b.datei) if b.eigen else "") +
+                      (_T.KText("c_treiber.ungeprueft") if getattr(b, "ungeprueft", False) else ""), beschreibung=b)
 
 
 MODELLE = None
@@ -278,7 +291,7 @@ def modell(schluessel):
    # Mac app 0.9.2 (checked): the fallback stays – geraet.py always needs a model, else the window would not start
    # (e.g. driver file deleted); the service checks unknown keys beforehand. New: a warning so the switch is noticed.
    import sys
-   print("Treiber: Modell „%s“ unbekannt – nehme „%s“" % (schluessel, modelle()[0].schluessel), file=sys.stderr)
+   print(_T.t("c_treiber.modell_unbekannt", modell=schluessel, ersatz=modelle()[0].schluessel), file=sys.stderr)
    return modelle()[0]
 
 

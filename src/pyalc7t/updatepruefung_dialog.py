@@ -15,6 +15,8 @@ EN: The logic lives in updatepruefung.py (no Qt). This window asks for consent (
     network request), sets automatic mode and parts, shows the result and downloads selected files only after
     confirmation and choosing a folder. Network requests run in a background thread so the UI never freezes.
 """
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import os
 import threading
 
@@ -260,7 +262,7 @@ class Automatik(QtCore.QObject):
       text = T.t("aktualisierung.meldung_neu", fassung=erg.get("neueste"))
       try:
          self.hf.statusBar().showMessage(text, 60000)
-      except Exception:      # noqa: BLE001 – Statuszeile fehlt (Tests) / no status bar (tests)
+      except (RuntimeError, AttributeError):      # noqa: BLE001 – Statuszeile fehlt (Tests) / no status bar (tests)
          pass
       box = QtWidgets.QMessageBox(self.hf)
       box.setWindowTitle(T.t("aktualisierung.titel"))

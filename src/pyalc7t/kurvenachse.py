@@ -23,6 +23,7 @@
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 import os
 import threading
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
 
 LEERLAUF_A = 0.001          # 1 mA – darunter gilt jeder Punkt als stromlos / below this every point is no-load
 LEERLAUF_ANTEIL = 0.005     # 0,5 % des Bezugsstroms / 0.5 % of the reference current
@@ -164,7 +165,7 @@ def teilung(lo, hi, ziel=5):
 
 def _kopfstrom(zeile):
    """Nennstrom aus einer Kopfzeile („Ladestrom: 1.0“) oder None. / nominal current from a header line or None."""
-   for wort in ("Ladestrom:", "Entladestrom:"):
+   for wort in (T.kennung("Ladestrom:"), T.kennung("Entladestrom:")):
       if wort in zeile:
          try:
             return float(zeile.split(wort, 1)[1].split()[0])

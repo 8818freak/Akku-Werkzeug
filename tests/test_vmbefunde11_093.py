@@ -32,10 +32,36 @@ def _lesen(f):
       return d.read()
 
 
+_KATALOG = {"t", "_t", "tt", "KText"}
+# Mac-App 0.9.3.1: Katalogschlüssel, die in der Sprache des Anfragenden abgerufen werden (T.t(k, self._sp)) oder als
+# KText gespeichert sind – die brauchen keine Rückwärtssuche, nur einen eigenen englischen Katalogeintrag.
+# 0.9.3.1: catalogue keys fetched in the requester's language or kept as KText – they need no reverse lookup, only an
+# English catalogue entry of their own.
+SCHLUESSEL = {}
+
+
+def _katalog(n):
+   """Deutscher Katalogwert von T.t(k, "de") (gespeicherter deutscher Text, braucht die Rückwärtssuche) oder
+   "schluessel:k" für sprachabhängige Abrufe/KText. / German catalogue value or "schluessel:k"."""
+   if not (isinstance(n, ast.Call) and n.args and isinstance(n.args[0], ast.Constant)
+           and isinstance(n.args[0].value, str)):
+      return None
+   f = n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", "")
+   k = n.args[0].value
+   if f not in _KATALOG or not T.hat(k):
+      return None
+   de = len(n.args) > 1 and isinstance(n.args[1], ast.Constant) and n.args[1].value == "de"
+   if f != "KText" and de and not n.keywords:
+      return T.t(k, "de")
+   return "schluessel:" + k
+
+
 def _literal(n):
    """Vorlagentext eines Ausdrucks oder None. / template text of an expression or None."""
    if isinstance(n, ast.Constant) and isinstance(n.value, str):
       return n.value
+   if isinstance(n, ast.Call):
+      return _katalog(n)
    if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Mod):
       return _literal(n.left)
    if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add):
@@ -81,7 +107,12 @@ class A_Antworten(unittest.TestCase):
       funde = antworttexte()
       self.assertGreater(len(funde), 150)
       offen = []
+      en = T.roh("en")
       for s, wo in funde.items():
+         if s.startswith("schluessel:"):                     # Mac-App 0.9.3.1: Abruf über Schlüssel / by key
+            if s[11:] not in en:
+               offen.append("%s %r (kein englischer Katalogeintrag / no English entry)" % (wo, s))
+            continue
          # schon englisch, zweisprachig oder Katalogschlüssel / already English, bilingual or catalogue key
          if " / " in s or re.fullmatch(r"[a-z_]+\.[a-z_]+", s) or s.startswith("Battery "):
             continue

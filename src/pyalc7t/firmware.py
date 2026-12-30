@@ -30,6 +30,8 @@
 # The section does NOT count for the driver checksum: it changes nothing sent to the device, and new firmware data
 # must not invalidate releases.
 #
+import logging as _logging
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import re
 
 _ZAHL = re.compile(r"(\d+)\.(\d+)")
@@ -226,6 +228,7 @@ def zusatz(b, gemeldete_fw, sprache="de"):
    try:
       h = hinweis(b, gemeldete_fw, sprache)
    except Exception:
+      _plog.debug("zusatz: Firmware-Hinweis", exc_info=True)
       return ""
    return (h or {}).get("zusatz", "")
 
@@ -240,6 +243,7 @@ def hinweis_fuer(treiber_schluessel, gemeldete_fw, sprache="de"):
    try:
       return hinweis(_beschreibung(treiber_schluessel), gemeldete_fw, sprache)
    except Exception:
+      _plog.debug("hinweis_fuer: Firmware-Hinweis", exc_info=True)
       return None
 
 
@@ -251,6 +255,7 @@ def _beschreibung(schluessel):
       from . import treiberdatei
       return treiberdatei.beschreibung(str(schluessel))
    except Exception:
+      _plog.warning("_beschreibung: Treiberbeschreibung nicht ladbar", exc_info=True)
       return None
 
 

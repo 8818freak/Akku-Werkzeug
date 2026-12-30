@@ -78,6 +78,11 @@ def setUpModule():
       EMU.kan[i]["akku"].vorhanden = True; EMU.kan[i]["akku"].zellen = 4; EMU.kan[i]["akku"].soc = 0.5
       EMU.kan[i].update(u=4, s=1)
    EMU.kan[0].update(f=PROG_LADEN, i=1000, e=400, k=200, a=1, s=1, t=0)     # Kanal 1 belegt / channel 1 busy
+   # Mac-App 0.9.3.1: Kanal 2 teilt den Ladeteil mit Kanal 1 und ist damit auch belegt – „nächstbester“ ist jetzt
+   # Kanal 3/4; dafür dort kleinere Ströme vorbelegen (Summe 3+4 höchstens 1 A). / 0.9.3.1: channel 2 shares the
+   # charging section with channel 1 and is busy too – "next best" is now channel 3/4; smaller preset currents there.
+   for i in (2, 3):
+      EMU.kan[i].update(i=400, e=400)
    port, _ = E.pty_starten(EMU, verzoegerung=0.002)
    assert port.startswith("/dev/ttys"), port
    from pyalc7t.alcconfig import ALCCONFIG

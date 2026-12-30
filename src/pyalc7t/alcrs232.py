@@ -33,6 +33,9 @@
 # EN: serial base layer for the ALC 7000 and relatives: frame 0x02 … 0x03, escape 0x05 (+0x10) for 0x02/0x03/0x05,
 #     9600 baud, even parity. The Mac app adds capture (raw log, data monitor) and timing.
 
+import logging as _logging
+from . import texte as _T   # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import serial
 import time
 
@@ -188,12 +191,12 @@ class cls_rs232(object):
          self.__ser__= _Mitschnitt(serial.Serial(port=self.__device__,baudrate=9600,parity=serial.PARITY_EVEN,timeout=TIMEOUT,write_timeout=WRITE_TIMEOUT,rtscts=False,dsrdtr=False))
          self.__isOpen__= True
          time.sleep(0.5)
-      except:
+      except Exception as e:
           # Mac-App 0.9.2: Port vor dem Leeren merken, damit die Meldung ihn nennt (bisher stand dort nichts)
           # Mac app 0.9.2: keep the port before clearing it so the message names it (so far it was empty)
           port= self.__device__
           self.__device__=""
-          raise Rs232Error('Kann serielle Schnittstelle '+str(port)+' nicht öffnen')
+          raise Rs232Error(_T.t("vm093j.fe_208", "de") % port) from e
 #
 #  Kommunikation abbauen
 #
@@ -202,8 +205,8 @@ class cls_rs232(object):
       try:
          self.__ser__.close()
          self.__isOpen__=False
-      except:
-         raise Rs232Error('Kann serielle Schnittstelle nicht schließen')
+      except Exception as e:
+         raise Rs232Error(_T.t("vm093j.fe_070", "de")) from e
       self.__device__=""
 #
 #  Kommunikation für das Lesen von Strings (Kommando 'V' und 'v')
@@ -218,20 +221,20 @@ class cls_rs232(object):
 
       try:
          self.__ser__.write(b)
-      except:
-         raise Rs232Error('Kann nicht auf serielle Schnittstelle schreiben')
+      except Exception as e:
+         raise Rs232Error(_T.t("vm093j.fe_068", "de")) from e
       identifier=""
       count=0
       timeout_retry=0
       while True :
          try:
             c=self.__ser__.read(1)
-         except:
-            raise Rs232Error('Kann nicht von serieller Schnittstelle lesen')
+         except Exception as e:
+            raise Rs232Error(_T.t("vm093j.fe_069", "de")) from e
          if c == b'' :
             timeout_retry= timeout_retry+1
             if timeout_retry > MAX_TIMEOUT_RETRY:
-               raise Rs232Error('Timeout beim Lesen von serieller Schnittstelle')
+               raise Rs232Error(_T.t("vm093j.fe_100", "de"))
             continue
          timeout_retry=0
          if c == b'\x03' :
@@ -241,7 +244,7 @@ class cls_rs232(object):
          identifier+=chr(ord(c))
          count=count+1
          if count > 20:
-            raise Rs232Error('Konnte keinen String von serieller Schnittstelle lesen')
+            raise Rs232Error(_T.t("vm093j.fe_075", "de"))
       return identifier 
 
 #
@@ -280,13 +283,13 @@ class cls_rs232(object):
             _rohlog("%s K%d %s par=%s -> %s  [tx %s | rx %s] %.2fs" % (time.strftime("%H:%M:%S"), kanal, befehl, param,
                     ergebnis, self.__ser__.tx.hex(" "), self.__ser__.rx.hex(" "), dauer))
          except Exception:
-            pass
+            _plog.debug("cls_rs232.__com_data__: Rohprotokoll (heißer Pfad)", exc_info=True)
          if dauer > 0.3:
             try:
                import os
                from . import plattform   # Mac-App: Log-Ordner je System / per-OS log folder
                with open(os.path.join(plattform.log_ordner(), "ALC7000-seriell.log"),"a") as f:
-                  f.write("%s Befehl %s Kanal %d: %.2f s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), befehl, kanal, dauer))
+                  f.write(_T.kennung("%s Befehl %s Kanal %d: %.2f s\n") % (time.strftime("%Y-%m-%d %H:%M:%S"), befehl, kanal, dauer))
             except Exception:
                pass
 
@@ -301,8 +304,8 @@ class cls_rs232(object):
 #
       try:
          self.__ser__.flushInput()
-      except:
-         raise Rs232Error('Flush input auf serieller Schnittstelle fehlgeschlagen')
+      except Exception as e:
+         raise Rs232Error(_T.t("vm093j.fe_044", "de")) from e
       kanal=kanal-1
       b=bytearray()
       s=bytearray()
@@ -323,8 +326,8 @@ class cls_rs232(object):
       b.append(0x03)
       try:
          self.__ser__.write(b)
-      except:
-         raise Rs232Error('Kann nicht auf serielle Schnittstelle schreiben')
+      except Exception as e:
+         raise Rs232Error(_T.t("vm093j.fe_068", "de")) from e
 
 #
 #     Kein Rückgabewert, nur ack
@@ -335,12 +338,12 @@ class cls_rs232(object):
          while True:
             try:
                c=self.__ser__.read(1)
-            except:
-               raise Rs232Error('Kann nicht von serieller Schnittstelle lesen')
+            except Exception as e:
+               raise Rs232Error(_T.t("vm093j.fe_069", "de")) from e
             if c == b'' :
                timeout_retry=timeout_retry+1
                if timeout_retry > MAX_TIMEOUT_RETRY:
-                  raise Rs232Error('Timeout beim Lesen von serieller Schnittstelle')
+                  raise Rs232Error(_T.t("vm093j.fe_100", "de"))
                continue
             timeout_retry=0
             if c == b'\x02' :
@@ -351,11 +354,12 @@ class cls_rs232(object):
                return 
             try:
                self.__ser__.write(b)
-            except:
-               raise Rs232Error('Kann nicht von serieller Schnittstelle lesen')
+            except Exception as e:
+               # Mac-App 0.9.3.1: Schreibfehler als „schreiben“ melden (stand hier als „lesen“) / report as a write error
+               raise Rs232Error(_T.t("vm093j.fe_068", "de")) from e
             retry=retry+1
             if retry > 3 :
-               raise Rs232Error('Befehlsübermittlung fehlgeschlagen')
+               raise Rs232Error(_T.t("vm093j.fe_026", "de"))
          return
 #
 #     Rückgabewert, auf Anfangskennung warten
@@ -366,12 +370,12 @@ class cls_rs232(object):
       while True:
          try:
             c=self.__ser__.read(1)
-         except:
-               raise Rs232Error('Kann nicht von serieller Schnittstelle lesen')
+         except Exception as e:
+               raise Rs232Error(_T.t("vm093j.fe_069", "de")) from e
          if c == b'':
             timeout_retry=timeout_retry+1
             if timeout_retry > MAX_TIMEOUT_RETRY:
-               raise Rs232Error('Timeout beim Lesen von serieller Schnittstelle')
+               raise Rs232Error(_T.t("vm093j.fe_100", "de"))
             continue
          timeout_retry=0
 
@@ -379,7 +383,7 @@ class cls_rs232(object):
             break
          retry=retry+1
          if retry > MAX_TIMEOUT_RETRY :
-            raise Rs232Error('Befehlsübermittlung fehlgeschlagen')
+            raise Rs232Error(_T.t("vm093j.fe_026", "de"))
 #
 #     Werte bis Endekennung lesen
 #
@@ -389,12 +393,12 @@ class cls_rs232(object):
       while True:
          try:
             c=self.__ser__.read(1)
-         except:
-            raise Rs232Error('Kann nicht von serieller Schnittstelle lesen')
+         except Exception as e:
+            raise Rs232Error(_T.t("vm093j.fe_069", "de")) from e
          if c == b'':
             timeout_retry=timeout_retry+1
             if timeout_retry > MAX_TIMEOUT_RETRY:
-               raise Rs232Error('Timeout beim Lesen von serieller Schnittstelle')
+               raise Rs232Error(_T.t("vm093j.fe_100", "de"))
             continue
          timeout_retry=0
          if escape:
@@ -408,7 +412,7 @@ class cls_rs232(object):
          s.append(ord(c)) 
          count=count+1
          if count > 6:
-            raise Rs232Error('Befehlsübermittlung fehlgeschlagen')
+            raise Rs232Error(_T.t("vm093j.fe_026", "de"))
 #
 #     Rückgabewerte erzeugen, 1 Byte, 2 Byte und 3* 2 Byte
 #

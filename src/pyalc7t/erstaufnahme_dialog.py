@@ -6,6 +6,9 @@
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 #
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 from PySide6 import QtCore, QtWidgets
 
 from . import lotse as L
@@ -22,14 +25,12 @@ class ErstaufnahmeDialog(QtWidgets.QDialog):
       self.setObjectName("erstaufnahme")
       self.nummer = nummer
       self.a = akku(nummer)
-      self.setWindowTitle("Erstaufnahme – Akku %s" % nummer)
+      self.setWindowTitle(T.t("c_erstaufnahme_dialog.titel") % nummer)
       lay = QtWidgets.QVBoxLayout(self)
       self.anzeige = QtWidgets.QTextBrowser(); self.anzeige.setMaximumHeight(130)
       lay.addWidget(self.anzeige)
       erkl = QtWidgets.QLabel(
-         "Die Erstaufnahme hält den Zustand eines neuen Akkus als Ausgangswert für die Alterung fest. Am einfachsten "
-         "mißt sie der %s (schonendes Meßprogramm je Akkutyp; bei Lithium danach Lagerspannung). Liegt die gemessene "
-         "Kapazität unter 80 %% der Nennkapazität, gilt der Akku als auffällig – bei neuen Akkus reklamieren." % L.NAME)
+         T.t("c_erstaufnahme_dialog.erklaerung") % L.NAME)
       erkl.setWordWrap(True)
       lay.addWidget(erkl)
       # Mac-App 0.9.3: Flachkopf-Zelle → Kontakt-Hinweis schon vor dem Messen / flat-top cell → contact hint up front
@@ -38,10 +39,10 @@ class ErstaufnahmeDialog(QtWidgets.QDialog):
          fk = QtWidgets.QLabel(FK.hinweis()); fk.setWordWrap(True); fk.setObjectName("flachkopf_hinweis")
          fk.setStyleSheet("color: #c60")
          lay.addWidget(fk)
-      k = QtWidgets.QPushButton("Mit dem %s messen …" % L.NAME)
+      k = QtWidgets.QPushButton(T.t("c_erstaufnahme_dialog.messen_knopf") % L.NAME)
       k.clicked.connect(self.lotse)
       lay.addWidget(k)
-      box = QtWidgets.QGroupBox("Werte von Hand eintragen")
+      box = QtWidgets.QGroupBox(T.t("c_erstaufnahme_dialog.von_hand"))
       form = QtWidgets.QFormLayout(box)
       self.ah = QtWidgets.QDoubleSpinBox(); self.ah.setRange(0, 500); self.ah.setDecimals(3); self.ah.setSuffix(" Ah")
       self.ri = QtWidgets.QDoubleSpinBox(); self.ri.setRange(0, 100000); self.ri.setDecimals(0); self.ri.setSuffix(" mΩ")
@@ -49,14 +50,14 @@ class ErstaufnahmeDialog(QtWidgets.QDialog):
       for w in (self.ah, self.ri, self.u):
          w.setSpecialValueText("–")
          w.valueChanged.connect(self._vorschau)
-      form.addRow("Gemessene Kapazität:", self.ah)
-      form.addRow("Innenwiderstand:", self.ri)
-      form.addRow("Leerlaufspannung:", self.u)
+      form.addRow(T.t("c_erstaufnahme_dialog.gemessene_kapazitaet"), self.ah)
+      form.addRow(T.t("c_erstaufnahme_dialog.innenwiderstand"), self.ri)
+      form.addRow(T.t("c_erstaufnahme_dialog.leerlaufspannung"), self.u)
       self.urteil = QtWidgets.QLabel(""); self.urteil.setWordWrap(True)
       form.addRow(self.urteil)
       lay.addWidget(box)
       bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close)
-      self.speichern_k = bb.addButton("Speichern", QtWidgets.QDialogButtonBox.AcceptRole)
+      self.speichern_k = bb.addButton(T.t("knopf.speichern"), QtWidgets.QDialogButtonBox.AcceptRole)
       bb.accepted.connect(self.speichern); bb.rejected.connect(self.reject)
       lay.addWidget(bb)
       self._anzeigen()
@@ -64,7 +65,7 @@ class ErstaufnahmeDialog(QtWidgets.QDialog):
 
    def _anzeigen(self):
       h = L.erstaufnahme_html(self.nummer)
-      self.anzeige.setHtml(h or "<p style='color:gray'>Für diesen Akku ist noch keine Erstaufnahme gespeichert.</p>")
+      self.anzeige.setHtml(h or T.t("c_erstaufnahme_dialog.keine_erstaufnahme"))
 
    def werte(self):
       return (self.ah.value() or None, self.ri.value() or None, self.u.value() or None)
@@ -75,14 +76,14 @@ class ErstaufnahmeDialog(QtWidgets.QDialog):
       ah, ri, u = self.werte()
       self.speichern_k.setEnabled(any(x for x in (ah, ri, u)) and self.a is not None)
       if self.a is None:
-         self.urteil.setText("Akku unbekannt."); return
+         self.urteil.setText(T.t("c_erstaufnahme_dialog.akku_unbekannt")); return
       e = L.erstaufnahme_bewerten(self.a, ah, ri, u)
       if e["auffaellig"]:
-         self.urteil.setText("<b style='color:#d22'>auffällig: %s</b>" % e["text"])
+         self.urteil.setText(T.t("c_erstaufnahme_dialog.auffaellig") % e["text"])
       elif e["prozent"] is not None:
          self.urteil.setText("<b>%s</b> – %s" % (e["urteil"], e["text"]))
       else:
-         self.urteil.setText("<span style='color:gray'>Ohne Kapazität kein Vergleich mit der Nennkapazität.</span>")
+         self.urteil.setText(T.t("c_erstaufnahme_dialog.ohne_kapazitaet"))
 
    def speichern(self):
       """Speichert die Erstaufnahme, meldet Auffälliges und bietet danach den Etikettendruck an.
@@ -90,13 +91,14 @@ class ErstaufnahmeDialog(QtWidgets.QDialog):
       ah, ri, u = self.werte()
       w = L.erstaufnahme_speichern(self.nummer, L.erstaufnahme_bewerten(self.a, ah, ri, u))
       if w.get("auffaellig"):
-         L.melden("%s: Akku %s – Erstaufnahme AUFFÄLLIG: %s." % (L.NAME, self.nummer, w.get("text")), self.nummer)
+         L.melden(T.KText("c_erstaufnahme_dialog.melden_auffaellig") % (L.NAME, self.nummer, w.get("text")),
+                  self.nummer)
       self._anzeigen()
       try:
          from . import etiketten_bauform_dialog
          etiketten_bauform_dialog.nach_anlegen(self, self.nummer)
       except Exception:
-         pass
+         _plog.debug("ErstaufnahmeDialog.speichern: Etikettangebot nach dem Anlegen (GUI)", exc_info=True)
       self.accept()
 
    def lotse(self):

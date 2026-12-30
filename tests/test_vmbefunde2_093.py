@@ -260,10 +260,19 @@ class Quelltext(unittest.TestCase):
          return f.read()
 
    def test_stellen(self):
-      self.assertIn('u("Angeschlossen: %s" % b.name)', self.lies("treibertestdialog.py"))
-      self.assertIn('_T.uebersetzen("%d Etiketten je Bogen." % n)', self.lies("etiketten.py"))
+      # Mac-App 0.9.3.1: Texte aus dem Katalog (Schlüssel statt Literal), Übersetzung bleibt an derselben Stelle.
+      # 0.9.3.1: texts from the catalogue (key instead of literal), translation stays at the same place.
+      self.assertIn('u(_T.KText("vm093b.angeschlossen") % b.name)', self.lies("treibertestdialog.py"))
+      self.assertIn('_T.uebersetzen(T.KText("vm093b.je_bogen") % n)', self.lies("etiketten.py"))
       self.assertIn('u(x) for x in lay["hinweise"]', self.lies("etiketten_bauform_dialog.py"))
-      self.assertIn('u("%s dauert %s"', self.lies("alcwidgets.py"))
+      self.assertIn('u(T.KText("vm093b.dauert") %', self.lies("alcwidgets.py"))
+      from pyalc7t import texte as _T
+      for k, de, en in (("vm093b.angeschlossen", "Angeschlossen: %s", "Connected: %s"),
+                        ("vm093b.je_bogen", "%d Etiketten je Bogen.", "%d labels per sheet."),
+                        ("vm093b.dauert", "%s dauert %s", "%s takes %s")):
+         self.assertEqual(_T.t(k, "de"), de)
+         self.assertEqual(_T.t(k, "en"), en)
+         self.assertEqual(_T.uebersetzen(de, "en"), en)
       self.assertIn('_T.uebersetzen(name) + ":"', self.lies("erinnerung.py"))
       q = self.lies("qt_sprache.py")
       for s in ('"setHeaderData", 2', 'C.QChart, "setTitle"', 'C.QAbstractAxis, "setTitleText"'):

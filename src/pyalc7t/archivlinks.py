@@ -13,6 +13,9 @@ EN: The mapping original URL → Wayback address is in akkuvorlagen/archivlinks.
     shipped in the package). The program NEVER accesses the network for it. The original is always shown, next to
     it "archived copy" if a mapping exists. For files the archive address is the id_ form (original bytes).
 """
+import logging as _logging
+from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Katalog / texts from the catalogue
+_plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import html
 import os
 import tomllib
@@ -80,7 +83,8 @@ def _nicht_verlinkt(sprache=None):
       from . import texte as T
       return T.t("unterlagen.nicht_verlinkt", sprache)
    except Exception:
-      return "bewußt nicht verlinkt"
+      _plog.debug("_nicht_verlinkt: Textkatalog, fester Ersatztext", exc_info=True)
+      return T.t("unterlagen.nicht_verlinkt", "de")
 
 
 def link_html(url, text=None, sprache=None):
@@ -114,5 +118,6 @@ def html_zusatz(url, sprache=None, vorne=" · "):
       from . import texte as T
       wort = T.t("ueber.archiv", sprache)
    except Exception:
-      wort = "Archivkopie"
+      _plog.debug("html_zusatz: Textkatalog, fester Ersatztext", exc_info=True)
+      wort = T.t("ueber.archiv", "de")
    return "%s<a href='%s'>%s</a>" % (vorne, html.escape(a, quote=True), html.escape(wort))
