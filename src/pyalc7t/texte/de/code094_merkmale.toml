@@ -1,0 +1,37 @@
+# Mathias Akku-Werkzeug – 0.9.4: Merkmalskatalog (Gerätemerkmale der Treiber) – Deutsch
+# Mathias Akku-Werkzeug – 0.9.4: feature catalogue (device features of the drivers) – German
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({name}, {wert}), gleich in allen Sprachen.
+# [merkmal]: je Merkmal aus merkmale.KATALOG „<schluessel>“ (Name) und „<schluessel>_erklaerung“.
+# [merkmal]: per feature of merkmale.KATALOG "<key>" (name) and "<key>_erklaerung" (explanation).
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[merkmal]
+verpolschutz = "Verpolschutz"
+verpolschutz_erklaerung = "Schützt sich das Gerät selbst, wenn ein Akku verkehrt herum angeschlossen wird? Solange es nicht belegt ist, gilt das Gerät als ungeschützt."
+gemeinsame_endstufe = "Gemeinsame Endstufe"
+gemeinsame_endstufe_erklaerung = "Zwei Kanäle teilen sich eine Leistungsendstufe und können nicht gleichzeitig laden."
+
+[merkmal_wert]
+ja = "ja"
+nein = "nein"
+unbekannt = "unbekannt"
+
+[c_merkmale]
+zeile = "{name}: {wert}"
+zeile_quelle = "{name}: {wert} (Quelle: {quelle})"
+quelle_seite = "{quelle}, S. {seite}"
+p_abschnitt = "Abschnitt [merkmale] muß eine Tabelle sein – alle Merkmale gelten als „unbekannt“."
+p_unbekannt = "Merkmal „{merkmal}“ steht nicht im Merkmalskatalog dieser Programmfassung und wird übergangen."
+p_abgeleitet = "Merkmal „{merkmal}“ wird aus anderen Treiberangaben berechnet und darf in [merkmale] nicht stehen – übergangen."
+p_form = "Merkmal „{merkmal}“: erwartet wird ein Wert oder eine Tabelle {{ wert = …, quelle = …, seite = … }} – es gilt „unbekannt“."
+p_feld = "Merkmal „{merkmal}“: unbekanntes Feld „{feld}“ (erlaubt: {erlaubt}) – übergangen."
+p_wert = "Merkmal „{merkmal}“: Wert „{wert}“ ist ungültig (erlaubt: {erlaubt}) – es gilt „unbekannt“."
+p_quelle = "Merkmal „{merkmal}“: „{wert}“ ohne Quelle gilt nicht (sicherheitsrelevant) – es gilt „unbekannt“."
+p_kein_kanal = "Merkmal „{merkmal}“ kennt keine Angaben je Kanal – „kanaele“ übergangen."
+p_kanaele = "Merkmal „{merkmal}“: „kanaele“ muß eine Tabelle {{ Kanal = Wert }} sein – übergangen."
+p_kanal = "Merkmal „{merkmal}“: Kanal „{kanal}“ gibt es nicht – übergangen."

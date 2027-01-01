@@ -1,0 +1,194 @@
+# =============================================================================================
+#  Gerätebeschreibung OHNE Protokoll (ab 0.9.4) / device description WITHOUT protocol – Powerex/Maha MH-C9000
+#  Aufbau siehe alc9000.toml. Quelle: MH-C9000 Manual rev1 (A03-3713420-511); Geräteblatt des Zwillings
+#  2026-12-30, nicht am Gerät geprüft. MH-C9000PRO: powerex-mh-c9000pro.toml (basiert_auf).
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "powerex-mh-c9000"
+reihenfolge = 230
+name = "MH-C9000"
+hersteller = "Powerex/Maha"
+protokoll = "keine"
+getestet = false
+quelle = "MH-C9000 Manual rev1"
+hinweis = "Nur Handeingabe. Erst eintragen, dann herausnehmen: Der Wert geht verloren, sobald der Akku entnommen wird. Zeiten zeigt das Gerät in Minuten. Unter 0,3 C kann die Abschaltung ausbleiben. Ohne Eingabe stellt das Gerät nach 5 s 1000 mA ein."
+hinweis_en = "Manual entry only. Enter first, then remove: the value is lost as soon as the battery is taken out. The device shows times in minutes. Below 0.3 C the cut-off may fail. Without input the device sets 1000 mA after 5 s."
+
+[kanaele]
+anzahl = 4
+# Laden 0,2–2,0 A, Entladen 0,1–1,0 A, Stufen 0,1 A; Kapazität 100–20000 mAh (S. 1)
+grenzen = [
+  { kanal = 1, i_laden = 2.0, i_entladen = 1.0 },
+  { kanal = 2, i_laden = 2.0, i_entladen = 1.0 },
+  { kanal = 3, i_laden = 2.0, i_entladen = 1.0 },
+  { kanal = 4, i_laden = 2.0, i_entladen = 1.0 },
+]
+
+[[akkutypen]]
+name = "NiMH"
+app = "nimh"
+[[akkutypen]]
+name = "NiCd"
+app = "nicd"
+
+[[programme]]
+app = "laden"
+name = "Charge"
+geraetename = "Charge"
+beschreibung = "Lädt; die angezeigten mAh sind keine Kapazität."
+beschreibung_en = "Charges; the mAh shown are not a capacity."
+endwert = "geladen"
+quelle = "MH-C9000 Manual rev1, S. 2–3"
+[[programme]]
+app = "test"
+name = "Refresh & Analyze"
+geraetename = "Refresh & Analyze"
+beschreibung = "Lädt, 2 h Pause, entlädt, Pause, lädt; angezeigt werden die entladenen mAh (Kapazität)."
+beschreibung_en = "Charges, 2 h rest, discharges, rest, charges; shows the discharged mAh (capacity)."
+endwert = "entladen"
+quelle = "MH-C9000 Manual rev1, S. 3"
+[[programme]]
+app = "formieren"
+name = "Break-In"
+geraetename = "Break-In"
+beschreibung = "16 h mit 0,1 C laden, 1 h Pause, mit 0,2 C entladen, Pause, 16 h mit 0,1 C laden (zusammen etwa 39–45 h); angezeigt werden die entladenen mAh."
+beschreibung_en = "Charge 16 h at 0.1 C, 1 h rest, discharge at 0.2 C, rest, charge 16 h at 0.1 C (about 39–45 h in total); shows the discharged mAh."
+endwert = "entladen"
+quelle = "MH-C9000 Manual rev1, S. 3"
+[[programme]]
+app = "entladen"
+name = "Discharge"
+geraetename = "Discharge"
+beschreibung = "Entlädt bis 0,90 V je Zelle, ohne Nachladen."
+beschreibung_en = "Discharges down to 0.90 V per cell, without recharging."
+endwert = "entladen"
+quelle = "MH-C9000 Manual rev1, S. 1, 3"
+[[programme]]
+app = "zyklisch"
+name = "Cycle"
+geraetename = "Cycle"
+beschreibung = "Laden und Entladen im Wechsel; bis zu 12 Werte im Speicher (entladene mAh je Zyklus)."
+beschreibung_en = "Alternate charging and discharging; up to 12 values in memory (discharged mAh per cycle)."
+# Mac-App 0.9.4 (nach der Testfassung): endwert = entladen. Am Ende zeigt das Gerät die entnommene Kapazität des
+# letzten Zyklus: Maha-Anleitung rev1 Punkt 9 („discharge capacity of the final cycle“), Maha-FAQ
+# (mahaenergy.com/FAQ-C9000) und der Test auf lygte-info.dk stimmen überein. Die deutsche ELV-Anleitung 2017-05
+# Kap. 4.8 S. 10 („zuletzt eingeladene Kapazität“) ist sehr wahrscheinlich ein Übersetzungsfehler.
+# 0.9.4 (after the test build): end value = discharged. At the end the device shows the discharge capacity of the final
+# cycle: Maha manual rev1 item 9, the Maha FAQ (mahaenergy.com/FAQ-C9000) and the lygte-info.dk test agree. The German
+# ELV manual 2017-05 ch. 4.8 p. 10 ("last charged capacity") is very probably a translation error.
+endwert = "entladen"
+quelle = "MH-C9000 Manual rev1, S. 3–4, Punkt 9; Maha-FAQ mahaenergy.com/FAQ-C9000; lygte-info.dk, Test Powerex MH-C9000"
+
+[merkmale]
+pc_schnittstelle = { wert = "nein", quelle = "MH-C9000 Manual rev1" }
+anbindung = "keine"
+# S. 1: „Incorrect polarity may cause fire or explosion“, kein Schutz genannt → unbekannt (wirkt wie „nein“)
+verpolschutz = "unbekannt"
+# Abschaltung auch über Temperatur (S. 4) – ein Fühler je Schacht ist damit nicht ausdrücklich belegt.
+temperaturfuehler = "unbekannt"
+
+# ---------------------------------------------------------------------------------- Frontplatte und Anzeige
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings powerex-mh-c9000_frontplatte (Stand 2026-12-31, Format
+# Nr. 169). Nicht Teil der Treiber-Prüfsumme. Hinweise des Entwurfs:
+# Powerex MH-C9000 (ELV 072151): Draufsicht und Anzeigefelder. Format nach Mac Nr. 169. Gilt nicht geprüft für den
+# MH-C9000PRO.
+# Zeigt immer einen Schacht (Pfeil ^ unter der Nummer) und wechselt selbst zwischen MAH, MA, MIN, VOLT, CYL.
+# Eine einzige große Zahl: Die Einheit rechts entscheidet, welches Feld gilt. MA = MAH ohne H.
+# Die Programmnamen im Kasten leuchten immer, das Programm zeigt nur der Pfeil > davor.
+# CHARGE/DISCHG/REST im schwarzen Balken = laufender Abschnitt, nicht das Programm. SET … = Eingabe, kein Meßwert.
+# „HIGH“ = Akku abgelehnt.
+# Schächte ungefähr (schräg aufgenommen). Breite und Tiefe laut Katalogseite.
+# Mac-App 0.9.4 (Runde 2): Feld „zyklus“ (CYL) mit bedeutung „zyklus“ statt „text“ (Entwurf: „text“).
+# 0.9.4 (round 2): field "zyklus" (CYL) uses meaning "zyklus" instead of "text".
+# 0.9.4 (device drafts round 2): twin's draft of the front panel and display fields; not part of the driver checksum.
+[frontplatte]
+quelle = "eigene Nachzeichnung nach Fotos (lygte-info.dk); Maße: ELVjournal 6/2015 S. 108"
+lizenz = "CC0"
+gehaeuse = { breite = 108, hoehe = 165 }
+display = { pos = [16.9, 106.7, 74.7, 35.8] }
+tasten = [
+  { kennung = "hoch", aufdruck = "▲", form = "rechteck", pos = [14.9, 150.8, 13.1, 6.6] },
+  { kennung = "runter", aufdruck = "▼", form = "rechteck", pos = [36.6, 150.8, 13.2, 6.6] },
+  { kennung = "slot", aufdruck = "SLOT", form = "rechteck", pos = [58.5, 150.8, 13.2, 6.6] },
+  { kennung = "enter", aufdruck = "ENTER", form = "rechteck", pos = [80.2, 150.8, 13.5, 6.6] },
+]
+schaechte = [
+  { kennung = "schacht_1", kanal = 1, form = "rund_aa", pos = [8.8, 42.7, 14.7, 54] },
+  { kennung = "schacht_2", kanal = 2, form = "rund_aa", pos = [34.3, 42.7, 14.7, 54] },
+  { kennung = "schacht_3", kanal = 3, form = "rund_aa", pos = [59.5, 42.7, 14.7, 54] },
+  { kennung = "schacht_4", kanal = 4, form = "rund_aa", pos = [84.4, 42.7, 14.7, 54] },
+]
+
+[anzeige]
+art = "lcd_segment"
+blasse_segmente = false
+quelle = "Fotos lygte-info.dk, Segmenttest und Betrieb"
+felder = [
+  { kennung = "kapazitaet", bedeutung = "kapazitaet", schrift = "7segment", stellen = 4, einheiten = ["MAH"], pos = [0.506, 0.456, 0.342, 0.289], einheit_pos = [0.875, 0.458, 0.109, 0.071] },
+  { kennung = "strom", bedeutung = "strom", schrift = "7segment", stellen = 4, einheiten = ["MA"], pos = [0.506, 0.456, 0.342, 0.289], einheit_pos = [0.875, 0.458, 0.077, 0.071] },
+  { kennung = "zeit", bedeutung = "zeit", schrift = "7segment", stellen = 4, einheiten = ["MIN"], pos = [0.506, 0.456, 0.342, 0.289], einheit_pos = [0.887, 0.529, 0.097, 0.071] },
+  { kennung = "spannung", bedeutung = "spannung", schrift = "7segment", stellen = 4, einheiten = ["VOLT"], pos = [0.506, 0.456, 0.342, 0.289], einheit_pos = [0.858, 0.598, 0.128, 0.073] },
+  { kennung = "zyklus", bedeutung = "zyklus", schrift = "7segment", stellen = 4, einheiten = ["CYL"], pos = [0.506, 0.456, 0.342, 0.289], einheit_pos = [0.883, 0.679, 0.102, 0.071] },
+]
+marken = [
+  { kennung = "m_charge", aufdruck = ">", bedeutung = "programm", wert = "laden", pos = [0.04, 0.175, 0.032, 0.095] },
+  { kennung = "m_refresh", aufdruck = ">", bedeutung = "programm", wert = "auffrischen", pos = [0.04, 0.284, 0.032, 0.095] },
+  { kennung = "m_break_in", aufdruck = ">", bedeutung = "programm", wert = "formieren", pos = [0.04, 0.448, 0.032, 0.095] },
+  { kennung = "m_dischg", aufdruck = ">", bedeutung = "programm", wert = "entladen", pos = [0.041, 0.556, 0.031, 0.094] },
+  { kennung = "m_cycle", aufdruck = ">", bedeutung = "programm", wert = "zyklisch", pos = [0.041, 0.666, 0.031, 0.094] },
+  { kennung = "m_laeuft_charge", aufdruck = "CHARGE", bedeutung = "text", wert = "laden", pos = [0.304, 0.445, 0.147, 0.089] },
+  { kennung = "m_laeuft_dischg", aufdruck = "DISCHG", bedeutung = "text", wert = "entladen", pos = [0.304, 0.55, 0.147, 0.089] },
+  { kennung = "m_laeuft_rest", aufdruck = "REST", bedeutung = "text", wert = "pause", pos = [0.304, 0.655, 0.147, 0.089] },
+  { kennung = "m_cycle_history", aufdruck = "CYCLE HISTORY", bedeutung = "text", wert = "cycle history", pos = [0.304, 0.064, 0.355, 0.069] },
+  { kennung = "m_available_capacity", aufdruck = "AVAILABLE CAPACITY", bedeutung = "text", wert = "available capacity", pos = [0.304, 0.138, 0.247, 0.138] },
+  { kennung = "m_current_progress", aufdruck = "CURRENT PROGRESS", bedeutung = "text", wert = "current progress", pos = [0.304, 0.281, 0.227, 0.132] },
+  { kennung = "m_set_chg", aufdruck = "SET CHG RATE", bedeutung = "text", wert = "set chg rate", pos = [0.662, 0.064, 0.321, 0.069] },
+  { kennung = "m_set_dischg", aufdruck = "SET DISCHG RATE", bedeutung = "text", wert = "set dischg rate", pos = [0.589, 0.138, 0.393, 0.066] },
+  { kennung = "m_set_cycles", aufdruck = "SET CYCLES #", bedeutung = "text", wert = "set cycles", pos = [0.667, 0.21, 0.314, 0.066] },
+  { kennung = "m_set_capacity", aufdruck = "SET BATTERY CAPACITY", bedeutung = "text", wert = "set battery capacity", pos = [0.695, 0.281, 0.288, 0.132] },
+  { kennung = "m_schacht_1", aufdruck = "^", bedeutung = "kanal", wert = 1, pos = [0.056, 0.914, 0.05, 0.068] },
+  { kennung = "m_fertig_1", aufdruck = "DONE", bedeutung = "text", wert = "fertig", kanal = 1, pos = [0.115, 0.807, 0.124, 0.081] },
+  { kennung = "m_schacht_2", aufdruck = "^", bedeutung = "kanal", wert = 2, pos = [0.3, 0.914, 0.05, 0.068] },
+  { kennung = "m_fertig_2", aufdruck = "DONE", bedeutung = "text", wert = "fertig", kanal = 2, pos = [0.36, 0.807, 0.124, 0.081] },
+  { kennung = "m_schacht_3", aufdruck = "^", bedeutung = "kanal", wert = 3, pos = [0.546, 0.914, 0.049, 0.068] },
+  { kennung = "m_fertig_3", aufdruck = "DONE", bedeutung = "text", wert = "fertig", kanal = 3, pos = [0.606, 0.807, 0.124, 0.081] },
+  { kennung = "m_schacht_4", aufdruck = "^", bedeutung = "kanal", wert = 4, pos = [0.785, 0.914, 0.049, 0.068] },
+  { kennung = "m_fertig_4", aufdruck = "DONE", bedeutung = "text", wert = "fertig", kanal = 4, pos = [0.845, 0.807, 0.124, 0.081] },
+]
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen, Bezugsquellen
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings powerex-mh-c9000_namen_fw (Stand 2026-12-31).
+# Bezugsquellen am 31.12.2026 vom Zwilling ganz geladen und geprüft (PDF geöffnet, ZIP fehlerfrei, Inhalt gegen den
+# Titel; dateityp). Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4 (device drafts round 2): twin's draft of sales names and sources (fully downloaded and checked on
+# 2026-12-31). Not part of the driver checksum.
+[[vertriebsnamen]]
+name = "MH-C9000 WizardOne Charger-Analyzer"
+hersteller = "Powerex (Maha Energy)"
+quelle = "Karton, Foto lygte-info.dk"
+
+[[vertriebsnamen]]
+name = "MH-C9000"
+hersteller = "Powerex, Vertrieb ELV"
+bestellnr = "072151"
+quelle = "ELV-Bedienungsanleitung 2017-05"
+
+[[bezugsquellen]]
+titel = "ELV: Bedienungsanleitung 2007-03"
+titel_en = "ELV: operating instructions 2007-03 (German)"
+url = "https://media.elv.com/file/72151_mh_c_9000_um.pdf"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+
+[[bezugsquellen]]
+titel = "Powerex: Anleitung rev1 (englisch)"
+titel_en = "Powerex: manual rev1 (English)"
+url = "https://powerex.helpdocs.com/desk/file/2045688/MH-C9000%20Manual%20rev1.pdf"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+# Firmware: in den Unterlagen kein Stand genannt (Entwurf: bekannt = [], abgedeckt „nicht belegt“) – daher
+# kein Abschnitt [firmware]. / firmware: no version named in the documents – hence no [firmware] section.

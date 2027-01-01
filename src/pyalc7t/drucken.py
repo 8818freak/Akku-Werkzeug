@@ -13,6 +13,7 @@ from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Kat
 _plog = _logging.getLogger(__name__)   # Mac-App 0.9.3.1: Programmprotokoll (protokoll.py) / program log
 import os
 import queue
+import re
 import subprocess
 import tempfile
 import threading
@@ -38,6 +39,9 @@ TXT_WIN_ROH_FEHLER = T.KText("c_drucken.win_roh_fehler")
 WIN_TOLERANZ_MM = 1.0
 WIN_FRIST_DRUCK = 120.0
 WIN_FRIST_LISTE = 30.0
+# Mac-App 0.9.4: CUPS-Status nach dem Druck – so viele Sekunden nach lp prüfen, ob der Auftrag noch hängt bzw. der
+# Drucker gestoppt ist (None = aus) / 0.9.4: CUPS state after printing – check this many seconds after lp (None = off)
+CUPS_FRIST_S = 90.0
 
 
 def _ist_windows():
@@ -171,6 +175,17 @@ def medium_geladen(drucker_info):
                 and not k.startswith("ppd:")), None)
 
 
+def eingelegt_medium(drucker_info):
+   """Mac-App 0.9.4: eingelegte (erste) Rolle eines Druckers: gemerkt/eingestellt (etiketten_einstellung), sonst die
+   CUPS-Vorgabe (medium_geladen), sonst None. / 0.9.4: loaded (first) roll of a printer: remembered/set, else the
+   CUPS default, else None."""
+   if not drucker_info or not drucker_info.get("name"):
+      return None
+   from . import etiketten_einstellung as ES
+   r = ES.eingelegt(drucker_info["name"], drucker_info)
+   return r[0] if r else None
+
+
 def vorlage_fuer(nummer, drucker_info, vorlage=None):
    """Etiketten-Einstellungen für einen Akku: vorgegebene Vorlage, sonst Dymo-Vorgabe je Bauform, sonst Std.
    label settings for one battery: given template, else Dymo preset by cell size, else default."""
@@ -202,20 +217,28 @@ def vorlage_fuer(nummer, drucker_info, vorlage=None):
       # Mac-App 0.9.2: das im Drucker eingelegte Etikett (Voreinstellung der Warteschlange) vor der Vorgabe je
       # Bauform, sofern es zu den vorhandenen gehört / 0.9.2: the label loaded in the printer before the preset per
       # cell size, if it is among the labels on hand
-      geladen = medium_geladen(drucker_info)
+      # Mac-App 0.9.4: zuerst die gemerkte bzw. eingestellte Rolle des Druckers, dann die CUPS-Vorgabe
+      # 0.9.4: first the printer's remembered or set roll, then the CUPS default
+      geladen = eingelegt_medium(drucker_info)
       if geladen and EW.erlaubt(geladen):
          cfg["medium"] = geladen
       cfg["medium"], cfg["art"] = EW.passend(bf, cfg["medium"], cfg["art"])
-   if isinstance(vorlage, dict):
-      for k, w in vorlage.items():
-         if k in EB.STANDARD or k in ("bogen",):
-            cfg[k] = w
-   elif isinstance(vorlage, str) and vorlage:
+   if isinstance(vorlage, str) and vorlage:
       if vorlage.startswith("ppd:"):
          vorlage = EB.medium_aus_ppd(vorlage[4:]) or vorlage
       if vorlage not in EB.MEDIEN:
          raise ValueError(T.KText("vm093k.da_087") % vorlage)
       cfg["medium"] = vorlage
+   # Mac-App 0.9.4: Inhalt aus der Tabelle je Bauform (Felder je Etikettengröße, Code, „Nummer immer“) – wie im
+   # Desktop-Dialog; eine Vorlage als Objekt geht vor / content from the table per cell size, as in the desktop
+   # dialog; a template object wins
+   from . import etiketten_einstellung as ES
+   if cfg["medium"] in EB.MEDIEN and cfg["bauform"] in EB.BAUFORMEN:
+      cfg = ES.cfg_fuer(cfg["bauform"], cfg["medium"], basis=cfg)
+   if isinstance(vorlage, dict):
+      for k, w in vorlage.items():
+         if k in EB.STANDARD or k in ("bogen",):
+            cfg[k] = w
    if cfg["medium"] not in EB.MEDIEN:
       raise ValueError(T.KText("vm093k.da_087") % cfg["medium"])
    if cfg["bauform"] not in EB.BAUFORMEN:
@@ -223,7 +246,7 @@ def vorlage_fuer(nummer, drucker_info, vorlage=None):
    return cfg
 
 
-def lp_befehl(drucker, cfg, ppd, pfad, kopien=1):
+def lp_befehl(drucker, cfg, ppd, pfad, kopien=1, fach=""):
    """Mac-App 0.6.1: lp-Aufruf für ein fertiges Etiketten-PDF in exakter Seitengröße. Seite über den PPD-Namen
    (PageSize=w72h72 …), wenn der Drucker ihn kennt – nie als „Custom“, das lehnen die Dymo-PPDs ab –, sonst
    media=Custom.<b>x<h>mm; immer fit-to-page=false (keine Skalierung).
@@ -241,11 +264,15 @@ def lp_befehl(drucker, cfg, ppd, pfad, kopien=1):
       if b and h:
          befehl += ["-o", T.kennung("media=Custom.%sx%smm") % (("%.1f" % b).rstrip("0").rstrip("."),
                                                     ("%.1f" % h).rstrip("0").rstrip("."))]
+   if fach:
+      # Mac-App 0.9.4: Drucker mit zwei Rollen (Twin) – Fach laut Einstellung, z. B. InputSlot=Left (ungetestet)
+      # 0.9.4: printers with two rolls (twin) – input slot from the setting, e.g. InputSlot=Left (untested)
+      befehl += ["-o", T.kennung("InputSlot=%s") % fach]
    befehl += ["-o", T.kennung("fit-to-page=false"), pfad]
    return befehl
 
 
-def pdf_drucken(pfad, drucker, cfg, kopien=1):
+def pdf_drucken(pfad, drucker, cfg, kopien=1, akkus=(), quelle="desktop"):
    """Mac-App 0.6.1: fertiges Etiketten-PDF (exakte Größe, z. B. aus dem Etikettendialog) per lp an eine
    CUPS-Warteschlange senden – ohne Qt-Druckdialog. Liefert dict(ok, meldung, auftrag).
    send a finished label PDF to a CUPS queue with lp – without the Qt print dialog."""
@@ -259,38 +286,259 @@ def pdf_drucken(pfad, drucker, cfg, kopien=1):
    rc, aus = ausfuehren(lp_befehl(drucker, cfg, ppd, pfad, kopien))
    if rc != 0:
       return dict(ok=False, meldung=T.KText("vm093k.da_090") % aus.strip()[:300])
+   _lp_gesendet(drucker, aus, akkus, dict(quelle=quelle))      # Mac-App 0.9.4: CUPS-Status / CUPS state
    return dict(ok=True, meldung=T.KText("vm093k.da_091") % drucker, auftrag=aus.strip())
 
 
-def etikett_drucken(nummern, drucker, vorlage=None, kopien=1, start=0, daten=None, ungerade=None, sofort=False):
+# --------------------------------------------------------------------------- Mac-App 0.9.4: Hinweise / notes
+def _lp_gesendet(drucker, aus, akkus=(), kontext=None):
+   """Nach einem erfolgreichen lp: nach CUPS_FRIST_S im Hintergrund den CUPS-Status prüfen (cups_pruefen). Unter
+   Windows und ohne Auftragsnummer nichts. Die Befehlsfunktion wird jetzt festgehalten (Tests: Attrappe).
+   after a successful lp: check the CUPS state in the background after CUPS_FRIST_S; nothing on Windows."""
+   if CUPS_FRIST_S is None or _ist_windows():
+      return None
+   # Deutsches lp schreibt „Anfrage-ID ist Drucker–298“ mit Halbgeviertstrich, lpstat -o dagegen mit „-“:
+   # beide Striche annehmen und auf „-“ vereinheitlichen. / German lp prints an en dash, lpstat -o a hyphen.
+   m = re.search(r"(\S+?)[-\u2013](\d+)\s*\(", aus or "")
+   if not m:
+      return None
+   auftrag = m.group(1) + "-" + m.group(2)
+   k = kontext or {}
+   t = threading.Timer(float(CUPS_FRIST_S), cups_pruefen,
+                       (drucker, auftrag, list(akkus or []), k.get("quelle") or "", k.get("wer") or "", ausfuehren))
+   t.daemon = True
+   t.start()
+   return t
+
+
+def cups_pruefen(drucker, auftrag, akkus=(), quelle="", wer="", fn=None):
+   """CUPS-Status eines gesendeten Auftrags: noch in der Warteschlange (lpstat -o) oder Drucker gestoppt
+   (lpstat -p) → Hinweis „Drucker meldet …“ bzw. „Auftrag hängt – möglicher Papierstau“. Liefert den Hinweis oder
+   None. / CUPS state of a sent job: still queued or printer stopped → note; returns the note or None."""
+   from . import etiketten_hinweise as EH
+   fn = fn or ausfuehren
+   try:
+      rc, aus = fn(["lpstat", "-o", drucker])
+      haengt = rc == 0 and auftrag in (aus or "").split()
+      rc2, p = fn(["lpstat", "-p", drucker])
+   except Exception:                       # noqa: BLE001 – nur Beobachtung / observation only
+      _plog.debug("cups_pruefen", exc_info=True)
+      return None
+   zeilen = [z.strip() for z in (p or "").splitlines()]
+   gestoppt = rc2 == 0 and bool(zeilen) and bool(re.search(
+      T.kennung(r"\b(disabled|stopped|paused|deaktiviert|angehalten|gestoppt)\b"), zeilen[0], re.I))
+   if not (haengt or gestoppt):
+      return None
+   grund = next((z for z in zeilen[1:] if z), "")
+   frist = int(CUPS_FRIST_S or 0)
+   if gestoppt:
+      k = T.KText("e094h.cups_gestoppt", drucker=drucker, grund=grund or T.KText("e094.unbekannt"))
+   else:
+      k = T.KText("e094h.cups_haengt", drucker=drucker, auftrag=auftrag, sekunden=frist)
+   return EH.anlegen("fehler", k, akkus, drucker, "", "cups", wer, zusammenfassen=True)
+
+
+def _anordnung_hinweise(drucker, paare, daten, kontext):
+   """Hinweise der Anordnung („Reicht nicht ganz herum“ …) je Bauform und Etikett in die Hinweisliste, nur beim
+   Druck ohne Desktop (dort zeigt sie die Vorschau). / layout notes per cell size and label into the note list, only
+   for prints not started on the desktop (the preview shows them there)."""
+   if not kontext or kontext.get("quelle") == "desktop":
+      return
+   from . import etiketten_hinweise as EH
+   gesehen = {}
+   for n, cfg in paare:
+      gesehen.setdefault((cfg.get("bauform"), cfg.get("medium")), (n, cfg, []))[2].append(n)
+   for (_bf, medium), (n, cfg, nrn) in gesehen.items():
+      try:
+         lay = EB.anordnen(n, cfg, (daten or {}).get(n) if daten is not None else None)
+      except Exception:                    # noqa: BLE001
+         continue
+      for x in lay.get("hinweise") or []:
+         h = EH.anlegen("info", T.KText("e094h.anordnung", bauform=cfg.get("bauform") or "", text=x), nrn, drucker,
+                        medium or "", kontext.get("quelle") or "", kontext.get("wer") or "", zusammenfassen=True,
+                        melden=False)
+         kontext.setdefault("ids", []).append(h["id"])
+
+
+def etikett_drucken(nummern, drucker, vorlage=None, kopien=1, start=0, daten=None, ungerade=None, sofort=False,
+                    wechsel=None, rueckfrage=False, quelle="schnittstelle", wer="", hinweis_id=None):
+   """Mac-App 0.9.4 (Schritt 7): wie _etikett_drucken, dazu die zentrale Hinweisliste (etiketten_hinweise): eine
+   Rückfrage (code "rolle_wechseln") wird mit dem wartenden Druck gemerkt und von jeder Oberfläche beantwortbar
+   (Antwort zusätzlich "hinweis_id"); Druckfehler und „Drucker nicht erreichbar“ werden Fehler-Hinweise; ein erneutes
+   Senden mit "wechsel" (oder hinweis_id) schließt die passende Rückfrage. Neue Hinweise: "hinweis_ids".
+   0.9.4 (step 7): like _etikett_drucken plus the central note list: a question is stored with the waiting print and
+   can be answered from any interface ("hinweis_id"); print errors become error notes; resending with "wechsel"
+   closes the matching question. New notes: "hinweis_ids"."""
+   from . import etiketten_hinweise as EH
+   from . import etiketten_verteilen as EV
+   kontext = dict(ids=[], quelle=quelle or "schnittstelle", wer=wer or "")
+   erg = _etikett_drucken(nummern, drucker, vorlage, kopien, start, daten, ungerade, sofort, wechsel, rueckfrage,
+                          kontext)
+   art = erg.pop("_art", None)
+   nrn = [str(n).strip() for n in (nummern or []) if str(n).strip()]
+   try:
+      if erg.get("code") == "rolle_wechseln":
+         h = EH.rueckfrage_anlegen(erg.get("rueckfragen") or [], dict(
+            nummern=nrn, drucker=str(drucker or ""), vorlage=vorlage, kopien=kopien, start=start, ungerade=ungerade,
+            sofort=sofort), kontext["quelle"], kontext["wer"])
+         erg["hinweis_id"] = h["id"]
+         return erg
+      ent = EV.entscheidungen_lesen(wechsel)
+      if ent or hinweis_id:
+         EH.durch_neuversand_erledigt(nrn, ent, hinweis_id, kontext["wer"], kontext["quelle"])
+      if not erg.get("ok") and art:
+         k = T.KText("e094h.nicht_erreichbar" if art == "nicht_erreichbar" else "e094h.druck_fehler",
+                     drucker=str(drucker or ""), akkus=", ".join(nrn), meldung=erg.get("meldung") or "")
+         h = EH.anlegen("fehler", k, nrn, erg.get("_drucker") or str(drucker or ""), "", kontext["quelle"],
+                        kontext["wer"])
+         kontext["ids"].append(h["id"])
+   except Exception:                       # noqa: BLE001 – die Liste darf den Druck nie verhindern / never block
+      _plog.warning("Etiketten-Hinweise", exc_info=True)
+   erg.pop("_drucker", None)
+   if kontext["ids"]:
+      erg["hinweis_ids"] = list(dict.fromkeys(kontext["ids"]))
+   return erg
+
+
+def _etikett_drucken(nummern, drucker, vorlage=None, kopien=1, start=0, daten=None, ungerade=None, sofort=False,
+                     wechsel=None, rueckfrage=False, kontext=None):
    """Etiketten als PDF (ohne Qt) erzeugen und mit lp drucken. Liefert dict(ok, meldung, seiten, auftrag,
    gesammelt). Mac-App 0.7.0: „start“ (angebrochener Bogen) gilt nur für A4-Bögen; auf Rollen mit zwei Etiketten je
    Seite (11353) regelt „ungerade“ (doppelt | sammeln | leer, sonst die Einstellung) die freie Hälfte.
+   Mac-App 0.9.4: Etikettenart je Bauform (etiketten_einstellung), drucker "" oder "auto" = automatisch je
+   Etikettenart auf den Drucker mit dieser Rolle (Aufträge je Drucker aufgeteilt). Paßt die eingelegte Rolle nicht:
+   mit rueckfrage=True Antwort code "rolle_wechseln" + "rueckfragen" (nichts gedruckt), Entscheidungen in "wechsel"
+   ({"Drucker|Rolle": "gewechselt"|"ignorieren"|"abbrechen"} oder Liste); ohne rueckfrage (Druck ohne Bediener) wird
+   passend auf die eingelegte Rolle gedruckt und ein Hinweis gemerkt („hinweise“).
    create labels as PDF (no Qt) and print with lp. 0.7.0: "start" only for A4 sheets; "ungerade" handles the free
    half on rolls with two labels per page. 0.9.2: one page per roll for all cell sizes (entries (number, cfg)),
-   "sofort" prints the collected ones right away, answer with "stand" = [dict(medium, wartend, plaetze)]."""
-   from . import etiketten_pdf
+   "sofort" prints the collected ones right away, answer with "stand" = [dict(medium, wartend, plaetze)].
+   0.9.4: label type per cell size, drucker "" or "auto" = automatic per label type; roll change questions with
+   rueckfrage=True (code "rolle_wechseln"), decisions in "wechsel"; unattended: fit to the loaded roll plus a note."""
+   from . import etiketten_einstellung as ES
+   from . import etiketten_verteilen as EV
    from . import etiketten_wahl as EW
    nummern = [str(n).strip() for n in (nummern or []) if str(n).strip()]
    if not nummern:
       return dict(ok=False, meldung=T.KText("vm093k.da_092"))
    liste = drucker_liste()
-   info = next((d for d in liste if d["name"] == drucker), None)
+   infos = {d["name"]: d for d in liste}
+   automatisch = str(drucker or "").strip() in ("", EV.AUTOMATISCH) and bool(liste)
+   if automatisch:
+      drucker = etikettendrucker_vorwahl(liste) or liste[0]["name"]
+   info = infos.get(drucker)
    if info is None and _ist_windows():
-      return dict(ok=False, meldung=TXT_WIN_UNBEKANNT % (
+      return dict(ok=False, _art="nicht_erreichbar", meldung=TXT_WIN_UNBEKANNT % (
          drucker, ", ".join(d["name"] for d in liste) or TXT_WIN_KEINER))
    if info is None:
-      return dict(ok=False, meldung=T.KText("c_drucken.lpstat_kennt") % (
+      return dict(ok=False, _art="nicht_erreichbar", meldung=T.KText("c_drucken.lpstat_kennt") % (
          drucker, ", ".join(d["name"] for d in liste) or "keinen"))
    kopien = max(1, min(50, int(kopien or 1)))
+   if vorlage:
+      # ausdrücklich genanntes Etikett: wie bisher alles auf diesen Drucker / explicit label: as before
+      paare = [(n, vorlage_fuer(n, info, vorlage)) for n in nummern]
+      erg = _auf_drucker(drucker, paare, kopien, start, daten, ungerade, kontext)
+      return _abschluss([erg], drucker, sofort, [], [])
+   d = ES.laden()
+   eintraege = []
+   for n in nummern:
+      bf = EB.bauform_vorschlag(n) or EB.STANDARD["bauform"]
+      eintraege.append((n, ES.soll(bf, d)[0]))
+   auftraege = EV.plan(eintraege, [x["name"] for x in liste], drucker, automatisch, d,
+                       info_von=lambda p: infos.get(p, {"name": p}))
+   ent = EV.entscheidungen_lesen(wechsel)
+   if rueckfrage:
+      offen = [q for q in (EV.frage(a, d, infos.get(a["drucker"])) for a in auftraege)
+               if q and (q["drucker"], q["soll"]) not in ent]
+      if offen:
+         # nichts drucken, erst fragen (Webseite: dieselbe Frage wie am Mac) / ask first, print nothing
+         return dict(ok=False, code="rolle_wechseln", rueckfragen=offen, seiten=0,
+                     meldung=T.t("e094.rueckfrage_meldung"))
+   ergebnisse, abgebrochen, hinweise = [], [], []
+   for a in auftraege:
+      d = ES.laden()                      # nach „gewechselt“ frisch / fresh after "changed"
+      ai = infos.get(a["drucker"], {"name": a["drucker"]})
+      q = EV.frage(a, d, ai)
+      medium = a["soll"]
+      if q:
+         e = ent.get((q["drucker"], q["soll"]))
+         if e is None:
+            # ohne Bediener: eingelegte Rolle nehmen, Hinweis merken / unattended: use the loaded roll, add a note
+            e = "ignorieren"
+            h = ES.hinweis("e094.hinweis_ignoriert", lambda sp, q=q: dict(
+               soll=EV.medium_name(q["soll"], sp), ist=EV.medium_name(q["ist"], sp), drucker=q["drucker"],
+               akkus=", ".join(q["akkus"])), q["akkus"], q["drucker"], q["soll"],
+               (kontext or {}).get("quelle") or "automatisch", (kontext or {}).get("wer") or "")
+            hinweise.append(h["de" if T.sprache() == "de" else "en"])
+            if kontext is not None:
+               kontext.setdefault("ids", []).append(h["id"])
+         medium = EV.anwenden(a, e, q["ist"], d)
+         if medium is None:
+            abgebrochen += a["nummern"]
+            continue
+         d = ES.laden()
+      paare = []
+      for n in a["nummern"]:
+         base = vorlage_fuer(n, ai, None)
+         paare.append((n, ES.cfg_fuer(base["bauform"], medium or base["medium"], d, basis=base)))
+      ergebnisse.append(_auf_drucker(a["drucker"], paare, kopien, start, daten, ungerade, kontext))
+      if not ergebnisse[-1].get("ok"):
+         break
+   return _abschluss(ergebnisse, drucker, sofort, abgebrochen, hinweise)
+
+
+def _abschluss(ergebnisse, drucker, sofort, abgebrochen, hinweise):
+   """Mac-App 0.9.4: Teilergebnisse je Drucker zur bisherigen Antwort zusammenfassen (Felder wie bis 0.9.3, dazu
+   "drucker_auftraege", "abgebrochen", "hinweise"). / merges the per-printer results into the usual answer."""
+   from . import etiketten_wahl as EW
+   seiten = sum(e.get("seiten", 0) for e in ergebnisse)
+   fehler = next((e for e in ergebnisse if not e.get("ok")), None)
+   if fehler is not None:
+      return dict(ok=False, meldung=fehler["meldung"], seiten=seiten, _art=fehler.get("_art"),
+                  _drucker=fehler.get("drucker"))
+   gedruckt = sum(e["gedruckt"] for e in ergebnisse)
+   gesammelt = [x for e in ergebnisse for x in e["gesammelt"]]
+   stand = [x for e in ergebnisse for x in e["stand"]]
+   auftraege = [x for e in ergebnisse for x in e["auftraege"]]
+   ziele = [e["drucker"] for e in ergebnisse if e["gedruckt"]]
+   if sofort and EW.anzahl():
+      # Mac-App 0.9.2: Drucken sofort erzwingen – Gesammelte mitdrucken (Rest aufgefüllt) / force printing now
+      erg = warteschlange_drucken(drucker, hinweis=False)
+      if not erg.get("ok"):
+         return dict(erg, seiten=seiten + erg.get("seiten", 0), _art="druckfehler")
+      seiten += erg.get("seiten", 0); gedruckt += len(gesammelt); gesammelt = []; stand = []
+   ziel = ", ".join(dict.fromkeys(ziele)) or drucker
+   text = T.KText("c_drucken.gesendet") % (gedruckt, ziel) if gedruckt else T.KText("c_drucken.nichts")
+   offen = [x for x in stand if x["wartend"]]
+   if offen:
+      # „1 von 2 gesammelt – jetzt drucken oder weiter sammeln“ / "1 of 2 collected – print now or keep collecting"
+      text = (text + "; " if gedruckt else "") + "; ".join(
+         T.KText("c_drucken.gesammelt") % (x["wartend"], x["plaetze"]) for x in offen)
+   if abgebrochen:
+      text = T.KText.verbinden([text, T.KText("e094.abgebrochen", akkus=", ".join(abgebrochen))], "; ")
+   for h in hinweise:
+      text = T.KText.verbinden([text, h], "; ")
+   return dict(ok=True, meldung=text, seiten=seiten, auftrag="; ".join(a for a in auftraege if a),
+               gesammelt=len(gesammelt), warteschlange=EW.anzahl(), stand=stand,
+               drucker_auftraege=[dict(drucker=e["drucker"], gedruckt=e["gedruckt"], medien=e["medien"])
+                                  for e in ergebnisse],
+               abgebrochen=abgebrochen, hinweise=hinweise)
+
+
+def _auf_drucker(drucker, paare, kopien, start, daten, ungerade, kontext=None):
+   """Etiketten [(nummer, cfg)] auf EINEN Drucker drucken (bisheriger Kern von etikett_drucken). Liefert dict(ok,
+   meldung, seiten, gedruckt, gesammelt, stand, auftraege, drucker, medien).
+   prints labels [(number, cfg)] on ONE printer (the former core of etikett_drucken)."""
+   from . import etiketten_einstellung as ES
+   from . import etiketten_pdf
+   from . import etiketten_wahl as EW
    # je Vorlage ein Auftrag (Akkus verschiedener Bauform → verschiedene Etikettengrößen)
    # one job per template (different cell sizes → different label sizes)
    # Mac-App 0.9.2: Rollen mit mehreren Etiketten je Seite (11353) nach der Seite gruppieren, nicht nach der ganzen
    # Einstellung – Akkus verschiedener Bauform teilen sich eine Seite (Einträge (nummer, cfg)).
    # 0.9.2: group two-up rolls by page, not by the whole setting – different cell sizes share a page.
    gruppen = {}
-   for n in nummern:
-      cfg = vorlage_fuer(n, info, vorlage)
+   for n, cfg in paare:
       if EW.plaetze(cfg) > 1:
          key = "seite:" + str(cfg.get("medium"))
       else:
@@ -298,6 +546,14 @@ def etikett_drucken(nummern, drucker, vorlage=None, kopien=1, start=0, daten=Non
       g = gruppen.setdefault(key, (cfg, []))
       g[1].append(n if key[:6] != "seite:" else EW._eintrag(n, cfg, g[0]))
    seiten = 0; auftraege = []; gesammelt = []; gedruckt = 0; stand = []
+
+   def fehler(meldung):
+      return dict(ok=False, meldung=meldung, seiten=seiten, drucker=drucker, _art="druckfehler")
+   try:
+      _anordnung_hinweise(drucker, paare, daten, kontext)       # Mac-App 0.9.4 / 0.9.4
+   except Exception:                       # noqa: BLE001
+      _plog.debug("Anordnungshinweise", exc_info=True)
+   akkus = list(dict.fromkeys(str(n) for n, _c in paare))
    for cfg, nrn in gruppen.values():
       kop = kopien
       st = int(start or 0) if EW.ist_bogen(cfg) else 0
@@ -318,7 +574,7 @@ def etikett_drucken(nummern, drucker, vorlage=None, kopien=1, start=0, daten=Non
             # 0.8.9: Windows – raw through the print spooler (winspool, data type RAW)
             ok, aus = win_roh_senden(drucker, etiketten_zpl.zpl(nrn, cfg, daten, kopien=kop).encode("utf-8"))
             if not ok:
-               return dict(ok=False, meldung=TXT_WIN_ROH_FEHLER % (drucker, aus), seiten=seiten)
+               return fehler(TXT_WIN_ROH_FEHLER % (drucker, aus))
             seiten += len(nrn) * kop; auftraege.append(aus)
             continue
          fd, pfad = tempfile.mkstemp(prefix="akku-etikett-", suffix=".zpl")
@@ -327,8 +583,9 @@ def etikett_drucken(nummern, drucker, vorlage=None, kopien=1, start=0, daten=Non
                f.write(etiketten_zpl.zpl(nrn, cfg, daten, kopien=kop))
             rc, aus = ausfuehren(["lp", "-d", drucker, "-t", "Akku-Etiketten", "-o", "raw", pfad])
             if rc != 0:
-               return dict(ok=False, meldung=T.KText("vm093k.da_090") % aus.strip()[:300], seiten=seiten)
+               return fehler(T.KText("vm093k.da_090") % aus.strip()[:300])
             seiten += len(nrn) * kop; auftraege.append(aus.strip())
+            _lp_gesendet(drucker, aus, akkus, kontext)
          finally:
             try:
                os.unlink(pfad)
@@ -339,7 +596,7 @@ def etikett_drucken(nummern, drucker, vorlage=None, kopien=1, start=0, daten=Non
          # Mac-App 0.8.9: Windows – direkt mit QPrinter zeichnen / Windows – draw directly with QPrinter
          erg = win_etiketten_drucken(nrn, drucker, cfg, st, kop, False, daten)
          if not erg["ok"]:
-            return dict(ok=False, meldung=erg["meldung"], seiten=seiten)
+            return fehler(erg["meldung"])
          seiten += erg["seiten"]
          continue
       roh, n, ppd = etiketten_pdf.pdf_bytes(nrn, cfg, st, kop, False, daten)
@@ -348,38 +605,52 @@ def etikett_drucken(nummern, drucker, vorlage=None, kopien=1, start=0, daten=Non
       try:
          with os.fdopen(fd, "wb") as f:
             f.write(roh)
-         rc, aus = ausfuehren(lp_befehl(drucker, cfg, ppd, pfad))
+         rc, aus = ausfuehren(lp_befehl(drucker, cfg, ppd, pfad, fach=ES.fach(drucker, cfg.get("medium"))))
          if rc != 0:
-            return dict(ok=False, meldung=T.KText("vm093k.da_090") % aus.strip()[:300], seiten=seiten)
+            return fehler(T.KText("vm093k.da_090") % aus.strip()[:300])
          auftraege.append(aus.strip())
+         _lp_gesendet(drucker, aus, akkus, kontext)
       finally:
          try:
             os.unlink(pfad)
          except OSError:
             pass
-   if sofort and EW.anzahl():
-      # Mac-App 0.9.2: Drucken sofort erzwingen – Gesammelte mitdrucken (Rest aufgefüllt) / force printing now
-      erg = warteschlange_drucken(drucker)
-      if not erg.get("ok"):
-         return dict(erg, seiten=seiten + erg.get("seiten", 0))
-      seiten += erg.get("seiten", 0); gedruckt += len(gesammelt); gesammelt = []; stand = []
-   text = T.KText("c_drucken.gesendet") % (gedruckt, drucker) if gedruckt else T.KText("c_drucken.nichts")
-   offen = [x for x in stand if x["wartend"]]
-   if offen:
-      # „1 von 2 gesammelt – jetzt drucken oder weiter sammeln“ / "1 of 2 collected – print now or keep collecting"
-      text = (text + "; " if gedruckt else "") + "; ".join(
-         T.KText("c_drucken.gesammelt") % (x["wartend"], x["plaetze"]) for x in offen)
-   return dict(ok=True, meldung=text, seiten=seiten, auftrag="; ".join(a for a in auftraege if a),
-               gesammelt=len(gesammelt), warteschlange=EW.anzahl(), stand=stand)
+   return dict(ok=True, seiten=seiten, gedruckt=gedruckt, gesammelt=gesammelt, stand=stand, auftraege=auftraege,
+               drucker=drucker, medien=sorted({str(c.get("medium")) for c, _n in gruppen.values()}))
 
 
-def warteschlange_drucken(drucker):
+def warteschlange_drucken(drucker, quelle="schnittstelle", wer="", hinweis=True, bediener=False):
+   """Mac-App 0.9.4 (Schritt 7): wie _warteschlange_drucken; ein Fehler wird zusätzlich ein Hinweis der zentralen
+   Liste (bediener=True: am Desktop schon gezeigt → gleich erledigt). hinweis=False: ohne (innerer Aufruf).
+   0.9.4 (step 7): like _warteschlange_drucken; an error also becomes a note (bediener=True: already shown on the
+   desktop → done at once). hinweis=False: none (inner call)."""
+   erg = _warteschlange_drucken(drucker, dict(quelle=quelle, wer=wer))
+   if not erg.get("ok") and hinweis:
+      try:
+         from . import etiketten_hinweise as EH
+         h = EH.anlegen("fehler", T.KText("e094h.warteschlange_fehler", drucker=str(drucker or ""),
+                                          meldung=erg.get("meldung") or ""), (), str(drucker or ""), "", quelle, wer,
+                        erledigt=EH.QUITTUNG if bediener else None)
+         erg["hinweis_ids"] = [h["id"]]
+      except Exception:                    # noqa: BLE001
+         _plog.warning("Etiketten-Hinweise", exc_info=True)
+   return erg
+
+
+def _warteschlange_drucken(drucker, kontext=None):
    """Mac-App 0.7.0: gesammelte Etiketten jetzt drucken (ungerader Rest mit einem zweiten Etikett aufgefüllt).
    Bei einem Fehler kommen sie zurück in die Warteschlange. Liefert dict(ok, meldung, seiten).
    print the collected labels now; on error they go back into the queue."""
+   from . import etiketten_einstellung as ES
    from . import etiketten_pdf
    from . import etiketten_wahl as EW
-   if drucker not in [d["name"] for d in drucker_liste()]:
+   liste = drucker_liste()
+   namen = [d["name"] for d in liste]
+   # Mac-App 0.9.4: "auto" bzw. "" = je Rolle der Drucker, in dem sie liegt / per roll the printer holding it
+   automatisch = str(drucker or "").strip() in ("", "auto") and bool(namen)
+   if automatisch:
+      drucker = etikettendrucker_vorwahl(liste) or namen[0]
+   if drucker not in namen:
       return dict(ok=False, meldung=T.KText("vm093k.da_089") % drucker)
    gruppen = EW.entnehmen()
    if not gruppen:
@@ -387,9 +658,12 @@ def warteschlange_drucken(drucker):
    seiten = 0; offen = list(gruppen)
    for g in gruppen:
       cfg, druck, _orig = g
+      ziel = drucker
+      if automatisch:
+         ziel = next((p for p in namen if cfg.get("medium") in ES.eingelegt(p)), drucker)
       if _ist_windows():
          # Mac-App 0.8.9: Windows – direkt mit QPrinter / Windows – directly with QPrinter
-         erg = win_etiketten_drucken(druck, drucker, cfg, 0, 1, False, None)
+         erg = win_etiketten_drucken(druck, ziel, cfg, 0, 1, False, None)
          if not erg["ok"]:
             EW.zurueckstellen(offen)
             return dict(ok=False, meldung=erg["meldung"], seiten=seiten)
@@ -400,7 +674,7 @@ def warteschlange_drucken(drucker):
       try:
          with os.fdopen(fd, "wb") as f:
             f.write(roh)
-         rc, aus = ausfuehren(lp_befehl(drucker, cfg, ppd, pfad))
+         rc, aus = ausfuehren(lp_befehl(ziel, cfg, ppd, pfad, fach=ES.fach(ziel, cfg.get("medium"))))
       finally:
          try:
             os.unlink(pfad)
@@ -409,6 +683,7 @@ def warteschlange_drucken(drucker):
       if rc != 0:
          EW.zurueckstellen(offen)
          return dict(ok=False, meldung=T.KText("vm093k.da_090") % aus.strip()[:300], seiten=seiten)
+      _lp_gesendet(ziel, aus, [str(x) for x in druck if isinstance(x, str)], kontext)
       seiten += n; offen.remove(g)
    return dict(ok=True, meldung=T.KText("vm093k.da_094") % seiten, seiten=seiten)
 

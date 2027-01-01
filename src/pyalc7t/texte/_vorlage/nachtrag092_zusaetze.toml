@@ -208,7 +208,7 @@ titel = "Practical test"
 reiter = "5. Practical test"
 # DE: Der Praxistest prüft Schritt für Schritt, ob das Programm Vorgänge am echten Gerät richtig startet, erkennt und beendet. Jeder Schritt startet einen kurzen Vorgang mit kleinem Strom und prüft die Rückmeldung des Geräts: Programm, Status und Strom. Jeder Schritt läßt sich überspringen.
 erklaerung = "The practical test checks step by step whether the program starts, recognises and ends processes on the real device correctly. Each step starts a short process with a small current and checks the device's response: program, status and current. Every step can be skipped."
-# DE: Schreiben ist für diesen Treiber gesperrt. Der Praxistest beobachtet deshalb nur: Sie starten und beenden die Vorgänge am Ladegerät selbst, das Programm prüft, ob es sie richtig erkennt.
+# DE: Schreiben ist für diesen Treiber gesperrt. Der Praxistest beobachtet deshalb nur: Die Vorgänge werden am Ladegerät von Hand gestartet und beendet, das Programm prüft, ob es sie richtig erkennt.
 erklaerung_gesperrt = "Writing is locked for this driver. The practical test therefore only observes: you start and end the processes at the charger yourself, the program checks whether it recognises them correctly."
 # DE: Ja, ein passender Akku steckt im gewählten Kanal, und ich bleibe beim Gerät.
 bestaetigen = "Yes, a suitable battery is in the chosen channel, and I stay with the device."

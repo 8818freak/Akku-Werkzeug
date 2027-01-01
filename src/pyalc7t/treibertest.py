@@ -46,6 +46,15 @@ class Mitschnitt(object):
    """Hängt sich zwischen Treiber und Schnittstelle und zeichnet jeden Lese-/Schreibvorgang auf.
    sits between driver and port and records every read/write."""
 
+   # Mac-App 0.9.4: höchstens so viele Einträge (älteste fallen weg); Bericht und Reiter zeigen ohnehin nur die letzten
+   # 0.9.4: at most this many entries (the oldest are dropped); report and tab only show the last ones anyway
+   MAX_EINTRAEGE = 20000
+   # eigene Attribute; alle anderen gehen beim Setzen an die innere Schnittstelle (VM-Test 0.9.4-2 B3: alcrs232 setzt
+   # tx/rx für Datenmonitor und Rohdaten-Log – auf der Hülle blieben sie leer)
+   # own attributes; all others are set on the inner port (VM test B3: alcrs232 sets tx/rx for the data monitor and
+   # the raw log – on the wrapper they stayed empty)
+   _EIGEN = ("ser", "eintraege", "marke")
+
    def __init__(self, ser):
       """Umhüllt die echte Schnittstelle „ser“; Einträge sind (zeit, "tx"/"rx", bytes).
       Wraps the real port "ser"; entries are (time, "tx"/"rx", bytes)."""
@@ -53,8 +62,22 @@ class Mitschnitt(object):
       self.eintraege = []          # (zeit, "tx"/"rx", bytes)
       self.marke = 0
 
+   def __setattr__(self, name, wert):
+      if name in Mitschnitt._EIGEN:
+         object.__setattr__(self, name, wert)
+      else:
+         setattr(self.ser, name, wert)
+
+   def _dazu(self, eintrag):
+      """Eintrag anhängen, Liste begrenzen (Marke rückt mit). / append an entry, limit the list (mark follows)."""
+      self.eintraege.append(eintrag)
+      zuviel = len(self.eintraege) - self.MAX_EINTRAEGE
+      if zuviel > 0:
+         del self.eintraege[:zuviel]
+         self.marke = max(0, self.marke - zuviel)
+
    def write(self, b):
-      self.eintraege.append((time.time(), "tx", bytes(b)))
+      self._dazu((time.time(), "tx", bytes(b)))
       return self.ser.write(b)
 
    def read(self, n=1):
@@ -66,17 +89,17 @@ class Mitschnitt(object):
             z, _, alt = self.eintraege[-1]
             self.eintraege[-1] = (z, "rx", alt + bytes(r))
          else:
-            self.eintraege.append((time.time(), "rx", bytes(r)))
+            self._dazu((time.time(), "rx", bytes(r)))
       return r
 
    def austausch(self, rahmen, befehl, antwort=True, *rest):
       """Mac-App 0.5.0: zeichnet einen Austausch der Rahmen-Transporte auf (SkyRC MC3000, USB-HID/BLE).
       Records one exchange of the frame transports."""
       for r in (rahmen if isinstance(rahmen, (list, tuple)) else [rahmen]):
-         self.eintraege.append((time.time(), "tx", bytes(r)))
+         self._dazu((time.time(), "tx", bytes(r)))
       a = self.ser.austausch(rahmen, befehl, antwort, *rest)
       if a:
-         self.eintraege.append((time.time(), "rx", bytes(a)))
+         self._dazu((time.time(), "rx", bytes(a)))
       return a
 
    def __getattr__(self, name):

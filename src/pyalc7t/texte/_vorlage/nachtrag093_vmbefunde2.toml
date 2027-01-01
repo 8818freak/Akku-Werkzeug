@@ -94,8 +94,10 @@ angeschlossen = "Connected: %s"
 meldet_sich = "reports as “%s”"
 # DE: , Firmware %s
 firmware = ", firmware %s"
-# DE: Treiber %s · %d Kanal/Kanäle
-treiber_kanaele = "Driver %s · %d channel(s)"
+# DE: Treiber %s · %d Kanal
+treiber_kanaele_eins = "Driver %s · %d channel"
+# DE: Treiber %s · %d Kanäle
+treiber_kanaele_mehr = "Driver %s · %d channels"
 # DE:  · Anschluß %s
 anschluss = " · port %s"
 # DE: Dieser Befehl ist bisher nur aus %s bekannt und am Gerät noch nicht bestätigt.

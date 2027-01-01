@@ -239,8 +239,14 @@ class Geraet(QtCore.QObject):
       from . import texte as _T
       b = getattr(self.commobject, "b", None) or getattr(self.info, "beschreibung", None)
       h = _FW.hinweis(b, self.version, _T.sprache())
+      # Mac-App 0.9.4 (nach der Testfassung): Warnhinweis, wenn die gemeldete Firmware nicht in „abgedeckt“ des
+      # Treibers liegt – nur ein Hinweis, nichts wird gesperrt. / warning if the reported firmware is not covered by
+      # the driver – notice only, nothing is blocked.
+      ab = _FW.abdeckung(b, self.version, _T.sprache())
+      warn = ("<br><span style='color:#c60'><b>%s:</b> %s</span>" % (
+         _html.escape(_T.t("c_fmt094.fw_titel")), _html.escape(ab["text"]))) if ab else ""
       if not h:
-         return ""
+         return warn
       e_ = _html.escape
       z = [e_(h["text"])]
       if h["art"] != "neuer":
@@ -262,7 +268,7 @@ class Geraet(QtCore.QObject):
          z.append("%s: %s" % (e_(_T.t("firmware_hinweis.warnungen")), " · ".join(e_(x) for x in h["warnungen"])))
       if h.get("rat"):
          z.append(e_(h["rat"]))
-      return "<br><span style='color:#36c'><b>%s:</b> %s</span>" % (e_(_T.t("firmware_hinweis.titel")), "<br>".join(z))
+      return "<br><span style='color:#36c'><b>%s:</b> %s</span>" % (e_(_T.t("firmware_hinweis.titel")), "<br>".join(z)) + warn
 
    def version_anzeige(self):
       """Mac-App 0.9.3: Firmware/Seriennummer des Geräts für Kopf und Statuszeile in der Programmsprache

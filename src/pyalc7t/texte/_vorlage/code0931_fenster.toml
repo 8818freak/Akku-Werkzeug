@@ -60,7 +60,7 @@ fehler_2 = "Error"
 kanalkonfiguration_kann_gespeichert = "Channel configuration cannot be saved."
 # DE: Kanalkonfiguration kann nicht in JSON umgewandelt werden.
 kanalkonfiguration_kann_json_umgewandelt = "Channel configuration cannot be converted to JSON."
-# DE: Möchten Sie folgende Datei überschfreiben: 
+# DE: Folgende Datei überschreiben: 
 moechten_folgende_datei_ueberschfreiben = "Do you want to overwrite the following file: "
 # DE: Warnung
 warnung = "Warning"

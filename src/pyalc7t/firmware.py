@@ -24,6 +24,16 @@
 #      name, name_en, url (Herstellerquelle), archiv (Wayback-Schnappschuß), erreichbar (true/false), geprueft (Datum)
 #   [[firmware.fassungen]]  fassung, auch = ["1.5"], datum, quelle, aenderungen, aenderungen_en
 #   [[firmware.varianten]]  kennbuchstaben = ["i"], dazu Felder, die für diese Ausführung abweichen
+#   Mac-App 0.9.4 (nach der Testfassung, Format mit dem Zwilling abgestimmt, Nr. 167):
+#   bekannt = [{ version, datum, neu, neu_en, quelle }]   alle uns bekannten Stände mit Beleg (Anzeige Geräteinfo)
+#   abgedeckt = "nach Unterlagen 2.01 bis 2.08"           Stände, die der Treiber abdeckt (Text mit Versionsnummern;
+#                                                          „A bis B“ / „A–B“ = Bereich), abgedeckt_en wahlweise
+#   geprueft = ["1.6"]                                     am echten Gerät geprüfte Stände (wie treiber_geprueft)
+#   Meldet das Gerät eine Firmware außerhalb von „abgedeckt“, zeigt das Programm einen Warnhinweis (abdeckung());
+#   es sperrt nichts.
+#   0.9.4 (after the test build): known versions with evidence, the versions the driver covers (text with version
+#   numbers, "A bis B" = range) and versions checked on a real device. A reported firmware outside "abgedeckt" gives a
+#   warning notice (abdeckung()); nothing is blocked.
 #
 # Der Abschnitt zählt NICHT zur Treiber-Prüfsumme (sammlungen._kanonisch): er ändert nichts an dem, was das Programm
 # an das Gerät schickt, und neue Firmware-Daten dürfen Freigaben nicht ungültig machen.
@@ -188,7 +198,7 @@ def hinweis(b, gemeldete_fw, sprache="de"):
    update = fw.get("update_moeglich", True) is not False
    f = _fassung(fw, neueste)
    aend = _x(f, "aenderungen", sp) or _t("aenderungen_unbekannt", sp)
-   geprueft = neueste in (fw.get("treiber_geprueft") or [])
+   geprueft = neueste in geprueft_liste(fw)
    if geprueft:
       ttext = _t("treiber_geprueft", sp, fw=neueste)
    elif neueste in (fw.get("treiber_unterlagen") or []):
@@ -278,3 +288,86 @@ def zeilen(h):
    if h.get("rat"):
       z.append(h["rat"])
    return [x for x in z if x]
+
+
+# =========================================================================== Mac-App 0.9.4: Abdeckung / coverage
+_BIS = re.compile(r"\s*(bis|–|—|-|to)\s*")
+
+
+def geprueft_liste(fw):
+   """Am echten Gerät geprüfte Stände: treiber_geprueft (0.9.2) und geprueft (0.9.4) zusammen.
+   versions checked on a real device: treiber_geprueft (0.9.2) and geprueft (0.9.4) together."""
+   erg = []
+   for v in list(fw.get("treiber_geprueft") or []) + list(fw.get("geprueft") or []):
+      if v not in erg:
+         erg.append(v)
+   return erg
+
+
+def abgedeckt_bereiche(fw):
+   """Bereiche [(von, bis)] aus „abgedeckt“: Versionsnummern im Text, „A bis B“ / „A–B“ als Bereich, sonst einzeln.
+   ranges [(from, to)] from "abgedeckt": version numbers in the text, "A bis B" / "A–B" as a range, else single."""
+   ab = fw.get("abgedeckt")
+   texte_ = [ab] if isinstance(ab, str) else [x for x in ab or [] if isinstance(x, str)] if isinstance(ab, list) else []
+   erg = []
+   for s in texte_:
+      treffer = list(_ZAHL.finditer(s))
+      i = 0
+      while i < len(treffer):
+         a = treffer[i]
+         if i + 1 < len(treffer) and _BIS.fullmatch(s[a.end():treffer[i + 1].start()]):
+            erg.append((a.group(0), treffer[i + 1].group(0)))
+            i += 2
+         else:
+            erg.append((a.group(0), a.group(0)))
+            i += 1
+   return erg
+
+
+def abgedeckt(b, gemeldete_fw):
+   """True (liegt in „abgedeckt“), False (sicher außerhalb), None (keine Angabe, keine Versionsnummer oder nicht
+   eindeutig vergleichbar). / True (covered), False (clearly outside), None (no data or not clearly comparable)."""
+   kb, v = zerlegen(gemeldete_fw)
+   fw = daten(b, kb)
+   bereiche = abgedeckt_bereiche(fw) if fw else []
+   if not v or not bereiche:
+      return None
+   v = _norm(fw, v)
+   unklar = False
+   for von, bis in bereiche:
+      c1, c2 = vergleichen(v, _norm(fw, von)), vergleichen(v, _norm(fw, bis))
+      if c1 in (0, 1) and c2 in (-1, 0):
+         return True
+      if c1 is None or c2 is None:
+         unklar = True
+   return None if unklar else False
+
+
+def abdeckung(b, gemeldete_fw, sprache="de"):
+   """Warnhinweis, wenn die gemeldete Firmware nicht in „abgedeckt“ liegt: dict(art „nicht_abgedeckt“|„unklar“,
+   gemeldet, abgedeckt, text) oder None. Nur ein Hinweis – das Programm sperrt nichts.
+   warning notice if the reported firmware is not covered, or None. Notice only – nothing is blocked."""
+   sp = _sp(sprache)
+   kb, v = zerlegen(gemeldete_fw)
+   fw = daten(b, kb)
+   if not v or not fw or fw.get("abgedeckt") is None:
+      return None
+   r = abgedeckt(b, gemeldete_fw)
+   if r is True:
+      return None
+   ab = fw.get("abgedeckt_en") if sp == "en" and fw.get("abgedeckt_en") else fw.get("abgedeckt")
+   ab = "; ".join(ab) if isinstance(ab, list) else str(ab or "")
+   if r is None and not abgedeckt_bereiche(fw):
+      return None
+   art = "nicht_abgedeckt" if r is False else "unklar"
+   from . import texte
+   return dict(art=art, gemeldet=v, abgedeckt=ab, text=texte.t("c_fmt094.fw_" + art, sp, fw=v, abgedeckt=ab))
+
+
+def abdeckung_fuer(treiber_schluessel, gemeldete_fw, sprache="de"):
+   """Wie abdeckung(), aber mit dem Treiberschlüssel (für die API). / like abdeckung(), by driver key."""
+   try:
+      return abdeckung(_beschreibung(treiber_schluessel), gemeldete_fw, sprache)
+   except Exception:
+      _plog.debug("abdeckung_fuer: Firmware-Abdeckung", exc_info=True)
+      return None

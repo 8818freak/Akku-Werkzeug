@@ -1,0 +1,96 @@
+# =============================================================================================
+#  Gerätebeschreibung OHNE Protokoll (ab 0.9.4) / device description WITHOUT protocol – ELV ALM 7003
+#  Quelle: Bedienungsanleitung ALM 7003. Aus der Anleitung, nicht am Gerät geprüft. Seiten = PDF-Seiten.
+#  0.9.4: device description WITHOUT protocol – draft from the manual/article, not checked on the device;
+#  manual entry only. Adopted unchanged except where marked „Mac-App 0.9.4“.
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "alm7003"
+reihenfolge = 263   # Mac-App 0.9.4: Entwurf 243, +20 (240 = XTAR VC8)
+name = "ALM 7003"
+hersteller = "ELV"
+protokoll = "keine"
+getestet = false
+quelle = "Bedienungsanleitung ALM 7003"
+hinweis = "Nur Handeingabe. Strom 1 bis 999 mA, Nennkapazität 0,01 bis 99,9 Ah, bis 12 Zellen. Mit der Taste Anzeige zwischen Spannung, Strom und Kapazität umschalten."
+hinweis_en = "Manual entry only. Current 1 to 999 mA, nominal capacity 0.01 to 99.9 Ah, up to 12 cells. Use the Anzeige key to switch between voltage, current and capacity."
+
+[kanaele]
+anzahl = 1
+grenzen = [
+  { kanal = 1, i_laden = 0.999, i_entladen = 0.999 },
+]
+
+[[akkutypen]]
+name = "NC"
+app = "nicd"
+[[akkutypen]]
+name = "NiMH"
+app = "nimh"
+
+[[programme]]
+app = "laden"
+name = "Laden"
+geraetename = "Laden"
+beschreibung = "Lädt, danach Impuls-Erhaltungsladung. Kapazität mit der Taste Anzeige abrufen."
+beschreibung_en = "Charges, then pulse trickle charge. Read the capacity with the Anzeige key."
+endwert = "geladen"
+quelle = "Bedienungsanleitung ALM 7003, S. 4–5"
+
+[[programme]]
+app = "entladen"
+name = "Entladen"
+geraetename = "Entladen"
+beschreibung = "Entlädt bis zur Entladeschlußspannung und zählt die entnommene Kapazität."
+beschreibung_en = "Discharges to the end voltage and adds up the discharged capacity."
+endwert = "entladen"
+quelle = "Bedienungsanleitung ALM 7003, S. 4"
+
+# Endwert bewußt offen: Die Anleitung sagt nicht, welche Menge am Ende in der Anzeige steht.
+[[programme]]
+app = "entladen_laden"
+name = "Entladen/Laden"
+geraetename = "Entladen/Laden"
+beschreibung = "Entlädt, lädt dann voll."
+beschreibung_en = "Discharges, then charges."
+quelle = "Bedienungsanleitung ALM 7003, S. 4"
+
+[[programme]]
+app = "test"
+name = "Testen"
+geraetename = "Testen"
+beschreibung = "Lädt, entlädt mit Messung, lädt wieder voll. Ergebnis ist die beim Entladen ermittelte Kapazität."
+beschreibung_en = "Charges, discharges while measuring, charges again. The result is the capacity found when discharging."
+endwert = "entladen"
+quelle = "Bedienungsanleitung ALM 7003, S. 4"
+
+# Endwert bewußt offen, wie oben.
+[[programme]]
+app = "zyklisch"
+name = "Regenerieren (Zyklen)"
+geraetename = "Regenerieren (Zyklen)"
+beschreibung = "Wiederholt Laden und Entladen, bis die Kapazität um weniger als 0,01 Ah steigt."
+beschreibung_en = "Repeats charging and discharging until the capacity rises by less than 0.01 Ah."
+quelle = "Bedienungsanleitung ALM 7003, S. 4"
+
+[[funktionen]]
+schluessel = "kapazitaet_anzeigen"
+geraetename = "Abgespeicherte Entladekapazitäten"
+endwert = "entladen"
+ergebnisse = ["mah"]   # bis zu 3 frühere Werte
+quelle = "Bedienungsanleitung ALM 7003, S. 5"
+tasten = [
+  { taste = "anzeige", anzeige = "gedrückt halten, bis LED „Nennkapazität“ blinkt" },
+  { taste = "eingabe", anzeige = "nächste gespeicherte Kapazität" },
+]
+
+[merkmale]
+# Mac-App 0.9.4: „unbekannt“ statt „nein“ – die technischen Daten nennen keine Schnittstelle, verneinen sie aber nicht.
+# 0.9.4: "unknown" instead of "no" – the technical data name no interface but do not deny one.
+pc_schnittstelle = { wert = "unbekannt", quelle = "Bedienungsanleitung ALM 7003, S. 5: technische Daten ohne Schnittstelle (nicht ausdrücklich verneint)" }
+anbindung = "keine"
+# In der Anleitung keine Aussage gefunden:
+verpolschutz = "unbekannt"
+temperaturfuehler = "unbekannt"

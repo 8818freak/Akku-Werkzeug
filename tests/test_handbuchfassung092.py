@@ -25,6 +25,20 @@ class HandbuchFassung(unittest.TestCase):
       self.assertEqual(len(hf.handbuecher(src)), 8)
       self.assertEqual(hf.abweichungen(src, hf.programmfassung(src)), [])
 
+   def test_kurzbeschreibung_aktuell(self):
+      """Mac-App 0.9.4: Kurzbeschreibung DE/EN trägt Fassung und Stand wie die Handbücher.
+      0.9.4: the short description DE/EN carries version and date like the manuals."""
+      src = os.path.join(P, "src")
+      kb = hf.weitere(src)
+      self.assertEqual([os.path.basename(p) for p in kb], ["kurzbeschreibung.de.html", "kurzbeschreibung.en.html"])
+      for p in kb:
+         with open(p, encoding="utf-8") as f:
+            t = f.read()
+         self.assertTrue(hf.SPAN.search(t), p)
+         self.assertTrue(hf.STAND.search(t), p)
+      self.assertEqual(hf.abweichungen(src, hf.programmfassung(src)), [])
+      self.assertEqual(hf.stand_fehler(src), [])
+
    def test_setzen_in_kopie(self):
       """Setzen ändert nur die Stellen, Prüfen erkennt Abweichung. / setting changes only the spots; check detects."""
       tmp = tempfile.mkdtemp()

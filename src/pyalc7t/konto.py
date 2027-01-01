@@ -221,6 +221,8 @@ class PasswortRegel(ValueError):
    0.9.3: password violates the policy. hart=True → refused (with reason); hart=False → only a warning, retry with
    trotzdem=True. str() is the German text; text(sprache) for other languages."""
    def __init__(self, kennungen, richtlinie, hart):
+      """Merkt Gründe, Richtlinie und Härte; Ausnahmetext ist der deutsche Text.
+      stores reasons, policy and hardness; the exception text is the German text."""
       self.kennungen = list(kennungen)
       self.richtlinie = richtlinie_normal(richtlinie)
       self.hart = bool(hart)
@@ -228,6 +230,8 @@ class PasswortRegel(ValueError):
       super().__init__(self.text("de"))
 
    def text(self, sprache="de"):
+      """Meldung in der Sprache: abgelehnt (hart) oder Warnung, mit Gründen und Regeln.
+      message in the language: refused (hard) or warning, with reasons and rules."""
       g = gruende_text(self.kennungen, self.richtlinie, sprache)
       if self.hart:
          return _t("pw.abgelehnt", sprache, gruende=g, regeln=regeln_text(self.richtlinie, sprache))
@@ -750,6 +754,8 @@ class AppAnmeldung(object):
       self.konto = konto
 
    def stand(self):
+      """Stand für den HTTP-Dienst: Passwort gesetzt, Einrichtung fertig, Version, Desktop mit Anmeldung.
+      state for the HTTP service: password set, setup done, version, desktop with sign-in."""
       from .alccore import MAC_VERSION
       return dict(passwort_gesetzt=self.konto.hat_passwort(), fertig=True, version=MAC_VERSION, desktop=True,
                   benutzeranmeldung=True)

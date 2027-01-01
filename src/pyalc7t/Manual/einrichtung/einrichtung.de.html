@@ -41,7 +41,7 @@ img { max-width: 100%; height: auto; }
 <p class="kopf"><img src="../gemeinsam/kopf.png" alt="" style="height:22mm;width:auto"></p>
 <h1>Mathias Akku-Werkzeug</h1>
 <p style="margin-top:-8px;color:#555">Handbuch „Einrichtung und Verwaltung“ · für macOS, Windows, Linux, Raspberry Pi und Android</p>
-<p>Fassung <span class="fassung">0.9.3.1</span> · Stand: 29.12.2026<br>
+<p>Fassung <span class="fassung">0.9.4</span> · Stand: <span class="stand">31.12.2026</span><br>
 Lizenz: GNU General Public License, Version 2 oder später (GPL v2+), wie das Original. Das Programm ist aus pyALC7T von Joachim Siebold hervorgegangen, das auf ALC7t von Frank Steinberg beruht (<a href="#dank">Dank und Ursprung</a>). Es gibt keine Gewährleistung.</p>
 <p class="download" style="font-size:12pt;margin:6pt 0;padding:4pt 8pt;background:#eef5ec;border-left:4px solid #3a8a3a"><b>Herunterladen:</b> <a href="https://github.com/8818freak/Akku-Werkzeug/releases">github.com/8818freak/Akku-Werkzeug/releases</a></p>
 
@@ -71,6 +71,7 @@ Lizenz: GNU General Public License, Version 2 oder später (GPL v2+), wie das Or
   <li><a href="#pi-assistent">Einrichtungsassistent im Browser</a></li>
   <li><a href="#pi-netzdienste">Abgeschaltete Netzdienste</a></li>
   <li><a href="#pi-schalter">Schalter: SD-Karte schonen, Netzablage, Hotspot, Drucker, USV</a></li>
+  <li><a href="#pi-versorgung">Stromversorgung und USB-Laufwerke</a></li>
   </ol></li>
 <li><a href="#android">Android-App</a></li>
 <li><a href="#anschluss">Ladegeräte anschließen und Gerätesuche</a>
@@ -208,7 +209,7 @@ geprüft ist, steht in der <a href="../bedienung/bedienung.de.html#pruefstand">�
 </ul>
 
 <h3 id="pruefstand">1.4 Was auf echter Hardware geprüft ist</h3>
-<p>Fassung <span class="fassung">0.9.3.1</span> ist eine Beta. Viele Teile sind nur nachgestellt geprüft (Emulator, Attrappen, VM). Ehrlich aufgelistet (der Prüfstand je Ladegerät steht in der <a href="../bedienung/bedienung.de.html#pruefstand">Bedienungsanleitung</a> und ausführlich in <a href="../schnittstellen/schnittstellen.de.html#geraete">Schnittstellen und Treiber</a>):</p>
+<p>Fassung <span class="fassung">0.9.4</span> ist eine Beta. Viele Teile sind nur nachgestellt geprüft (Emulator, Attrappen, VM). Ehrlich aufgelistet (der Prüfstand je Ladegerät steht in der <a href="../bedienung/bedienung.de.html#pruefstand">Bedienungsanleitung</a> und ausführlich in <a href="../schnittstellen/schnittstellen.de.html#geraete">Schnittstellen und Treiber</a>):</p>
 <table class="t">
 <tr><th>Teil</th><th>Stand</th></tr>
 <tr><td>Programm am Mac mit ALC 7000 Expert</td><td>im Alltag benutzt</td></tr>
@@ -418,6 +419,13 @@ sudo systemctl enable --now apt-daily.timer apt-daily-upgrade.timer</code></pre>
 <p>Das Fehlerprotokoll des Dienstes folgt den Daten: bei USB-Ablage auf das Laufwerk (<code>/var/lib/akkuwerkzeug/ablage/protokoll</code>), bei SD-Schonung, RAM-Puffer oder Netzablage ins RAM (<code>/run/akkuwerkzeug/protokoll</code>; bei SMB/NFS beim Abgleich mit auf das Netzlaufwerk gesichert, sonst nach einem Neustart weg; arbeitet der Dienst bei SMB/NFS ohne RAM-Puffer direkt auf dem Netzlaufwerk, liegt es dort unter <code>protokoll</code>). <code>akkuwerkzeug-dienst --orte</code> zeigt den Ort.</p>
 <p><b>Stromausfall:</b> Die Ladegeräte laufen selbständig weiter. Ohne USV geht mit RAM-Puffer höchstens das letzte Schreibintervall verloren (Vorgabe 5 Minuten). Nach dem Neustart setzt der Dienst laufende Aufzeichnungen fort. Für den Dauerbetrieb empfohlen: Daten auf Netzablage oder USB-SSD, SD-Karte schonen, USV-Aufsatz.</p>
 <div class="ungeprueft"><b>Ungeprüft:</b> Diese Schalter sind nur auf Syntax geprüft, nicht auf echter Hardware.</div>
+
+<h3 id="pi-versorgung">3.6 Stromversorgung und USB-Laufwerke (seit 0.9.4)</h3>
+<p><b>Stromversorgung:</b> Auf dem Raspberry Pi zeigt die Startseite der Webseite eine Kachel „Raspberry Pi: Stromversorgung“ (im Desktop-Programm auf dem Pi rechts in der Statuszeile): SoC-Temperatur und die Meldungen der Pi-Firmware (<code>vcgencmd get_throttled</code>, ersatzweise <code>/sys/devices/platform/soc/soc:firmware/get_throttled</code> oder der hwmon-Fühler <code>rpi_volt</code>) – Unterspannung, Takt gedeckelt, gedrosselt, Temperaturgrenze, jeweils <i>jetzt</i> und <i>seit Start</i>. Gelesen wird höchstens alle 30 Sekunden. Bei Unterspannung erscheint rot: „Netzteil/PoE-Versorgung zu schwach – USB-Geräte und Ladegeräte-Verbindung können ausfallen.“ Abhilfe: stärkeres Netzteil bzw. PoE-Adapter mit genug Leistung, USB-Hub mit eigenem Netzteil. Jeder Wechsel (Unterspannung kommt oder geht, Drosselung ändert sich) steht einmal im Programmprotokoll; Unterspannung kommt zusätzlich als Mitteilung der Art „System“ (geht immer auch an Verwalter). Auf Mac, Windows und Linux ohne Pi gibt es weder Kachel noch Anzeige.</p>
+<p><b>USB-Laufwerke sicher auswerfen:</b> Mit dem Recht „Einstellungen“ zeigt die Startseite darunter die Karte „USB-Laufwerke“ (im Desktop-Programm auf dem Pi: <i>Datei → „USB-Laufwerke sicher auswerfen …“</i>). Aufgeführt werden nur USB- bzw. Wechseldatenträger; die SD-Karte und jedes Laufwerk, von dem der Pi startet (<code>/</code>, <code>/boot</code>, <code>/boot/firmware</code>, auch unter „SD-Karte schonen“), erscheinen nie. Liegt der Datenordner des Programms auf dem Laufwerk (z.&nbsp;B. <code>akkuwerkzeug-netzablage usb</code>), steht statt des Knopfs „Datenordner liegt hier – erst umziehen.“ – dann zuerst mit <code>sudo akkuwerkzeug-netzablage sd</code> zurückziehen. „Sicher auswerfen“ fragt nach, schreibt alles fertig (<code>sync</code>), hängt jede Partition aus und schaltet das Laufwerk ab (<code>udisksctl unmount</code> und <code>power-off</code>). Danach: „… kann jetzt abgezogen werden.“ Ist noch eine Datei darauf geöffnet, kommt „das Laufwerk wird benutzt“ und es bleibt eingehängt.</p>
+<p>Dafür braucht der Pi das Paket <code>udisks2</code> (in Raspberry Pi OS Lite nicht enthalten): <code>sudo apt install udisks2</code>. Die mitgelieferte polkit-Regel (<code>/usr/share/polkit-1/rules.d/50-akkuwerkzeug.rules</code>) erlaubt nur dem Dienstbenutzer <code>akkuwerkzeug</code> genau drei Aktionen – fremd eingehängte Dateisysteme aushängen und abziehbare Laufwerke abschalten – und nur für Laufwerke, die udisks2 als abziehbar meldet; Systemlaufwerke bleiben gesperrt. Fehlt <code>udisks2</code>, versucht das Programm <code>umount</code>; das gelingt im Dienst meist nicht (Meldung „keine Berechtigung“).</p>
+<p>Schnittstelle: <code>GET /api/v1/system/pi</code> (Zustand, jeder mit Leserecht), <code>GET /api/v1/system/laufwerke</code> und <code>POST /api/v1/system/auswerfen</code> mit <code>{"geraet": "/dev/sda"}</code> (nur mit Recht „Einstellungen“, nie per Token). Auf anderen Systemen liefert <code>system/pi</code> nur <code>{"pi": false}</code>.</p>
+<div class="ungeprueft"><b>Ungeprüft:</b> Nur mit Attrappen am Mac geprüft, noch nicht auf echter Pi-Hardware.</div>
 
 <!-- ================================================================== -->
 <h2 id="android">4. Android-App</h2>
@@ -680,6 +688,8 @@ Fertige Übersetzungen nimmt das Projekt gern auf.</p>
 <p>Das Programm druckt Akku-Etiketten mit DataMatrix-Code (oder QR-Code). Wie man Etiketten gestaltet und druckt, steht im Handbuch „Bedienung“ (<a href="../bedienung/bedienung.de.html#etiketten">Etiketten</a>). Hier geht es um die Einrichtung der Drucker.</p>
 <div class="hinweis"><b>Von Mathias geprüft ist nur der Dymo LabelWriter 320 mit der Rolle 11353 (25 × 13 mm).</b> Alle anderen Drucker und Etiketten sind ungeprüft: zuerst ein Probeetikett drucken. Gedruckt wird nur auf ausdrücklichen Knopfdruck.</div>
 
+<p><b>Mehrere Etikettendrucker</b> (ab 0.9.4): Jeder Drucker wird hier einzeln eingerichtet, auch mehrere gleiche (z. B. je ein LabelWriter 320 pro Etikettenart). Welche Rolle in welchem Drucker liegt, steht in den Etiketten-Einstellungen – im Programm unter <i>Etiketten-Einstellungen …</i>, im Dienst auf der Einrichtungsseite im Schritt <i>Drucker</i> (<a href="../bedienung/bedienung.de.html#etikettenwahl">Etikettenwahl, Drucker und Rollen</a>).</p>
+
 <h3 id="drucker-arten">9.1 Unterstützte Drucker</h3>
 <table class="t">
 <tr><th>Drucker</th><th>Etiketten</th><th>Hinweise</th></tr>
@@ -753,6 +763,7 @@ sudo akkuwerkzeug-drucker status</code></pre>
 <tr><td><code>akkuwerkzeug/g1/k1/dauer</code>, <code>…/restzeit</code></td><td>Sekunden</td></tr>
 <tr><td><code>akkuwerkzeug/g1/k1/statuscode</code></td><td>0 keine Verbindung, 1 bereit, 2 lädt, 3 entlädt, 4 Erhaltung/Pause, 5 fertig, 6 Fehler</td></tr>
 <tr><td><code>akkuwerkzeug/g1/k1/laeuft</code>, <code>…/fertig</code>, <code>…/fehler</code></td><td>1 / 0</td></tr>
+<tr><td><code>akkuwerkzeug/g1/k1/programm</code>, <code>…/programm_schluessel</code></td><td>Programm: herstellerneutraler Name („Kapazität messen“) bzw. stabiler Schlüssel (<code>test</code>) – für Automationen den Schlüssel nehmen</td></tr>
 <tr><td><code>akkuwerkzeug/alle/laeuft</code>, <code>…/fertig</code>, <code>…/fehler</code></td><td>Sammelmeldung über alle Kanäle</td></tr>
 <tr><td><code>akkuwerkzeug/g1/k1/set</code></td><td>Befehl: 1/ON/START = Start, 0/OFF/STOP = Stopp (nur mit „Start/Stopp über MQTT erlauben“)</td></tr>
 <tr><td><code>akkuwerkzeug/meldungen/&lt;art&gt;</code></td><td>Meldung als JSON (wenn die Zustellung an ist, <a href="#meldungen-ziele">Abschnitt 10.6</a>)</td></tr>
@@ -764,7 +775,7 @@ sudo akkuwerkzeug-drucker status</code></pre>
 <ol>
 <li>In Home Assistant die MQTT-Integration und einen Broker einrichten (z. B. das Mosquitto-Add-on).</li>
 <li>Im Akku-Werkzeug den Broker eintragen und <b>„Home-Assistant-Discovery senden“</b> anhaken (Präfix <code>homeassistant/</code>).</li>
-<li>Home Assistant legt die Sensoren selbst an: je Kanal Spannung, Strom, Kapazität, Temperatur, Restzeit, Dauer, Statuscode, Status und die Binärsensoren Läuft/Fertig/Fehler, zusammengefaßt je Ladegerät.</li>
+<li>Home Assistant legt die Sensoren selbst an: je Kanal Spannung, Strom, Kapazität, Temperatur, Restzeit, Dauer, Statuscode, Status, Programm und die Binärsensoren Läuft/Fertig/Fehler, zusammengefaßt je Ladegerät.</li>
 <li>Einen Schalter „Start/Stopp“ gibt es nur, wenn Steuern über MQTT erlaubt und der Treiber freigegeben ist. Wird Steuern ausgeschaltet, entfernt das Programm den Schalter wieder.</li>
 </ol>
 <pre><code>automation:
@@ -839,7 +850,7 @@ sudo akkuwerkzeug-drucker status</code></pre>
 <li><b>USB-TEMPer</b>: gelesen wird nur mit dem bekannten Lesebefehl. <b>Mangels Gerät ungetestet.</b></li>
 <li><b>MQTT-Topic(s)</b>, z. B. ein Zigbee-Fühler über zigbee2mqtt (<code>zigbee2mqtt/werkstatt_temp</code>, mehrere mit Komma). Angenommen wird eine Zahl oder JSON mit <code>temperature</code>, <code>temp</code> oder <code>value</code>. Dafür muß MQTT eingeschaltet sein.</li>
 </ul>
-<p>Abgefragt wird alle 30 Sekunden. <b>„Warnung über“</b> (Vorgabe 45 °C): Liegt ein Fühler darüber, kommt eine Meldung „Warnung“; eine neue erst, wenn er zwischendurch 2 K unter die Grenze gefallen war. „Zuletzt gelesen“ zeigt die aktuellen Werte und die Fühler-IDs.</p>
+<p>Abgefragt wird alle 30 Sekunden. <b>„Warnung über“</b> (Vorgabe 45 °C): Liegt ein Fühler darüber, kommt eine Meldung „Warnung“; eine neue erst, wenn er zwischendurch 2 K unter die Grenze gefallen war. „Zuletzt gelesen“ zeigt die aktuellen Werte und die Fühler-IDs. <b>Seit 0.9.4:</b> Liefert ein Fühler zwei Abfragetakte lang (bei MQTT 5 Minuten) keinen Wert mehr, zeigt „Zuletzt gelesen“ „fehlt seit …“, es kommt einmal eine Meldung „Warnung“, und in die Meßdatei geht keine Fühlertemperatur mehr, statt den letzten Wert stehenzulassen.</p>
 <p><b>Zuordnung zum Kanal:</b> unter „Zuordnung zu Kanälen“ als <code>Fühler-ID=Gerät/Kanal</code>, z. B. <code>ds18b20:28-0123=g1/k2</code>. Die Zuordnung steht in der Meldung und in der API. <b>Seit 0.9.0</b> schreiben Programm und Dienst den Wert des zugeordneten Fühlers auch in die Meßdatei (höchstens alle 30 Sekunden, Zeile „Temperatur … Fühler …“), so daß er in der Auswertung erscheint.</p>
 <p>Der eingebaute Fühler des ALC 8500/8500-2 (KTY81-121 an der Klinkenbuchse, nur Kanal 1) ist davon unabhängig und wird über den Treiber gelesen.</p>
 
@@ -1004,6 +1015,6 @@ selbst; der Pi nur nach eigener Einwilligung auf der Einrichtungsseite (seit 0.9
 </table>
 <p>Hilfreiche Protokolle: Programm in <code>~/Library/Logs</code> bzw. den Ordnern aus <a href="#datenorte">Abschnitt 12.1</a>; Windows-Fehlermeldungen mit <code>Akku-Werkzeug-Konsole.exe</code>; Dienst unter Linux mit <code>journalctl -u akkuwerkzeug -n 100 --no-pager</code>; Pi-Erststart in <code>/var/log/akkuwerkzeug-erststart.log</code>. Die Gerätekommunikation zeigt der Datenmonitor (<i>Akkus → Datenmonitor (Gerätekommunikation) …</i>).</p>
 
-<p style="margin-top:24pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Einrichtung und Verwaltung · Fassung <span class="fassung">0.9.3.1</span> · Dezember 2026 · GPL v2 oder später</p>
+<p style="margin-top:24pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Einrichtung und Verwaltung · Fassung <span class="fassung">0.9.4</span> · Dezember 2026 · GPL v2 oder später</p>
 </body>
 </html>

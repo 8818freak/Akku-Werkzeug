@@ -153,7 +153,16 @@ class C_Hash(unittest.TestCase):
       for k in ("alc8500-2", "skyrc-mc3000", "voltcraft-alc8500", "alc7000"):
          b = T.beschreibung(k)
          self.assertIn("firmware", b.daten, k)
-         ohne = {x: w for x, w in b.daten.items() if x not in ("basis", "firmware")}
+         # Mac-App 0.9.4: auch [merkmale] zählt nicht zur Prüfsumme / [merkmale] is not part of the checksum either
+         # 0.9.4 (Geräteentwürfe): [[funktionen]] und [frontplatte] ebenso / likewise [[funktionen]] and [frontplatte]
+         ohne = {x: w for x, w in b.daten.items()
+                 if x not in ("basis", "firmware", "merkmale", "funktionen", "frontplatte",
+                              # 0.9.4 (nach der Testfassung) / (after the test build)
+                              "anzeige", "vertriebsnamen", "ausfuehrungen", "bezugsquellen")}
+         # 0.9.4 (Programmnamen): Anzeigefelder in [[programme]] zählen ebenfalls nicht / display fields don't count
+         from pyalc7t.programmnamen import ANZEIGEFELDER
+         if "programme" in ohne:
+            ohne["programme"] = [{f: v for f, v in p.items() if f not in ANZEIGEFELDER} for p in ohne["programme"]]
          t = json.dumps(json.loads(json.dumps(ohne, sort_keys=True, ensure_ascii=False, default=str)),
                         sort_keys=True, ensure_ascii=False, separators=(",", ":"))
          self.assertEqual(S.treiber_hash(b), hashlib.sha256(t.encode("utf-8")).hexdigest(), k)

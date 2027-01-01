@@ -71,11 +71,15 @@ def io_beobachten(ser):
    _Mitschnitt: ALC 8xxx, ALM). Returns the object."""
    les, schr= ser.read, ser.write
    def read(*a, **k):
+      """Liest wie das Original und setzt danach immer das Lebenszeichen.
+      reads like the original and always sets the sign of life afterwards."""
       try:
          return les(*a, **k)
       finally:
          _leben()
    def write(*a, **k):
+      """Schreibt wie das Original und setzt danach immer das Lebenszeichen.
+      writes like the original and always sets the sign of life afterwards."""
       try:
          return schr(*a, **k)
       finally:

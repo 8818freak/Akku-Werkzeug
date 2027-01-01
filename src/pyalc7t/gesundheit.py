@@ -255,8 +255,11 @@ def bewerten(nummer):
       if ergebnis.startswith("Abbruch"):
          abbrueche += 1
       ent = r["entladen"] or 0
+      # Mac-App 0.9.4: Handvorgänge zählen nur „aus vollem Akku entladen“ (aus_voll; Gerätelauf: NULL wie bisher)
+      # 0.9.4: manual runs count only when "discharged from full" (device runs: NULL as before)
+      _voll = r["aus_voll"] if "aus_voll" in r.keys() else None
       if ent >= 0.05 and not ergebnis.startswith("Abbruch") and not ergebnis.startswith("von Hand") \
-            and r["programm"] in ("Entladen", "Entladen/Laden", "Test", "Zyklisch"):
+            and r["programm"] in ("Entladen", "Entladen/Laden", "Test", "Zyklisch") and (_voll is None or _voll):
          erg["kapazitaeten"].append((datum, ent))
       d = amw_lesen(r["messdatei"]) if r["messdatei"] and os.path.exists(r["messdatei"]) else None
       if not d:

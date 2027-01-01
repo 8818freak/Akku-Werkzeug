@@ -52,6 +52,13 @@ PROGRAMME = _T.kennung([(PROG_LADEN, "Laden"), (PROG_ENTLADEN_LADEN, "Entladen/L
 PROGNAME = dict(PROGRAMME)
 
 
+def _PN094_anzeige(name):
+   """Mac-App 0.9.4: gespeicherten Programmnamen herstellerneutral in der Programmsprache zeigen (gespeichert bleibt
+   der alte Name). / 0.9.4: show a stored program name neutrally in the program language (the old name stays stored)."""
+   from . import programmnamen as _PN094
+   return _PN094.gespeichert_anzeige(name or "")
+
+
 # --------------------------------------------------------------------------- Datenbank
 # Tabellen und nachträglich ergänzte Spalten (Schema). Neue Spalten/Tabellen nur hier eintragen:
 # vor einer Änderung an einer bestehenden Datenbank legt db() automatisch eine Sicherung an.
@@ -84,13 +91,28 @@ _TABELLEN = """
       bis TEXT DEFAULT '', notiz TEXT DEFAULT '');
    CREATE TABLE IF NOT EXISTS papierkorb(
       id INTEGER PRIMARY KEY, nummer TEXT NOT NULL, zeit TEXT, daten TEXT);
+   CREATE TABLE IF NOT EXISTS ri_messungen(
+      id INTEGER PRIMARY KEY, nummer TEXT NOT NULL, zeit TEXT NOT NULL, treiber TEXT DEFAULT '', geraet_name TEXT DEFAULT '',
+      mohm REAL NOT NULL, strom_a REAL, ladezustand TEXT DEFAULT 'unbekannt', temp_c REAL, bemerkung TEXT DEFAULT '',
+      herkunft TEXT DEFAULT 'hand_vierleiter', eingetragen TEXT DEFAULT '');
+   CREATE INDEX IF NOT EXISTS ri_messungen_nummer ON ri_messungen(nummer);
+   CREATE TABLE IF NOT EXISTS hand_offen(
+      id INTEGER PRIMARY KEY, nummer TEXT NOT NULL, treiber TEXT DEFAULT '', kanal INTEGER, programm TEXT DEFAULT '',
+      start TEXT DEFAULT '', erwartet TEXT DEFAULT '', erinnern INTEGER DEFAULT 0, erinnert INTEGER DEFAULT 0,
+      strom_a REAL, bemerkung TEXT DEFAULT '', benutzer TEXT DEFAULT '', angelegt TEXT DEFAULT '');
    CREATE INDEX IF NOT EXISTS einsatz_nummer ON einsatz(nummer);
    CREATE INDEX IF NOT EXISTS einsatz_geraet ON einsatz(geraet_id);
 """
 # Einsatz-Verlauf: je Akku höchstens ein offenes Intervall (bis = '') – prüft einsatz.zuordnen.
 # Usage history: at most one open interval per battery (bis = '') – checked by einsatz.zuordnen.
 _TABELLENNAMEN = ("vorlagen", "akkus", "vorgaenge", "logbuch", "lsd_pruefung", "einsatzgeraete", "einsatz",
-                  "papierkorb")   # Mac-App 0.7.0: Papierkorb für entfernte (Gast-)Akkus / recycle bin
+                  "papierkorb",   # Mac-App 0.7.0: Papierkorb für entfernte (Gast-)Akkus / recycle bin
+                  # Mac-App 0.9.4 (Handeingabe, handeingabe.py): Innenwiderstand von Hand (Vierleiter) – eigene Tabelle,
+                  # nie mit den Schätzwerten aus Stromsprüngen gemischt; offene Vorgänge an Geräten ohne Steuerung
+                  # (Ladelotse „am Gerät eingestellt“, Ende noch nicht eingetragen).
+                  # 0.9.4 (manual entry): internal resistance by hand (four-wire) – own table, never mixed with the
+                  # estimates from current steps; open runs on devices without control (end not yet entered).
+                  "ri_messungen", "hand_offen")
 _SPALTEN = {
    "vorlagen": {"hersteller": "TEXT DEFAULT ''", "typbez": "TEXT DEFAULT ''",
                 "bauform": "TEXT DEFAULT ''", "chemie": "TEXT DEFAULT ''",
@@ -134,7 +156,17 @@ _SPALTEN = {
    # Mehrgeräte: Gerätenummer (1-basiert); Energie (Wh) und höchste Akkutemperatur je Vorgang
    # multi-device: device number (1-based); energy (Wh) and max. battery temperature per run
    "vorgaenge": {"geraet": "INTEGER DEFAULT 1", "energie_wh": "REAL", "energie_entl_wh": "REAL",
-                 "temp_max": "REAL"},
+                 "temp_max": "REAL",
+                 # Mac-App 0.9.4 (Handeingabe, handeingabe.py): Herkunft je Vorgang geraet | hand | foto (foto erst mit
+                 # dem Fotobeleg); Altdaten bleiben „geraet“. Für Handvorgänge: Gerätebeschreibung (Treiberschlüssel),
+                 # Bezeichnung am Gerät, Bedeutung des Endwerts (geladen|entladen|keiner), „aus vollem Akku entladen“
+                 # (NULL = Gerätelauf wie bisher; 0 = zählt NICHT als Kapazität), Endspannung, Strom, Bemerkung, Zeit
+                 # des Eintrags. / 0.9.4 (manual entry): origin per run; old rows stay "geraet". For manual runs:
+                 # device description, name on the device, meaning of the end value, "discharged from full" (NULL =
+                 # device run as before; 0 = does NOT count as capacity), end voltage, current, remark, entry time.
+                 "herkunft": "TEXT DEFAULT 'geraet'", "treiber": "TEXT DEFAULT ''",
+                 "geraeteprogramm": "TEXT DEFAULT ''", "endwert": "TEXT DEFAULT ''", "aus_voll": "INTEGER",
+                 "u_ende": "REAL", "strom": "REAL", "bemerkung": "TEXT DEFAULT ''", "eingetragen": "TEXT DEFAULT ''"},
    "logbuch": {"geraet": "INTEGER DEFAULT 1"},
    # Mac-App 3.3: Selbstentladungstest für alle Chemien (art) und Ergebnis in % je Monat
    # self-discharge test for all chemistries (art) and result in % per month
@@ -791,6 +823,7 @@ def gemessene_kapazitaet(nummer):
       r = c.execute("""SELECT entladen, ende FROM vorgaenge WHERE nummer=? AND entladen >= 0.05
                        AND COALESCE(ergebnis,'') NOT LIKE 'Abbruch%' AND COALESCE(ergebnis,'') NOT LIKE 'von Hand%'
                        AND programm IN ('Entladen','Entladen/Laden','Test','Zyklisch')
+                       AND COALESCE(aus_voll,1)=1
                        ORDER BY id DESC LIMIT 1""", (nummer,)).fetchone()
    return (r["entladen"], r["ende"]) if r else (None, None)
 
@@ -994,7 +1027,7 @@ class MessungZuordnen(QtWidgets.QDialog):
             wer = self._laeuft
          self.daten.append((d, wer))
       self.tab.setRowCount(len(self.daten))
-      z = lambda x: ("%.3f Ah" % x).replace(".", ",") if x else ""
+      z = lambda x: (_zahl(x, 3) + " Ah") if x else ""
       for i, (d, wer) in enumerate(self.daten):
          for j, w in enumerate((d["start"].strftime("%d.%m.%Y %H:%M"), kanal_text(d["kanal"], d.get("geraet", 1)), d["programm"],
                                 "%d:%02d h" % (d["dauer"] // 3600, d["dauer"] % 3600 // 60),
@@ -1254,7 +1287,9 @@ def akku_kurzinfo(nummer):
    if a["hersteller"] or a["typbez"]:
       teile.append(" ".join(x for x in (a["hersteller"], a["typbez"]) if x))
    if a["vname"]:
-      teile.append(_T.t("c_akkudb.typ_zeile", typ=a["vname"], zellen="%d" % a["zellen"], kap="%.3f" % a["cnenn"]))
+      # Mac-App 0.9.4: Einzahl/Mehrzahl und Dezimalzeichen der Sprache / singular/plural and the language's decimal mark
+      teile.append(_T.t("c_akkudb.typ_zeile_eins" if a["zellen"] == 1 else "c_akkudb.typ_zeile_mehr",
+                        typ=a["vname"], zellen="%d" % a["zellen"], kap=_zahl(a["cnenn"], 3)))
    else:
       teile.append("<span style='color:#c33'>%s</span>" % _T.t("c_akkudb.kein_typ_zugeordnet_kurz"))
    # Mac-App 0.9.3: Flachkopf beim Einlegen sichtbar machen / show flat top when inserting
@@ -1263,19 +1298,25 @@ def akku_kurzinfo(nummer):
       teile.append("<span style='color:#36c'>%s</span>" % _TX.t("flachkopf.merkmal"))
    g, am = gemessene_kapazitaet(nummer)
    if g and a["cnenn"]:
-      teile.append(_T.t("c_akkudb.gesundheit_gemessen", proz="%d" % round(100 * g / a["cnenn"]), ah="%.2f" % g))
+      teile.append(_T.t("c_akkudb.gesundheit_gemessen", proz="%d" % round(100 * g / a["cnenn"]), ah=_zahl(g, 2)))
    v = letzter_vorgang(nummer)
    if v:
       kap = []
       if v["geladen"]:
-         kap.append(_T.t("c_akkudb.geladen_ah", ah="%.3f" % v["geladen"]))
+         kap.append(_T.t("c_akkudb.geladen_ah", ah=_zahl(v["geladen"], 3)))
       if v["entladen"]:
-         kap.append(_T.t("c_akkudb.entladen_ah", ah="%.3f" % v["entladen"]))
+         kap.append(_T.t("c_akkudb.entladen_ah", ah=_zahl(v["entladen"], 3)))
       teile.append(_T.t("c_akkudb.zuletzt", datum=_datum(v["ende"]), programm=v["programm"],
                         kap="(" + ", ".join(kap) + ")" if kap else ""))
    else:
       teile.append(_T.t("c_akkudb.noch_nie_geladen"))
    return a, " — ".join(teile)
+
+
+def _zahl(x, n=3):
+   """Mac-App 0.9.4: Zahl für die Anzeige mit dem Dezimalzeichen der Programmsprache (Deutsch Komma, Englisch Punkt).
+   0.9.4: number for display with the decimal mark of the program language (German comma, English point)."""
+   return _T.Zahl(x, n).text(_T.sprache())
 
 
 def _tag(s):
@@ -1499,7 +1540,7 @@ class VorlagenDialog(QtWidgets.QDialog):
       s.setSuffix(suffix); return s
 
    def _uinfo(self, *a):
-      self.uinfo.setText("%.1f V" % (dict_akku_spannung[self.typ.currentData()] * self.zellen.value()))
+      self.uinfo.setText(_zahl(dict_akku_spannung[self.typ.currentData()] * self.zellen.value(), 1) + " V")
 
    def laden(self, waehle=None):
       """Lädt die Typenliste neu und wählt auf Wunsch einen Typ. / reloads the type list and optionally selects a type."""
@@ -1892,6 +1933,10 @@ class AkkuBearbeiten(QtWidgets.QDialog):
                c.execute("UPDATE vorgaenge SET nummer=? WHERE nummer=?", (nr, self.alt))
                c.execute("UPDATE logbuch SET nummer=? WHERE nummer=?", (nr, self.alt))
                c.execute("UPDATE lsd_pruefung SET nummer=? WHERE nummer=?", (nr, self.alt))
+               # Mac-App 0.9.4: Innenwiderstand von Hand und offene Handvorgänge folgen der Nummer
+               # 0.9.4: manual internal resistance and open manual runs follow the number
+               c.execute("UPDATE ri_messungen SET nummer=? WHERE nummer=?", (nr, self.alt))
+               c.execute("UPDATE hand_offen SET nummer=? WHERE nummer=?", (nr, self.alt))
                # Mac-App 0.9.2 (geprüft): einsatz folgt unten; papierkorb bewußt nicht – dort liegen entfernte
                # Akkus, deren Nummer belegt bleibt. / checked: einsatz follows below; papierkorb deliberately not –
                # it holds removed batteries whose number stays taken.
@@ -2011,6 +2056,14 @@ class AkkusDialog(QtWidgets.QDialog):
       self.ausw_los.setToolTip(_T.t("c_akkudb.auswertung_tip"))
       self.ausw_los.clicked.connect(self.auswertung)
       gk.addWidget(self.se_los); gk.addWidget(self.vgl_los); gk.addWidget(self.erst_los); gk.addWidget(self.ausw_los)
+      # Mac-App 0.9.4: Vorgang von Hand eintragen, Innenwiderstand gemessen (Vierleiter) / manual run, manual Ri
+      self.hand_los = QtWidgets.QPushButton(_T.t("c_hand094.knopf_vorgang"))
+      self.hand_los.setToolTip(_T.t("c_hand094.knopf_vorgang_tip"))
+      self.hand_los.clicked.connect(self.hand_vorgang)
+      self.ri_los = QtWidgets.QPushButton(_T.t("c_hand094.knopf_ri"))
+      self.ri_los.setToolTip(_T.t("c_hand094.knopf_ri_tip"))
+      self.ri_los.clicked.connect(self.hand_ri)
+      gk.addWidget(self.hand_los); gk.addWidget(self.ri_los)
       gk.addStretch(1)
       glay.addLayout(gk)
       self.tabs.addTab(gseite, _T.t("c_akkudb.gesundheit"))
@@ -2430,6 +2483,18 @@ class AkkusDialog(QtWidgets.QDialog):
       from . import auswertung_dialog
       return auswertung_dialog.oeffnen(self, self.gewaehlt())
 
+   def hand_vorgang(self):
+      """Mac-App 0.9.4: Vorgang von Hand eintragen (Geräte ohne nutzbare Schnittstelle). / enter a run by hand."""
+      from . import handeingabe_dialog as HD
+      if HD.vorgang_eintragen(self, self.gewaehlt() or ""):
+         self.verlauf_laden()
+
+   def hand_ri(self):
+      """Mac-App 0.9.4: Innenwiderstand von Hand (Vierleiter) eintragen. / enter internal resistance by hand."""
+      from . import handeingabe_dialog as HD
+      if HD.ri_eintragen(self, self.gewaehlt() or ""):
+         self.verlauf_laden()
+
    def erstaufnahme(self):
       """Startet die Erstaufnahme (Eingangsmessung) für den gewählten Akku. / starts the initial intake measurement for the selected battery."""
       nr = self.gewaehlt()
@@ -2532,10 +2597,12 @@ class AkkusDialog(QtWidgets.QDialog):
                   _T.t("c_akkudb.gast_hinweis_von", besitzer=von) if von else _T.t("c_akkudb.gast_hinweis"))) + oben
          except Exception:
             _plog.debug("AkkusDialog.verlauf_laden: Gast-Hinweis fehlt still", exc_info=True)
-      self.ges.setHtml(oben + GES.html(nr, PFL.html(nr) + ERI.html(nr) + LSD.html(nr) + teil(VER) + teil(SOI) + teil(LL) + teil(EIN))
+      from . import handeingabe as HAND           # Mac-App 0.9.4: Ri von Hand getrennt / manual Ri separately
+      self.ges.setHtml(oben + GES.html(nr, PFL.html(nr) + ERI.html(nr) + LSD.html(nr) + teil(VER) + teil(HAND.ri_teil) + teil(SOI) + teil(LL) + teil(EIN))
                        if nr else "<p style='color:gray'>%s</p>" % _T.t("c_akkudb.akku_oben_waehlen"))
       self.erst_los.setEnabled(bool(nr))
       self.ausw_los.setEnabled(bool(nr))
+      self.ri_los.setEnabled(bool(nr))           # Mac-App 0.9.4
       self.pflege_los.setEnabled(bool(nr))
       self.lsd_los.setVisible(LSD.eingeschaltet())
       self.lsd_los.setEnabled(bool(nr) and LSD.laufend(nr) is None)
@@ -2552,7 +2619,7 @@ class AkkusDialog(QtWidgets.QDialog):
       self.ver.setRowCount(len(rows))
       from . import kurvenachse as KA
       for i, r in enumerate(rows):
-         f = lambda x, e: ("%.3f %s" % (x, e)) if x else ""
+         f = lambda x, e: ("%s %s" % (_zahl(x, 3), e)) if x else ""
          # Mac-App 0.9.1: Umax nur aus Punkten unter Last (ohne Leerlauf-/Abklemmspitzen) aus der Meßdatei
          # Mac app 0.9.1: Umax from load points only (without no-load/disconnect spikes), from the file
          umax = r["umax"]
@@ -2565,8 +2632,14 @@ class AkkusDialog(QtWidgets.QDialog):
                # 0.9.2: show older records with a spike in the delta peak capped
                if dp:
                   dp = min(dp, max(0.0, kw["umax"] - kw["umin"]))
-         werte = (_datum(r["ende"]), kanal_text(r["kanal"], r["geraet"] if "geraet" in r.keys() else 1), r["programm"], f(r["geladen"], "Ah"),
+         werte = (_datum(r["ende"]), kanal_text(r["kanal"], r["geraet"] if "geraet" in r.keys() else 1),
+                  _PN094_anzeige(r["programm"]), f(r["geladen"], "Ah"),
                   f(r["entladen"], "Ah"), f(umax, "V"), f(dp, "V"), _vorgang_ergebnis(r))
+         # Mac-App 0.9.4: Handvorgänge klar gekennzeichnet (Gerät/Schacht, „von Hand“, Kapazität zählt?)
+         # 0.9.4: manual runs clearly marked (device/slot, "by hand", does the capacity count?)
+         from . import handeingabe as HAND
+         if HAND.ist_hand(r):
+            werte = (werte[0], HAND.anzeige_geraet(r), werte[2], werte[3], werte[4], "", "", HAND.anzeige_ergebnis(r))
          hinweis = _vorgang_hinweis(r)
          for j, w in enumerate(werte):
             it = QtWidgets.QTableWidgetItem(w)
@@ -2630,6 +2703,8 @@ class AkkusDialog(QtWidgets.QDialog):
          c.execute("DELETE FROM lsd_pruefung WHERE nummer=?", (nr,))
          c.execute("DELETE FROM einsatz WHERE nummer=?", (nr,))
          c.execute("DELETE FROM vorgaenge WHERE nummer=?", (nr,))
+         c.execute("DELETE FROM ri_messungen WHERE nummer=?", (nr,))     # Mac-App 0.9.4
+         c.execute("DELETE FROM hand_offen WHERE nummer=?", (nr,))       # Mac-App 0.9.4
          c.execute("DELETE FROM akkus WHERE nummer=?", (nr,))
       self.laden()
 
@@ -2675,11 +2750,14 @@ class Schnellstart(QtWidgets.QGroupBox):
       lay.addWidget(self.start, 0, 4)
       lay.addWidget(hilfeknopf(self, "schnellstart"), 0, 5)
       lay.addWidget(self.infotext, 1, 0, 1, 5)
-      polung = QtWidgets.QLabel(_T.t("c_akkudb.polung"))
-      polung.setStyleSheet("color: #c33")
-      lay.addWidget(polung, 2, 0, 1, 6)
+      # Mac-App 0.9.4: Verpolungs-Hinweis je Gerät und Kanal (merkmale.verpol_hinweis), folgt der Kanalwahl
+      # 0.9.4: reverse-polarity note per device and channel, follows the channel selection
+      self.polung = QtWidgets.QLabel()
+      self.polung.setWordWrap(True)
+      lay.addWidget(self.polung, 2, 0, 1, 6)
       lay.setColumnStretch(5, 1)
       self.akku = None
+      self._polung_zeigen()
 
    def kanaele_laden(self):
       """Kanalauswahl neu füllen (Daten = Kanalschlüssel, Text = kanal.titel); nach Geräteänderung aufrufen.
@@ -2696,6 +2774,19 @@ class Schnellstart(QtWidgets.QGroupBox):
       self._setze_kanal = False
       if hasattr(self, "funktion"):
          self._programme_laden()
+      if hasattr(self, "polung"):
+         self._polung_zeigen()
+
+   def _polung_zeigen(self):
+      """Mac-App 0.9.4: Hinweis vor Verpolung für Gerät und Kanal der Auswahl (rot, solange kein Verpolschutz belegt
+      ist). / 0.9.4: reverse-polarity note for the selected device and channel (red unless protection is documented)."""
+      from . import merkmale as _MK094
+      k = self._kanal_obj()
+      geraet = getattr(getattr(getattr(k, "alc7t", None), "commobject", None), "b", None)
+      kanal = getattr(k, "kanalnummer", None)
+      text, deutlich = _MK094.verpol_hinweis(geraet, kanal)
+      self.polung.setText(text)
+      self.polung.setStyleSheet("color: #c33" if deutlich else "color: gray")
 
    def _kanal_obj(self):
       """Das Kanalobjekt zum gewählten Kanal oder None. / the channel object for the selected channel, or None."""
@@ -2719,7 +2810,12 @@ class Schnellstart(QtWidgets.QGroupBox):
             continue                 # ohne Geräteangabe: nur die ALC-7000-Programme / without info: ALC 7000 only
          if erlaubt is not None and p not in erlaubt:
             continue
-         self.funktion.addItem(n, p)
+         # Mac-App 0.9.4: herstellerneutraler Name mit Bezeichnung am Gerät, Beschreibung als Tooltip
+         # 0.9.4: neutral name with the device's name, description as tooltip
+         from . import programmnamen as _PN094
+         _b094 = getattr(getattr(getattr(k, "alc7t", None), "commobject", None), "b", None)
+         self.funktion.addItem(_PN094.anzeige(_b094, p), p)
+         self.funktion.setItemData(self.funktion.count() - 1, _PN094.tipp(_b094, p), QtCore.Qt.ToolTipRole)
       i = self.funktion.findData(alt)
       self.funktion.setCurrentIndex(i if i >= 0 else 0)
       self.funktion.blockSignals(False)
@@ -2730,6 +2826,7 @@ class Schnellstart(QtWidgets.QGroupBox):
       if not getattr(self, "_setze_kanal", False):
          self.kanal_auto = False
       self._programme_laden()
+      self._polung_zeigen()
       self.info()
 
    def info(self, *a):
@@ -2748,6 +2845,7 @@ class Schnellstart(QtWidgets.QGroupBox):
                self.kanal.setCurrentIndex(self.kanal.findData(best))
                self._setze_kanal = False
                self._programme_laden()
+               self._polung_zeigen()
          k = self.kanal.currentData()
          e = EMP.empfehlen(self.akku, k, self.alc7t, prof)
          text += "<br>%s<br><span style='color:gray'>%s</span>" % (

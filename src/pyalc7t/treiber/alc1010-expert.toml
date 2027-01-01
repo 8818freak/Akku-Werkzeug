@@ -1,0 +1,193 @@
+# =============================================================================================
+#  Gerätebeschreibung OHNE Protokoll (ab 0.9.4) / device description WITHOUT protocol – ELV ALC 1010 Expert
+#  Quelle: Bedienungsanleitung ALC 1010/2000 Expert 2007-03. Aus der Anleitung, nicht am Gerät geprüft. Seiten = PDF-Seiten.
+#  Laden: bis 1,7 A je Zelle, zusammen bis 4,8 A (S. 16). Entladen: aus der ELV-Stromtabelle (etwa 700 mA). Der 9-V-Block hat eigene Kontakte zwischen Schacht 2 und 3 und ist Kanal 5 (S. 7, Foto S. 5): etwa 20 mA laden, 60 mA entladen.
+#  0.9.4: device description WITHOUT protocol – draft from the manual/article, not checked on the device;
+#  manual entry only. Adopted unchanged except where marked „Mac-App 0.9.4“.
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "alc1010-expert"
+reihenfolge = 261   # Mac-App 0.9.4: Entwurf 241, +20 (240 = XTAR VC8)
+name = "ALC 1010 Expert"
+hersteller = "ELV"
+protokoll = "keine"
+getestet = false
+quelle = "Bedienungsanleitung ALC 1010/2000 Expert 2007-03"
+hinweis = "Nur Handeingabe. Startet 10 s nach dem Einlegen von selbst mit Laden: Programm vorher mit der Taste Funktion wählen. Der Ladestrom richtet sich nach Größe und Zahl der Akkus und ist nicht einstellbar."
+hinweis_en = "Manual entry only. Charging starts by itself 10 s after inserting: choose the program first with the Funktion key. The charge current depends on size and number of batteries and cannot be set."
+
+[kanaele]
+anzahl = 5
+grenzen = [
+  { kanal = 1, i_laden = 1.7, i_entladen = 0.7 },
+  { kanal = 2, i_laden = 1.7, i_entladen = 0.7 },
+  { kanal = 3, i_laden = 1.7, i_entladen = 0.7 },
+  { kanal = 4, i_laden = 1.7, i_entladen = 0.7 },
+  # Mac-App 0.9.4 (nach der Testfassung, Zwilling Nr. 222): 9-V-Block = Kanal 5 mit eigenen Druckknopfkontakten
+  # zwischen Schacht 2 und 3 (LEDs beschriftet 1, 2, 5, 3, 4; Anleitung 2007-03 S. 7 „Schacht 5: NiCd-9-V-Block“;
+  # Gerätefoto). Kanal 3 ist ein normaler Rundzellenschacht. Grenze laut ELV-Blatt
+  # „ALC 1000, 1010 Expert und ALC 2000 Lade- und Entladeströme“, S. 1.
+  # 0.9.4 (after the test build, twin no. 222): 9 V block = channel 5 with its own snap contacts between slot 2 and 3
+  # (LEDs labelled 1, 2, 5, 3, 4; manual 2007-03 p. 7). Channel 3 is a normal round-cell slot. Limit: ELV sheet, p. 1.
+  { kanal = 5, bauform = "9v_block", i_laden = 0.02, i_entladen = 0.06 },
+]
+
+[[akkutypen]]
+name = "NiCd/NiMH"
+app = "nicd_nimh"
+[[akkutypen]]
+name = "RAM"
+app = "ram"
+programme = ["laden"]   # Entladen ist bei RAM gesperrt
+
+[[programme]]
+app = "laden"
+name = "Laden"
+geraetename = "Laden"
+beschreibung = "Lädt, danach Erhaltungsladung. Das Gerät zeigt Strom und Spannung, aber keine geladene Menge."
+beschreibung_en = "Charges, then trickle charge. The device shows current and voltage, but no charged capacity."
+endwert = "keiner"
+quelle = "Bedienungsanleitung ALC 1010/2000 Expert 2007-03, S. 8"
+
+[[programme]]
+app = "entladen"
+name = "Entladen"
+geraetename = "Entladen"
+beschreibung = "Entlädt bis zur Entladeschlußspannung, danach steht die entnommene Kapazität in der Anzeige. Taste Funktion 1 x."
+beschreibung_en = "Discharges to the end voltage; shows the discharged capacity. Press Funktion once."
+endwert = "entladen"
+quelle = "Bedienungsanleitung ALC 1010/2000 Expert 2007-03, S. 9"
+
+[[programme]]
+app = "entladen_laden"
+name = "Entladen/Laden"
+geraetename = "Entladen/Laden"
+beschreibung = "Entlädt, lädt dann voll. Angezeigt bleibt die entnommene Kapazität. Taste Funktion 2 x."
+beschreibung_en = "Discharges, then charges. The discharged capacity stays on display. Press Funktion twice."
+endwert = "entladen"
+quelle = "Bedienungsanleitung ALC 1010/2000 Expert 2007-03, S. 9"
+
+[[programme]]
+app = "test"
+name = "Test"
+geraetename = "Test"
+beschreibung = "Lädt voll, entlädt mit Messung, lädt wieder voll. Angezeigt bleibt die entnommene Kapazität. Taste Funktion 3 x."
+beschreibung_en = "Charges, discharges while measuring, charges again. The discharged capacity stays on display. Press Funktion 3 times."
+endwert = "entladen"
+quelle = "Bedienungsanleitung ALC 1010/2000 Expert 2007-03, S. 10"
+
+[[programme]]
+app = "auffrischen"
+name = "Auffrischen"
+geraetename = "Auffrischen"
+beschreibung = "Mehrere Lade-/Entladezyklen. Angezeigt wird die Kapazität des letzten Entladens. Taste Funktion 4 x."
+beschreibung_en = "Several charge/discharge cycles. Shows the capacity of the last discharge. Press Funktion 4 times."
+endwert = "entladen"
+quelle = "Bedienungsanleitung ALC 1010/2000 Expert 2007-03, S. 10–11"
+
+[[programme]]
+app = "zyklisch"
+name = "Zyklus"
+geraetename = "Zyklus"
+beschreibung = "Wiederholt Laden und Entladen, bis die Kapazität nicht mehr steigt. Angezeigt wird die Kapazität des letzten Entladens. Taste Funktion 5 x."
+beschreibung_en = "Repeats charging and discharging until the capacity no longer rises. Shows the capacity of the last discharge. Press Funktion 5 times."
+endwert = "entladen"
+quelle = "Bedienungsanleitung ALC 1010/2000 Expert 2007-03, S. 11"
+
+[[funktionen]]
+schluessel = "tiefentladene_wecken"
+geraetename = "Tief-Entladen"
+# Höchstens 15 Minuten Strom, bis sich eine Zellenspannung aufbaut, dann normales Laden; sonst Anzeige „Defekt“.
+quelle = "Bedienungsanleitung ALC 1010/2000 Expert 2007-03, S. 13"
+tasten = [ { taste = "funktion", anzeige = "mindestens 3 s halten: Tief-Entladen" } ]
+
+[merkmale]
+# Mac-App 0.9.4: „unbekannt“ statt „nein“ – die technischen Daten nennen keine Schnittstelle, verneinen sie aber nicht.
+# 0.9.4: "unknown" instead of "no" – the technical data name no interface but do not deny one.
+pc_schnittstelle = { wert = "unbekannt", quelle = "Bedienungsanleitung ALC 1010/2000 Expert 2007-03, S. 16: technische Daten ohne Schnittstelle (nicht ausdrücklich verneint)" }
+anbindung = "keine"
+# In der Anleitung keine Aussage gefunden:
+verpolschutz = "unbekannt"
+temperaturfuehler = "unbekannt"
+
+# ---------------------------------------------------------------------------------- Frontplatte und Anzeige
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings alc1010-expert_frontplatte (Stand 2026-12-31, Format
+# Nr. 169). Nicht Teil der Treiber-Prüfsumme. Hinweise des Entwurfs:
+# ELV ALC 1010 Expert: Draufsicht, Leuchten, Ladeschächte und Anzeigefelder. Format nach Mac Nr. 169.
+# schaechte = Vorschlag der VM für Rundzellenlader (statt buchsen): kennung, kanal, form, pos.
+# Maße aus einem Foto entzerrt, Genauigkeit etwa 5 mm. „hoehe“ ist hier die Gerätetiefe, da von oben gesehen.
+# Einheit des Stroms: Anleitung mA, Fotos zeigen auch A (vermutlich eigenes Segment für „m“): immer mitlesen.
+# „Temp“, „vorgabe“ und die Pfeile „- +“ kommen in der Anleitung nicht vor, nur im Segmenttest.
+# Schacht 5 = 9-V-Block, quer über den Schächten 2 und 3.
+# Gehäusemaße vom ALC 1000 übernommen (gleiche Bauform, angenommen).
+# 0.9.4 (device drafts round 2): twin's draft of the front panel and display fields; not part of the driver checksum.
+[frontplatte]
+quelle = "eigene Nachzeichnung nach einem Gerätefoto"
+lizenz = "CC0"
+gehaeuse = { breite = 210, hoehe = 185 }
+display = { pos = [31.9, 113.3, 53.1, 30.4] }
+tasten = [
+  { kennung = "funktion", aufdruck = "Funktion", form = "kreis", pos = [22.8, 167.8, 7.0, 7.0] },
+  { kennung = "pfeil_links", aufdruck = "←", form = "kreis", pos = [34.9, 167.3, 9.0, 9.0] },
+  { kennung = "start_stop", aufdruck = "Start/Stop", form = "kreis", pos = [50.5, 165.5, 12, 12] },
+  { kennung = "pfeil_rechts", aufdruck = "→", form = "kreis", pos = [69.6, 166.7, 9.0, 9.0] },
+  { kennung = "akkutyp", aufdruck = "Akkutyp", form = "kreis", pos = [84.8, 167.3, 7.0, 7.0] },
+]
+leuchten = [
+  { kennung = "kanal_1", aufdruck = "1", farbe = "gruen", form = "kreis", pos = [107.1, 33.9, 3.6, 3.6] },
+  { kennung = "kanal_2", aufdruck = "2", farbe = "gruen", form = "kreis", pos = [107.4, 71.5, 3.6, 3.6] },
+  { kennung = "kanal_5", aufdruck = "5", farbe = "gruen", form = "kreis", pos = [107.2, 89.5, 3.6, 3.6] },
+  { kennung = "kanal_3", aufdruck = "3", farbe = "gruen", form = "kreis", pos = [107.0, 108.2, 3.6, 3.6] },
+  { kennung = "kanal_4", aufdruck = "4", farbe = "gruen", form = "kreis", pos = [107.1, 146.3, 3.6, 3.6] },
+]
+schaechte = [
+  { kennung = "schacht_1", kanal = 1, form = "universal", pos = [120.6, 25.2, 77.3, 23.8] },
+  { kennung = "schacht_2", kanal = 2, form = "universal", pos = [120.6, 64.7, 76.9, 24.0] },
+  { kennung = "schacht_3", kanal = 3, form = "universal", pos = [120.6, 102.6, 76.6, 24.2] },
+  { kennung = "schacht_4", kanal = 4, form = "universal", pos = [120.7, 134.3, 76.3, 24.3] },
+  { kennung = "schacht_5", kanal = 5, form = "9v_block", pos = [124.2, 91.2, 25.0, 13.1] },
+]
+
+[anzeige]
+art = "lcd_segment"
+blasse_segmente = false
+quelle = "Fotos und Segmenttest; Bedienungsanleitung 2007-03 S. 5–13"
+felder = [
+  { kennung = "kanal", bedeutung = "kanal", schrift = "7segment", stellen = 2, einheiten = [], pos = [0.045, 0.095, 0.12, 0.2] },
+  { kennung = "spannung", bedeutung = "spannung", schrift = "7segment", stellen = 4, einheiten = ["V"], pos = [0.56, 0.125, 0.28, 0.19], einheit_pos = [0.87, 0.2, 0.08, 0.12] },
+  { kennung = "strom", bedeutung = "strom", schrift = "7segment", stellen = 4, einheiten = ["mA", "A"], pos = [0.555, 0.445, 0.285, 0.2], einheit_pos = [0.83, 0.5, 0.13, 0.13] },
+  { kennung = "kapazitaet", bedeutung = "kapazitaet", schrift = "7segment", stellen = 4, einheiten = ["mAh"], pos = [0.555, 0.78, 0.285, 0.19], einheit_pos = [0.825, 0.84, 0.165, 0.12] },
+]
+marken = [
+  { kennung = "m_auffrischen", aufdruck = "Auffrischen", bedeutung = "programm", wert = "auffrischen", pos = [0.32, 0.03, 0.25, 0.1] },
+  { kennung = "m_tief", aufdruck = "Tief-", bedeutung = "text", wert = "tief", pos = [0.285, 0.145, 0.1, 0.1] },
+  { kennung = "m_entladen", aufdruck = "Entladen", bedeutung = "programm", wert = "entladen", pos = [0.385, 0.145, 0.185, 0.1] },
+  { kennung = "m_defekt", aufdruck = "Defekt", bedeutung = "text", wert = "defekt", pos = [0.375, 0.26, 0.2, 0.09] },
+  { kennung = "m_auto", aufdruck = "Auto", bedeutung = "text", wert = "auto", pos = [0.375, 0.365, 0.2, 0.1] },
+  { kennung = "m_voll", aufdruck = "Voll", bedeutung = "text", wert = "voll", pos = [0.195, 0.4, 0.12, 0.09] },
+  { kennung = "m_test", aufdruck = "TEST", bedeutung = "programm", wert = "test", pos = [0.21, 0.5, 0.075, 0.3] },
+  { kennung = "m_pfeil_entladen", aufdruck = "→", bedeutung = "text", wert = "entladen", pos = [0.28, 0.5, 0.17, 0.095] },
+  { kennung = "m_pfeil_laden", aufdruck = "←", bedeutung = "text", wert = "laden", pos = [0.28, 0.605, 0.17, 0.095] },
+  { kennung = "m_kreispfeile", aufdruck = "gebogene Pfeile", bedeutung = "text", wert = "zyklus", pos = [0.03, 0.33, 0.18, 0.45] },
+  { kennung = "m_temp", aufdruck = "Temp", bedeutung = "text", wert = "temperatur", pos = [0.02, 0.83, 0.13, 0.1] },
+  { kennung = "m_ram", aufdruck = "RAM-", bedeutung = "akkutyp", wert = "ram", pos = [0.375, 0.72, 0.19, 0.1] },
+  { kennung = "m_nc_nimh", aufdruck = "NC/NiMH", bedeutung = "akkutyp", wert = "nicd_nimh", pos = [0.375, 0.84, 0.19, 0.1] },
+  { kennung = "m_vorgabe", aufdruck = "vorgabe", bedeutung = "text", wert = "vorgabe", pos = [0.72, 0.355, 0.26, 0.1] },
+]
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen, Bezugsquellen
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings alc1010-expert_namen_fw (Stand 2026-12-31).
+# Bezugsquellen am 31.12.2026 vom Zwilling ganz geladen und geprüft (PDF geöffnet, ZIP fehlerfrei, Inhalt gegen den
+# Titel; dateityp). Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4 (device drafts round 2): twin's draft of sales names and sources (fully downloaded and checked on
+# 2026-12-31). Not part of the driver checksum.
+[[vertriebsnamen]]
+name = "ALC 1010 Expert"
+hersteller = "ELV"
+quelle = "Bedienungsanleitung 2007-03"
+
+# Heute keine direkt erreichbare Bezugsquelle bekannt. / no directly reachable source known today.
+# Firmware: in den Unterlagen kein Stand genannt (Entwurf: bekannt = [], abgedeckt „nicht belegt“) – daher
+# kein Abschnitt [firmware]. / firmware: no version named in the documents – hence no [firmware] section.

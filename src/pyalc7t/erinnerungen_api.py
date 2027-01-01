@@ -12,6 +12,7 @@ import datetime
 
 
 def _iso(d):
+   """datetime → „JJJJ-MM-TTTHH:MM“, sonst der Wert selbst (leer → None). / datetime → ISO text, else the value."""
    if isinstance(d, datetime.datetime):
       return d.strftime("%Y-%m-%dT%H:%M")
    return d or None

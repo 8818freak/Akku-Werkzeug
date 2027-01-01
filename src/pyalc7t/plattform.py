@@ -69,6 +69,8 @@ def nach_aussen(art, *werte):
 
 
 def _echtes_home():
+   """Heimordner laut Benutzerdatenbank (nicht $HOME), sonst None.
+   home folder from the user database (not $HOME), else None."""
    try:
       import pwd
       return pwd.getpwuid(os.getuid()).pw_dir
@@ -310,6 +312,8 @@ def einrichten(app):
       t.setToolTip("Mathias Akku-Werkzeug")
 
       def aktiviert(grund):
+         """Klick auf das Symbol holt das sichtbare Hauptfenster nach vorn.
+         a click on the icon brings the visible main window to the front."""
          for w in QtWidgets.QApplication.topLevelWidgets():
             if isinstance(w, QtWidgets.QMainWindow) and w.isVisible():
                w.showNormal(); w.raise_(); w.activateWindow()
@@ -320,6 +324,8 @@ def einrichten(app):
 
 
 def _tray_zeigen(titel, text):
+   """Mitteilung über das Symbol der Leiste; ohne sichtbares Symbol auf die Konsole.
+   notification via the tray icon; without a visible icon to the console."""
    t = _TRAY[0]
    if t is not None and t.isVisible():
       from PySide6 import QtWidgets

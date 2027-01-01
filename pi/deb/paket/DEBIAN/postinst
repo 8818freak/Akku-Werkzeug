@@ -35,7 +35,8 @@ if [ "$1" = "configure" ]; then
     install -d -m 0700 -o "$BENUTZER" -g "$BENUTZER" "$DATEN/zertifikate"
     install -d -m 2750 -o root -g "$BENUTZER" /var/lib/akkuwerkzeug-aktualisierung \
         /var/lib/akkuwerkzeug-aktualisierung/sicherungen /var/lib/akkuwerkzeug-aktualisierung/pakete
-    # polkit neu einlesen (Regel für nmcli in der Browser-Einrichtung) / reload polkit rules
+    # polkit neu einlesen (Regel für nmcli in der Browser-Einrichtung, ab 0.9.4 auch udisks2 zum sicheren Auswerfen)
+    # reload polkit rules (nmcli for the browser setup, from 0.9.4 also udisks2 for safe eject)
     if command -v systemctl >/dev/null && systemctl is-active --quiet polkit 2>/dev/null; then
         systemctl reload polkit 2>/dev/null || systemctl restart polkit 2>/dev/null || true
     fi

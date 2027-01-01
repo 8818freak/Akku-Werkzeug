@@ -39,7 +39,7 @@ img { max-width: 100%; height: auto; }
 <h1>Mathias Akku-Werkzeug</h1>
 <p style="margin-top:-8px;color:#555">Bedienungsanleitung · Programm, Webseite und Handy-App</p>
 <p><b>Akkus laden, pflegen, messen und verwalten – mit dem ELV ALC 7000 Expert und weiteren Ladegeräten</b><br>
-Fassung <span class="fassung">0.9.3.1</span> · Stand: 27.12.2026 · für macOS, Windows und Linux, dazu Webseite und Android-App<br>
+Fassung <span class="fassung">0.9.4</span> · Stand: <span class="stand">31.12.2026</span> · für macOS, Windows und Linux, dazu Webseite und Android-App<br>
 Freie Software unter der GNU General Public License (GPL v2 oder später). Hervorgegangen aus pyALC7T von Joachim Siebold,
 das auf ALC7t von Frank Steinberg beruht (<a href="#dank">Dank und Ursprung</a>).</p>
 <p class="download" style="font-size:12pt;margin:6pt 0;padding:4pt 8pt;background:#eef5ec;border-left:4px solid #3a8a3a"><b>Herunterladen:</b> <a href="https://github.com/8818freak/Akku-Werkzeug/releases">github.com/8818freak/Akku-Werkzeug/releases</a></p>
@@ -113,6 +113,7 @@ bekannte, steht im Gerätekopf ein Hinweis mit Bezugsquelle; eingespielt wird ni
 (auch im Fenster Firmware – Hinweise, auf der Webseite unter Ladegeräte und in der App) listet je Gerät die Anleitungen aller
 Fassungen, Firmware und Software sowie die ELVjournal-Artikel mit Heft und Seite – jeweils mit Archivkopie und Original. Die Liste
 liegt dem Programm bei; Links öffnen sich erst beim Anklicken. Was nicht klar frei angeboten wurde, steht nur als Angabe da.</p>
+<p>Seit 0.9.4 zeigt das Fenster zusätzlich Vertriebsnamen mit Bestellnummer, Ausführungen, die bekannten, vom Treiber abgedeckten und am Gerät geprüften Firmware-Stände sowie geprüfte Bezugsquellen. Meldet ein Gerät eine Firmware außerhalb des abgedeckten Bereichs, warnt der Gerätekopf (ebenso Webseite und Schnittstelle); gesperrt wird nichts.</p>
 <p>Rückmeldungen sind sehr willkommen, am besten mit dem Ergebnis des Treibertests (Menü Gerät → Treibertest …). Er enthält
 keine persönlichen Daten.</p>
 <p>So geht es: den Treibertest am eigenen Gerät laufen lassen (ein Lesetest genügt für den Anfang), den Bericht speichern und
@@ -176,7 +177,7 @@ Gerätenamen. Die Übersicht unten zeigt den Prüfstand; Einzelheiten je Funktio
 <p>Das Ladegerät arbeitet selbständig. Das Programm ist Bedienpult und Protokollführer: Wird es beendet, laden die Kanäle
 weiter. Beim nächsten Start setzt das Programm die Aufzeichnung fort (<a href="#neustart">Kapitel 23</a>).</p>
 
-<h3 id="pruefstand">Prüfstand je Gerät (Fassung <span class="fassung">0.9.3.1</span>)</h3>
+<h3 id="pruefstand">Prüfstand je Gerät (Fassung <span class="fassung">0.9.4</span>)</h3>
 <p>Ehrlich und gleich lautend wie im Programm und im Handbuch „Schnittstellen und Treiber“: was am echten Gerät geprüft ist, was
 nur mit dem eingebauten Emulator, mit Unterlagen oder Testdaten, und was gar nicht geprüft bzw. gesperrt ist.</p>
 <table class="t">
@@ -239,7 +240,7 @@ mitgelieferten Treiber eine breite, gegeneinander geprüfte Quellenlage:</p>
 <li><b>Foren:</b> Dazu kommen mindestens fünfzehn Forenthemen aus mehreren Fachforen – darunter Mitschnitte der Schnittstelle an echten Geräten – sowie die FAQ-Sammlungen des Herstellers.</li>
 <li><b>Anleitungen, Artikel, Datenblätter:</b> Ausgewertet wurden außerdem mindestens 40 Bedienungs-, Bau- und Softwareanleitungen – oft in mehreren Ausgaben, die wir miteinander verglichen haben –, mindestens 35 Fachzeitschriftenartikel samt einem unabhängigen Testbericht sowie mindestens zehn Datenblätter und technische Datenseiten in verschiedenen Ständen.</li>
 <li><b>Firmware:</b> Wo die Firmware unverschlüsselt vorliegt, haben wir sie statisch analysiert (ein Gerät, zwei Firmwarestände). Wo sie verschlüsselt ist, haben wir nur Aufbau und Verhalten ausgewertet (ein Gerät in fünf Ständen, ein weiteres mit denselben Dateien). Geflasht oder verändert wurde keine Firmware.</li>
-<li><b>Gegenprüfung:</b> Alle Ergebnisse haben wir je Gerät gegeneinander abgeglichen – insgesamt 161 Einzelbefunde. 121 davon stimmen mit dem Treiber überein oder sind bewußt mit dem vorsichtigeren Wert berücksichtigt; 40 waren abweichend oder offen und wurden nachgearbeitet, nachrecherchiert oder als Prüfpunkt in den Treibertest übernommen. Bei Widersprüchen gilt immer der vorsichtigere Wert, bis ein Gerätetest ihn bestätigt. Daraus folgen eine Schreibsperre für alle nicht am echten Gerät geprüften Treiber (12 von 13 Modellen), mindestens zwölf gesonderte Sperren oder Rückfragen für heikle Befehle und 44 Prüfpunkte im Treibertest.</li>
+<li><b>Gegenprüfung:</b> Alle Ergebnisse haben wir je Gerät gegeneinander abgeglichen – insgesamt 161 Einzelbefunde (Stand der Erstveröffentlichung 0.9.2). 121 davon stimmen mit dem Treiber überein oder sind bewußt mit dem vorsichtigeren Wert berücksichtigt; 40 waren abweichend oder offen und wurden nachgearbeitet, nachrecherchiert oder als Prüfpunkt in den Treibertest übernommen. Bei Widersprüchen gilt immer der vorsichtigere Wert, bis ein Gerätetest ihn bestätigt. Daraus folgen eine Schreibsperre für alle nicht am echten Gerät geprüften Treiber (12 von 13 Modellen mit Schnittstelle), mindestens zwölf gesonderte Sperren oder Rückfragen für heikle Befehle und 44 Prüfpunkte im Treibertest.</li>
 </ul>
 <p class="hinweis"><b>Ehrlich gesagt:</b> Die Quellenlage ersetzt keinen Test am echten Gerät. Deshalb kann das Programm bei allen Geräten, die wir noch nicht selbst angeschlossen hatten, nur lesen – Schreiben und Starten bleiben gesperrt, bis ein Treibertest am Gerät bestanden ist. Wer ein solches Gerät besitzt, hilft mit einem Treibertest sehr
 (<a href="#beta">Beta-Fassung</a>).</p>
@@ -272,12 +273,15 @@ Akku-Nummer eingeben</i> (⌘N; Windows/Linux: Strg+N) setzt den Cursor hinein.<
 <li>Akkunummer eintippen. Schon beim Tippen schlägt das Programm passende Akkus vor.</li>
 <li>Das Programm zeigt den Akku (Typ, Zellen, Kapazität, letzter Vorgang, Gesundheit) und wählt den besten freien
 Kanal. Wählst Du selbst einen Kanal, bleibt Deine Wahl stehen.</li>
-<li>Programm wählen: <i>Laden</i>, <i>Entladen/Laden</i>, <i>Entladen</i>, <i>Test</i>, <i>Auffrischen</i> oder
-<i>Zyklisch</i> (je nach Gerät auch <i>Wartung</i>, <i>Formieren</i>, <i>Lagern</i>).</li>
+<li>Programm wählen: <i>Laden</i>, <i>Entladen und laden</i>, <i>Entladen</i>, <i>Kapazität messen</i>,
+<i>Auffrischen</i> oder <i>Zyklen</i> (je nach Gerät auch <i>Wartung</i>, <i>Formieren</i>, <i>Einlagern</i>). Dahinter
+steht, wie das Programm am Gerät heißt, z. B. „Kapazität messen (am Gerät: Refresh)“ (<a href="#programmnamen">Programmnamen</a>).</li>
 <li>Profil wählen oder <i>Profil des Akkutyps</i> lassen (<a href="#profile">Profile</a>).</li>
 <li><b>Programmieren und starten</b>.</li>
 </ol>
-<p>Unter der Empfehlung steht in Rot: „Akku immer richtig gepolt anschließen (+ an +)“. Weitere Hinweise:</p>
+<p>Unter der Empfehlung steht der Hinweis zur Polung („Akku immer richtig gepolt anschließen (+ an +)“). Er richtet sich
+nach Gerät und Kanal: Rot, solange für das Gerät kein Verpolschutz belegt ist – dann zerstört ein verpolter Akku den
+Kanal womöglich sofort; nur bei einem in den Unterlagen belegten Verpolschutz grau und milder. Weitere Hinweise:</p>
 <ul>
 <li>Läuft für den Akku eine LSD-Prüfung, warnt der Schnellstart, bevor ein ladendes Programm sie verfälscht
 (<a href="#lsd">Kapitel 15</a>).</li>
@@ -525,6 +529,25 @@ normalen Ladelotsen starten.</li>
 </table>
 <p><i>Etikett drucken</i> druckt das Etikett des Akkus. Unter <i>Mein Konto</i> lassen sich Sprache und Paßwort ändern. Freie Programme, Einstellungen, Kurven und das Bearbeiten von Akkus gibt es hier bewußt nicht; das lehnt auch der Dienst für diese Rolle ab. Die Seite frischt sich alle fünf Sekunden auf.</p>
 
+<h3 id="lotse-hand">Geräte ohne Steuerung</h3>
+<p>Seit 0.9.4: Im Ladelotsen unten <i>Gerät ohne Steuerung …</i>. Für Geräte, die das Programm nicht steuern kann
+(Merkmal <i>Anbindung</i> „keine“ oder „nur lesen“), schlägt der Lotse Programm und Ströme wie sonst vor – begrenzt auf die
+Grenzen des Geräts laut Beschreibung –, kann sie aber nicht schreiben. Er zeigt deshalb <i>Am Gerät einstellen: Programm
+„…“, Ladestrom …, Entladestrom …, Kapazität …</i> mit der voraussichtlichen Dauer. Bietet das Gerät den Strom nicht genau
+an, die nächstkleinere Stufe wählen. Danach:</p>
+<ul>
+<li>Angeboten werden nur <b>eigene</b> Geräte: über <i>Meine Geräte ohne Schnittstelle …</i> die Geräte anhaken, die
+wirklich vorhanden sind. Kann ein eigenes steuerbares Gerät dasselbe, weist der Lotse darauf hin (dort überwacht das
+Programm den Vorgang).</li>
+<li><i>Vorgang am Gerät gestartet</i> legt einen offenen Vorgang mit voraussichtlichem Ende an; auf Wunsch erinnert das
+Programm zu diesem Zeitpunkt (einmal, als Mitteilung).</li>
+<li><i>Ergebnis eintragen …</i> öffnet die Handeingabe mit Akku, Gerät, Programm und Start vorbelegt; <i>Verwerfen</i>
+löscht den offenen Vorgang ohne Ergebnis.</li>
+<li>Der Vorgang ist nicht überwacht: Das Gerät schützt selbst, das Programm nicht. Ohne belegten Temperaturfühler wird
+eine Übertemperatur-Grenze des Geräts nicht als wirksam angezeigt.</li>
+<li>Manche Funktionen gehen nur am Gerät, auch bei steuerbaren Geräten (z. B. die Ri-Messung der ALC-8500-Familie und des ALC 5000, „Batt IR“ des MC3000). Dafür bietet der Lotse nur die Handeingabe an. Funktionen, die erst ab einer bestimmten Firmware gehen, bietet er nur an, wenn das Gerät eine passende Firmware gemeldet hat.</li>
+</ul>
+
 <h2 id="akkus">6. Akkus: Liste, Suche, Filter, Detail</h2>
 
 <h3 id="akkuliste">Im Programm</h3>
@@ -730,7 +753,7 @@ wiederaufladbar und lassen sich nicht übernehmen; RAM-Zellen nur mit einem Ger�
 richtet sich nach den verbundenen und den gemerkten Ladegeräten.</p>
 
 <h3 id="flachkopf">Flachkopf-Zellen (ohne Pluspol-Nippel, seit 0.9.3)</h3>
-<p>Flachkopf-Zellen („Flat Top“, ohne Pluspol-Nippel) erreichen den versenkten Pluskontakt mancher Ladeschalen schlecht. Markieren Sie solche Akkus im Akkutyp mit <i>Flachkopf (ohne Pluspol-Nippel)</i>; die Akkus dieses Typs erben das Merkmal, am einzelnen Akku läßt es sich abweichend setzen (<i>wie Akkutyp</i>, <i>ja</i>, <i>nein</i>). Das geht im Programm, auf der Webseite, in der App und über die Schnittstelle.</p>
+<p>Flachkopf-Zellen („Flat Top“, ohne Pluspol-Nippel) erreichen den versenkten Pluskontakt mancher Ladeschalen schlecht. Solche Akkus werden im Akkutyp markiert mit <i>Flachkopf (ohne Pluspol-Nippel)</i>; die Akkus dieses Typs erben das Merkmal, am einzelnen Akku läßt es sich abweichend setzen (<i>wie Akkutyp</i>, <i>ja</i>, <i>nein</i>). Das geht im Programm, auf der Webseite, in der App und über die Schnittstelle.</p>
 <ul>
 <li><b>Beim Einlegen:</b> Der Ladelotse (Programm, Webseite, App und einfache Oberfläche) zeigt bei Flachkopf-Akkus schon
 beim Schritt „Akku einlegen“ den Hinweis, auf sicheren Kontakt zu achten.</li>
@@ -890,9 +913,9 @@ Typ“. Der Innenwiderstand im Datenblatt ist meist bei 1 kHz gemessen; die Sch�
 Programme:</p>
 <table class="t">
 <tr><th>Programm</th><th>Wofür</th></tr>
-<tr><td>Test</td><td>Kapazität messen: voll laden, entladen, wieder laden.</td></tr>
-<tr><td>Entladen/Laden</td><td>einmal vollständig entladen und laden (NiCd: gegen den Memory-Effekt).</td></tr>
-<tr><td>Zyklisch (Regenerieren)</td><td>lädt und entlädt, bis die Kapazität nicht mehr steigt – für lange gelagerte und
+<tr><td>Kapazität messen (Test)</td><td>voll laden, entladen, wieder laden.</td></tr>
+<tr><td>Entladen und laden</td><td>einmal vollständig entladen und laden (NiCd: gegen den Memory-Effekt).</td></tr>
+<tr><td>Zyklen (Regenerieren)</td><td>lädt und entlädt, bis die Kapazität nicht mehr steigt – für lange gelagerte und
 vorgeschädigte Akkus.</td></tr>
 <tr><td>Auffrischen</td><td>für schadhafte, tiefentladene oder überlagerte Akkus (nur ALC-Geräte).</td></tr>
 </table>
@@ -907,6 +930,33 @@ vorgeschädigte Akkus.</td></tr>
 <tr><td>nach einer Pflege immer noch schlecht</td><td>aussortieren</td></tr>
 <tr><td>Blei</td><td>nur Test – kein Auffrischen, keine Zyklen</td></tr>
 </table>
+<h3 id="programmnamen">Programmnamen</h3>
+<p>Jeder Hersteller nennt seine Programme anders, und gleiche Namen bedeuten nicht dasselbe: „Refresh“ ist beim SkyRC
+MC3000 eine Kapazitätsmessung (laden – entladen – laden), beim ALC 8500 das Auffrischen schadhafter Akkus. Das Programm
+verwendet deshalb eigene, herstellerneutrale Namen und schreibt dazu, wie das Programm am Gerät heißt – damit die
+Anleitung des Geräts nutzbar bleibt. In der Kachel steht der kurze Name; die aufgeklappte Liste zeigt „(am Gerät: …)“, der
+Tooltip die Beschreibung, was genau <i>dieses</i> Gerät tut.</p>
+<table class="t">
+<tr><th>Name im Programm</th><th>Am Gerät (Beispiele)</th><th>Was passiert</th></tr>
+<tr><td>Laden</td><td>Laden, Charge</td><td>voll laden ohne Vorentladung</td></tr>
+<tr><td>Entladen</td><td>Entladen, Discharge</td><td>bis zur Entladeschlußspannung entladen; mißt die Restkapazität</td></tr>
+<tr><td>Entladen und laden</td><td>Entladen/Laden, Discharge/Charge, ALM: Automatik</td><td>erst entladen, dann voll
+laden (keine Kapazitätsmessung, der Akku war vorher nicht voll)</td></tr>
+<tr><td>Kapazität messen</td><td>Test, SkyRC: Refresh</td><td>voll laden, entladen (das ist die Kapazität), wieder
+laden</td></tr>
+<tr><td>Auffrischen</td><td>Auffrischen, Refresh (ELV/Voltcraft)</td><td>für schadhafte, tiefentladene, überlagerte
+Akkus</td></tr>
+<tr><td>Zyklen</td><td>Zyklus, Zyklen, Cycle</td><td>mehrmals laden und entladen</td></tr>
+<tr><td>Wartung</td><td>Wartung, Maintain</td><td>gelagerte Akkus selbständig in gutem Zustand halten</td></tr>
+<tr><td>Formieren</td><td>Forming, SkyRC: Break_in</td><td>neue Nickel-Akkus mit kleinem Strom einfahren (ELV und SkyRC
+verschieden!)</td></tr>
+<tr><td>Einlagern</td><td>SkyRC: Storage</td><td>Lithium auf Lagerspannung bringen</td></tr>
+</table>
+<p>Gespeichert wird weiter der bisherige Name („Test“, „Entladen/Laden“ …); alte Einträge in Verlauf und Datenbank bleiben
+gültig und erscheinen mit dem neuen Namen. Die Webseite zeigt dasselbe; die Schnittstelle liefert die neuen Felder
+zusätzlich (Anleitung „Schnittstellen und Treiber“). Was der Wert bedeutet, den ein Gerät am Ende anzeigt, steht ebenfalls im
+Treiber: Die ALC-8xxx-Geräte zeigen nach „Test“ die <i>eingeladene</i> Menge – die Kapazität ist die entnommene.</p>
+<p>Zu lange Namen stehen im Kanalfeld der Kachel als Kurzname (z. B. „Entl./Laden“), der volle Name im Tooltip. Meldungen und Logbuch nennen das Programm ebenfalls herstellerneutral mit der Bezeichnung am Gerät; die Kopfzeile der Meßdatei behält den bisherigen Namen.</p>
 <h3>Im Programm</h3>
 <p>Akkuliste → <i>Pflegeprogramm starten …</i>. Neben der Empfehlung gibt es feste Abläufe wie „Auffrischen → Zyklisch →
 Test“. Das Programm startet die Schritte nacheinander, trägt jeden ins Logbuch ein, zeigt den Fortschritt in der Kachel
@@ -1043,6 +1093,60 @@ Innenwiderstand; einstellbar).</p>
 <div class="bild"><img src="bilder/de_verlauf_alterung.png" alt="Verlauf und Alterung" style="width:80%"></div>
 <p class="bu">Verlauf und Alterung von Akku 1.</p>
 
+<h3 id="handeingabe">Vorgang von Hand eintragen (Geräte ohne Schnittstelle)</h3>
+<p>Seit 0.9.4. Für Ladegeräte, die das Programm nicht lesen kann (ALC 9000, LiitoKala Lii-500, Vapcell S4 Plus, Powerex
+MH-C9000/PRO, XTAR VC8, Opus BT-C3100, ELV ALC 1000/1010/2000 Expert, ALM 7000/7002/7003, RIM 1000, PB 500 u. a. (vollständig in <a href="../schnittstellen/schnittstellen.de.html#ohne-protokoll">Schnittstellen und Treiber, 14.3</a>) – oder jedes andere Gerät): Akkuliste → Akku wählen → <i>Von Hand …</i>. Felder:
+Akku, Gerät (alphabetisch, „anderes Meßgerät“ steht oben), Schacht (optional), Programm (neutraler Name, dahinter
+der Name am Gerät, z. B. „Kapazität messen (am Gerät: Grad.)“), Start (darf „unbekannt“ sein) und Ende, geladene bzw.
+entladene Menge in mAh, Endspannung und Strom (optional) und eine Bemerkung.</p>
+<ul>
+<li>Unter dem Programm steht, was das Gerät am Ende anzeigt (laut Anleitung: geladene oder entladene Menge). Ist das für
+ein Gerät nicht belegt, steht es dort – dann selbst zuordnen.</li>
+<li><b>Als Kapazität zählt nur eine Entladung aus vollem Akku.</b> Programme, die vorher selbst voll laden (Kapazität
+messen, Zyklen, Formieren), erfüllen das von selbst; bei „Entladen“ das Häkchen <i>Akku war vor dem Entladen voll</i>
+setzen. Sonst steht der Vorgang zwar im Verlauf, geht aber nicht in Alterung, Gesundheit und Paarung ein.</li>
+<li>Unplausible Werte (zum Beispiel deutlich mehr als die Nennkapazität, Ah statt mAh, Spannung paßt nicht zur Zellenzahl)
+werden angezeigt; gespeichert wird erst nach Bestätigung. Zeiten in der Zukunft und ein Ende vor dem Start werden
+abgelehnt.</li>
+<li>Im Verlauf trägt der Vorgang das Kennzeichen „von Hand“ und den Gerätenamen; ins Logbuch kommt ein Eintrag.</li>
+</ul>
+<p><span class="wo">Webseite und App:</span> über die Schnittstelle <code>/api/v1/hand/…</code>
+(<a href="../schnittstellen/schnittstellen.de.html#ep-hand">Schnittstellen, Abschnitt 6.20</a>).</p>
+
+<h3 id="ri-hand">Innenwiderstand von Hand (Vierleiter)</h3>
+<p>Seit 0.9.4: Akkuliste → Akku wählen → <i>Ri messen …</i>. Für Messungen mit einem Vierleiter-Gerät, zum Beispiel den
+Ri-Meßbuchsen des ALC 8500/8500-2 oder einem eigenen Ri-Tester. Felder: Meßgerät, Innenwiderstand in mΩ (eine
+Nachkommastelle), Impulsstrom (optional), Ladezustand (voll, halb, leer, unbekannt), Akkutemperatur (optional),
+Bemerkung. Je Akku sind beliebig viele Messungen möglich – am besten immer beim selben Ladezustand.</p>
+<p>Als Meßgerät stehen nur Geräte zur Wahl, deren Beschreibung eine Ri-Messung enthält, dazu „anderes Meßgerät“. Der Dlyfull T5 (ELV ML10000) fehlt deshalb: Seine Ri-Anzeige ist laut Test unbrauchbar.</p>
+<ul>
+<li><b>Warnung:</b> Die Ri-Meßbuchsen der ALC 8500/8500-2 (und ihrer Ableger von robbe und Voltcraft) sowie des ALC 5000
+haben laut Anleitung systembedingt <b>keinen Verpolungsschutz</b> – ein falsch angeschlossener Akku kann das Gerät zerstören.
+Das Fenster zeigt das deutlich in Rot, solange für das gewählte Meßgerät kein Schutz belegt ist.</li>
+<li>Die Werte von Hand bleiben getrennt von den Schätzwerten aus Stromsprüngen: eigene Reihe im Diagramm <i>Verlauf und
+Alterung</i>, eigener Grund in der Alterungswarnung und bei der Ausmusterung, in der Paarung als wählbare Quelle
+(<i>Ri: von Hand (Vierleiter)</i>). Ein Anstieg wird nur zwischen Messungen beim selben Ladezustand verglichen.</li>
+<li>Das Feld <i>Ri</i> der Erstaufnahme legt jetzt ebenfalls eine solche Messung an (Bemerkung „Erstaufnahme“); ältere
+Erstaufnahmen mit ganzen mΩ bleiben lesbar.</li>
+</ul>
+
+<h3 id="hand-web">Handeingabe auf der Weboberfläche</h3>
+<p>Seit 0.9.4 auch im Browser und am Handy: Akkus → Akku wählen → Karte <i>Von Hand</i> (nur mit dem Recht „Akkus
+bearbeiten“; die Rolle „Einfach“ sieht sie nicht). Die Felder sind dieselben wie im Programm, die Knöpfe groß genug für
+den Finger, Hell und Dunkel folgen dem System.</p>
+<ul>
+<li><i>Von Hand eintragen</i>: erst <i>Prüfen und speichern</i> – die Seite läßt die Werte zunächst nur prüfen. Gibt es
+Hinweise (zum Beispiel deutlich mehr als die Nennkapazität), stehen sie in einem Kasten; gespeichert wird erst nach
+<i>Trotzdem speichern</i>, mit <i>Korrigieren</i> geht es zurück zu den Feldern.</li>
+<li><i>Ri messen</i>: Innenwiderstand mit einer Nachkommastelle. Ist für das gewählte Meßgerät kein Verpolungsschutz der
+Ri-Meßbuchsen belegt, steht die Warnung deutlich rot umrandet über den Feldern. Darunter die Liste der Messungen von Hand;
+<i>Löschen</i> fragt vorher nach.</li>
+<li><i>Gerät ohne Steuerung</i>: der Ladelotse ohne Steuerung wie im Programm (<i>Am Gerät einstellen: …</i>, eigene
+Geräte, <i>Vorgang am Gerät gestartet</i>). Offene Vorgänge des Akkus stehen mit <i>Ergebnis eintragen …</i> und
+<i>Verwerfen</i> (mit Rückfrage) auf der Karte. Auf der Seite <i>Ladelotse</i> führt nach dem Scannen ein Knopf
+<i>Gerät ohne Steuerung: am Gerät einstellen …</i> dorthin, sobald eigene Geräte ohne Schnittstelle eingetragen sind.</li>
+</ul>
+
 <h3 id="lebenslauf">Lebenslauf</h3>
 <p><i>Akku bearbeiten</i> → Kaufdatum, Händler, Preis, Einsatzort. Auf der Seite Gesundheit stehen Alter, Nutzung,
 Kaufpreis je Zyklus, Kapazitäts- und Widerstandsverlauf, Strom und Kosten.</p>
@@ -1074,12 +1178,15 @@ läßt sich jederzeit ändern.</li>
 <li><b>Art:</b> <i>Wickeletikett</i> (rundherum; Breite = Umfang), <i>Fahne</i> (ein Streifen, die Enden Rücken an Rücken)
 oder flacher <i>Aufkleber</i> (für Packs).</li>
 <li><b>Drucker-Vorgabe</b> und <b>Drucker / Etikett</b>: zum Beispiel „Dymo LabelWriter 320 (300 dpi)“ – sie wählt je
-Bauform Etikett und Art. <i>Vorhandene Etiketten …</i>: anhaken, welche Rollen und Bögen Du wirklich hast; dann werden nur
-diese angeboten.</li>
+Bauform Etikett und Art. <i>Etiketten-Einstellungen …</i> (bis 0.9.3 „Vorhandene Etiketten …“): anhaken, welche Rollen
+und Bögen Du wirklich hast – dann werden nur diese angeboten –, dazu Etikettenwahl und Rollen je Drucker (siehe unten).</li>
 <li><b>Inhalt:</b> Eigene Nummer, Name/Bezeichnung, Nennkapazität, Zuletzt gemessene Kapazität, Kaufdatum, Akkutyp,
 Einsatzort; bei Flachkopf-Akkus zusätzlich ein kleines „FT“ vorn an der Kapazitätszeile (Häkchen <i>„FT“ auf Etiketten von Flachkopf-Akkus</i>, ab Werk an).
 Die Schrift wird automatisch verkleinert. Reicht der Platz nicht, fallen Felder weg (Einsatzort zuerst, dann
-Datum, Name, Typ, Kapazität); die Nummer bleibt immer.</li>
+Datum, Name, Typ, Kapazität); die Nummer bleibt immer. Seit 0.9.4 gelten die Felder <b>je Bauform</b> (Knopf
+<i>Anpassen …</i>), und was nicht paßt, steht in der Vorschau <b>grau</b> unter dem Etikett bzw. das Häkchen ist grau,
+statt still wegzufallen. Häkchen <i>Akkunummer immer in Klarschrift drucken</i> (ab Werk an): die Nummer hat Vorrang vor
+allen anderen Feldern; der Code wird dafür verkleinert und nur weggelassen, wenn er sonst unlesbar wäre.</li>
 <li><b>Code:</b> DataMatrix (Standard, kurzer Inhalt „AW:&lt;Nummer&gt;“) oder QR-Code. Beide werden ohne Netz im Programm
 erzeugt. Beim Scannen erkennt das Programm „AW:…“, „akkuwerkzeug://akku/…“, ältere Kennungen und die nackte Nummer.</li>
 <li><b>Ausgabe:</b> <i>Beginnen bei Etikett</i> (nur A4-Bögen), Anzahl je Akku, <i>Umriß drucken</i>, <i>Falzlinien
@@ -1099,12 +1206,74 @@ Windows gibt es zusätzlich <i>Windows-Druckdialog …</i>. Gedruckt wird nur au
 </table>
 <p>Thermo-Etiketten (Dymo, Brother QL) vergilben bei Wärme – für Akkus in warmen Geräten sind laminierte Bänder haltbarer.</p>
 
+<h3 id="etikettenwahl">Etikettenwahl, Drucker und Rollen (ab 0.9.4)</h3>
+<p><i>Etiketten-Einstellungen …</i> im Etikettendialog:</p>
+<ul>
+<li><b>Etikettenwahl:</b> <i>Alles auf eine Etikettenart</i> (ab Werk mit „die gerade eingelegte Rolle“ – das Verhalten
+bis 0.9.3), <i>Zwei Etikettenarten (klein und groß)</i> (jede Bauform bekommt die ähnlichere der beiden) oder <i>Passend je
+Bauform (Tabelle)</i>.</li>
+<li><b>Etiketten je Bauform – Anpassen …:</b> eine Tabelle mit Etikett, Anbringung (Wickel, Fahne, flach), Code ja/nein
+und den Feldern der gewählten Zeile (Häkchen, Reihenfolge durch Ziehen oder <i>Nach oben</i>/<i>Nach unten</i>). Daneben
+eine Vorschau in echter Größe; Felder, die nicht passen, erscheinen grau bzw. in Klammern. <i>Vorgabe</i> setzt eine Zeile
+zurück. Ab Werk tragen kleine Etiketten (Dymo 11353 u. ä.) nur <b>Code und Nummer</b>: Code oben (etwa 8 mm), die Nummer
+darunter (etwa 4 mm); große Etiketten wie bisher mit Name und Kapazitäten. Wer früher eigene Felder oder QR-Code eingestellt
+hatte, behält sie als Vorgabe für alle Bauformen.</li>
+<li><b>Drucker und eingelegte Rollen:</b> je eingerichtetem Drucker eine Zeile mit <i>Rolle 1</i> und <i>Rolle 2 (Twin)</i>.
+Mehrere gleiche Drucker – zum Beispiel je ein LabelWriter 320 für 11353 und für 11352 – erscheinen als eigene Zeilen. Leer
+bedeutet: die Vorgabe der Druckwarteschlange (CUPS) gilt als eingelegt.</li>
+</ul>
+<p>Beim <b>Drucken</b> bietet der Druckdialog <i>Automatisch je Etikettenart</i> an (sobald eine Etikettenwahl oder Rollen
+eingestellt sind): jedes Etikett geht an den Drucker, in dem die passende Rolle liegt; ein gemischter Auftrag wird je
+Drucker aufgeteilt. Wer einen bestimmten Drucker wählt, druckt alles dort. <i>Rollen …</i> ändert die eingelegten Rollen
+kurz aus dem Druckdialog heraus.</p>
+<p>Liegt in keinem Drucker die passende Rolle, fragt das Programm: <i>„Bitte Rolle X in Drucker Y einlegen (vermutlich
+eingelegt: Z)“</i> mit</p>
+<ul>
+<li><b>Gewechselt</b> – die Rolle ist jetzt eingelegt; das Programm merkt sie sich und druckt.</li>
+<li><b>Ignorieren</b> – passend auf die eingelegte Rolle drucken (Felder wie für diese Etikettengröße).</li>
+<li><b>Abbrechen</b> – diese Etiketten nicht drucken.</li>
+</ul>
+<p>Ist die eingelegte Rolle unbekannt (keine Angabe, keine Vorgabe der Warteschlange), fragt das Programm nicht. Beim Druck
+<b>ohne Bediener</b> (Dienst bzw. Raspberry Pi, automatischer Druck nach der Erstaufnahme, ältere Apps) gibt es keine
+Rückfrage: gedruckt wird passend auf die eingelegte Rolle, und ein <b>Hinweis</b> erscheint bei der Etikett-Warteschlange
+der Ladelotse-Seite (<i>Hinweise gelesen</i> räumt ihn weg).</p>
+<h3 id="etikettenhinweise">Etiketten-Hinweise (seit 0.9.4)</h3>
+<p>Alles, was beim Etikettendruck zu sagen oder zu fragen ist, steht in <b>einer</b> Liste – gleich, wo gedruckt wurde
+(am Rechner, auf der Webseite, mit der App, ohne Bediener):</p>
+<ul>
+<li><b>Rückfragen</b> „Bitte Rolle X einlegen“: Der Druck wartet, bis jemand <i>Gewechselt</i>, <i>Ignorieren</i> oder
+<i>Abbrechen</i> wählt – am Rechner, auf der Webseite oder in der App. Danach läuft er weiter bzw. wird verworfen.</li>
+<li><b>Hinweise</b>: auf der eingelegten Rolle gedruckt (Druck ohne Bediener), Hinweise der Anordnung wie „Reicht nicht ganz
+herum“ (nur bei Druck außerhalb des Programms – dort zeigt sie die Vorschau). Gleiche offene Hinweise werden zusammengefaßt
+(„2×“).</li>
+<li><b>Fehler</b>: Druck fehlgeschlagen, Drucker nicht erreichbar bzw. nicht eingerichtet, und 90 Sekunden nach dem Senden
+der Blick auf CUPS: hängt der Auftrag noch oder ist der Drucker angehalten, heißt es „Drucker meldet …“ bzw. „möglicher
+Papierstau, Rolle leer oder Drucker aus“.</li>
+</ul>
+<p>Ein Eintrag bleibt stehen, bis er <i>bestätigt</i> bzw. die Rückfrage beantwortet ist; die Liste übersteht einen Neustart.
+Neue Rückfragen und Fehler gehen zusätzlich als Mitteilung an Handy und Browser (Meldungsart Warnung bzw. Fehler).</p>
+<ul>
+<li><span class="wo">Programm:</span> Knopf <i>Etiketten: N offen</i> rechts in der Statuszeile (rot bei Rückfragen und
+Fehlern; ohne offene Hinweise unsichtbar) oder <i>Akkus → Etiketten-Hinweise …</i>. Kommt eine Rückfrage oder ein Fehler von
+außen, öffnet sich die Liste von selbst. Am Rechner fragt das Programm wie bisher sofort; die Antwort steht zusätzlich
+(erledigt) in der Liste. <i>Erledigte zeigen</i> blendet die letzten erledigten ein.</li>
+<li><span class="wo">Webseite:</span> Banner <i>Etiketten: N offen – Ansehen</i> oben auf jeder Seite, führt zur Seite
+<code>/etiketten</code> mit großen Knöpfen (handytauglich, auch für die Rolle „Einfach“).</li>
+<li><span class="wo">App:</span> folgt mit der nächsten Fassung der Android-App (Schnittstelle steht bereit).</li>
+</ul>
+<p class="hinweis">Drucker mit zwei Rollen (Twin) sind vorgesehen, aber ungeprüft: welches Fach der Druckertreiber erwartet
+(z. B. <code>InputSlot=Left</code>), ist noch offen.</p>
+
 <h3>Auf der Webseite und in der App</h3>
 <ul>
 <li>Nach <a href="#akkuneu">Akku anlegen</a>: „Etikett drucken?“ mit Druckerwahl.</li>
 <li>Detailansicht → <i>Etikett nachdrucken</i>.</li>
 <li>Ladelotse-Seite: <i>Etikett-Warteschlange</i> mit <i>Jetzt drucken</i> und <i>Leeren</i>; App: <i>Gesammelte
-Etiketten</i>.</li>
+Etiketten</i>. Seit 0.9.4 stehen dort auch die Hinweise aus dem Druck ohne Bediener.</li>
+<li>Seit 0.9.4 auf der Webseite: Druckerwahl mit <i>Automatisch je Etikettenart</i> und den eingelegten Rollen; paßt die
+Rolle nicht, dieselbe Frage wie im Programm (<i>Gewechselt</i>, <i>Ignorieren</i>, <i>Abbrechen</i>). Die
+Etiketten-Einstellungen (Etikettenwahl, Rollen je Drucker, Tabelle je Bauform) gibt es im Dienst auf der Einrichtungsseite
+unter <i>Drucker</i> (Recht „Einstellungen“).</li>
 </ul>
 <p>Drucken geht von dort nur, wenn am Programm bzw. Dienst ein Drucker eingerichtet ist, Drucken über die Schnittstelle
 erlaubt ist und Du das Recht „Etiketten drucken“ hast. Sonst sagt die Seite bzw. App den Grund.</p>
@@ -1337,7 +1506,7 @@ ein eigener Ordner mit Datenblättern, die der Katalog dann verlinkt.</li>
 <li><span class="wo">Programm:</span> <i>Einstellungen → Sprache / Language</i>: wie das System, Deutsch oder English. Gilt
 nach dem Neustart. Auf Englisch werden Fenster, Knöpfe, Menüs, Spaltenköpfe und Meldungen übersetzt; einige Auswahllisten
 und eingetragene Daten bleiben deutsch. Seit 0.9.3 sind auch das Menü des Ladegeräts und die Statuszeile („serial no.“)
-englisch, und Temperaturen stehen mit Dezimalpunkt.</li>
+englisch, und Temperaturen stehen mit Dezimalpunkt. Seit 0.9.4 stehen Zahlen in Programm und Webseite durchgehend mit dem Dezimalzeichen der Sprache (deutsch „2,600 Ah“, „21,5 °C“), dazu „1 Zelle“ bzw. „4 Zellen“; Meßdateien, Exporte und Schnittstellen behalten den Punkt.</li>
 <li><span class="wo">Webseite:</span> <i>Einstellungen/Konto → Sprache / Language</i> (wie der Browser, Deutsch, English),
 <i>Speichern</i>; oder der Knopf <i>EN</i>/<i>DE</i> oben. Mit Benutzerkonto gilt die Wahl für das Konto, sonst nur für
 diesen Browser.</li>
@@ -1598,7 +1767,7 @@ Bezugsquelle auf der ersten Seite).</p>
 <tr><td>Zyklen (cycles)</td><td>Zahl der Lade-/Entladedurchgänge. – <a href="../lexikon/lexikon.de.html#zyklus">Ladelexikon</a></td></tr>
 </table>
 
-<p style="margin-top:20pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Bedienungsanleitung · Fassung <span class="fassung">0.9.3.1</span> ·
+<p style="margin-top:20pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Bedienungsanleitung · Fassung <span class="fassung">0.9.4</span> ·
 Dezember 2026. Freie Software unter der GNU General Public License, Version 2 oder später. Hervorgegangen aus pyALC7T von
 Joachim Siebold (nach ALC7t von Frank Steinberg). Lizenztext: im Programm <i>Hilfe → Lizenz (GNU GPL) …</i>.</p>
 

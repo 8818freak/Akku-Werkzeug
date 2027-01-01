@@ -64,6 +64,7 @@ def fassung():
 
 
 def sha256_datei(pfad):
+   """SHA-256-Prüfsumme einer Datei (blockweise gelesen). / SHA-256 checksum of a file (read in blocks)."""
    h = hashlib.sha256()
    with open(pfad, "rb") as f:
       for block in iter(lambda: f.read(1 << 20), b""):
@@ -120,6 +121,8 @@ def pakete_pruefen(pakete, info):
 
 
 def main():
+   """Baut den Kartenordner (deb, Starter, Pakete, SHA256SUMS) und das Zip; 3 = Zusatzpakete fehlen, kein Zip.
+   builds the card folder (deb, starters, packages, SHA256SUMS) and the zip; 3 = extra packages missing, no zip."""
    ap = argparse.ArgumentParser(description="Ordner Akku-Werkzeug-Pi + Zip bauen / build folder + zip")
    ap.add_argument("--ohne-deb-bau", action="store_true", help="vorhandenes .deb nehmen / use existing .deb")
    ap.add_argument("--pakete", default=os.path.join(PI, "abbild", "arbeit", "download", "pakete"))

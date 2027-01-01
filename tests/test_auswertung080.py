@@ -169,7 +169,7 @@ class MqttAttrappe(object):
       self.client = ClientAttrappe()
       self.abos = []
 
-   def abo_dazu(self, t, fn):
+   def abo_dazu(self, t, fn, mit_retain=False):
       self.abos.append((t, fn))
 
 

@@ -1,0 +1,197 @@
+# =============================================================================================
+#  Gerätebeschreibung OHNE Protokoll (ab 0.9.4) / device description WITHOUT protocol – Opus BT-C3100
+#  Quellen: Anleitung V2.2 (manualslib.com/manual/2071545, 5 S.) und ältere Fassung (manualslib.com/manual/927056, 4 S.),
+#  nur als Ansichtsseite gelesen, liegt nicht als Datei vor. Nicht am Gerät geprüft.
+#  0.9.4: device description WITHOUT protocol – sources: manual V2.2 and an older edition (ManualsLib, viewed online
+#  only); not checked on the device; manual entry only. Adopted unchanged except where marked „Mac-App 0.9.4“.
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "opus-bt-c3100"
+reihenfolge = 255   # Mac-App 0.9.4 (Runde 2): 255 laut Zwilling Nr. 236 (250 war doppelt)
+name = "BT-C3100"
+hersteller = "Opus"
+protokoll = "keine"
+getestet = false
+quelle = "Opus BT-C3100 V2.2, Anleitung (ManualsLib 2071545)"
+hinweis = "Nur Handeingabe. Einheit beachten: mA ist der Strom, mAh die Kapazität. 1500 und 2000 mA nur in Schacht 1 und 4, wenn 2 und 3 leer sind. Ohne Tastendruck beginnt das Laden nach 6 s mit 500 mA."
+hinweis_en = "Manual entry only. Mind the unit: mA is the current, mAh the capacity. 1500 and 2000 mA only in slots 1 and 4 while 2 and 3 are empty. Without a key press charging starts after 6 s at 500 mA."
+
+[kanaele]
+anzahl = 4
+# Laden (S. 1). Entladen bis 1,0 A nur Li-Ion, NiCd/NiMH bis 0,7 A (V2.2, S. 1 und 5); die ältere Fassung kennt diese Grenze nicht.
+# S. 3 sagt abweichend, der Entladestrom folge dem gewählten Ladestrom.
+# Mac-App 0.9.4: Entladen NiCd/NiMH bis 0,7 A als Grenze je Chemie (chemie); unbekannte Chemie → der kleinere Wert.
+# 0.9.4: discharging NiCd/NiMH up to 0.7 A as a per-chemistry limit; unknown chemistry → the smaller value.
+grenzen = [
+  { kanal = 1, i_laden = 2.0, i_entladen = 1.0 },
+  { kanal = 2, i_laden = 1.0, i_entladen = 1.0 },
+  { kanal = 3, i_laden = 1.0, i_entladen = 1.0 },
+  { kanal = 4, i_laden = 2.0, i_entladen = 1.0 },
+  { kanal = 1, chemie = ["nicd", "nimh"], i_laden = 2.0, i_entladen = 0.7 },
+  { kanal = 2, chemie = ["nicd", "nimh"], i_laden = 1.0, i_entladen = 0.7 },
+  { kanal = 3, chemie = ["nicd", "nimh"], i_laden = 1.0, i_entladen = 0.7 },
+  { kanal = 4, chemie = ["nicd", "nimh"], i_laden = 2.0, i_entladen = 0.7 },
+]
+
+[[akkutypen]]
+name = "NiCd"
+app = "nicd"
+[[akkutypen]]
+name = "NiMH"
+app = "nimh"
+[[akkutypen]]
+name = "Li-Ion 3,7 V"   # Laden bis 4,20 V, Entladen bis 2,8 V (S. 1, 3); NiCd/NiMH bis 0,9 V
+app = "liion"
+
+[[programme]]
+app = "laden"
+name = "Charge"
+geraetename = "Charge"
+beschreibung = "Lädt; angezeigt wird die geladene Menge."
+beschreibung_en = "Charges; shows the charged amount."
+endwert = "geladen"
+quelle = "Opus BT-C3100 V2.2, Anleitung (ManualsLib 2071545), S. 3"
+
+[[programme]]
+app = "entladen"
+name = "Discharge"
+geraetename = "Discharge"
+beschreibung = "Entlädt bis zur Entladeschlußspannung; angezeigt wird die entladene Menge."
+beschreibung_en = "Discharges to the end voltage; shows the discharged amount."
+endwert = "entladen"
+quelle = "Opus BT-C3100 V2.2, Anleitung (ManualsLib 2071545), S. 3"
+
+# Endwert bewußt offen, Quellen widersprechen sich: ältere Fassung S. 3 „total charged capacity“,
+# V2.2 S. 3 „total discharged capacity“, V2.2 S. 4 „previous charging capacity“. Klärung nur am Gerät.
+[[programme]]
+app = "auffrischen"
+name = "Refresh"
+# Mac-App 0.9.4 (nach der Testfassung): Anzeige am Gerät „DISCHARGE REFRESH“ laut lygte-info.dk (Tests V1, V2.0 und
+# V2.1, Modusliste: CHARGE, DISCHARGE, DISCHARGE REFRESH, CHARGE TEST, QUICK TEST); die Anleitung V2.2 schreibt kurz
+# „Refresh“ (bleibt als name, damit gespeicherte Namen zuordenbar bleiben).
+# 0.9.4 (after the test build): the device shows "DISCHARGE REFRESH" according to lygte-info.dk (tests V1, V2.0 and
+# V2.1, mode list); manual V2.2 says "Refresh" for short (kept as name so stored names stay assignable).
+geraetename = "Discharge Refresh"
+beschreibung = "Entlädt und lädt dreimal."
+beschreibung_en = "Discharges and charges three times."
+quelle = "Opus BT-C3100 V2.2, Anleitung (ManualsLib 2071545), S. 3–4; Anzeigename: lygte-info.dk, Tests V1, V2.0, V2.1"
+
+# Endwert bewußt offen: Die Anleitung nennt den am Ende angezeigten Wert nicht. Nur der Testbericht (lygte-info) sagt „entladen“.
+# Mac-App 0.9.4: „Charge Test“ (Anzeigename laut lygte-info) – die Modusliste dort sagt „show how much current was
+# discharged“; ein Beleg in einer Anleitung fehlt, daher bleibt der Endwert offen (der Benutzer ordnet den Wert zu).
+# 0.9.4: "Charge Test" (display name per lygte-info) – the mode list there says "show how much current was
+# discharged"; no evidence in a manual, so the end value stays open (the user assigns the value).
+[[programme]]
+app = "test"
+name = "Test"
+geraetename = "Test"
+beschreibung = "Lädt voll, entlädt dann, um die Kapazität zu bestimmen."
+beschreibung_en = "Charges fully, then discharges to determine the capacity."
+quelle = "Opus BT-C3100 V2.2, Anleitung (ManualsLib 2071545), S. 3"
+
+[[funktionen]]
+schluessel = "ri_messen"
+geraetename = "Quick Test"
+nur_am_geraet = true
+# Dauer etwa 10 s. Leere Akkus nicht meßbar, Streuung 10–20 %. Etwa 30 mOhm Kontaktwiderstand sind laut Anleitung abzuziehen.
+ergebnisse = ["mohm"]
+quelle = "Opus BT-C3100 V2.2, Anleitung (ManualsLib 2071545), S. 2, 4"
+tasten = [
+  { taste = "mode", anzeige = "2 s halten: Auswahl für alle Schächte" },
+  { taste = "mode", anzeige = "wiederholt drücken bis Quick Test" },
+]
+
+[merkmale]
+# Eine Schnittstelle nennt die Anleitung nicht, verneint sie aber auch nicht.
+pc_schnittstelle = "unbekannt"
+anbindung = "keine"
+verpolschutz = "unbekannt"
+temperaturfuehler = "unbekannt"
+
+# ---------------------------------------------------------------------------------- Frontplatte und Anzeige
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings opus-bt-c3100_frontplatte (Stand 2026-12-31, Format
+# Nr. 169). Nicht Teil der Treiber-Prüfsumme. Hinweise des Entwurfs:
+# Opus BT-C3100: Draufsicht und Anzeigefelder. Format nach Mac Nr. 169.
+# Vier Spalten, je Schacht eine. Das Programm ergibt sich aus der KOMBINATION der Wörter:
+# CHARGE = laden, DISCHARGE = entladen, DISCHARGE + REFRESH = auffrischen, CHARGE + TEST = test, QUICK + TEST =
+# Innenwiderstand
+# Einheit entscheidet: mA = Strom, mAh = Kapazität. Bei QUICK TEST steht keine Einheit, die Zahl sind Milliohm.
+# „null“ = leer, „Full“ = fertig (Buchstaben auf der Ziffernanzeige, keine Zahl).
+# Maße und Schächte GESCHÄTZT: Vom Gerät gibt es nur Fotos der Anzeige mit den vier Tasten. Einheit mAh auf keinem
+# Bild.
+# 0.9.4 (device drafts round 2): twin's draft of the front panel and display fields; not part of the driver checksum.
+[frontplatte]
+quelle = "eigene Nachzeichnung nach Displayfotos (lygte-info.dk)"
+lizenz = "CC0"
+gehaeuse = { breite = 100, hoehe = 155 }
+display = { pos = [4.2, 88.0, 91.7, 34.4] }
+tasten = [
+  { kennung = "mode", aufdruck = "MODE", form = "rechteck", pos = [3.6, 139.3, 16.1, 8.4] },
+  { kennung = "display", aufdruck = "DISPLAY", form = "rechteck", pos = [29.2, 139.3, 15.9, 8.4] },
+  { kennung = "current", aufdruck = "CURRENT", form = "rechteck", pos = [54.8, 139.3, 15.8, 8.4] },
+  { kennung = "slot", aufdruck = "SLOT", form = "rechteck", pos = [80.2, 139.3, 16.1, 8.4] },
+]
+schaechte = [
+  { kennung = "schacht_1", kanal = 1, form = "universal", pos = [2.5, 8, 20, 72] },
+  { kennung = "schacht_2", kanal = 2, form = "universal", pos = [27.2, 8, 20, 72] },
+  { kennung = "schacht_3", kanal = 3, form = "universal", pos = [52.7, 8, 20, 72] },
+  { kennung = "schacht_4", kanal = 4, form = "universal", pos = [78.4, 8, 20, 72] },
+]
+
+[anzeige]
+art = "lcd_segment"
+blasse_segmente = false
+quelle = "Fotos lygte-info.dk, Ausführung V2.1"
+felder = [
+  { kennung = "s1_strom", bedeutung = "strom", schrift = "7segment", stellen = 4, einheiten = ["mA"], pos = [0.012, 0.53, 0.232, 0.45], einheit_pos = [0.15, 0.38, 0.09, 0.16], kanal = 1 },
+  { kennung = "s1_kapazitaet", bedeutung = "kapazitaet", schrift = "7segment", stellen = 4, einheiten = ["mAh"], pos = [0.012, 0.53, 0.232, 0.45], einheit_pos = [0.15, 0.38, 0.09, 0.16], kanal = 1 },
+  { kennung = "s1_ri", bedeutung = "ri", schrift = "7segment", stellen = 4, einheiten = [], pos = [0.012, 0.53, 0.232, 0.45], kanal = 1 },
+  { kennung = "s2_strom", bedeutung = "strom", schrift = "7segment", stellen = 4, einheiten = ["mA"], pos = [0.262, 0.53, 0.232, 0.45], einheit_pos = [0.4, 0.38, 0.09, 0.16], kanal = 2 },
+  { kennung = "s2_kapazitaet", bedeutung = "kapazitaet", schrift = "7segment", stellen = 4, einheiten = ["mAh"], pos = [0.262, 0.53, 0.232, 0.45], einheit_pos = [0.4, 0.38, 0.09, 0.16], kanal = 2 },
+  { kennung = "s2_ri", bedeutung = "ri", schrift = "7segment", stellen = 4, einheiten = [], pos = [0.262, 0.53, 0.232, 0.45], kanal = 2 },
+  { kennung = "s3_strom", bedeutung = "strom", schrift = "7segment", stellen = 4, einheiten = ["mA"], pos = [0.512, 0.53, 0.232, 0.45], einheit_pos = [0.65, 0.38, 0.09, 0.16], kanal = 3 },
+  { kennung = "s3_kapazitaet", bedeutung = "kapazitaet", schrift = "7segment", stellen = 4, einheiten = ["mAh"], pos = [0.512, 0.53, 0.232, 0.45], einheit_pos = [0.65, 0.38, 0.09, 0.16], kanal = 3 },
+  { kennung = "s3_ri", bedeutung = "ri", schrift = "7segment", stellen = 4, einheiten = [], pos = [0.512, 0.53, 0.232, 0.45], kanal = 3 },
+  { kennung = "s4_strom", bedeutung = "strom", schrift = "7segment", stellen = 4, einheiten = ["mA"], pos = [0.762, 0.53, 0.232, 0.45], einheit_pos = [0.9, 0.38, 0.09, 0.16], kanal = 4 },
+  { kennung = "s4_kapazitaet", bedeutung = "kapazitaet", schrift = "7segment", stellen = 4, einheiten = ["mAh"], pos = [0.762, 0.53, 0.232, 0.45], einheit_pos = [0.9, 0.38, 0.09, 0.16], kanal = 4 },
+  { kennung = "s4_ri", bedeutung = "ri", schrift = "7segment", stellen = 4, einheiten = [], pos = [0.762, 0.53, 0.232, 0.45], kanal = 4 },
+]
+marken = [
+  { kennung = "m_s1_charge", aufdruck = "CHARGE", bedeutung = "programm", wert = "charge", pos = [0.075, 0.05, 0.165, 0.12], kanal = 1 },
+  { kennung = "m_s1_discharge", aufdruck = "DISCHARGE", bedeutung = "programm", wert = "discharge", pos = [0.018, 0.05, 0.215, 0.12], kanal = 1 },
+  { kennung = "m_s1_refresh", aufdruck = "REFRESH", bedeutung = "programm", wert = "refresh", pos = [0.018, 0.155, 0.18, 0.12], kanal = 1 },
+  { kennung = "m_s1_quick", aufdruck = "QUICK", bedeutung = "programm", wert = "quick", pos = [0.022, 0.26, 0.13, 0.12], kanal = 1 },
+  { kennung = "m_s1_test", aufdruck = "TEST", bedeutung = "programm", wert = "test", pos = [0.022, 0.38, 0.105, 0.12], kanal = 1 },
+  { kennung = "m_s2_charge", aufdruck = "CHARGE", bedeutung = "programm", wert = "charge", pos = [0.325, 0.05, 0.165, 0.12], kanal = 2 },
+  { kennung = "m_s2_discharge", aufdruck = "DISCHARGE", bedeutung = "programm", wert = "discharge", pos = [0.268, 0.05, 0.215, 0.12], kanal = 2 },
+  { kennung = "m_s2_refresh", aufdruck = "REFRESH", bedeutung = "programm", wert = "refresh", pos = [0.268, 0.155, 0.18, 0.12], kanal = 2 },
+  { kennung = "m_s2_quick", aufdruck = "QUICK", bedeutung = "programm", wert = "quick", pos = [0.272, 0.26, 0.13, 0.12], kanal = 2 },
+  { kennung = "m_s2_test", aufdruck = "TEST", bedeutung = "programm", wert = "test", pos = [0.272, 0.38, 0.105, 0.12], kanal = 2 },
+  { kennung = "m_s3_charge", aufdruck = "CHARGE", bedeutung = "programm", wert = "charge", pos = [0.575, 0.05, 0.165, 0.12], kanal = 3 },
+  { kennung = "m_s3_discharge", aufdruck = "DISCHARGE", bedeutung = "programm", wert = "discharge", pos = [0.518, 0.05, 0.215, 0.12], kanal = 3 },
+  { kennung = "m_s3_refresh", aufdruck = "REFRESH", bedeutung = "programm", wert = "refresh", pos = [0.518, 0.155, 0.18, 0.12], kanal = 3 },
+  { kennung = "m_s3_quick", aufdruck = "QUICK", bedeutung = "programm", wert = "quick", pos = [0.522, 0.26, 0.13, 0.12], kanal = 3 },
+  { kennung = "m_s3_test", aufdruck = "TEST", bedeutung = "programm", wert = "test", pos = [0.522, 0.38, 0.105, 0.12], kanal = 3 },
+  { kennung = "m_s4_charge", aufdruck = "CHARGE", bedeutung = "programm", wert = "charge", pos = [0.825, 0.05, 0.165, 0.12], kanal = 4 },
+  { kennung = "m_s4_discharge", aufdruck = "DISCHARGE", bedeutung = "programm", wert = "discharge", pos = [0.768, 0.05, 0.215, 0.12], kanal = 4 },
+  { kennung = "m_s4_refresh", aufdruck = "REFRESH", bedeutung = "programm", wert = "refresh", pos = [0.768, 0.155, 0.18, 0.12], kanal = 4 },
+  { kennung = "m_s4_quick", aufdruck = "QUICK", bedeutung = "programm", wert = "quick", pos = [0.772, 0.26, 0.13, 0.12], kanal = 4 },
+  { kennung = "m_s4_test", aufdruck = "TEST", bedeutung = "programm", wert = "test", pos = [0.772, 0.38, 0.105, 0.12], kanal = 4 },
+]
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen, Bezugsquellen
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings opus-bt-c3100_namen_fw (Stand 2026-12-31).
+# Bezugsquellen am 31.12.2026 vom Zwilling ganz geladen und geprüft (PDF geöffnet, ZIP fehlerfrei, Inhalt gegen den
+# Titel; dateityp). Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4 (device drafts round 2): twin's draft of sales names and sources (fully downloaded and checked on
+# 2026-12-31). Not part of the driver checksum.
+[[vertriebsnamen]]
+name = "BT-C3100"
+hersteller = "Opus"
+quelle = "Anleitung V2.2 (ManualsLib 2071545)"
+
+# Heute keine direkt erreichbare Bezugsquelle bekannt. / no directly reachable source known today.
+# Firmware: in den Unterlagen kein Stand genannt (Entwurf: bekannt = [], abgedeckt „nicht belegt“) – daher
+# kein Abschnitt [firmware]. / firmware: no version named in the documents – hence no [firmware] section.

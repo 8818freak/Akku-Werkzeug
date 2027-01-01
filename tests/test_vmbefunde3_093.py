@@ -22,7 +22,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 # proper names, folder names and quotes from third-party programs that may stay German
 ERLAUBT = ["Akku-Werkzeug Sicherungen", "Mathias Akku-Werkzeug", "Akku-Werkzeug", "ELVjournal", "ChargeProfessional", "Voltcraft", "Conrad",
            "SkyRC", "Robbe", "AGFEO", "Telekom", "Home Assistant", "Avery Zweckform", "Akku-Datenbank → Speichern",
-           "„Kalender“", "Akkus folder", "(beschnitten).amw", "for Mac or Windows"]
+           "„Kalender“", "Akkus folder", "(beschnitten).amw", "for Mac or Windows",
+           # Mac-App 0.9.4: Programmname auf dem Display des ALC 9000 (Eigenname am Gerät, nicht übersetzbar)
+           # 0.9.4: program name on the ALC 9000 display (proper name on the device, not translatable)
+           "Kapazitäts-Test",
+           # Mac-App 0.9.4: Produktname des ELV-Geräts (Gerätebeschreibung ohne Protokoll, Eigenname)
+           # 0.9.4: product name of the ELV device (description without protocol, proper name)
+           "Akku-Kapazitäts-Meßgerät"]
 WEISS = {"Lady", "Mono", "Baby", "Micro", "Mignon"}
 _WORT = re.compile(r"[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß]+")
 

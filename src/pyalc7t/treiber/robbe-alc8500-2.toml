@@ -28,11 +28,192 @@ Protokoll wie ELV ALC 8500-2 Expert (Bedienungsanleitung Kap. 18) – für das r
 # Ri-Meßkabel 84812000 (Zubehör wie beim ELV-Gerät).
 hinweis = "robbe-Ausführung des ALC 8500-2 Expert: Branding wahrscheinlich, Protokoll unbestätigt. Am echten Gerät ungetestet – bitte mit dem Treibertest prüfen und Rückmeldung geben. robbe-Nr. 8481, Temperatursensor 84811000, Ri-Meßkabel 84812000."
 
+# Mac-App 0.9.4 (nach der Testfassung): robbe bietet keine Downloads an; die ELV-Dateien des ALC 8500-2 werden nicht
+# geerbt. Runde 2: eigene Liste am Dateiende (robbe-Anleitung bei Reichelt, ELV-Firmware 2.08 nur als Quelle, ohne
+# Empfehlung). / robbe offers no downloads; ELV's files are not inherited. Round 2: own list at the end of the file.
+
 [emulator]
 seriennummer = "RB00000001"
 
 # Mac-App 0.9.2: Firmware-Hinweis wie beim ELV-Gerät (geerbt); robbe bietet keine eigene Firmware an.
 # 0.9.2: firmware notice as for the ELV device (inherited); robbe offers no firmware of its own.
 [firmware]
+# Mac-App 0.9.4 (Runde 2, Zwilling Nr. 234/235): bekannte Stände wie ALC 8500-2; bei 2.08 eignung „vermutlich
+# passend“ – Gleichheit mit dem ALC 8500-2 angenommen, nicht belegt; keine Empfehlung. 2.04: Nutzerbericht eines
+# robbe-Geräts. / known versions as on the ALC 8500-2; 2.08 "probably suitable" (equality assumed, not
+# documented; no recommendation). 2.04: user report from a robbe unit.
+bekannt = [
+  { version = "1.00", quelle = "ELV-Versionshistorie ALC8xxx-2, Stand 2009-05" },
+  { version = "1.02", neu = "Fehlauslösung der Sicherungsmeldung behoben; Entladestrom für Blei bis 1 C", neu_en = "false fuse alarm fixed; discharge current for lead up to 1 C", quelle = "ELV-Versionshistorie ALC8xxx-2, Stand 2009-05" },
+  { version = "1.03", neu = "Einschaltanzeige neutral, ohne „ELV“", neu_en = "neutral start-up display, without \"ELV\"", quelle = "ELV-Versionshistorie ALC8xxx-2, Stand 2009-05" },
+  { version = "1.05", neu = "bei heißem Kühlkörper zuerst nur Entladen anhalten, nach Abkühlung selbsttätig weiter", neu_en = "with a hot heat sink first only pause discharging, continue automatically after cooling down", quelle = "ELV-Versionshistorie ALC8xxx-2, Stand 2009-05" },
+  { version = "2.00", quelle = "Firmwaredatei updateALC8xxx_V2_00.enc; Foto der Einschaltanzeige" },
+  { version = "2.01", quelle = "Unterlagenstand laut Treiber alc8500-2" },
+  { version = "2.04", quelle = "Forenbeitrag (robbe-Gerät, Dezember 2008); Datei liegt nicht vor" },
+  { version = "2.05", quelle = "Firmwaredatei updateALC8xxx_V2_05.enc" },
+  { version = "2.06", quelle = "Firmwaredatei updateALC8xxx_V2_06.enc" },
+  { version = "2.07", neu = "Neustart durch den Wachhund-Zähler bei der ersten Einrichtung behoben", neu_en = "restart by the watchdog counter during the first setup fixed", quelle = "ELV Versionsinfo_V2_07.txt; Fotos der Einschaltanzeige" },
+  { version = "2.08", datum = "2017-03-29", neu = "Akkutypen Li-4.35, NiZn, AGM/CA; Maintain (Einlagern) auch für Lithium und NiZn", neu_en = "battery types Li-4.35, NiZn, AGM/CA; Maintain (storage) also for lithium and NiZn", quelle = "ELV-Forum, Freigabe vom 29.03.2017; ELVjournal 2/2017 S. 34–41", eignung = "vermutlich passend (Gleichheit mit dem ALC 8500-2 angenommen, nicht belegt)", eignung_en = "probably suitable (equality with the ALC 8500-2 assumed, not documented)" },
+]
+# Mac-App 0.9.4 (nach der Testfassung): Abdeckung vom ELV-Original geerbt (bekannt seit Runde 2 eigene Liste); oem_annahme = Hersteller
+# hat dieses OEM-Gerät nicht ausdrücklich freigegeben, Gleichheit angenommen (Hinweis, keine Update-Aufforderung).
+# 0.9.4: known versions and coverage inherited from the ELV original; oem_annahme = not explicitly released by the
+# manufacturer for this OEM device, equality presumed (notice, no update request).
+oem_annahme = true
 rat = "Eigener Rat (keine Herstellerangabe): Das robbe-Gerät ist ALC-8xxx-2-Hardware; Geräte von 2006 bis 03/2008 melden Firmware 1.x. Ein Update mit der ELV-Firmware für ALC 8xxx-2 ist nach unseren Unterlagen möglich, aber nicht von robbe bestätigt. Vorher Ladevorgänge beenden und Akkus abklemmen."
 rat_en = "Own advice (not from the manufacturer): the robbe device is ALC 8xxx-2 hardware; units from 2006 to 03/2008 report firmware 1.x. According to our documents an update with ELV's firmware for the ALC 8xxx-2 is possible, but not confirmed by robbe. Finish charging and disconnect the batteries first."
+
+# ---------------------------------------------------------------------------------- Merkmale
+# Mac-App 0.9.4: Merkmalskatalog (src/pyalc7t/merkmale.py). Je Merkmal eine Zeile:
+#   name = { wert = "ja" | "nein" | "unbekannt", quelle = "Unterlage, Kapitel", seite = "12" }
+#   optional je Kanal: kanaele = { 3 = "nein" }. Fehlt ein Merkmal, gilt „unbekannt“ (Programm verfährt vorsichtig).
+#   Sicherheitsrelevantes „ja“ nur mit Quelle. Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4: feature catalogue. One line per feature; missing = "unknown" (cautious). Safety-relevant "ja" only with a
+#   source. Not part of the driver checksum.
+# Erbt alle Merkmale von „alc8500-2“ (basiert_auf); hier nur Abweichungen eintragen.
+# inherits all features from the base driver; enter differences only.
+[merkmale]
+# Belegt 2026-12-30 (Mac-App 0.9.4, Durchsicht der Anleitungen). / documented 2026-12-30 (review of the manuals).
+# robbe-Anleitung: gleicher Wortlaut wie ELV (Sicherung „in der Regel“, Dauer-Alarm; Ri-Messung ohne Schutz).
+# robbe manual: same wording as ELV.
+verpolschutz = { wert = "unbekannt", quelle = "robbe ALC 8500-2 Expert Bedienungsanleitung No. 8481 [DE EN FR IT] 2006-08.pdf, Abschn. 18.1", seite = "27 (Ri-Messung: 11)" }
+# Mac-App 0.9.4: Ri-Meßbuchsen (Vierleiter, eigene Meßleitungen): „Systembedingt ist bei der Akku-Ri-Messfunktion kein
+# Verpolungsschutz möglich“ – falscher Anschluß kann das Gerät zerstören. / Ri sockets: never protected.
+verpolschutz_ri = { wert = "nein", quelle = "robbe ALC 8500-2 Expert Bedienungsanleitung No. 8481 [DE EN FR IT] 2006-08.pdf, Ri-Messung", seite = "11" }
+
+# =============================================================================================
+# Mac-App 0.9.4: Gerätefunktionen [[funktionen]] (funktionen.py) – Entwurf des Zwillings aus der Anleitung,
+# nicht am Gerät geprüft; Seiten = PDF-Seiten. Zählt nicht zur Prüfsumme. nur_am_geraet = true: geht nur am
+# Gerät, der Lotse bietet dafür nur die Handeingabe an.
+# 0.9.4: device functions – draft from the manual, not checked on the device; not part of the checksum.
+# nur_am_geraet = true: on the device only, the pilot offers manual entry only.
+# Quelle: robbe-Anleitung No. 8481, 2006-08
+# =============================================================================================
+# Listen werden beim Erben ganz ersetzt. Die robbe-Anleitung von 2006 kennt „Maintain“ nicht (Geräte von damals melden
+# Firmware 1.x). Mac-App 0.9.4 (nach der Testfassung, Entscheidung des Benutzers): Alles Bekannte ist beim robbe-Gerät
+# gleich dem ELV-Original, abweichende OEM-Fassungen sind nicht belegt – die ELV-Firmware 2.08 gilt als vermutlich
+# passend. „lagern“ und „lagerspannung_einstellen“ daher wie beim ALC 8500-2, aber erst ab gemeldeter Firmware 2.08.
+# Lists are replaced as a whole when inheriting. The 2006 robbe manual lacks "Maintain". 0.9.4 (user decision):
+# everything known equals the ELV original, so ELV firmware 2.08 is presumed to fit; "lagern" etc. from firmware 2.08.
+
+[[funktionen]]
+schluessel = "ri_messen"
+geraetename = "B. Resist."
+nur_am_geraet = true   # Schnittstellenbefehl dafür in keiner Unterlage gefunden
+# Eigene Meßbuchsen mit Vierleiter-Meßleitungen, kein Ladekanal. KEIN Verpolungsschutz (siehe Quelle).
+# own four-wire sockets, not a charging channel; NO reverse-polarity protection (see source)
+# Zuerst Spannung unbelastet, belastet und Impulsstrom; je Start 10 Meßwerte im Abstand von 5 s.
+# first open-circuit and loaded voltage and pulse current; 10 readings 5 s apart per start
+parameter = { impulsstrom = { art = "strom", min = 1.0, max = 10.0, raster = 0.5, einheit = "A" } }
+ergebnisse = ["mohm", "spannung_unbelastet", "spannung_belastet", "impulsstrom"]
+quelle = "robbe-Anleitung No. 8481, 2006-08, S. 21–22; Verpolung S. 11"
+tasten = [
+  { taste = "ok_menu", anzahl = 1, anzeige = "Main-Menu" },
+  { taste = "drehgeber", anzeige = "B. Resist." },
+  { taste = "ok_menu", anzahl = 1, anzeige = "Vorgabe Impulsstrom" },
+  { taste = "drehgeber", anzeige = "gewünschter Strom" },
+  { taste = "ok_menu", anzahl = 2, anzeige = "Ri-Hauptfenster, dann Start der Messung" },
+]
+
+[[funktionen]]
+schluessel = "formieren"
+geraetename = "Forming"
+parameter = { formierstrom = { art = "auswahl", werte = ["C/10", "C/5", "C/3", "C/2"] }, zyklen_max = { art = "anzahl", min = 2, max = 20, raster = 1 } }
+quelle = "robbe-Anleitung No. 8481, 2006-08, S. 20, 25"
+
+[[funktionen]]
+schluessel = "zyklisch"
+geraetename = "Cycle"
+parameter = { zyklen_max = { art = "anzahl", min = 2, max = 20, raster = 1 } }
+quelle = "robbe-Anleitung No. 8481, 2006-08, S. 20, 25"
+
+[[funktionen]]
+schluessel = "kapazitaet_anzeigen"
+geraetename = "Resume?"
+# Mac-App 0.9.4 (nach der Testfassung): nur am Gerät wie beim ALC 8500-2 (gleiches Protokoll; für die „Resume?“-Werte
+# ist kein Protokollbefehl bekannt). / device only as on the ALC 8500-2 (same protocol; no command known).
+nur_am_geraet = true
+# Entnommene Kapazität nach „Test“ usw.: das Hauptfenster zeigt am Ende die GELADENE Menge.
+# discharged capacity after “Test” etc.: at the end the main window shows the CHARGED amount
+# Bei „Cycle“ und „Forming“: erster, zweiter und letzter Zyklus, Wechsel mit dem Drehimpulsgeber.
+# with “Cycle” and “Forming”: first, second and last cycle, switch with the rotary encoder
+endwert = "entladen"
+ergebnisse = ["mah"]
+quelle = "robbe-Anleitung No. 8481, 2006-08, S. 26"
+
+[[funktionen]]
+schluessel = "aktivator"
+geraetename = "Bleiakku-Aktivator"
+# Impulse während der Erhaltungsladung, bis 15 V Akkuspannung. Über die Schnittstelle zuschaltbar (Zusatz-Bit im Treiber).
+# pulses during trickle charge, up to 15 V battery voltage; can be switched on via the interface (extra bit)
+chemien = ["blei"]
+kanaele = [2]
+quelle = "robbe-Anleitung No. 8481, 2006-08, S. 12"
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen
+# Mac-App 0.9.4 (nach der Testfassung): Entwurf des Zwillings robbe-alc8500-2_namen_fw (Stand 2026-12-31). Firmware
+# (bekannt/abgedeckt/geprüft), Frontplatte und Anzeige: von alc8500-2 geerbt – die Zeichnung ist nach einem Foto des
+# robbe-Geräts gemacht; Gehäuse gleich laut Benutzer. Geräte von 2006 bis 03/2008 melden Firmware 1.x und liegen damit
+# außerhalb des abgedeckten Bereichs (Hinweis, keine Sperre).
+# 0.9.4 (after the test build): twin's draft; firmware, front panel and display inherited from alc8500-2. Units from
+# 2006 to 03/2008 report firmware 1.x, outside the covered range (notice, no lock).
+[[funktionen]]
+schluessel = "lagern"
+geraetename = "Maintain"
+ab_firmware = "2.08"
+chemien = ["liion", "lipo", "li435", "lifepo4", "nizn"]
+endwert = "keiner"
+quelle = "wie ALC 8500-2: Bedienungsanleitung ALC 8500-2 Expert 2019-02 (6. Ausgabe), S. 23, 28–29 (Gleichheit angenommen)"
+
+[funktionen.parameter]
+lagerspannung_liion = { art = "spannung", min = 3.10, max = 4.05, raster = 0.01, einheit = "V" }
+lagerspannung_lipo = { art = "spannung", min = 3.20, max = 4.15, raster = 0.01, einheit = "V" }
+lagerspannung_li435 = { art = "spannung", min = 3.20, max = 4.25, raster = 0.01, einheit = "V" }
+lagerspannung_lifepo4 = { art = "spannung", min = 3.00, max = 3.65, raster = 0.01, einheit = "V" }
+lagerspannung_nizn = { art = "spannung", min = 1.60, max = 1.80, raster = 0.01, einheit = "V" }
+
+[[funktionen]]
+schluessel = "lagerspannung_einstellen"
+geraetename = "Maintain"
+ab_firmware = "2.08"
+nur_am_geraet = true
+chemien = ["liion", "lipo", "li435", "lifepo4", "nizn"]
+quelle = "wie ALC 8500-2: Bedienungsanleitung ALC 8500-2 Expert 2019-02 (6. Ausgabe), Kap. 16 und 22.8.3"
+
+# Mac-App 0.9.4 (Runde 2, Zwilling Nr. 238 Punkt 5): Abgleich als Geräteeinstellung wie beim ALC 8500-2 (nicht für den
+# Lotsen; [[funktionen]] des Kinds ersetzen die Liste der Basis, daher hier wiederholt). Bei robbe: Gleichheit
+# angenommen (nicht belegt).
+# 0.9.4 (round 2): calibration as a device setting like on the ALC 8500-2 (never for the pilot; repeated here because
+# the child's [[funktionen]] replace the base's list). robbe: equality assumed
+# (not documented).
+[[funktionen]]
+schluessel = "abgleich"
+geraetename = "Kalibrierung"
+nur_am_geraet = true
+quelle = "ALC 8xxx Geräteabgleich (ELV); für robbe Gleichheit angenommen"
+
+[[vertriebsnamen]]
+name = "robbe ALC 8500-2 Expert"
+hersteller = "robbe Modellsport"
+bestellnr = "8481"
+quelle = "robbe-Anleitung No. 8481, 2006-08 (DE, EN, FR, IT)"
+
+# Mac-App 0.9.4 (Runde 2): Bezugsquellen laut Entwurf robbe-alc8500-2_namen_fw (geprüft 31.12.2026). Die ELV-Firmware
+# 2.08 ist nur als Quelle genannt; daß sie auf dem robbe-Gerät läuft, ist nicht belegt (Zwilling Nr. 233) – keine
+# Empfehlung.
+# 0.9.4 (round 2): sources; ELV firmware 2.08 only listed as a source, not documented for robbe – no recommendation.
+[[bezugsquellen]]
+titel = "Reichelt: robbe-Anleitung No. 8481 (de, en, fr, it)"
+titel_en = "Reichelt: robbe manual no. 8481 (de, en, fr, it)"
+url = "https://cdn-reichelt.de/documents/datenblatt/D400/ALC_8500_Expert.pdf"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+
+[[bezugsquellen]]
+titel = "ELV: Firmware 2.08"
+titel_en = "ELV: firmware 2.08"
+url = "https://media.elv.com/file/alc8500e_2_firmware_v2_08.zip"
+art = "firmware"
+dateityp = "zip"
+geprueft = "2026-12-31"

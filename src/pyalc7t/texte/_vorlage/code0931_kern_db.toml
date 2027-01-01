@@ -76,8 +76,10 @@ hilfe_tip = "Help for this window"
 nicht_erfasst = "Battery {nr} is not recorded."
 # DE: Akku {nr}
 akku_n = "Battery {nr}"
-# DE: {typ} · {zellen} Zelle(n) · {kap} Ah
-typ_zeile = "{typ} · {zellen} cell(s) · {kap} Ah"
+# DE: {typ} · {zellen} Zelle · {kap} Ah
+typ_zeile_eins = "{typ} · {zellen} cell · {kap} Ah"
+# DE: {typ} · {zellen} Zellen · {kap} Ah
+typ_zeile_mehr = "{typ} · {zellen} cells · {kap} Ah"
 # DE: kein Akkutyp zugeordnet
 kein_typ_zugeordnet_kurz = "no battery type assigned"
 # DE: Gesundheit {proz} % ({ah} Ah gemessen)

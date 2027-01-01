@@ -2,7 +2,7 @@
 
 **English** | [Deutsch](README.de.md)
 
-As of: 27.12.2026
+As of: 31.12.2026
 
 **Download:** [github.com/8818freak/Akku-Werkzeug/releases](https://github.com/8818freak/Akku-Werkzeug/releases)
 
@@ -12,7 +12,7 @@ The name stays German in English texts as well.
 
 Especially useful for telephone collectors: backup batteries from PBXs and vintage telephones, DECT battery packs and emergency-power batteries can be added from ready-made templates, tested gently, reconditioned and labelled – so memory and emergency power never fail unnoticed and no leaking cell eats away a circuit board.
 
-Version **0.9.3 is a beta** (pre-release). Please read the [test status](#test-status-what-has-been-checked-and-how)
+Version **0.9.4 is a beta** (pre-release). Please read the [test status](#test-status-what-has-been-checked-and-how)
 before connecting a charger.
 
 ## Thanks and origin
@@ -74,15 +74,29 @@ results.
   scan the battery, insert it, start with the charging pilot's suggestion, traffic-light tiles, “battery removed”, label.
 - **Android app:** overview, charging pilot, battery list and details, notifications – talks only to your own
   computer in the home network (no Google services, no internet).
+- **Chargers without an interface (manual entry):** enter processes by hand – device, slot, program with the name
+  on the device, amount and what the final value shown means according to the manual; the charging pilot says what
+  to set on the device. Twenty such devices are described (among them ELV ALC 9000, ALC 1000/1010/2000 Expert,
+  ALM 7000/7002/7003, RIM 1000, Powerex MH-C9000, XTAR VC8, Opus BT-C3100); nothing is ever sent to them.
+- **Internal resistance by hand (four-wire):** with pulse current, state of charge and temperature, kept apart from
+  the estimates; a clear warning as long as no reverse-polarity protection of the Ri sockets is documented.
+- **Device descriptions:** front panel and display of almost all devices, trade names with order numbers, checked
+  sources, reverse-polarity protection documented per device; programs named uniformly with the name on the device
+  (“Measure capacity (on the device: Refresh)”).
+- **Labels:** printer per label kind, the question “Please load roll X”, a table per form factor with preview, battery
+  number always in plain text; all label notices in one list, answerable from any interface.
 - **Own names and location** per charger and channel; shown with manufacturer · type · firmware below.
 - **Firmware notice:** if the device firmware is older than the newest known one, the program names where to get it
-  (archived copy and manufacturer address), the update tool and warnings – nothing is ever installed.
+  (archived copy and manufacturer address), the update tool and warnings; if the driver does not cover the reported
+  firmware, it warns – nothing is ever installed or blocked.
 - **Caution built in:** writing with drivers not checked on a device is locked until unlocked per device; before the
   first start with such a driver the program shows the values and asks once.
 - **Raspberry Pi:** Debian package and test image for the service without a screen; from package 0.9.3 on, updates via
-  the setup page without a new SD card, with a backup first and automatic roll-back (update search off by default).
+  the setup page without a new SD card, with a backup first and automatic roll-back (update search off by default);
+  display of the power supply (under-voltage, throttling) and safely ejecting USB drives.
 - **Connections (off by default):** MQTT, Home Assistant, IP-Symcon, AGFEO, webhook; temperature sensors.
-- German and English; more languages can be added as plain text files.
+- German and English (numbers with the decimal separator of the language); more languages can be added as plain
+  text files.
 
 ### Desktop (macOS)
 
@@ -134,6 +148,7 @@ the level “emulator / test data”.
 | Windows | Emulator / test data | in a virtual machine with an emulated charger; no real charger yet |
 | Linux | Emulator / test data | only reproduced on the Mac |
 | Raspberry Pi (package, image) | Emulator / test data | built and checked on the Mac; real Pi hardware not tested |
+| Manual entry, Ri by hand, devices without an interface (0.9.4) | Emulator / test data | operating test on the Mac; device descriptions from manuals and evidence only |
 | MQTT, Home Assistant, IP-Symcon, AGFEO, webhook | Emulator / test data | with an own test broker; real installations not tested |
 | Other label printers and formats (Dymo 400/450/550, Brother, Zebra, A4 sheets) | **Not tested** | only preview and PDF |
 | Printing under Windows | **Not tested** | print dialog and PDF only |
@@ -155,11 +170,11 @@ and compared it per device:
 - **Firmware analysis:** Where the firmware is available unencrypted, we analysed it statically (one device, two
   firmware versions). Where it is encrypted, we only evaluated its structure and behaviour (one device in five
   versions, another sharing the same files). No firmware was flashed or modified.
-- **Cross-check:** We cross-checked all results per device – 161 individual findings in total. 121 of them agree
+- **Cross-check:** We cross-checked all results per device – 161 individual findings in total (as of the first release, 0.9.2). 121 of them agree
   with the driver or are deliberately covered by the more cautious value; 40 differed or were open and were fixed,
   researched further or turned into check points of the driver test. Where sources contradict each other, the more
   cautious value always applies until a device test confirms it. The result: a write lock for every driver not yet
-  tested on a real device (12 of 13 models), at least 12 separate locks or confirmations for risky commands, and 44
+  tested on a real device (12 of 13 models with an interface), at least 12 separate locks or confirmations for risky commands, and 44
   check points in the driver test.
 
 <details>
@@ -200,19 +215,19 @@ device has been passed. Never leave charging batteries unattended.
 
 ## Download
 
-From the [GitHub releases](https://github.com/8818freak/Akku-Werkzeug/releases) (version 0.9.3, pre-release):
+From the [GitHub releases](https://github.com/8818freak/Akku-Werkzeug/releases) (version 0.9.4, pre-release):
 
 | File | Content |
 |---|---|
-| `Mathias Akku-Werkzeug Ver. 0.9.3 Mac.dmg` | program for macOS 11 or later |
-| `Mathias Akku-Werkzeug Ver. 0.9.3 Win.zip` | program for Windows 10/11 (64 bit) |
-| `Akku-Werkzeug-0.9.3.apk` | Android app |
+| `Mathias Akku-Werkzeug Ver. 0.9.4 Mac.dmg` | program for macOS 11 or later |
+| `Mathias Akku-Werkzeug Ver. 0.9.4 Win.zip` | program for Windows 10/11 (64 bit) |
+| `Akku-Werkzeug-0.9.4.apk` | Android app |
 | `…Bedienungsanleitung-DE/EN.pdf` | user manual (program, web page, app), German / English |
 | `…Einrichtung-und-Verwaltung-DE/EN.pdf` | setup and administration, German / English |
 | `…Schnittstellen-und-Treiber-DE/EN.pdf` | interfaces and drivers, incl. test status per device, German / English |
 | `…Kurzbeschreibung-DE/EN.pdf` | short description, German / English |
 | `…Ladelexikon-DE/EN.pdf` | charging lexicon (terms around charging), German / English |
-| `Mathias Akku-Werkzeug Ver. 0.9.3 Pi.akkuupdate` | update for the service on the Raspberry Pi (from Pi package 0.9.3 via the setup page) |
+| `Mathias Akku-Werkzeug Ver. 0.9.4 Pi.akkuupdate` | update for the service on the Raspberry Pi (from Pi package 0.9.3 via the setup page) |
 
 On telefonanleitungen.de there is the [program page](https://www.telefonanleitungen.de/akku-werkzeug) (program after logging in) and the manuals as PDF
 (freely) in the GitHub releases and in the [download area `Verschiedenes/Mathias Akku-Werkzeug`](https://www.telefonanleitungen.de/downloads/Verschiedenes/Mathias%20Akku-Werkzeug). Linux and the Raspberry Pi package are built from source (see

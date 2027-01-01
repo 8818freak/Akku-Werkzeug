@@ -62,8 +62,12 @@ def vorhandene_setzen(liste):
 
 def immer_diese():
    """„Immer diese verwenden“: MEDIEN-Schlüssel oder "" (nur gültig, wenn genau dieses Etikett vorhanden ist).
-   "always use this one": MEDIEN key or "" (only valid if that label is on hand)."""
-   m = _get("etiketten_immer", "") or ""
+   Mac-App 0.9.4: = „alles auf eine Etikettenart“ der Etiketten-Einstellung (etiketten_einstellung).
+   "always use this one": MEDIEN key or "" (only valid if that label is on hand). 0.9.4: = "everything on one label
+   type" of the label setting."""
+   from . import etiketten_einstellung as ES
+   d = ES.laden()
+   m = d["arten"][0] if d["modus"] == "eine" and d["arten"] else ""
    v = vorhandene()
    if m not in EB.MEDIEN or (v and m not in v):
       return ""
@@ -71,7 +75,18 @@ def immer_diese():
 
 
 def immer_setzen(medium):
-   _put("etiketten_immer", medium if medium in EB.MEDIEN else "")
+   """„Immer diese“ setzen; Mac-App 0.9.4: in der neuen Einstellung = „alles auf eine Etikettenart“ (bzw. ohne Art).
+   sets "always this one"; 0.9.4: in the new setting = "everything on one label type" (or without a type)."""
+   medium = medium if medium in EB.MEDIEN else ""
+   _put("etiketten_immer", medium)
+   from . import etiketten_einstellung as ES
+   if ES.gespeichert():
+      d = ES.laden()
+      if medium:
+         d["modus"], d["arten"] = "eine", [medium]
+      elif d["modus"] == "eine":
+         d["arten"] = []
+      ES.speichern(d)
 
 
 def erlaubt(medium):

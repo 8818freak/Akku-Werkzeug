@@ -1,0 +1,96 @@
+# =============================================================================================
+#  Gerätebeschreibung OHNE Protokoll (ab 0.9.4) / device description WITHOUT protocol – ELV ALM 7000
+#  Quelle: ELVjournal 2/1991, ALM 7000 Teil 1. Aus der Anleitung, nicht am Gerät geprüft. Seiten = PDF-Seiten.
+#  Laden bis 4 A (bis etwa 12 V Nennspannung), darüber bis 2 A (S. 47). Entladestrom = eingestellter Ladestrom (S. 46), eigener Höchstwert nicht genannt.
+#  Seiten = gedruckte Heftseiten.
+#  0.9.4: device description WITHOUT protocol – draft from the manual/article, not checked on the device;
+#  manual entry only. Adopted unchanged except where marked „Mac-App 0.9.4“.
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "alm7000"
+reihenfolge = 265   # Mac-App 0.9.4: Entwurf 245, +20 (240 = XTAR VC8)
+name = "ALM 7000"
+hersteller = "ELV"
+protokoll = "keine"
+getestet = false
+quelle = "ELVjournal 2/1991, ALM 7000 Teil 1"
+hinweis = "Nur Handeingabe. Die beiden Ausgänge werden nacheinander bearbeitet, nicht gleichzeitig. Laden setzt einen leeren Akku voraus; ab C/5 entlädt das Gerät vorher selbst."
+hinweis_en = "Manual entry only. The two outputs are processed one after the other, not simultaneously. Charging assumes an empty battery; from C/5 the device discharges first by itself."
+
+[kanaele]
+anzahl = 2
+grenzen = [
+# Vorsichtig 2 A, bis ein Stufenfeld (4 A bis ca. 12 V) belegt ist. / Cautious 2 A until a step field (4 A up to approx. 12 V) is in place.
+  { kanal = 1, i_laden = 2.0, i_entladen = 2.0 },
+  { kanal = 2, i_laden = 2.0, i_entladen = 2.0 },
+]
+
+[[akkutypen]]
+name = "NC"
+app = "nicd"
+[[akkutypen]]
+name = "Pb"
+app = "blei"
+
+[[programme]]
+app = "laden"
+name = "Laden"
+geraetename = "Laden"
+beschreibung = "Lädt nach Zeit, danach Erhaltungsladung mit C/100. Anzeige: Restzeit, Strom, Nennkapazität oder Spannung."
+beschreibung_en = "Timed charge, then trickle charge at C/100. Display: remaining time, current, nominal capacity or voltage."
+endwert = "keiner"
+quelle = "ELVjournal 2/1991, ALM 7000 Teil 1, S. 46–47"
+
+# Endwert bewußt offen: Der Artikel nennt hier keine Anzeige einer Menge am Ende.
+[[programme]]
+app = "entladen"
+name = "Entladen"
+geraetename = "Entladen"
+beschreibung = "Entlädt bis zur Entladeschlußspannung."
+beschreibung_en = "Discharges to the end voltage."
+quelle = "ELVjournal 2/1991, ALM 7000 Teil 1, S. 46"
+
+# Endwert bewußt offen: Der Artikel nennt hier keine Anzeige einer Menge am Ende.
+[[programme]]
+app = "entladen_laden"
+name = "Entladen/Laden"
+geraetename = "Entladen/Laden"
+beschreibung = "Entlädt, lädt dann."
+beschreibung_en = "Discharges, then charges."
+quelle = "ELVjournal 2/1991, ALM 7000 Teil 1, S. 46"
+
+[[programme]]
+app = "test"
+name = "Test"
+geraetename = "Test"
+beschreibung = "Entlädt, lädt mit 50 % Überladung, entlädt mit Messung, lädt wieder. Die gemessene Kapazität bleibt in der Anzeige."
+beschreibung_en = "Discharges, charges with 50 % overcharge, discharges while measuring, charges again. The measured capacity stays on display."
+endwert = "entladen"
+quelle = "ELVjournal 2/1991, ALM 7000 Teil 1, S. 46"
+
+[[programme]]
+app = "wartung"
+name = "Wartung"
+geraetename = "Wartung"
+beschreibung = "Erhaltungsladung, dazu etwa monatlich ein Entlade-/Ladezyklus. Die dabei gemessene Kapazität wird angezeigt."
+beschreibung_en = "Trickle charge plus a discharge/charge cycle about once a month. The capacity measured is displayed."
+endwert = "entladen"
+quelle = "ELVjournal 2/1991, ALM 7000 Teil 1, S. 46"
+
+[[programme]]
+app = "auffrischen"
+name = "Auffrischen"
+geraetename = "Auffrischen"
+beschreibung = "Drei Entlade-/Ladezyklen mit C/20, C/5 und C/10, bei Zellenschluß vorher Stromimpulse. Danach steht die gemessene Kapazität in der Anzeige."
+beschreibung_en = "Three discharge/charge cycles at C/20, C/5 and C/10, with current pulses first if a cell is shorted. The measured capacity is then displayed."
+endwert = "entladen"
+quelle = "ELVjournal 2/1991, ALM 7000 Teil 1, S. 46"
+
+[merkmale]
+# In der gelesenen Unterlage ist keine Schnittstelle erwähnt; ausdrücklich verneint wird sie nicht.
+pc_schnittstelle = "unbekannt"
+anbindung = "keine"
+verpolschutz = "unbekannt"
+temperaturfuehler = "unbekannt"

@@ -373,6 +373,8 @@ class Helfer(object):
 
    def __init__(self, orte=None, ausfuehren=None, http_stand=None, schluessel=None, gesundheit_s=GESUNDHEIT_S,
                 schlafen=None, dienst="akkuwerkzeug.service"):
+      """Orte, Befehle, Zeiten und Prüfschlüssel übernehmen (für Tests ersetzbar).
+      takes over places, commands, timings and the check key (replaceable for tests)."""
       self.orte = orte or Orte()
       self.aus = ausfuehren or _echt_ausfuehren
       self.http_stand = http_stand or _http_stand

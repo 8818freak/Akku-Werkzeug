@@ -12,6 +12,9 @@ PY=${W:h}/venv/bin/python3
 C="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 N="Mathias Akku-Werkzeug Ver. $V Kurzbeschreibung"
 mkdir -p $S/chromeprof "$Z"
+# DE: 0.9.4: Fassung und Stand wie bei den Handbüchern beim Bau setzen (<span class="fassung">/<span class="stand">)
+# EN: 0.9.4: set version and date at build time like the manuals (<span class="fassung">/<span class="stand">)
+$PY $W/handbuch_fassung.py ${W:h}/src $V $T || exit 1
 for l in de en; do
   # DE: Deutsch ohne Sprachzusatz, Englisch mit „EN“ vor dem Datum / EN: German without, English with "EN" before the date
   [ $l = de ] && o="$Z/$N $D-#00-00#.pdf" || o="$Z/$N EN $D-#00-00#.pdf"
@@ -21,5 +24,7 @@ for l in de en; do
   "$C" --headless=new --disable-gpu --no-pdf-header-footer --user-data-dir=$S/chromeprof --no-first-run \
     --generate-pdf-document-outline --run-all-compositor-stages-before-draw --virtual-time-budget=10000 \
     --print-to-pdf="$o" "file://$k" >/dev/null 2>&1
-  rm -f "$k"; xattr -c "$o"; ls -la "$o"
+  rm -f "$k"; [ -s "$o" ] || exit 1; xattr -c "$o"; ls -la "$o"
+  # DE: 0.9.4: keine file://-Verweise oder absoluten Pfade im PDF / EN: 0.9.4: no file:// links or absolute paths
+  $PY $W/pdf_verweise.py --pruefen "$o" || exit 1
 done

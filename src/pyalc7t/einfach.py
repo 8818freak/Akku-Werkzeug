@@ -20,6 +20,7 @@ ERLAUBT_LESEN = {
    ("info",), ("status",), ("statuscodes",), ("scan",), ("meldungen",), ("akkus",),
    ("lotse", "einstellungen"), ("lotse", "vorschlag"), ("lotse", "plaene"), ("lotse", "meldungen"),
    ("drucker",), ("etikett", "warteschlange"),
+   ("etikett", "hinweise"),                 # Mac-App 0.9.4: Etiketten-Hinweise / label notes
    ("einfach",), ("einfach", "stand"), ("einfach", "vorschlag"),
    ("einrichtung", "stand"), ("ich",), ("ich", "sprache"), ("ich", "sitzungen"), ("ich", "geraete"),
 }
@@ -29,6 +30,8 @@ ERLAUBT_SCHREIBEN = {
    ("lotse", "pruefen"), ("lotse", "start"), ("lotse", "warten"), ("lotse", "abbrechen"),
    ("einfach", "start"), ("einfach", "quittieren"),
    ("etikett",), ("etikett", "warteschlange", "drucken"),
+   # Mac-App 0.9.4: Etiketten-Rückfragen beantworten, Hinweise bestätigen / answer label questions, acknowledge
+   ("etikett", "hinweis_antwort"), ("etikett", "hinweise_bestaetigen"),
    # eigenes Konto: Sprache, Paßwort, Abmelden, eigenes Handy für Mitteilungen / own account
    ("abmelden",), ("ich", "sprache"), ("ich", "passwort"), ("ich", "widerrufen"), ("ich", "abmelden_alle"),
    ("ich", "geraet"), ("ich", "geraet_entfernen"),
@@ -61,6 +64,8 @@ def _signatur(k):
 
 
 def _quittungen(z):
+   """Quittungen am Zustandsobjekt (legt das dict beim ersten Mal an).
+   acknowledgements stored on the state object (creates the dict on first use)."""
    q = getattr(z, "einfach_quittiert", None)
    if q is None:
       q = {}

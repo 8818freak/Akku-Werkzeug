@@ -9,14 +9,16 @@
 #     nichts nach außen geschickt, die Webseite holt die Einträge selbst ab (GET /api/v1/ereignisse?seit=…).
 # Jeder Eintrag hat eine fortlaufende Kennung (id) und die Kennung des Programmlaufs (lauf): so zeigt der Browser
 # nichts doppelt (auch nicht in mehreren Tabs: Notification-„tag“ = lauf-id), und nach einem Neustart weiß die Seite,
-# daß neu gezählt wird. Gleiche Meldung zum selben Kanal innerhalb von 20 s wird zusammengefaßt.
+# daß neu gezählt wird. Gleiche Meldung zum selben Kanal innerhalb von 20 s wird zusammengefaßt (0.9.4: nur bei
+# gleichem Text oder als Doppelmeldung desselben Kanal-Übergangs; Warnungen nie mit anderem Text, siehe _zusammen).
 # Kein Push über Apple/Google/Mozilla, kein Service-Worker.
 #
 # 0.9.3: events for system notifications of the web page (Web Notification API while a tab is open). Small in-memory
 # ring buffer fed by channel transitions and by every meldungen.melden() call (independent of the delivery switch;
 # nothing is sent anywhere, the page fetches the entries). Every entry has a running id plus the run id, so the
 # browser shows nothing twice (notification tag = run-id) and notices restarts; the same kind for the same channel
-# within 20 s is merged. No push via Apple/Google/Mozilla, no service worker.
+# within 20 s is merged (0.9.4: only with the same text or as duplicate of the same channel transition; warnings
+# never with a different text, see _zusammen). No push via Apple/Google/Mozilla, no service worker.
 #
 # Lizenz / licence: GPL v2 oder später / GPL v2 or later.
 
@@ -41,6 +43,28 @@ def _jetzt():
    return datetime.datetime.now().replace(microsecond=0).isoformat()
 
 
+def _zusammen(e, art, text, akku, geraet, kanal):
+   """Mac-App 0.9.4: True, wenn das neue Ereignis nur eine Doppelmeldung des Eintrags e ist.
+   Zusammengefaßt wird (gleiche Art, gleiches Gerät, verträglicher Akku vorausgesetzt):
+     - gleicher Text (dieselbe Meldung zweimal), oder
+     - gleicher echter Kanal (kanal gesetzt) und keine Warnung: derselbe Kanal-Übergang aus zwei Quellen
+       (Zustandsbild-Beobachter und melden(), z. B. „fertig“ mit/ohne mAh, „kein Akku“ vom Flachkopf-Hinweis).
+   Meldungen ohne Kanal (Fühler, System) mit anderem Text und Warnungen mit anderem Text bleiben getrennt:
+   zwei ausfallende Fühler, Übertemperatur nach Fühlerausfall oder die Entwarnung dürfen nie verschluckt werden.
+   0.9.4: True if the new event is only a duplicate of entry e. Merged (same kind, same device, compatible battery
+   required): same text (the same message twice), or the same real channel (kanal set) and not a warning: the same
+   channel transition from two sources (state observer and melden(), e.g. "fertig" with/without mAh, flat-top
+   "no battery"). Messages without channel (sensors, system) or warnings with a different text stay separate: two
+   failing sensors, over-temperature after a sensor failure or the all-clear must never be swallowed."""
+   if e["art"] != art or e["geraet"] != str(geraet or "") or e["kanal"] != kanal:
+      return False
+   if not (e["akku"] == str(akku or "") or not akku or not e["akku"]):
+      return False
+   if e["text"] == str(text or ""):
+      return True
+   return bool(geraet) and kanal is not None and art != "warnung"
+
+
 def aufnehmen(art, text, text_en=None, akku="", geraet="", kanal=None, quelle=""):
    """Ereignis aufnehmen → id (bzw. id des zusammengefaßten Eintrags). art wie konto.MELDUNGEN.
    add an event → id (or the id of the merged entry). art as in konto.MELDUNGEN."""
@@ -52,9 +76,7 @@ def aufnehmen(art, text, text_en=None, akku="", geraet="", kanal=None, quelle=""
       for e in reversed(_LISTE):
          if t - e["_t"] > ZUSAMMEN_S:
             break
-         gleich_kanal = bool(geraet) and e["geraet"] == (geraet or "") and e["kanal"] == kanal
-         if e["art"] == art and (gleich_kanal or (not geraet and e["text"] == text)) \
-               and (e["akku"] == (akku or "") or not akku or not e["akku"]):
+         if _zusammen(e, art, text, akku, geraet, kanal):
             # zusammenfassen: längeren (ausführlicheren) Text behalten / merge: keep the longer text
             if len(text or "") > len(e["text"]):
                e["text"], e["text_en"] = text, text_en or text

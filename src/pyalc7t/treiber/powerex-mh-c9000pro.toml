@@ -1,0 +1,60 @@
+# =============================================================================================
+#  Gerätebeschreibung OHNE Protokoll (ab 0.9.4) / device description WITHOUT protocol – Powerex MH-C9000PRO
+#  basiert auf powerex-mh-c9000.toml; Quelle: MH-C9000PRO Manual (powerex.helpdocs.com); nicht am Gerät geprüft.
+#  Unterschiede: nur NiMH, Entladeschluß 1,0 V, Kapazität 100–4000 mAh, kein „Cycle“; „Discharge“ zeigt laut
+#  Anleitung ausdrücklich nicht die verfügbare Kapazität. / differences to the MH-C9000.
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+basiert_auf = "powerex-mh-c9000"
+
+schluessel = "powerex-mh-c9000pro"
+reihenfolge = 231
+name = "MH-C9000PRO"
+quelle = "MH-C9000PRO Manual"
+# Mac-App 0.9.4 (Runde 2, Zwilling Nr. 239): Zeichnung und Anzeige des MH-C9000 sind für den PRO nicht belegt – nicht
+# erben; ebenso nicht dessen Vertriebsnamen und Bezugsquellen. / drawing and display of the MH-C9000 are not documented
+# for the PRO – not inherited; nor its sales names and sources.
+frontplatte_erben = false
+vertriebsnamen = []
+bezugsquellen = []
+
+[[akkutypen]]
+name = "NiMH"
+app = "nimh"
+
+[[programme]]
+app = "laden"
+name = "Charge"
+geraetename = "Charge"
+beschreibung = "Lädt; die angezeigten mAh sind keine Kapazität."
+beschreibung_en = "Charges; the mAh shown are not a capacity."
+endwert = "geladen"
+quelle = "MH-C9000PRO Manual"
+[[programme]]
+app = "test"
+name = "Refresh & Analyze"
+geraetename = "Refresh & Analyze"
+beschreibung = "Lädt, Pause, entlädt, Pause, lädt; angezeigt werden die entladenen mAh (Kapazität)."
+beschreibung_en = "Charges, rest, discharges, rest, charges; shows the discharged mAh (capacity)."
+endwert = "entladen"
+quelle = "MH-C9000PRO Manual"
+[[programme]]
+app = "formieren"
+name = "Break-In"
+geraetename = "Break-In"
+beschreibung = "Langsames Laden mit 0,1 C, Entladen mit 0,2 C, erneut 0,1 C laden; angezeigt werden die entladenen mAh."
+beschreibung_en = "Slow charge at 0.1 C, discharge at 0.2 C, charge again at 0.1 C; shows the discharged mAh."
+endwert = "entladen"
+quelle = "MH-C9000PRO Manual"
+[[programme]]
+app = "entladen"
+name = "Discharge"
+geraetename = "Discharge"
+beschreibung = "Entlädt bis 1,0 V je Zelle, ohne Nachladen. Laut Anleitung ausdrücklich NICHT die verfügbare Kapazität."
+beschreibung_en = "Discharges down to 1.0 V per cell, without recharging. According to the manual explicitly NOT the available capacity."
+endwert = "entladen"
+quelle = "MH-C9000PRO Manual, S. 3"
+
+[merkmale]
+pc_schnittstelle = { wert = "nein", quelle = "MH-C9000PRO Manual" }

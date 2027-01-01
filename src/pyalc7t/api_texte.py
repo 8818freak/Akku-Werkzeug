@@ -246,6 +246,8 @@ def _fuellen(vorlage, werte):
 
 
 def _bauen(liste):
+   """Musterliste → (Regex aus der deutschen Vorlage, Schlüssel, Umwandler je Platzhalter).
+   pattern list → (regex from the German template, key, converter per placeholder)."""
    erg = []
    for e in liste:
       k, ausdruecke = e[0], e[1]
@@ -356,6 +358,8 @@ def lotse_en(erg):
          x["titel"] = x["titel_en"]
       if x.get("programm_name"):
          x["programm_name"] = PROGRAMME_EN.get(x["programm_name"], x["programm_name"])
+      if x.get("programm_anzeige_en"):          # Mac-App 0.9.4: neutraler Programmname / neutral program name
+         x["programm_anzeige"] = x["programm_anzeige_en"]
       for f in ("gruende_schlechter", "hinweise"):
          if isinstance(x.get(f), list):
             x[f] = [t(y) for y in x[f]]

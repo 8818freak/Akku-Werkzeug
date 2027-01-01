@@ -1,0 +1,108 @@
+# =============================================================================================
+#  Gerätebeschreibung OHNE Protokoll (ab 0.9.4) / device description WITHOUT protocol – ELV ALM 7002
+#  Quelle: ELVjournal 5/1995, ALM 7002 Teil 1. Aus der Anleitung, nicht am Gerät geprüft. Seiten = PDF-Seiten.
+#  Laden bis 4 A (bis etwa 12 V Nennspannung), darüber bis 2 A (S. 26). Entladestrom = Ladestrom (S. 25), eigener Höchstwert nicht genannt.
+#  Blei-Gel wählt man am Gerät gesondert. Seiten = gedruckte Heftseiten.
+#  0.9.4: device description WITHOUT protocol – draft from the manual/article, not checked on the device;
+#  manual entry only. Adopted unchanged except where marked „Mac-App 0.9.4“.
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "alm7002"
+reihenfolge = 266   # Mac-App 0.9.4: Entwurf 246, +20 (240 = XTAR VC8)
+name = "ALM 7002"
+hersteller = "ELV"
+protokoll = "keine"
+getestet = false
+quelle = "ELVjournal 5/1995, ALM 7002 Teil 1"
+hinweis = "Nur Handeingabe. Die beiden Ausgänge werden nacheinander bearbeitet, nicht gleichzeitig. Super-Schnell geht nur mit angeschlossenem Temperaturfühler."
+hinweis_en = "Manual entry only. The two outputs are processed one after the other, not simultaneously. Super-Schnell requires a connected temperature sensor."
+
+[kanaele]
+anzahl = 2
+grenzen = [
+# Vorsichtig 2 A, bis ein Stufenfeld (4 A bis ca. 12 V) belegt ist. / Cautious 2 A until a step field (4 A up to approx. 12 V) is in place.
+  { kanal = 1, i_laden = 2.0, i_entladen = 2.0 },
+  { kanal = 2, i_laden = 2.0, i_entladen = 2.0 },
+]
+
+[[akkutypen]]
+name = "NC"
+app = "nicd"
+[[akkutypen]]
+name = "NiMH"
+app = "nimh"
+[[akkutypen]]
+name = "Pb"
+app = "blei"
+
+# Endwert bewußt offen: Der Artikel sagt nicht, ob die geladene Menge angezeigt wird.
+[[programme]]
+app = "laden"
+name = "Laden"
+geraetename = "Laden"
+beschreibung = "Lädt mit Entladeimpulsen, danach Impuls-Erhaltungsladung."
+beschreibung_en = "Charges with discharge pulses, then pulse trickle charge."
+quelle = "ELVjournal 5/1995, ALM 7002 Teil 1, S. 24"
+
+[[programme]]
+app = "entladen"
+name = "Entladen"
+geraetename = "Entladen"
+beschreibung = "Entlädt bis zur Entladeschlußspannung, danach steht die Kapazität in der Anzeige."
+beschreibung_en = "Discharges to the end voltage, then shows the capacity."
+endwert = "entladen"
+quelle = "ELVjournal 5/1995, ALM 7002 Teil 1, S. 25"
+
+# Endwert bewußt offen: Der Artikel nennt hier keine Anzeige einer Menge am Ende.
+[[programme]]
+app = "entladen_laden"
+name = "Entladen/Laden"
+geraetename = "Entladen/Laden"
+beschreibung = "Entlädt, lädt dann voll."
+beschreibung_en = "Discharges, then charges."
+quelle = "ELVjournal 5/1995, ALM 7002 Teil 1, S. 25"
+
+[[programme]]
+app = "test"
+name = "Test"
+geraetename = "Test"
+beschreibung = "Lädt voll, entlädt mit Messung, lädt wieder voll. Danach steht die Kapazität in der Anzeige."
+beschreibung_en = "Charges, discharges while measuring, charges again. The capacity is then displayed."
+endwert = "entladen"
+quelle = "ELVjournal 5/1995, ALM 7002 Teil 1, S. 25"
+
+# Endwert bewußt offen: Der Artikel nennt hier keine Anzeige einer Menge am Ende.
+[[programme]]
+app = "wartung"
+name = "Wartung"
+geraetename = "Wartung"
+beschreibung = "Erhaltungsladung, dazu etwa wöchentlich 10 % entladen und wieder laden. Vor allem für Bleiakkus."
+beschreibung_en = "Trickle charge plus a 10 % discharge and recharge about once a week. Mainly for lead batteries."
+quelle = "ELVjournal 5/1995, ALM 7002 Teil 1, S. 25"
+
+[[programme]]
+app = "auffrischen"
+name = "Auffrischen"
+geraetename = "Auffrischen"
+beschreibung = "Drei Entlade-/Ladezyklen mit C/20, C/5 und C/10, bei Zellenschluß vorher Stromimpulse. Angezeigt wird die Kapazität des letzten Entladens. Nur bis 15 Ah, über 12 V bis 7,5 Ah."
+beschreibung_en = "Three discharge/charge cycles at C/20, C/5 and C/10, with current pulses first if a cell is shorted. Shows the capacity of the last discharge. Up to 15 Ah only, above 12 V up to 7.5 Ah."
+endwert = "entladen"
+quelle = "ELVjournal 5/1995, ALM 7002 Teil 1, S. 25"
+
+# Endwert bewußt offen: Der Artikel nennt hier keine Anzeige einer Menge am Ende.
+[[programme]]
+app = "zyklisch"
+name = "Zyklen"
+geraetename = "Zyklen"
+beschreibung = "Wiederholt Laden und Entladen, bis die Kapazität nicht mehr nennenswert steigt."
+beschreibung_en = "Repeats charging and discharging until the capacity no longer rises noticeably."
+quelle = "ELVjournal 5/1995, ALM 7002 Teil 1, S. 26"
+
+[merkmale]
+# In der gelesenen Unterlage ist keine Schnittstelle erwähnt; ausdrücklich verneint wird sie nicht.
+pc_schnittstelle = "unbekannt"
+anbindung = "keine"
+verpolschutz = "unbekannt"
+temperaturfuehler = { wert = "vorhanden", quelle = "ELVjournal 5/1995, ALM 7002 Teil 1", seite = "23" }   # extern ansteckbar

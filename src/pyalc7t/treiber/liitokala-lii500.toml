@@ -1,0 +1,165 @@
+# =============================================================================================
+#  Gerätebeschreibung OHNE Protokoll (ab 0.9.4) / device description WITHOUT protocol – LiitoKala Lii-500
+#  Aufbau siehe alc9000.toml. Quelle: Liitokala Lii-500 Instruction Manual (Fassung hestore.hu, S. 1 = Deckblatt);
+#  Geräteblatt des Zwillings 2026-12-30, nicht am Gerät geprüft. / not checked on a real device.
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "liitokala-lii500"
+reihenfolge = 210
+name = "Lii-500"
+hersteller = "LiitoKala"
+protokoll = "keine"
+getestet = false
+quelle = "Liitokala Lii-500 Instruction Manual"
+hinweis = "Nur Handeingabe. Ladestrom am Gerät 300/500/700/1000 mA (ohne Eingabe nach 8 s 500 mA); der Entladestrom folgt daraus (250 mA bzw. 500 mA). Kein LiFePO4."
+hinweis_en = "Manual entry only. Charge current on the device 300/500/700/1000 mA (500 mA after 8 s without input); the discharge current follows from it (250 mA or 500 mA). No LiFePO4."
+
+[kanaele]
+anzahl = 4
+# Laden 0,3–1,0 A; Entladen 250 mA (bei 300/500) bzw. 500 mA (bei 700/1000), S. 3–5
+grenzen = [
+  { kanal = 1, i_laden = 1.0, i_entladen = 0.5 },
+  { kanal = 2, i_laden = 1.0, i_entladen = 0.5 },
+  { kanal = 3, i_laden = 1.0, i_entladen = 0.5 },
+  { kanal = 4, i_laden = 1.0, i_entladen = 0.5 },
+]
+
+[[akkutypen]]
+name = "Li-Ion"
+app = "liion"
+[[akkutypen]]
+name = "NiMH"
+app = "nimh"
+
+[[programme]]
+app = "laden"
+name = "CHARGE"
+geraetename = "CHARGE"
+beschreibung = "Lädt; die angezeigten mAh sind die eingeladene Menge, keine Kapazität."
+beschreibung_en = "Charges; the mAh shown are the amount charged, not a capacity."
+endwert = "geladen"
+quelle = "Lii-500 Instruction Manual, S. 3–4"
+[[programme]]
+app = "entladen_laden"
+name = "FAST TEST"
+geraetename = "FAST TEST"
+beschreibung = "Entlädt, dann lädt es; angezeigt wird die nach dem Entladen eingeladene Menge."
+beschreibung_en = "Discharges, then charges; shows the amount charged after the discharge."
+endwert = "geladen"
+quelle = "Lii-500 Instruction Manual, S. 5"
+[[programme]]
+app = "test"
+name = "NOR TEST"
+geraetename = "NOR TEST"
+beschreibung = "Lädt, entlädt, lädt; angezeigt werden die entladenen mAh (Kapazität)."
+beschreibung_en = "Charges, discharges, charges; shows the discharged mAh (capacity)."
+endwert = "entladen"
+quelle = "Lii-500 Instruction Manual, S. 5–6"
+
+# Mac-App 0.9.4: Funktionen außer den Programmen (Anzeige je Schacht über Taste 1–4, S. 4–6). V, mAh, h und mR
+# stehen gleichzeitig auf der Anzeige (beide Fotos der Anleitung, PDF-S. 2); die Schachttaste wählt nur den Schacht.
+# 0.9.4: functions beyond the programs (display per slot via keys 1–4). V, mAh, h and mR are shown at the same time
+# (both photos of the manual, PDF p. 2); the slot key only selects the slot.
+[[funktionen]]
+schluessel = "ri_messen"
+geraetename = "mR"
+kanaele = [1, 2, 3, 4]
+ergebnisse = ["mohm"]
+quelle = "Lii-500 Instruction Manual S. 4–6 (Anzeige mR); Anzeigefotos PDF-S. 2"
+# Mac-App 0.9.4 (Runde 2): Taste = Schachttaste der Zeichnung (kanal_1 … kanal_4, hier Schacht 1), EIN Druck.
+# Die Druckzahl nennt die Anleitung nicht; sie ist aus der Anzeige geschlossen (PDF-S. 2: alle Werte zugleich).
+# Die frühere Zählung (4×) ist entfallen.
+# 0.9.4 (round 2): key = slot key of the drawing, ONE press. The manual does not state the number of presses; it is
+# inferred from the display (PDF p. 2: all values at once). The former count (4×) was dropped.
+tasten = [{ taste = "kanal_1", anzeige = "mR" }]
+
+[[funktionen]]
+schluessel = "spannung_messen"
+geraetename = "V"
+kanaele = [1, 2, 3, 4]
+ergebnisse = ["spannung"]
+quelle = "Lii-500 Instruction Manual S. 4–6 (Anzeige V); Anzeigefotos PDF-S. 2"
+# Mac-App 0.9.4 (Runde 2): Taste = Schachttaste der Zeichnung (kanal_1 … kanal_4, hier Schacht 1), EIN Druck.
+# Die Druckzahl nennt die Anleitung nicht; sie ist aus der Anzeige geschlossen (PDF-S. 2: alle Werte zugleich).
+# Die frühere Zählung (2×) ist entfallen.
+# 0.9.4 (round 2): key = slot key of the drawing, ONE press. The manual does not state the number of presses; it is
+# inferred from the display (PDF p. 2: all values at once). The former count (2×) was dropped.
+tasten = [{ taste = "kanal_1", anzeige = "V" }]
+
+[merkmale]
+pc_schnittstelle = { wert = "nein", quelle = "Lii-500 Instruction Manual" }
+anbindung = "keine"
+verpolschutz = { wert = "ja", quelle = "Lii-500 Instruction Manual, „anti-reverse polarity“", seite = "2, 4" }
+temperaturfuehler = "unbekannt"
+
+# ---------------------------------------------------------------------------------- Frontplatte und Anzeige
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings liitokala-lii-500_frontplatte (Stand 2026-12-31,
+# Format Nr. 169). Nicht Teil der Treiber-Prüfsumme. Hinweise des Entwurfs:
+# LiitoKala Lii-500: Draufsicht und Anzeigefelder. Format nach Mac Nr. 169, schaechte nach VM Nr. 228.
+# Zeigt immer einen Schacht. Dessen Nummer steht in einem Kreis, der mit der Nummer nach rechts wandert; belegt sind 1
+# und 2,
+# 3 und 4 sind aus dem Abstand geschätzt. Lage von „FAST TEST“ und „NOR TEST“ nicht belegt, daher keine Marken.
+# Der eingestellte Ladestrom steht klein rechts („CURRENT 500mA“), nicht der tatsächliche Strom.
+# 0.9.4 (device drafts round 2): twin's draft of the front panel and display fields; not part of the driver checksum.
+[frontplatte]
+quelle = "eigene Nachzeichnung nach dem Foto in der Anleitung (Hestore-Fassung) S. 2; Maße: ebenda S. 6"
+lizenz = "CC0"
+gehaeuse = { breite = 96, hoehe = 162 }
+display = { pos = [13.4, 115.3, 69.3, 24.6] }
+tasten = [
+  { kennung = "kanal_1", aufdruck = "1", form = "rechteck", pos = [13.0, 102.2, 12.1, 4.6] },
+  { kennung = "kanal_2", aufdruck = "2", form = "rechteck", pos = [32.3, 102.2, 12.1, 4.6] },
+  { kennung = "kanal_3", aufdruck = "3", form = "rechteck", pos = [51.5, 102.2, 12.0, 4.6] },
+  { kennung = "kanal_4", aufdruck = "4", form = "rechteck", pos = [70.8, 102.2, 12.0, 4.6] },
+  { kennung = "mode", aufdruck = "MODE", form = "rechteck", pos = [19.5, 146.9, 19.0, 10.3] },
+  { kennung = "current", aufdruck = "CURRENT", form = "rechteck", pos = [57.7, 146.9, 18.9, 10.3] },
+]
+schaechte = [
+  { kennung = "schacht_1", kanal = 1, form = "universal", pos = [13.2, 30.2, 15.2, 61.7] },
+  { kennung = "schacht_2", kanal = 2, form = "universal", pos = [31.3, 30.2, 15.0, 61.7] },
+  { kennung = "schacht_3", kanal = 3, form = "universal", pos = [49.4, 30.2, 14.8, 61.7] },
+  { kennung = "schacht_4", kanal = 4, form = "universal", pos = [67.3, 30.2, 14.7, 61.7] },
+]
+
+[anzeige]
+art = "lcd_segment"
+blasse_segmente = false
+quelle = "eigene Nachzeichnung nach dem Foto in der Anleitung (Hestore-Fassung) S. 2; Maße: ebenda S. 6"
+felder = [
+  { kennung = "spannung", bedeutung = "spannung", schrift = "7segment", stellen = 3, einheiten = ["V"], pos = [0.545, 0.25, 0.165, 0.27], einheit_pos = [0.71, 0.29, 0.06, 0.23] },
+  { kennung = "kapazitaet", bedeutung = "kapazitaet", schrift = "7segment", stellen = 4, einheiten = ["mAh"], pos = [0.36, 0.5, 0.255, 0.28], einheit_pos = [0.615, 0.57, 0.13, 0.23] },
+  { kennung = "zeit", bedeutung = "zeit", schrift = "7segment", stellen = 3, einheiten = ["h"], pos = [0.33, 0.78, 0.175, 0.19], einheit_pos = [0.505, 0.79, 0.05, 0.19] },
+  { kennung = "ri", bedeutung = "ri", schrift = "7segment", stellen = 3, einheiten = ["mR"], pos = [0.565, 0.78, 0.115, 0.19], einheit_pos = [0.68, 0.8, 0.09, 0.18] },
+  { kennung = "stromvorgabe", bedeutung = "text", schrift = "text", stellen = 4, einheiten = ["mA"], pos = [0.83, 0.35, 0.16, 0.28] },
+]
+marken = [
+  { kennung = "m_schacht_1", aufdruck = "1", bedeutung = "kanal", wert = 1, pos = [0.06, 0.04, 0.08, 0.21] },
+  { kennung = "m_schacht_2", aufdruck = "2", bedeutung = "kanal", wert = 2, pos = [0.33, 0.04, 0.08, 0.21] },
+  { kennung = "m_schacht_3", aufdruck = "3", bedeutung = "kanal", wert = 3, pos = [0.6, 0.04, 0.08, 0.21] },
+  { kennung = "m_schacht_4", aufdruck = "4", bedeutung = "kanal", wert = 4, pos = [0.87, 0.04, 0.08, 0.21] },
+  { kennung = "m_charge", aufdruck = "CHARGE", bedeutung = "programm", wert = "laden", pos = [0.015, 0.3, 0.22, 0.14] },
+  { kennung = "m_end", aufdruck = "End", bedeutung = "text", wert = "fertig", pos = [0.075, 0.75, 0.17, 0.19] },
+]
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen, Bezugsquellen
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings liitokala-lii-500_namen_fw (Stand 2026-12-31).
+# Bezugsquellen am 31.12.2026 vom Zwilling ganz geladen und geprüft (PDF geöffnet, ZIP fehlerfrei, Inhalt gegen den
+# Titel; dateityp). Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4 (device drafts round 2): twin's draft of sales names and sources (fully downloaded and checked on
+# 2026-12-31). Not part of the driver checksum.
+[[vertriebsnamen]]
+name = "Lii-500"
+hersteller = "LiitoKala"
+quelle = "Instruction Manual (Hestore-Fassung)"
+
+[[bezugsquellen]]
+titel = "Hestore (Händler): Anleitung englisch"
+titel_en = "Hestore (dealer): manual in English"
+url = "https://www.hestore.hu/prod_getfile.php?id=22557"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+# Firmware: in den Unterlagen kein Stand genannt (Entwurf: bekannt = [], abgedeckt „nicht belegt“) – daher
+# kein Abschnitt [firmware]. / firmware: no version named in the documents – hence no [firmware] section.

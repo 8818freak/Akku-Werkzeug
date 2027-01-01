@@ -13,6 +13,8 @@
 # stable versioned interface /api/v1 (short form /api/… is equivalent); fields may be added, never changed in v1.
 #   GET  /api/v1/info                   Version, API-Stand, Fähigkeiten (steuern, webseite) / version and features
 #   GET  /api/v1/status                 Abbild aller Geräte und Kanäle / snapshot
+#     seit/since 0.9.4: geraete[].merkmale [{schluessel, name, wert, wert_text, wirksam, sicherheitsrelevant, quelle,
+#     seite, art}] (Merkmalskatalog, nur ergänzt / feature catalogue, added only)
 #   GET  /api/v1/geraet/<g>             ein Gerät / one device
 #   GET  /api/v1/kurve/<g>/<k>          Meßpunkte (ausgedünnt): [[s, V, A], …] / thinned points
 #                                       ?achse=1 (ab 0.9.2): {"punkte": […], "achse": {u_min, u_max, umax, umin, …}}
@@ -36,6 +38,19 @@
 #                                        "kopien": 1} – Etiketten ohne Bildschirm drucken, nur mit Recht „drucken“
 #                                        0.9.2: "ungerade": "sammeln", "sofort": true (Gesammelte gleich mitdrucken);
 #                                        Antwort "stand": [{medium, wartend, plaetze}] („1 von 2 gesammelt“)
+#                                        0.9.4: "drucker": "auto" (je Etikettenart), "rueckfrage": true → 409 code
+#                                        "rolle_wechseln" + "rueckfragen"; "wechsel": {"Drucker|Rolle": "gewechselt"|
+#                                        "ignorieren"|"abbrechen"}; Antwort zusätzlich "drucker_auftraege", "hinweise"
+#                                        0.9.4 Schritt 7: Antwort zusätzlich "hinweis_id" (409) bzw. "hinweis_ids";
+#                                        Anfrage optional "hinweis_id" (beantwortete Rückfrage schließen)
+#   GET  /api/v1/etikett/hinweise[?alle=1&grenze=100]   (ab 0.9.4) zentrale Hinweisliste „Etiketten“: offen,
+#                                        rueckfragen, fehler, hinweise [{id, zeit, art, zustand, text, rueckfragen …}]
+#   POST /api/v1/etikett/hinweis_antwort {"id", "antwort": "ok"|"gewechselt"|"ignorieren"|"abbrechen", "frage"?}
+#                                        Rückfrage beantworten → wartender Druck läuft weiter bzw. wird verworfen
+#   POST /api/v1/etikett/hinweise_bestaetigen {"ids": [..]} | {"alle": true}   Hinweise/Fehler bestätigen
+#                                        (alle drei: Recht „drucken“, auch Rolle „Einfach“) / right "drucken"
+#   GET/POST /api/v1/etikett/einstellungen   (ab 0.9.4) Etikettenwahl, Tabelle je Bauform, Rollen je Drucker,
+#                                        „Nummer immer“ – lesen: Recht „drucken“, ändern: zusätzlich „einstellungen“
 #   Ab 0.8.5 / from 0.8.5:
 #   GET  /api/v1/akkus?suche=&gast=0|1|nur&ausgemustert=0|1&typ=&grenze=&ab=   Akkuliste / battery list
 #   GET  /api/v1/meldungen?seit=&geraet=&warten=<s>   Long-Poll (höchstens 55 s) / long poll (at most 55 s)
@@ -81,6 +96,24 @@
 #   GET  /api/v1/einfach/vorschlag?akku=<Scan>   ein Kanal mit dem Programm des Lotsen, kurze Texte / one channel
 #   POST /api/v1/einfach/start {akku, geraet, kanal[, plan_konflikt_bestaetigt]}   Spannung prüfen, dann Start wie lotse/start / check, then start
 #   POST /api/v1/einfach/quittieren {geraet, kanal}    „Akku fertig – herausnehmen“ bestätigen / acknowledge "remove"
+
+#   Ab 0.9.4 / from 0.9.4 (Handeingabe / manual entry, handeingabe.py):
+#   GET  /api/v1/hand/geraete           Geräte für die Handeingabe (Treiber + Gerätebeschreibungen ohne Protokoll) mit
+#                                       Programmen (Anzeige, Gerätename, endwert), Merkmalen, Ri-Verpolhinweis
+#   GET  /api/v1/hand/vorgaenge?akku=<Nr>[&nur_hand=1]   Vorgänge mit Herkunft (geraet|hand) und Handfeldern
+#   POST /api/v1/hand/vorgang {akku, treiber, programm, ende, start?, kanal?, geladen_mah?, entladen_mah?, aus_voll?,
+#                             spannung_v?, strom_a?, bemerkung?, nur_pruefen?}   Recht „akkus“; Antwort warnungen
+#   GET  /api/v1/hand/ri?akku=<Nr>      Innenwiderstand von Hand (Vierleiter), getrennt von Schätzwerten; anstieg
+#   POST /api/v1/hand/ri {akku, mohm, treiber?, strom_a?, ladezustand (voll|halb|leer|unbekannt), temp_c?, zeit?,
+#                         bemerkung?, nur_pruefen?}   Antwort mit verpol_ri {text, deutlich}; POST hand/ri_loeschen {id}
+#   GET  /api/v1/hand/lotse?akku=&treiber=&zweck=[&kanal=]   Ladelotse ohne Steuerung: {ok, programm, einstellen,
+#                                       ilad, ientl, dauer_s, hinweise} – „am Gerät einstellen: …“
+#   GET  /api/v1/hand/eigene            eigene Geräte (handgeraete, steuerbare); POST hand/eigene {treiber, eigen}
+#   GET  /api/v1/hand/funktion?schluessel=&chemie=   eigene Geräte mit dieser Funktion, steuerbare zuerst
+#   GET  /api/v1/hand/offen[?akku=]     am Gerät gestartete, noch nicht eingetragene Vorgänge (Ladelotse ohne Steuerung)
+#   POST /api/v1/hand/offen_anlegen {akku, treiber, programm, kanal?, start?, dauer_min?, erinnern?, strom_a?}
+#   POST /api/v1/hand/offen_beenden {id, ende?, geladen_mah?, entladen_mah?, aus_voll?, spannung_v?, verwerfen?}
+#   POST /api/v1/lotse/erstaufnahme mit ri_mohm: zusätzlich Ri-Vorgang, neues Antwortfeld „ri_vorgang“
 
 API_VERSION = 1
 
@@ -674,7 +707,8 @@ class _Handler(BaseHTTPRequestHandler):
                 "auswertung": "AUSWERTUNG", "akkus": "AKKUS", "akku": "AKKU", "meldungen": "MELDUNGEN",
                 "geraete": "GERAETE",      # Mac-App 0.9.2: Ladegeräte umbenennen / rename chargers
                 "zugaenge": "ZUGAENGE",    # Mac-App 0.9.3: alle Zugänge (Verwalter) / all accesses (admins)
-                "einfach": "EINFACH"}      # Mac-App 0.9.3: Startseite der Rolle „Einfach“ / start page "Simple"
+                "einfach": "EINFACH",      # Mac-App 0.9.3: Startseite der Rolle „Einfach“ / start page "Simple"
+                "etiketten": "ETIKETTEN"}  # Mac-App 0.9.4: Etiketten-Hinweise / label notes
       if len(teile) == 1 and teile[0] in seiten:
          if not self.server.cfg.get("webseite", True) and not (teile == ["konto"] and e is not None):
             return self._senden(404, {"fehler": T.t("c_api_texte.webseite_ausgeschaltet", self._sp)})
@@ -703,7 +737,7 @@ class _Handler(BaseHTTPRequestHandler):
       if not teile or teile == ["index.html"]:
          if not self.server.cfg.get("webseite", True):
             return self._senden(404, {"fehler": T.t("c_api_texte.webseite_ausgeschaltet", self._sp)})
-         return self._senden(200, _W.ausliefern(WEBSEITE, self._sp), "text/html; charset=utf-8")
+         return self._senden(200, _W.ausliefern(_W.pi_einsetzen(WEBSEITE), self._sp), "text/html; charset=utf-8")  # 0.9.4
       if teile[0] != "api":
          return self._senden(404, {"fehler": T.t("allgemein.unbekannt", self._sp)})
       if not self._token_ok(q):
@@ -743,6 +777,8 @@ class _Handler(BaseHTTPRequestHandler):
                                    # Mac-App 0.8.8: Akkutyp und Akku anlegen / create battery type and battery
                                    "akku_anlegen": True,
                                    "lotse": _lotse_an(),
+                                   # Mac-App 0.9.4: zentrale Etiketten-Hinweise / central label notes
+                                   "etikett_hinweise": True,
                                    # Mac-App 0.8.5: Fähigkeiten für Handy-Apps / features for phone apps
                                    "meldungen_warten_max_s": _warten_max(),
                                    "sprachen": ["de", "en"],
@@ -750,6 +786,10 @@ class _Handler(BaseHTTPRequestHandler):
                                                and self.server.einrichtung.konto.hat_passwort(),
                                    "lotse_programmiert": bool(getattr(getattr(self.server.zustand, "lotse", None),
                                                                       "programmiert", False))})
+      # Mac-App 0.9.4: Raspberry Pi – Stromversorgung, USB-Laufwerke, sicher auswerfen (nur neue Pfade)
+      # 0.9.4: Raspberry Pi – power supply, USB drives, safe eject (new paths only)
+      if rest in (["system", "pi"], ["system", "laufwerke"], ["system", "auswerfen"]):
+         return self._pi094(methode, rest[1])
       # Mac-App 0.9.2: Über-Inhalt (Dank und Ursprung, Beta, Prüfstand) und Stand der Updateprüfung. Die Schnittstelle
       # fragt NIE selbst im Internet nach; sie liefert nur, was das Programm (mit Einwilligung) zuletzt gefunden hat.
       # 0.9.2: about content and state of the update check. The interface NEVER queries the internet itself; it only
@@ -780,7 +820,9 @@ class _Handler(BaseHTTPRequestHandler):
          self._dateiname = _os.path.basename(p)
          return self._senden(200, roh, "application/vnd.android.package-archive")
       # Mac-App 0.6.0: Etiketten drucken (Recht „drucken“, ab Werk aus) / print labels (right "drucken", off by default)
-      if rest in (["drucker"], ["etikett"]) or rest[:2] == ["etikett", "warteschlange"]:
+      if rest in (["drucker"], ["etikett"], ["etikett", "einstellungen"], ["etikett", "hinweise"],
+                  ["etikett", "hinweis_antwort"], ["etikett", "hinweise_bestaetigen"]) \
+            or rest[:2] == ["etikett", "warteschlange"]:
          if not self.server.cfg.get("drucken"):
             return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.drucken_ueber_die_schnittstelle_ist", self._sp)})
          if not self._darf("drucken"):
@@ -791,21 +833,61 @@ class _Handler(BaseHTTPRequestHandler):
             liste, vorwahl = drucken.drucker_liste_api()
             # je Druckart eigene Vorwahl: Etiketten → Etikettendrucker, Berichte/Listen → Standarddrucker
             # own preselection per kind: labels → label printer, reports/lists → default printer
+            # Mac-App 0.9.4 (additiv): eingelegte Rollen je Drucker, „automatisch je Etikettenart“ möglich?
+            # 0.9.4 (additive): loaded rolls per printer, is "automatic per label type" possible?
+            from . import etiketten_einstellung as ES
+            from . import etiketten_verteilen as EV
+            for x in liste:
+               x["rollen"] = ES.eingelegt(x["name"], x)
+               x["rollen_namen"] = [EV.medium_name(m, self._sp) for m in x["rollen"]]
             return self._senden(200, {"drucker": liste, "etikettendrucker": vorwahl,
-                                      "berichtsdrucker": next((d["name"] for d in liste if d.get("standard")), "")})
+                                      "berichtsdrucker": next((d["name"] for d in liste if d.get("standard")), ""),
+                                      "automatisch": ES.aktiv() and bool(liste)})
+         # Mac-App 0.9.4 (Schritt 7): zentrale Hinweisliste – lesen, beantworten, bestätigen (Recht „drucken“)
+         # 0.9.4 (step 7): central note list – read, answer, acknowledge (right "drucken")
+         if rest[:2] in (["etikett", "hinweise"], ["etikett", "hinweis_antwort"], ["etikett", "hinweise_bestaetigen"]):
+            return self._etikett_hinweise(methode, rest[1], q)
+         # Mac-App 0.9.4: Etiketten-Einstellungen lesen (Recht „drucken“) und ändern (zusätzlich „einstellungen“)
+         # 0.9.4: read label settings (right "drucken") and change them (additionally "einstellungen")
+         if rest == ["etikett", "einstellungen"]:
+            from . import etiketten_einstellung as ES
+            if methode == "POST":
+               if not self._darf("einstellungen"):
+                  return self._senden(403, {"ok": False, "meldung": T.t("e094.recht_einstellungen", self._sp)})
+               try:
+                  ES.aus_api(json.loads(self._body or b"{}"))
+               except (ValueError, TypeError) as e:
+                  return self._senden(400, {"ok": False, "meldung": str(e)})
+               return self._senden(200, dict(ES.als_api(), ok=True, meldung=T.t("e094.gespeichert", self._sp)))
+            liste = drucken.drucker_liste()
+            erg = ES.als_api()
+            erg["eingerichtete_drucker"] = [dict(name=x["name"], rollen=ES.eingelegt(x["name"], x),
+                                                 cups_vorgabe=drucken.medium_geladen(x) or "") for x in liste]
+            erg["darf_aendern"] = self._darf("einstellungen")
+            return self._senden(200, erg)
          # Mac-App 0.7.0: Sammel-Warteschlange (Rollen mit zwei Etiketten je Seite) / collect queue
          if rest[:2] == ["etikett", "warteschlange"]:
             from . import etiketten_wahl as EW
             if rest == ["etikett", "warteschlange"] and methode == "GET":
+               from . import etiketten_einstellung as ES
                return self._senden(200, {"anzahl": EW.anzahl(), "regel": EW.ungerade_regel(),
                                          "eintraege": [dict(nummer=e["nummer"], medium=e["medium"], zeit=e["zeit"])
-                                                       for e in EW.warteschlange()]})
+                                                       for e in EW.warteschlange()],
+                                         # Mac-App 0.9.4 (additiv): Hinweise aus dem Druck ohne Bediener
+                                         # 0.9.4 (additive): notes from unattended printing
+                                         "hinweise": [dict(zeit=h["zeit"], text=ES.hinweis_text(h, self._sp))
+                                                      for h in ES.hinweise()]})
             if methode != "POST":
                return self._senden(405, {"ok": False, "meldung": T.t("c_api_texte.bitte_post_mit_json", self._sp)})
             d = self._daten(methode, q)
             if rest == ["etikett", "warteschlange", "drucken"]:
-               erg = drucken.warteschlange_drucken(str(d.get("drucker") or ""))
+               erg = drucken.warteschlange_drucken(str(d.get("drucker") or ""), wer=self._benutzer())
                return self._senden(200 if erg.get("ok") else 400, erg)
+            if rest == ["etikett", "warteschlange", "hinweise_leeren"]:
+               # Mac-App 0.9.4: Hinweise gelesen / notes read
+               from . import etiketten_einstellung as ES
+               ES.hinweise_leeren(self._benutzer(), "schnittstelle")
+               return self._senden(200, {"ok": True})
             if rest == ["etikett", "warteschlange", "leeren"]:
                EW.leeren()
                return self._senden(200, {"ok": True, "meldung": T.t("c_api_texte.warteschlange_geleert", self._sp)})
@@ -821,15 +903,26 @@ class _Handler(BaseHTTPRequestHandler):
                                           int(d.get("kopien") or 1), int(d.get("start") or 0),
                                           ungerade=(str(d.get("ungerade")) if d.get("ungerade") in
                                                     ("doppelt", "sammeln", "leer") else None),
-                                          sofort=bool(d.get("sofort")))     # 0.9.2: Sammeln übergehen / force now
+                                          sofort=bool(d.get("sofort")),     # 0.9.2: Sammeln übergehen / force now
+                                          # Mac-App 0.9.4: Rollenwechsel – Rückfrage bzw. Entscheidungen
+                                          # 0.9.4: roll change – question or decisions
+                                          wechsel=d.get("wechsel"), rueckfrage=bool(d.get("rueckfrage")),
+                                          # Mac-App 0.9.4 Schritt 7: zentrale Hinweisliste / central note list
+                                          wer=self._benutzer(), hinweis_id=d.get("hinweis_id"))
          except (ValueError, TypeError, KeyError) as e:
             return self._senden(400, {"ok": False, "meldung": str(e)})
+         if erg.get("code") == "rolle_wechseln":
+            return self._senden(409, erg)
          return self._senden(200 if erg.get("ok") else 400, erg)
       # Mac-App 0.7.0: Ladelotse, Erstaufnahme, Gastakkus / charging pilot, first check-in, guest batteries
       if rest[:1] == ["lotse"]:
          return self._lotse(methode, rest[1:], q)
       if rest[:1] == ["gast"]:
          return self._gast(methode, rest[1:], q)
+      # Mac-App 0.9.4: Handeingabe (Vorgang von Hand, Innenwiderstand von Hand, offene Handvorgänge)
+      # 0.9.4: manual entry (run by hand, internal resistance by hand, open manual runs)
+      if rest[:1] == ["hand"]:
+         return self._hand(methode, rest[1:], q)
       # Mac-App 0.9.3: Ereignisse für Browser-Mitteilungen, HTTPS-Zertifikat / browser notification events, HTTPS
       if rest[:1] in (["ereignisse"], ["zertifikat"]):
          return self._b10(methode, rest, q)
@@ -896,6 +989,14 @@ class _Handler(BaseHTTPRequestHandler):
                   k["kanal_anzeige"] = _GM092.kanal_name(g, k.get("nr"), self._sp)
                except Exception:
                   _plog.debug("_Handler._bearbeiten: Kanalname in der Webausgabe", exc_info=True)
+               # Mac-App 0.9.4: herstellerneutraler Programmname + Bezeichnung am Gerät (nur ERGÄNZT: programm_…;
+               # „programm“ bleibt der bisherige Wert). / 0.9.4: neutral program name + device name (ADDED only).
+               try:
+                  from . import programmnamen as _PN094
+                  if k.get("programm"):
+                     k.update(_PN094.api_felder(g.get("treiber"), k.get("programm"), self._sp))
+               except Exception:
+                  _plog.debug("_Handler._bearbeiten: Programmnamen in der Webausgabe", exc_info=True)
                if self._en:
                   from . import api_texte as AT
                   k["status"] = k["status_en"]
@@ -912,8 +1013,19 @@ class _Handler(BaseHTTPRequestHandler):
                if g.get("treiber") and (g.get("version") or g.get("firmware")):
                   g["firmware_hinweis"] = _FW092.hinweis_fuer(g.get("treiber"), g.get("version") or g.get("firmware"),
                                                               self._sp)
+                  # Mac-App 0.9.4: Firmware außerhalb „abgedeckt“ (neues Feld, nur Hinweis) / not covered (new field)
+                  g["firmware_abdeckung"] = _FW092.abdeckung_fuer(g.get("treiber"),
+                                                                  g.get("version") or g.get("firmware"), self._sp)
             except Exception:
                _plog.debug("_Handler._bearbeiten: Firmware-Hinweis in der Webausgabe", exc_info=True)
+            # Mac-App 0.9.4: Gerätemerkmale aus dem Merkmalskatalog (nur ERGÄNZT, neues Feld „merkmale“) in der Sprache
+            # des Aufrufers. / 0.9.4: device features from the feature catalogue (ADDED only, new field "merkmale").
+            try:
+               from . import merkmale as _MK094
+               if g.get("treiber"):
+                  g["merkmale"] = _MK094.api_liste(g.get("treiber"), self._sp)
+            except Exception:
+               _plog.debug("_Handler._bearbeiten: Gerätemerkmale in der Webausgabe", exc_info=True)
             # Mac-App 0.9.2: Anzeigezeilen (Firmware-Zusatz) ebenfalls in der Sprache des Aufrufers
             # 0.9.2: display lines (firmware suffix) also in the caller's language
             try:
@@ -1085,6 +1197,100 @@ class _Handler(BaseHTTPRequestHandler):
          x["am_geraet_text"], x["am_geraet_werte"] = x.get("am_geraet_text_en"), x.get("am_geraet_werte_en")
       return x
 
+   def _hand(self, methode, rest, q):
+      """Mac-App 0.9.4: Handeingabe – nur neue Pfade unter /api/v1/hand/ (bestehende bleiben unverändert).
+      Lesen: Recht „ansehen“; Schreiben: Recht „akkus“ (Token nur mit Schalter „akkus“). Prüffehler → 400 mit
+      „meldung“; Plausibilitätshinweise → „warnungen“ (sperren nicht; mit "nur_pruefen": true wird nichts gespeichert).
+      0.9.4: manual entry – only new paths under /api/v1/hand/. Read: right "lesen"; write: right "akkus"."""
+      from . import handeingabe as H
+      d = self._daten(methode, q)
+      sp = self._sp
+
+      def fehler(e):
+         m = e.args[0] if e.args else e
+         return self._senden(400, {"ok": False, "meldung": m.text(sp) if hasattr(m, "text") else str(m)})
+
+      def warn(liste):
+         return [x.text(sp) if hasattr(x, "text") else str(x) for x in liste]
+
+      if methode == "GET" and rest == ["geraete"]:
+         return self._senden(200, {"geraete": H.geraete_api(sp), "ladezustaende": list(H.LADEZUSTAENDE)})
+      if methode == "GET" and rest == ["eigene"]:
+         return self._senden(200, {"handgeraete": H.eigene_handgeraete(), "steuerbare": H.eigene_steuerbare()})
+      if methode == "GET" and rest == ["funktion"]:
+         return self._senden(200, {"geraete": H.geraete_mit_funktion(str(d.get("schluessel") or ""),
+                                                                      str(d.get("chemie") or ""))})
+      if methode == "GET" and rest in (["vorgaenge"], ["ri"], ["offen"], ["lotse"]):
+         nummer = _nummer_aufloesen(str(d.get("akku") or "")[:40]) if d.get("akku") else ""
+         if rest == ["offen"]:
+            return self._senden(200, {"offen": H.offene(nummer or None)})
+         if not nummer:
+            return self._senden(400, {"ok": False, "meldung": T.t("c_api_texte.akku_unbekannt", sp)})
+         if rest == ["lotse"]:
+            # Ladelotse ohne Steuerung: „am Gerät einstellen: …“ / pilot without control: "set on the device: …"
+            try:
+               k = d.get("kanal")
+               return self._senden(200, H.lotse_vorschlag(nummer, str(d.get("treiber") or ""),
+                                                          str(d.get("zweck") or "voll"),
+                                                          int(k) if str(k or "").isdigit() else None, sp))
+            except H.Eingabefehler as e:
+               return fehler(e)
+         if rest == ["vorgaenge"]:
+            nur = str(d.get("nur_hand") or "") in ("1", "true", "ja")
+            return self._senden(200, {"akku": nummer, "vorgaenge": [H.vorgang_api(r, sp)
+                                                                     for r in H.vorgaenge(nummer, nur)]})
+         an = H.ri_anstieg(nummer)
+         return self._senden(200, {"akku": nummer, "ri": [H.ri_api(r, sp) for r in H.ri_messungen(nummer)],
+                                   "anstieg": (dict(erster_mohm=round(an[0], 1), aktuell_mohm=round(an[1], 1),
+                                                    prozent=round(an[2], 1), anzahl=an[3]) if an else None)})
+      if methode != "POST":
+         return self._senden(405 if rest else 404, {"ok": False, "meldung": T.t("c_api_texte.bitte_post_mit_json", sp)})
+      if not self._darf("akkus"):
+         return self._senden(403, {"ok": False, "meldung": T.t("c_api_texte.recht_akkus_bearbeiten_fehlt", sp)})
+      nur = bool(d.get("nur_pruefen"))
+      nummer = _nummer_aufloesen(str(d.get("akku") or "")[:40]) if d.get("akku") else ""
+      try:
+         if rest == ["vorgang"]:
+            werte, w = H.vorgang_pruefen(nummer, treiber=str(d.get("treiber") or ""),
+                                         programm=str(d.get("programm") or ""), start=d.get("start"),
+                                         ende=d.get("ende"), kanal=d.get("kanal"), geladen_mah=d.get("geladen_mah"),
+                                         entladen_mah=d.get("entladen_mah"), aus_voll=d.get("aus_voll"),
+                                         spannung_v=d.get("spannung_v"), strom_a=d.get("strom_a"),
+                                         bemerkung=str(d.get("bemerkung") or ""))
+            vid = None if nur else H.vorgang_eintragen(werte)
+            return self._senden(200, {"ok": True, "vorgang": vid, "gespeichert": not nur, "warnungen": warn(w)})
+         if rest == ["ri"]:
+            werte, w = H.ri_pruefen(nummer, d.get("mohm"), treiber=str(d.get("treiber") or ""),
+                                    strom_a=d.get("strom_a"), ladezustand=d.get("ladezustand") or "unbekannt",
+                                    temp_c=d.get("temp_c"), bemerkung=str(d.get("bemerkung") or ""),
+                                    zeit=d.get("zeit"))
+            rid = None if nur else H.ri_eintragen(werte)
+            from . import merkmale as M
+            text, deutlich = M.verpol_ri_hinweis(werte.get("treiber") or None, sp)
+            return self._senden(200, {"ok": True, "ri": rid, "gespeichert": not nur, "warnungen": warn(w),
+                                      "mohm": werte["mohm"], "verpol_ri": dict(text=text, deutlich=deutlich)})
+         if rest == ["eigene"]:
+            return self._senden(200, {"ok": True, "handgeraete": H.eigenes_setzen(str(d.get("treiber") or ""),
+                                                                                bool(d.get("eigen", True)))})
+         if rest == ["ri_loeschen"]:
+            return self._senden(200, {"ok": H.ri_loeschen(int(d.get("id")))})
+         if rest == ["offen_anlegen"]:
+            oid = H.offen_anlegen(nummer, str(d.get("treiber") or ""), str(d.get("programm") or ""),
+                                  kanal=d.get("kanal"), start=d.get("start"), dauer_min=d.get("dauer_min"),
+                                  erinnern=bool(d.get("erinnern")), strom_a=d.get("strom_a"),
+                                  bemerkung=str(d.get("bemerkung") or ""), benutzer=self._benutzer())
+            return self._senden(200, {"ok": True, "offen": oid})
+         if rest == ["offen_beenden"]:
+            vid, w = H.offen_beenden(int(d.get("id")), ende=d.get("ende"), verwerfen=bool(d.get("verwerfen")),
+                                     geladen_mah=d.get("geladen_mah"), entladen_mah=d.get("entladen_mah"),
+                                     aus_voll=d.get("aus_voll"), spannung_v=d.get("spannung_v"))
+            return self._senden(200, {"ok": True, "vorgang": vid, "warnungen": warn(w)})
+      except H.Eingabefehler as e:
+         return fehler(e)
+      except (TypeError, ValueError) as e:
+         return self._senden(400, {"ok": False, "meldung": str(e)})
+      return self._senden(404, {"fehler": T.t("allgemein.unbekannt", sp)})
+
    def _lotse(self, methode, rest, q):
       """API des Ladelotsen (Einstellungen, Vorschlag, Pläne, Start …); ausgeschaltet → 403 außer Einstellungen.
          API of the charging pilot (settings, suggestion, plans, start …); when off → 403 except settings."""
@@ -1141,7 +1347,16 @@ class _Handler(BaseHTTPRequestHandler):
                                             _zahl(d.get("u_leer")))
          except (TypeError, ValueError) as e:
             return self._senden(400, {"ok": False, "meldung": str(e)})
-         return self._senden(200, {"ok": True, "erstaufnahme": L.erstaufnahme_speichern(nummer, werte)})
+         erg = {"ok": True, "erstaufnahme": L.erstaufnahme_speichern(nummer, werte)}
+         # Mac-App 0.9.4: Ri von Hand zusätzlich als Vorgang (neues Feld „ri_vorgang“, bestehende unverändert)
+         # 0.9.4: manual Ri additionally as a run (new field "ri_vorgang", existing fields unchanged)
+         if _zahl(d.get("ri_mohm")):
+            try:
+               from . import handeingabe as H
+               erg["ri_vorgang"] = H.erstaufnahme_ri(nummer, _zahl(d.get("ri_mohm")))
+            except (ValueError, TypeError) as e:
+               _plog.warning("lotse/erstaufnahme: Ri-Vorgang nicht gespeichert: %s", e)
+         return self._senden(200, erg)
       if rest == ["abbrechen"]:
          # Mac-App 0.8.6: braucht keine Lotse-Quelle, nur Plan und Zustand / needs no pilot source
          if methode != "POST":
@@ -1698,7 +1913,11 @@ class _Handler(BaseHTTPRequestHandler):
          from . import drucken
          ung = str(d.get("ungerade") or "") if d.get("ungerade") in ("doppelt", "sammeln", "leer") else None
          try:
-            erg["druck"] = drucken.etikett_drucken([a["nummer"]], str(d.get("drucker") or ""), None, 1, 0, ungerade=ung)
+            # Mac-App 0.9.4: ohne "rueckfrage" ohne Bediener (eingelegte Rolle, Hinweis); "drucker": "auto" möglich
+            # 0.9.4: without "rueckfrage" unattended (loaded roll, note); "drucker": "auto" allowed
+            erg["druck"] = drucken.etikett_drucken([a["nummer"]], str(d.get("drucker") or ""), None, 1, 0, ungerade=ung,
+                                                   wechsel=d.get("wechsel"), rueckfrage=bool(d.get("rueckfrage")),
+                                                   wer=self._benutzer(), hinweis_id=d.get("hinweis_id"))
          except (ValueError, TypeError, OSError) as x:
             erg["druck"] = dict(ok=False, meldung=str(x))
       return self._senden(200, erg)
@@ -1925,6 +2144,9 @@ class _Handler(BaseHTTPRequestHandler):
                   cnenn_ah=x["cnenn_ah"])
          if self._en:
             y["letztes_programm"] = AT.PROGRAMME_EN.get(y["letztes_programm"], y["letztes_programm"])
+            # Mac-App 0.9.4: neutraler Name in der Sprache des Aufrufers / 0.9.4: neutral name in the caller's language
+            from . import programmnamen as _PN094
+            y["letztes_programm_neutral"] = _PN094.gespeichert_anzeige(x.get("letztes_programm"), "en")
             if y.get("gesundheit"):
                y["gesundheit"] = dict(y["gesundheit"], wort=T.uebersetzen(y["gesundheit"]["wort"], "en"))
             if y.get("faellig"):
@@ -2087,6 +2309,83 @@ class _Handler(BaseHTTPRequestHandler):
       except (ValueError, TypeError, KeyError) as e:
          return self._senden(400, {"ok": False, "meldung": str(e)})
       return self._senden(404, {"fehler": T.t("allgemein.unbekannt", self._sp)})
+
+   def _etikett_hinweise(self, methode, was, q):
+      """Mac-App 0.9.4 (Schritt 7): GET etikett/hinweise (offene, mit ?alle=1 auch erledigte), POST
+      etikett/hinweis_antwort {id, antwort, frage?} und POST etikett/hinweise_bestaetigen {ids | alle}. Rechte wie
+      beim Etikettendruck (Recht „drucken“, Schalter „drucken“ – vorher geprüft).
+      0.9.4 (step 7): read, answer and acknowledge the central label notes; rights as for label printing."""
+      from . import etiketten_hinweise as EH
+      if was == "hinweise":
+         if methode != "GET":
+            return self._senden(405, {"ok": False, "meldung": T.t("allgemein.unbekannt", self._sp)})
+         alle = (q.get("alle") or [""])[0] in ("1", "true", "ja")
+         try:
+            grenze = int((q.get("grenze") or ["100"])[0])
+         except ValueError:
+            grenze = 100
+         return self._senden(200, EH.liste_api(self._sp, alle, grenze))
+      if methode != "POST":
+         return self._senden(405, {"ok": False, "meldung": T.t("c_api_texte.bitte_post_mit_json", self._sp)})
+      try:
+         d = self._json()
+      except ValueError as x:
+         return self._senden(400, {"ok": False, "meldung": str(x)})
+      if was == "hinweise_bestaetigen":
+         ids = d.get("ids") if isinstance(d.get("ids"), list) else ([d["id"]] if d.get("id") is not None else [])
+         n = EH.quittieren(ids, self._benutzer(), "schnittstelle", alle_=bool(d.get("alle")))
+         return self._senden(200, dict(EH.zaehlen(), ok=True, bestaetigt=n,
+                                       meldung=T.t("e094h.alle_bestaetigt", self._sp, n=n)))
+      e = EH.beantworten(d.get("id"), str(d.get("antwort") or ""), str(d.get("frage") or "") or None,
+                         self._benutzer(), "schnittstelle")
+      aus = dict(ok=bool(e.get("ok")), meldung=T.uebersetzen(e.get("meldung") or "", self._sp))
+      if e.get("code"):
+         aus["code"] = e["code"]
+      if e.get("hinweis"):
+         aus["hinweis"] = EH.als_api(e["hinweis"], self._sp)
+      if e.get("druck") is not None:
+         aus["druck"] = e["druck"]
+      aus.update(EH.zaehlen())
+      status = 200 if e.get("ok") else (404 if e.get("code") == "unbekannt" else
+                                        409 if e.get("code") in ("erledigt", "frage") else 400)
+      return self._senden(status, aus)
+
+   def _pi094(self, methode, was):
+      """Mac-App 0.9.4: GET system/pi (Zustand, jeder mit „lesen“), GET system/laufwerke und POST system/auswerfen
+      (nur Recht „einstellungen“, nie per Token). Auf Nicht-Pi-Systemen leer. Ausgeworfen wird nur ein Gerät aus der
+      selbst ermittelten Liste (pisystem.auswerfen prüft das).
+      0.9.4: GET system/pi (state, anyone with "lesen"), GET system/laufwerke and POST system/auswerfen (right
+      "einstellungen" only, never by token). Empty on non-Pi systems. Only a device from the self-determined list is
+      ejected (checked by pisystem.auswerfen)."""
+      from . import pisystem as PS
+      darf = self._darf("einstellungen") and self._sitzung is not None
+      if was == "pi":
+         if methode != "GET":
+            return self._senden(405, {"ok": False, "meldung": T.t("allgemein.unbekannt", self._sp)})
+         d = PS.zustand()
+         if d.get("pi"):
+            kurz, hinweis, stufe = PS.anzeige(d, self._sp)
+            d.update(anzeige=kurz, hinweis=hinweis, darf_auswerfen=darf)
+         return self._senden(200, d)
+      if not PS.ist_pi():
+         if methode == "GET" and was == "laufwerke":
+            return self._senden(200, {"pi": False, "laufwerke": []})
+         return self._senden(404, {"ok": False, "pi": False, "meldung": T.t("pi094.kein_pi", self._sp)})
+      if not darf:
+         return self._senden(403, {"ok": False, "meldung": T.t("pi094.recht_fehlt", self._sp)})
+      if was == "laufwerke" and methode == "GET":
+         return self._senden(200, {"pi": True, "laufwerke": PS.laufwerke(self._sp)})
+      if was == "auswerfen" and methode == "POST":
+         try:
+            d = self._json()
+         except ValueError as x:
+            return self._senden(400, {"ok": False, "meldung": str(x)})
+         geraet = d.get("geraet")
+         if not isinstance(geraet, str) or not geraet.startswith("/dev/") or len(geraet) > 64:
+            return self._senden(400, {"ok": False, "meldung": T.t("pi094.unbekanntes_laufwerk", self._sp)})
+         e = PS.auswerfen(geraet, self._sp)
+         return self._senden(200 if e.get("ok") else 409, e)
+      return self._senden(405, {"ok": False, "meldung": T.t("c_api_texte.bitte_post", self._sp)})
 
    def do_GET(self):
       """GET bearbeiten; ist die Gegenstelle weg (z. B. abgebrochener Long-Poll), still beenden.
@@ -2294,6 +2593,7 @@ class _FadenMerker(object):
       t.start()
 
    def _faeden_sperre(self):
+      """Sperre für die Fadenliste, beim ersten Aufruf angelegt. / lock for the thread list, created on first use."""
       s = self.__dict__.get("_fs")
       if s is None:
          s = self.__dict__.setdefault("_fs", threading.Lock())
@@ -2513,7 +2813,7 @@ svg{width:100%;height:70px;background:var(--hg);border:1px solid var(--rand);bor
 <span id="fotoknopf" hidden><button onclick="document.getElementById('foto').click()" data-t="w_start.foto"></button></span>
 <input id="foto" type="file" accept="image/*" capture="environment" hidden onchange="fotoLesen(this)">
 <video id="video" playsinline muted></video><div id="scanerg" class="klein"></div></div></div>
-<div id="haupt" class="raster"></div></main>
+<!--PI094K--><div id="haupt" class="raster"></div></main>
 <script>
 """ + _W._STRENG + _W.ANMELDEN_JS + _W.GEMEINSAM_JS + r"""
 const SEITENNAME = "c_webseiten.seite_webseite";
@@ -2527,12 +2827,14 @@ async function kurve(g, k, el){ try { const r = await api("kurve/" + g + "/" + k
   const pts = p.map(x => ((x[0]-t0)/(t1-t0||1)*300).toFixed(1) + "," + Math.min(70, Math.max(2, 68 - (x[1]-lo)/(hi-lo)*64)).toFixed(1)).join(" ");
   el.innerHTML = '<polyline fill="none" style="stroke:var(--k-u)" stroke-width="1.5" points="' + pts + '"/>'; } catch(e) {} }
 let drucken = false, druckerListe = null;
-async function druckerLaden(){ if (druckerListe !== null || !drucken) return; try { druckerListe = (await api("drucker")).drucker || []; } catch(e) { druckerListe = []; } }
+let druckerAntwort = null;
+async function druckerLaden(){ if (druckerListe !== null || !drucken) return; try { druckerAntwort = await api("drucker"); druckerListe = druckerAntwort.drucker || []; } catch(e) { druckerListe = []; } }
+// Mac-App 0.9.2: Vorwahl Etikettendrucker; 0.9.4: mit „automatisch“ und eingelegten Rollen
+// 0.9.2: label printer preselection; 0.9.4: with "automatic" and loaded rolls
 function druckerAuswahl(){ if (!druckerListe || !druckerListe.length) return '<span class="klein">' + esc(t("w_start.kein_drucker")) + '</span>';
-  const g = etDrucker(druckerListe);    // Mac-App 0.9.2: Vorwahl Etikettendrucker / label printer preselection
-  return '<select id="druckerwahl" onchange="etDruckerMerken(this)">' + druckerListe.map(d => '<option' + (d.name === g ? ' selected' : '') + ' value="' + esc(d.name) + '">' + esc(d.name) + (d.dymo ? ' (Dymo)' : '') + '</option>').join("") + '</select>'; }
+  return '<select id="druckerwahl" onchange="etDruckerMerken(this)">' + etDruckerOptionen(druckerAntwort) + '</select>'; }
 async function etikettDrucken(nr){ const s = document.getElementById("druckerwahl"); if (!s) return;
-  try { const r = await api("etikett", {akkus: [nr], drucker: s.value}); alert(r.meldung); } catch(e) { alert(t("allgemein.fehler", {text: e.message})); } }
+  try { const r = await etikettApi({akkus: [nr], drucker: s.value}); alert(r.meldung); } catch(e) { alert(t("allgemein.fehler", {text: e.message})); } }
 async function steuern(g, k, a){ try { const r = await api(g + "/k" + k + "/" + a, {}); alert(r.meldung); laden(); } catch(e) { alert(t("allgemein.fehler", {text: e.message})); } }
 function start(){ laden(); }
 async function laden(){
@@ -2550,7 +2852,7 @@ async function laden(){
     const code = Number(k.anzeige_code || k.statuscode || 0);  /* Mac-App 0.9.3: Farbe des letzten Ergebnisses / colour of the last result */
     html += '<div class="kachel zs' + code + '"><div class="band"><span class="titel">' + esc(k.kanal_anzeige || t("w_start.kanal", {kanal: k.nr})) + ' <a href="/geraete#' + encodeURIComponent(g.id) + '" title="' + esc(t("geraetename.namen_ort")) + '">\u270e</a></span><span class="zst">' + esc(SYM["s" + code] || "") + " " + esc(k.status == null ? t("zustand." + "s" + code) : k.status) + '</span></div>' +
       '<div><b>' + esc(g.anzeige_zeile1 || g.name) + '</b></div>' +
-      '<div class="klein">' + esc((g.anzeige_zeile1 ? g.anzeige_zeile2 : g.modell) || g.modell) + (k.akku ? ' · <a href="/akku?nr=' + encodeURIComponent(k.akku) + '">' + esc(t("detail.titel", {nummer: k.akku})) + '</a>' : '') + ' · ' + esc(k.programm) + ' · ' + esc(k.akkutyp) + ' ' + esc(t("w_start.zellen_kurz", {zellen: k.zellen})) + ' · ' + z(k.kapazitaet_nenn_ah, 2) + ' Ah</div>' +
+      '<div class="klein">' + esc((g.anzeige_zeile1 ? g.anzeige_zeile2 : g.modell) || g.modell) + (k.akku ? ' · <a href="/akku?nr=' + encodeURIComponent(k.akku) + '">' + esc(t("detail.titel", {nummer: k.akku})) + '</a>' : '') + ' · ' + esc(k.programm_anzeige || k.programm) + ' · ' + esc(k.akkutyp) + ' ' + esc(t("w_start.zellen_kurz", {zellen: k.zellen})) + ' · ' + z(k.kapazitaet_nenn_ah, 2) + ' Ah</div>' +
       '<div class="werte"><span class="wert">' + z(k.spannung_v, 3) + ' V</span><span class="wert">' + z(k.strom_a, 3) + ' A</span></div>' +
       '<div class="klein">' + z(k.kapazitaet_mah, 0) + ' mAh · ' + esc(t("w_start.dauer_rest", {dauer: dauer(k.dauer_s), rest: dauer(k.restzeit_s)})) + (k.temperatur_c !== null ? ' · ' + z(k.temperatur_c, 1) + ' °C' : '') + '</div>' +
       /* Mac-App 0.9.3: Kontakt-Hinweis bei Flachkopf-Akkus und „kein Akku“ / contact hint for flat-top cells */
@@ -2584,5 +2886,5 @@ async function kameraStart(){ const v = document.getElementById("video");
 async function fotoLesen(el){ if (!el.files.length) return; try { const b = await createImageBitmap(el.files[0]); const c = await new BarcodeDetector().detect(b);
   if (c.length) { document.getElementById("scantext").value = c[0].rawValue; scanFragen(c[0].rawValue); } else document.getElementById("scanerg").textContent = t("w_start.kein_code"); } catch(x) { document.getElementById("scanerg").textContent = t("allgemein.fehler", {text: x.message}); } el.value = ""; }
 spracheLaden().then(() => { scanVorbereiten(); laden(); setInterval(() => { if (schluessel()) laden(); }, 5000); });
-</script></body></html>
+</script><!--PI094S--></body></html>
 """

@@ -1,0 +1,59 @@
+# Mathias Akku-Werkzeug – 0.9.4: herstellerneutrale Programmnamen (programmnamen.py) – Deutsch
+# Mathias Akku-Werkzeug – 0.9.4: manufacturer-neutral program names (programmnamen.py) – German
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({neutral}), gleich in allen Sprachen.
+# n_<programm> = neutraler Name, i_<programm> = allgemeine Erklärung (ohne Gerät). Die Bezeichnung am Gerät und die
+# Beschreibung je Gerät stehen in den Treibern ([[programme]]: geraetename, beschreibung, beschreibung_en, endwert).
+# n_<program> = neutral name, i_<program> = general explanation; device names and per-device descriptions are in the
+# drivers.
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[c_prog094]
+n_laden = "Laden"
+n_entladen = "Entladen"
+n_entladen_laden = "Entladen und laden"
+n_test = "Kapazität messen"
+n_auffrischen = "Auffrischen"
+n_zyklisch = "Zyklen"
+n_wartung = "Wartung"
+n_formieren = "Formieren"
+n_lagern = "Einlagern"
+# Mac-App 0.9.4 (nach der Testfassung): Kurznamen für das Kanalfeld der Kachel (programmnamen.kurzname) – der volle
+# Name steht im Tooltip / short names for the channel field of the tile – the full name is in the tooltip
+k_laden = "Laden"
+k_entladen = "Entladen"
+k_entladen_laden = "Entl./Laden"
+k_test = "Kap. messen"
+k_auffrischen = "Auffrischen"
+k_zyklisch = "Zyklen"
+k_wartung = "Wartung"
+k_formieren = "Formieren"
+k_lagern = "Einlagern"
+i_laden = "Lädt den Akku voll, ohne vorher zu entladen."
+i_entladen = "Entlädt bis zur Entladeschlußspannung und mißt, was noch drin war (Restkapazität)."
+i_entladen_laden = "Entlädt erst vollständig und lädt dann voll (bei NiCd gegen den Memory-Effekt). Die Entladung beginnt nicht aus vollem Akku – keine Kapazitätsmessung."
+i_test = "Lädt voll, entlädt dann bis zur Entladeschlußspannung (die entnommene Menge ist die Kapazität) und lädt wieder."
+i_auffrischen = "Für schadhafte, tiefentladene oder lange gelagerte Nickel-Akkus: Stromimpulse und langsame Zyklen."
+i_zyklisch = "Lädt und entlädt mehrmals hintereinander, meist bis die Kapazität nicht mehr steigt."
+i_wartung = "Hält gelagerte Akkus selbständig in gutem Zustand (Erhaltungsladung, regelmäßig ent- und nachladen)."
+i_formieren = "Erste Lade-Entlade-Zyklen mit kleinem Strom, damit neue Nickel-Akkus ihre volle Kapazität erreichen."
+i_lagern = "Bringt Lithium-Akkus auf die Lagerspannung (etwa halb voll)."
+mit_geraet = "{neutral} (am Gerät: {geraet})"
+# Mac-App 0.9.4: dieselbe Form als %-Muster – damit gespeicherte deutsche Meldungen und Logbuchzeilen mit
+# „Name (am Gerät: …)“ beim Anzeigen in anderen Sprachen übersetzt werden (Rückwärtssuche, texte.ueber).
+# 0.9.4: the same form as a %-pattern so stored German messages and log lines with "name (am Gerät: …)" are translated
+# when shown in other languages (reverse lookup, texte.ueber).
+mit_geraet_muster = "%s (am Gerät: %s)"
+am_geraet = "Am Gerät: {geraet}"
+endwert_geladen = "Am Ende zeigt das Gerät die eingeladene Menge – keine Kapazitätsmessung."
+endwert_entladen = "Am Ende zeigt das Gerät die entnommene Menge."
+endwert_keiner = "Der Wert am Ende ist keine Kapazitätsangabe."
+geraeteinfo_titel = "Programme"
+geraeteinfo_kopf = "<tr><th>Programm</th><th>Am Gerät</th><th>Was das Gerät tut</th></tr>"
+p_endwert = "Programm „{name}“: endwert = „{wert}“ unbekannt (erlaubt: {erlaubt})"
+p_endwert_quelle = "Programm „{name}“: endwert ohne quelle"
+p_text = "Programm „{name}“: Feld {feld} muß ein Text sein"

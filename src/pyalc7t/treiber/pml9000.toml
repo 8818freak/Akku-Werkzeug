@@ -1,0 +1,97 @@
+# =============================================================================================
+#  Gerätebeschreibung OHNE Protokoll (ab 0.9.4) / device description WITHOUT protocol – ELV PML 9000
+#  Quelle: ELVjournal 1/1993, PML 9000 Teil 1. Aus der Anleitung, nicht am Gerät geprüft. Seiten = PDF-Seiten.
+#  1 A je Kanal; durch Zusammenschalten bis 6 A an EINEM Ausgang (S. 39). Dafür gibt es kein Feld. Seiten = gedruckte Heftseiten.
+#  0.9.4: device description WITHOUT protocol – draft from the manual/article, not checked on the device;
+#  manual entry only. Adopted unchanged except where marked „Mac-App 0.9.4“.
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "pml9000"
+reihenfolge = 267   # Mac-App 0.9.4: Entwurf 247, +20 (240 = XTAR VC8)
+name = "PML 9000"
+hersteller = "ELV"
+protokoll = "keine"
+getestet = false
+quelle = "ELVjournal 1/1993, PML 9000 Teil 1"
+hinweis = "Nur Handeingabe. Startet 10 s nach dem Anklemmen oder der letzten Eingabe von selbst. Über 1 A schaltet das Gerät weitere Kanäle zu; diese sind dann belegt."
+hinweis_en = "Manual entry only. Starts by itself 10 s after connecting or after the last input. Above 1 A the device adds further channels, which are then in use."
+
+[kanaele]
+anzahl = 6
+grenzen = [
+  { kanal = 1, i_laden = 1.0, i_entladen = 1.0 },
+  { kanal = 2, i_laden = 1.0, i_entladen = 1.0 },
+  { kanal = 3, i_laden = 1.0, i_entladen = 1.0 },
+  { kanal = 4, i_laden = 1.0, i_entladen = 1.0 },
+  { kanal = 5, i_laden = 1.0, i_entladen = 1.0 },
+  { kanal = 6, i_laden = 1.0, i_entladen = 1.0 },
+]
+
+[[akkutypen]]
+name = "nc"
+app = "nicd"
+[[akkutypen]]
+name = "Pb"
+app = "blei"
+
+[[programme]]
+app = "laden"
+name = "Laden"
+geraetename = "Laden"
+beschreibung = "Lädt nach Zeit, danach Erhaltungsladung. Nur bis C/10 wählbar. Während des Ladens zeigt „Kapa.“ die eingegebene Nennkapazität, keine geladene Menge."
+beschreibung_en = "Timed charge, then trickle charge. Only available up to C/10. While charging, “Kapa.” shows the nominal capacity entered, not a charged amount."
+endwert = "keiner"
+quelle = "ELVjournal 1/1993, PML 9000 Teil 1, S. 40, 44"
+
+# Endwert bei Entladen und Auto offen: „Kapa.“ zeigt die Kapazität nach Vorgängen, bei denen sie ermittelt wurde (S. 44); ob das hier gilt, steht nicht da.
+[[programme]]
+app = "entladen"
+name = "Entladen"
+geraetename = "Entladen"
+beschreibung = "Entlädt bis zur Entladeschlußspannung."
+beschreibung_en = "Discharges to the end voltage."
+quelle = "ELVjournal 1/1993, PML 9000 Teil 1, S. 40"
+
+[[programme]]
+app = "entladen_laden"
+name = "Auto"
+geraetename = "Auto"
+beschreibung = "Entlädt, lädt dann, danach Erhaltungsladung."
+beschreibung_en = "Discharges, charges, then trickle charge."
+quelle = "ELVjournal 1/1993, PML 9000 Teil 1, S. 40"
+
+[[programme]]
+app = "auffrischen"
+name = "Regenerieren"
+geraetename = "Regenerieren"
+beschreibung = "Drei Entlade-/Ladezyklen mit C/20, C/5 und C/10, bei Zellenschluß vorher Stromimpulse. Danach wird die gemessene Kapazität angezeigt."
+beschreibung_en = "Three discharge/charge cycles at C/20, C/5 and C/10, with current pulses first if a cell is shorted. The measured capacity is then displayed."
+endwert = "entladen"
+quelle = "ELVjournal 1/1993, PML 9000 Teil 1, S. 40"
+
+[[programme]]
+app = "wartung"
+name = "Wartung"
+geraetename = "Wartung"
+beschreibung = "Erhaltungsladung, dazu monatlich ein Entlade-/Ladezyklus. Die gemessene Kapazität ruft die Taste „Display/Prg.“ ab."
+beschreibung_en = "Trickle charge plus a monthly discharge/charge cycle. Read the measured capacity with the “Display/Prg.” key."
+endwert = "entladen"
+quelle = "ELVjournal 1/1993, PML 9000 Teil 1, S. 40"
+
+[[programme]]
+app = "test"
+name = "Test"
+geraetename = "Test"
+beschreibung = "Entlädt, lädt mit Überladung, entlädt mit Messung, lädt wieder. Die Kapazität ruft die Taste „Display/Prg.“ ab."
+beschreibung_en = "Discharges, charges with overcharge, discharges while measuring, charges again. Read the capacity with the “Display/Prg.” key."
+endwert = "entladen"
+quelle = "ELVjournal 1/1993, PML 9000 Teil 1, S. 40–41"
+
+[merkmale]
+# In der gelesenen Unterlage ist keine Schnittstelle erwähnt; ausdrücklich verneint wird sie nicht.
+pc_schnittstelle = "unbekannt"
+anbindung = "keine"
+verpolschutz = "unbekannt"
+temperaturfuehler = "unbekannt"

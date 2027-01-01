@@ -45,7 +45,10 @@ class ErstaufnahmeDialog(QtWidgets.QDialog):
       box = QtWidgets.QGroupBox(T.t("c_erstaufnahme_dialog.von_hand"))
       form = QtWidgets.QFormLayout(box)
       self.ah = QtWidgets.QDoubleSpinBox(); self.ah.setRange(0, 500); self.ah.setDecimals(3); self.ah.setSuffix(" Ah")
-      self.ri = QtWidgets.QDoubleSpinBox(); self.ri.setRange(0, 100000); self.ri.setDecimals(0); self.ri.setSuffix(" mΩ")
+      # Mac-App 0.9.4: eine Nachkommastelle; gespeichert als Vorgang „Innenwiderstand gemessen“ (von Hand, Vierleiter)
+      # 0.9.4: one decimal; stored as an "internal resistance measured" run (by hand, four-wire)
+      self.ri = QtWidgets.QDoubleSpinBox(); self.ri.setRange(0, 100000); self.ri.setDecimals(1); self.ri.setSuffix(" mΩ")
+      self.ri.setToolTip(T.t("c_hand094.erst_ri_tip"))
       self.u = QtWidgets.QDoubleSpinBox(); self.u.setRange(0, 100); self.u.setDecimals(3); self.u.setSuffix(" V")
       for w in (self.ah, self.ri, self.u):
          w.setSpecialValueText("–")
@@ -90,6 +93,14 @@ class ErstaufnahmeDialog(QtWidgets.QDialog):
          Stores the check-in, reports anomalies and then offers to print a label."""
       ah, ri, u = self.werte()
       w = L.erstaufnahme_speichern(self.nummer, L.erstaufnahme_bewerten(self.a, ah, ri, u))
+      if ri:
+         # Mac-App 0.9.4: Ri als eigener Vorgang (Verlauf/Alterung/Paarung getrennt von den Schätzwerten)
+         # 0.9.4: Ri as its own run (history/ageing/pairing separate from the estimates)
+         try:
+            from . import handeingabe as H
+            H.erstaufnahme_ri(self.nummer, ri)
+         except Exception:
+            _plog.exception("ErstaufnahmeDialog.speichern: Ri-Vorgang nicht gespeichert / Ri run not stored")
       if w.get("auffaellig"):
          L.melden(T.KText("c_erstaufnahme_dialog.melden_auffaellig") % (L.NAME, self.nummer, w.get("text")),
                   self.nummer)

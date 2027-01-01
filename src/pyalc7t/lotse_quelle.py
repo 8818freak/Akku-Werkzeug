@@ -322,6 +322,8 @@ class AppQuelle(object):
             palt = _partner_akku(partner)
 
             def weiter(ok):
+               """Nach dem Partner-Stopp: Plan neu prüfen, dann programmieren und starten.
+               after the partner stop: check the plan again, then program and start."""
                if not ok:
                   fertig(False, T.t("lotse0931.stopp_fehler", "de") % ptitel)
                   return
@@ -452,11 +454,15 @@ def partner_beenden_und_starten(alc, nummer, zweck, gid, kanal):
    k, a, u = lg["k"], lg["a"], lg["u"]
 
    def fertig(ok, text):
+      """Ergebnis melden; nur bei Erfolg den Lotsenplan anlegen.
+      report the result; create the plan only on success."""
       L.melden("%s: %s" % (L.NAME, text), nummer)
       if ok:
          L.plan_anlegen(nummer, zweck, gid, kanal, "", {}, u_start=u, ri_mohm=ri_von(geraete, gid, kanal))
 
    def weiter(ok):
+      """Nach dem Partner-Stopp: Plan prüfen, dann programmieren und starten.
+      after the partner stop: check the plan, then program and start."""
       if not ok:
          return
       x, fehler, _abw = plan_pruefen(nummer, zweck, gid, kanal, L.aus_app(alc))

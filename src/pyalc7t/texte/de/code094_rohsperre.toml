@@ -1,0 +1,18 @@
+# Mathias Akku-Werkzeug – 0.9.4: Sicherheitssperre schreibbar_wenn_roh (LowBat-Grenze ALC 3000/5000) – Deutsch
+# Mathias Akku-Werkzeug – 0.9.4: safety lock schreibbar_wenn_roh (LowBat limit ALC 3000/5000) – German
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter %s (Meldungen werden deutsch weitergegeben), gleich in allen Sprachen.
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[c_rohsperre]
+unerwartet = "Gerät meldet einen unerwarteten Wert (Rohwert %s). Dieser Wert wird zur Sicherheit nicht verändert."
+ungelesen = "Erst änderbar, wenn der Wert aus dem Gerät gelesen ist und im erwarteten Bereich liegt (Sicherheitsprüfung)."
+fe_ungelesen = "„%s“: Wert konnte nicht aus dem Gerät gelesen werden – zur Sicherheit wird nichts geschrieben"
+fe_bereich = "„%s“: neuer Rohwert %s liegt außerhalb des erlaubten Bereichs %s–%s – nicht geschrieben"
+
+[c_treiberdatei]
+p_feld_rohsperre = "%s.%s: schreibbar_wenn_roh muß [von, bis] aus ganzen Rohwerten im Bytebereich sein (nur art = \"zahl\", von ≤ bis, min/max innerhalb)"

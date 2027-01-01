@@ -49,7 +49,7 @@ a { color: #1f4f8f; }
 <p class="kopf"><img src="../gemeinsam/kopf.png" alt="" style="height:22mm;width:auto"></p>
 <h1 id="anfang">Interfaces and drivers</h1>
 <p class="untertitel">HTTP/JSON interface, MQTT, webhook, home automation, charger drivers, battery templates and device overview</p>
-<p class="kopfzeile">Mathias Akku-Werkzeug (Mathias' battery tool) · version <span class="fassung">0.9.3.1</span> · as of 29.12.2026</p>
+<p class="kopfzeile">Mathias Akku-Werkzeug (Mathias' battery tool) · version <span class="fassung">0.9.4</span> · as of <span class="stand">31 Dec 2026</span></p>
 <p class="download" style="font-size:12pt;margin:6pt 0;padding:4pt 8pt;background:#eef5ec;border-left:4px solid #3a8a3a"><b>Download:</b> <a href="https://github.com/8818freak/Akku-Werkzeug/releases">github.com/8818freak/Akku-Werkzeug/releases</a></p>
 <p>This manual is the third of three. It is meant for everyone who wants to connect “Mathias Akku-Werkzeug” to other
 programs (phone app, home automation, own scripts) or write their own <b>charger drivers</b> and <b>battery templates</b>. It
@@ -120,6 +120,7 @@ of their owners.</p>
 <li><a href="#ep-aktualisierung">About and updates</a></li>
 <li><a href="#ep-zugaenge">Accesses</a></li>
 <li><a href="#ep-einfach">Role “Simple”: simple interface</a></li>
+<li><a href="#ep-hand">Manual entry: process and internal resistance by hand</a></li>
 </ol></li>
 <li><a href="#web">Built-in web page and scanning</a>
 </li>
@@ -146,6 +147,7 @@ of their owners.</p>
 <ol class="h3">
 <li><a href="#wege">Two ways to your own driver</a></li>
 <li><a href="#getestet-status">Two different flags: <code>getestet</code> and <code>status</code></a></li>
+<li><a href="#ohne-protokoll">Device description without protocol (<code>protokoll = "keine"</code>)</a></li>
 </ol></li>
 <li><a href="#ablage">Location, file extension and load order</a>
 <ol class="h3">
@@ -176,6 +178,7 @@ of their owners.</p>
 <li><a href="#f-pruefung"><code>[pruefung]</code> – accuracy check assistant „Genauigkeit prüfen“ (optional)</a></li>
 <li><a href="#f-alm">Family <code>elv-alm</code>: ALM 7004, 7006, 7010, 9010 M</a></li>
 <li><a href="#f-mc3000">Family <code>skyrc-mc3000</code>: SkyRC MC3000</a></li>
+<li><a href="#f-firmware"><code>[firmware]</code> – firmware notice (optional)</a></li>
 </ol></li>
 <li><a href="#fehlermeldungen">Check and error messages</a>
 </li>
@@ -645,7 +648,10 @@ switch is needed as well, it is given in brackets. Details follow in the section
 <tr><td>POST</td><td class="lang">/api/v1/auswertung/beschneiden · zuruecksetzen</td><td>akkus</td><td class="lang">trim a run</td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/drucker</td><td>drucken (switch drucken)</td><td class="lang"><a href="#ep-etikett">printers</a></td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/etikett</td><td>drucken (switch drucken)</td><td class="lang">print labels</td></tr>
-<tr><td>GET, POST</td><td class="lang">/api/v1/etikett/warteschlange · …/drucken · …/leeren</td><td>drucken (switch drucken)</td><td class="lang">label queue</td></tr>
+<tr><td>GET, POST</td><td class="lang">/api/v1/etikett/warteschlange · …/drucken · …/leeren · …/hinweise_leeren</td><td>drucken (switch drucken)</td><td class="lang">label queue</td></tr>
+<tr><td>GET, POST</td><td class="lang">/api/v1/etikett/einstellungen</td><td>drucken; POST additionally einstellungen (switch drucken)</td><td class="lang"><a href="#ep-etikett">label settings</a> (from 0.9.4)</td></tr>
+<tr><td>GET</td><td class="lang">/api/v1/etikett/hinweise</td><td>drucken (switch drucken; also role Simple)</td><td class="lang"><a href="#ep-etikett-hinweise">label notes</a> (from 0.9.4)</td></tr>
+<tr><td>POST</td><td class="lang">/api/v1/etikett/hinweis_antwort · hinweise_bestaetigen</td><td>drucken (switch drucken; also role Simple)</td><td class="lang">answer a question, acknowledge notes (from 0.9.4)</td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/meldungen</td><td>lesen</td><td class="lang"><a href="#ep-meldungen">notification inbox, long poll</a></td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/ich · ich/sprache · ich/sitzungen · ich/geraete</td><td>user</td><td class="lang"><a href="#ep-ich">own account</a></td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/ich/sprache · profil · geraet · geraet_entfernen · passwort · widerrufen · kopplung · abmelden_alle</td><td>user</td><td class="lang">change own account</td></tr>
@@ -662,14 +668,17 @@ switch is needed as well, it is given in brackets. Details follow in the section
 <tr><td>POST</td><td class="lang">/api/v1/einrichtung/geraete · schnittstellen · drucker · netz · netz/bestaetigen · widerrufen · fertig</td><td>einstellungen</td><td class="lang">change setup (service)</td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/einrichtung/aktualisierung</td><td>aktualisieren</td><td class="lang">upload update (service)</td></tr>
 <tr><td>GET, POST</td><td class="lang">/api/v1/einrichtung/aktualisierung/stand · einspielen · verwerfen · zurueck · suche · suchen · laden</td><td>aktualisieren</td><td class="lang"><a href="#ep-einrichtung">install update, roll back, update search</a> (Pi, since 0.9.3)</td></tr>
+<tr><td>GET, POST</td><td class="lang">/api/v1/system/pi · system/laufwerke · system/auswerfen</td><td>lesen or einstellungen (never by token)</td><td class="lang">Pi power supply, safely eject USB drives (since 0.9.4, details in “Setup and Administration”, 3.6)</td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/ueber</td><td>lesen</td><td class="lang"><a href="#ep-aktualisierung">about content: thanks and origin, beta, test status</a></td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/aktualisierung?app=&lt;version&gt;</td><td>lesen</td><td class="lang">state of the update check (never a network request of its own)</td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/aktualisierung/app.apk</td><td>lesen</td><td class="lang">app version downloaded on the Mac</td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/geraete/&lt;g&gt;/name</td><td>steuern</td><td class="lang">set own name, location, channel names (since 0.9.2; at most 40 characters each, "" clears)</td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/kurve/&lt;g&gt;/&lt;k&gt;?achse=1</td><td>lesen</td><td class="lang">small live curve with an axis without idle time: {punkte, achse} (since 0.9.2; without achse=1 as before)</td></tr>
 <tr><td colspan="2" class="lang">Extra fields since 0.9.2</td><td>–</td><td class="lang">devices/status: anzeigename, ort, kanalnamen, anzeige, anzeige_zeile1/2, hersteller, firmware, firmware_hinweis; channel: kanalname, kanal_anzeige; charging pilot: am_geraet, am_geraet_aktion, am_geraet_text, geraet_anzeige</td></tr>
+<tr><td colspan="2" class="lang">Extra fields since 0.9.4</td><td>–</td><td class="lang">status per channel: programm_schluessel (e.g. <code>test</code>), programm_neutral (“Measure capacity”), programm_geraet (“Refresh”), programm_anzeige (“Measure capacity (on the device: Refresh)”), programm_beschreibung, programm_endwert (<code>geladen</code>|<code>entladen</code>|<code>keiner</code>|empty) – in the caller's language; battery processes: programm_schluessel, programm_neutral; charging pilot: programm_anzeige. <code>programm</code> stays unchanged; status per device additionally <code>merkmale</code> = [{schluessel, name, wert, wert_text, wirksam, sicherheitsrelevant, quelle, seite, art}] in the caller's language</td></tr>
 <tr><td>GET, POST</td><td class="lang">/ca.crt · /api/v1/zertifikat · zertifikat/einstellungen · zertifikat/neu</td><td>— or lesen, einstellungen</td><td class="lang"><a href="#ep-https">HTTPS</a> (since 0.9.3)</td></tr>
 <tr><td>GET, POST</td><td class="lang">/api/v1/ereignisse · ereignisse/arten</td><td>lesen</td><td class="lang"><a href="#ep-https">notifications in the browser</a> (since 0.9.3)</td></tr>
+<tr><td>GET, POST</td><td class="lang">/api/v1/hand/geraete · vorgaenge · ri · lotse · offen · vorgang · ri_loeschen · offen_anlegen · offen_beenden</td><td>lesen, akkus</td><td class="lang"><a href="#ep-hand">manual entry</a> (since 0.9.4)</td></tr>
 <tr><td>GET</td><td class="lang">/hilfe · /hilfe/… · /lizenz · /texte.json · /stil.css · /favicon.png · /favicon.ico · /symbol.png</td><td>—</td><td class="lang"><a href="#ep-frei">without sign-in</a></td></tr>
 <tr><td>GET</td><td class="lang">/ · /index.html · /akkus · /akku · /akku-neu · /lotse · /auswertung · /meldungen · /konto · /zugaenge · /einfach · /kiosk · /einrichtung</td><td>— (page asks for the key)</td><td class="lang"><a href="#web">web pages</a></td></tr>
 </table>
@@ -703,8 +712,11 @@ meldung}</code>. A number spelled exactly like that takes precedence.</td></tr>
 capacity test, self-discharge test, ageing (retirement suggestion); per entry <code>id</code> (e.g. <code>lager:12</code>),
 <code>art</code>, <code>nummer</code>, <code>bezeichnung</code>, <code>faellig</code>, <code>zustand</code> (faellig/bald/laeuft),
 <code>text</code>. <code>bald=0</code> only due ones.</td></tr>
-<tr><td class="lang">GET /api/v1/fuehler</td><td class="lang"><code>{an, takt_s, fuehler: [{id, name, quelle, temperatur_c, zeit, kanal}]}</code> –
-TEMPer USB sensors, DS18B20 (Raspberry Pi) and sensor values via MQTT. Setup:
+<tr><td class="lang">GET /api/v1/fuehler</td><td class="lang"><code>{an, takt_s, fuehler: [{id, name, quelle, temperatur_c, zeit, kanal, fehlt, zuletzt_c}]}</code> –
+TEMPer USB sensors, DS18B20 (Raspberry Pi) and sensor values via MQTT. <b>Since 0.9.4:</b> <code>fehlt</code> is
+<code>true</code> when the last value is stale (older than two polling cycles, for MQTT older than
+<code>mqtt_veraltet_s</code>, default 300 s); then <code>temperatur_c</code> is <code>null</code>, the last value is in
+<code>zuletzt_c</code>, <code>zeit</code> is the time of the last value. Setup:
 <a href="../einrichtung/einrichtung.en.html#fuehler">manual “Setup and administration”, sensors</a>.</td></tr>
 </table>
 <table class="t"><tr><th style="width:18%">Status code</th><th>Meaning</th></tr>
@@ -740,7 +752,9 @@ bezeichnung, vorlage, vorlage_id, hersteller, typbez, bauform, akkutyp</code> (c
 chemie, zellen, cnenn_ah, kapazitaet_gemessen_ah, zustand_prozent, ri_mohm, zyklen, alter_jahre, gast, besitzer, ausgemustert,
 angelegt, letzte_nutzung, letztes_programm, einsatzort, einsatzgeraet, im_geraet, faellig, gesundheit: {stufe, wort,
 farbe}</code>; since 0.9.3 <code>flachkopf</code> (effective), <code>flachkopf_akku</code> (<code>null</code> =
-like battery type, 0, 1) and <code>flachkopf_typ</code>.</td></tr>
+like battery type, 0, 1) and <code>flachkopf_typ</code>; since 0.9.4 <code>letztes_programm_schluessel</code> (e.g.
+<code>test</code>) and <code>letztes_programm_neutral</code> (manufacturer-neutral name in the caller's language);
+<code>letztes_programm</code> stays unchanged.</td></tr>
 <tr><td class="lang">GET · POST /api/v1/akkus/ansicht</td><td class="lang">read or set the remembered view <code>{sort, richtung, filter}</code>; answer
 when setting <code>{ok, ansicht}</code>.</td></tr>
 <tr><td class="lang">GET /api/v1/akkus/&lt;nr&gt;</td><td class="lang">detail: <code>{stamm, zustand: {…, gesundheit: {befunde, empfehlung,
@@ -934,7 +948,10 @@ deleted. → <code>{ok, vorgang, datei, start}</code>; not trimmed → 400.</td>
 right <code>drucken</code>. Printing goes through CUPS (<code>lp</code>) or the system print on Windows; the PDF is made without
 Qt.</p>
 <table class="t"><tr><th style="width:32%">Call</th><th>Result</th></tr>
-<tr><td class="lang">GET /api/v1/drucker</td><td class="lang"><code>{"drucker": [{"name", "standard", "dymo"}]}</code></td></tr>
+<tr><td class="lang">GET /api/v1/drucker</td><td class="lang"><code>{"drucker": [{"name", "standard", "dymo"}]}</code>. From 0.9.4
+additionally per printer <code>"rollen"</code> (loaded labels, e.g. <code>["dymo11353"]</code>: set or remembered, else the
+queue default) and <code>"rollen_namen"</code>, at the top <code>"automatisch": true|false</code> (printing “automatic per
+label type” possible).</td></tr>
 <tr><td class="lang">POST /api/v1/etikett</td><td class="lang"><code>{"akkus": ["12", "13"], "drucker": "DYMO_LabelWriter_320", "vorlage":
 "dymo11353", "kopien": 1, "start": 0, "ungerade": "doppelt"|"sammeln"|"leer"}</code> (instead of <code>akkus</code> also
 <code>"akku": "12"</code>; at most 200). <code>vorlage</code> is optional: without it the service takes the matching roll per form
@@ -942,12 +959,66 @@ factor for a Dymo, otherwise the default setting; instead of a name an object wi
 <code>art</code>, <code>medium</code>, <code>felder</code> …) works. Only “labels on hand” are used as long as <code>vorlage</code>
 does not name one explicitly. <code>start</code> applies to A4 sheets only. <code>ungerade</code> controls the free half on rolls with
 two labels per page (Dymo 11353): second label with the same number, into the queue, or empty; without it the program setting.
-→ <code>{ok, meldung, seiten, auftrag, gesammelt, warteschlange}</code>; error → 400.</td></tr>
-<tr><td class="lang">GET /api/v1/etikett/warteschlange</td><td class="lang"><code>{"anzahl", "regel", "eintraege": [{nummer, medium, zeit}]}</code></td></tr>
+→ <code>{ok, meldung, seiten, auftrag, gesammelt, warteschlange}</code>; error → 400.<br>
+<b>From 0.9.4 (additional, existing fields unchanged):</b> <code>"drucker": "auto"</code> (or empty) prints automatically per
+label type on the printer holding the matching roll and splits mixed jobs; a named printer gets everything as before. Without
+<code>vorlage</code> the label choice and table per form factor of the label settings apply. If the loaded roll does not
+match: with <code>"rueckfrage": true</code> → <b>409</b> <code>{ok: false, code: "rolle_wechseln", meldung, rueckfragen:
+[{drucker, soll, ist, soll_name, ist_name, akkus, text}]}</code>, nothing is printed; then send again with
+<code>"wechsel": {"&lt;drucker&gt;|&lt;soll&gt;": "gewechselt"|"ignorieren"|"abbrechen"}</code> (or as a list
+<code>[{drucker, soll, entscheidung}]</code>). <i>gewechselt</i> remembers the roll, <i>ignorieren</i> prints to fit the
+loaded roll, <i>abbrechen</i> leaves these batteries out. Without <code>rueckfrage</code> (unattended printing, older clients)
+the label is printed to fit the loaded roll without asking and a note is stored. The answer additionally has
+<code>"drucker_auftraege": [{drucker, gedruckt, medien}]</code>, <code>"abgebrochen"</code>, <code>"hinweise"</code>. The same
+applies to <code>"etikett": true</code> with <code>POST /api/v1/akkus/neu</code> (there also <code>rueckfrage</code>,
+<code>wechsel</code>).</td></tr>
+<tr><td class="lang">GET /api/v1/etikett/warteschlange</td><td class="lang"><code>{"anzahl", "regel", "eintraege": [{nummer, medium, zeit}]}</code>;
+from 0.9.4 additionally <code>"hinweise": [{zeit, text}]</code> from unattended printing (clear with
+<code>POST /api/v1/etikett/warteschlange/hinweise_leeren</code>).</td></tr>
 <tr><td class="lang">POST /api/v1/etikett/warteschlange/drucken</td><td class="lang"><code>{"drucker"}</code> prints everything (odd remainder with a
 second label); on an error the queue is kept (400).</td></tr>
 <tr><td class="lang">POST /api/v1/etikett/warteschlange/leeren</td><td class="lang">empties the queue</td></tr>
+<tr><td class="lang">GET /api/v1/etikett/einstellungen</td><td class="lang">(from 0.9.4) <code>{modus: "eine"|"zwei"|"bauform", arten,
+nummer_immer, drucker: {"&lt;name&gt;": {rollen, faecher}}, alle, bauformen: {"AA": {medium, art, felder, felder_wirksam, code,
+inhalt, eigen, soll, name}, …}, aktiv, gespeichert, modi, medien, felder_namen, anbringungen, eingerichtete_drucker: [{name,
+rollen, cups_vorgabe}], darf_aendern}</code></td></tr>
+<tr><td class="lang">POST /api/v1/etikett/einstellungen</td><td class="lang">(from 0.9.4, permission <code>einstellungen</code> – the
+machine access by token may not) changes only the parts given: <code>{modus, arten, nummer_immer, drucker: {"&lt;name&gt;":
+{rollen: [..], faecher: [..]}}, bauformen: {"AA": {medium, art, felder, code, inhalt} | {vorgabe: true}}}</code>. Values equal to
+the default are not stored. → as GET plus <code>ok, meldung</code>.</td></tr>
 </table>
+<h4 id="ep-etikett-hinweise">Label notes (from 0.9.4)</h4>
+<p>Central list of all notes and questions from label printing (desktop, web page, API, unattended, CUPS state). Rights as
+for label printing: permission <code>drucken</code> and the interface switch “drucken”; the role “Simple” may read, answer and
+acknowledge. Existing paths and fields are unchanged, including the 409 answer <code>rolle_wechseln</code>.</p>
+<table>
+<tr><th>Call</th><th>Content</th></tr>
+<tr><td class="lang">GET /api/v1/etikett/hinweise[?alle=1&amp;grenze=100]</td><td class="lang">open notes, newest first
+(<code>alle=1</code>: done ones too): <code>{offen, rueckfragen, fehler, hinweise: [{id, zeit, art: "info"|"rueckfrage"|"fehler",
+zustand: "offen"|"laeuft"|"erledigt", text, schluessel, werte, akkus, drucker, rolle, rolle_name, quelle:
+"desktop"|"schnittstelle"|"automatisch"|"cups", wer, anzahl, antworten, rueckfragen?: [{frage: "printer|roll", drucker, soll,
+ist, soll_name, ist_name, akkus, entscheidung, text}], antwort?, erledigt_zeit?, erledigt_von?, ergebnis?, folge?}]}</code>.
+<code>text</code> in the language of the request; <code>schluessel</code>/<code>werte</code> = catalogue key and values for own
+translations.</td></tr>
+<tr><td class="lang">POST /api/v1/etikett/hinweis_antwort</td><td class="lang"><code>{"id", "antwort", "frage"?}</code> – note/error:
+<code>"ok"</code> = acknowledged. Question: <code>"gewechselt"|"ignorieren"|"abbrechen"</code> for <code>frage</code> (otherwise for
+all open questions of the entry); once all are decided, the waiting print runs at once with these decisions
+(<code>"druck"</code> = answer as for <code>POST /api/v1/etikett</code>), all <i>abbrechen</i> drops it. → <code>{ok, meldung,
+code?, hinweis, druck?, offen, rueckfragen, fehler}</code>; <code>code: "weitere_fragen"</code> (200, questions still open), 404
+<code>"unbekannt"</code>, 409 <code>"erledigt"</code> (already answered – never a second print) or <code>"frage"</code>, 400
+<code>"antwort"</code>.</td></tr>
+<tr><td class="lang">POST /api/v1/etikett/hinweise_bestaetigen</td><td class="lang"><code>{"ids": [..]}</code> or <code>{"alle": true}</code> –
+acknowledge notes and errors (questions need an answer). → <code>{ok, bestaetigt, meldung, offen, rueckfragen, fehler}</code></td></tr>
+<tr><td class="lang">POST /api/v1/etikett (addition)</td><td class="lang">409 <code>rolle_wechseln</code> additionally with
+<code>"hinweis_id"</code>: the question is in the list together with the waiting print. Clients asking themselves and resending
+with <code>"wechsel"</code> pass <code>"hinweis_id"</code> (or the same batteries and decisions) – the entry is then closed. New
+notes of the print (roll ignored, layout, errors) as <code>"hinweis_ids"</code>. The same for <code>POST /api/v1/akkus/neu</code>
+with <code>"etikett": true</code>.</td></tr>
+<tr><td class="lang">GET /api/v1/info</td><td class="lang">additionally <code>"etikett_hinweise": true</code></td></tr>
+</table>
+<p>New questions and errors also go through the notification path (<code>GET /api/v1/meldungen</code>, browser notifications,
+MQTT/webhook as configured) as kind <code>warnung</code> or <code>fehler</code> with the prefix “Labels: ”. For phones the
+existing long poll is enough; the list itself is fetched with <code>GET /api/v1/etikett/hinweise</code>.</p>
 
 <h3 id="ep-meldungen">6.11 Notifications</h3>
 <p><code>GET /api/v1/meldungen?seit=&lt;id&gt;[&amp;geraet=&lt;phone ID&gt;][&amp;warten=&lt;s&gt;]</code> – notification inbox for phones and
@@ -1140,6 +1211,27 @@ when the addresses change or it expires in less than 30 days. Certificates (ECDS
 the CA certificate, base64url. Older apps read the part before the semicolon as before. The Android app remembers the pin and
 checks it on every connection.</p>
 
+<h3 id="ep-hand">6.20 Manual entry: process and internal resistance by hand</h3>
+<p>Since 0.9.4, new paths only (existing fields stay unchanged). Reading needs the right <code>lesen</code>, writing the
+right <code>akkus</code> (machine access only with the switch “akkus” on). Check errors → 400 with <code>meldung</code>;
+plausibility notes are in <code>warnungen</code> and do not block. With <code>"nur_pruefen": true</code> the values are only
+checked, nothing is stored. Times as <code>YYYY-MM-DD HH:MM</code>, amounts in mAh. The role “Simple” has no access.</p>
+<table class="t"><tr><th style="width:38%">Call</th><th>Result</th></tr>
+<tr><td class="lang">GET /api/v1/hand/geraete</td><td class="lang">devices (drivers and descriptions without protocol) with <code>angebunden</code>, channels, programs (<code>schluessel</code>, <code>anzeige</code>, <code>geraetename</code>, <code>endwert</code> geladen|entladen|keiner, <code>aus_voll_vorgabe</code>) and <code>verpol_ri {text, deutlich}</code>; plus <code>ladezustaende</code></td></tr>
+<tr><td class="lang">GET /api/v1/hand/vorgaenge?akku=&lt;no&gt;[&amp;nur_hand=1]</td><td class="lang">processes with <code>herkunft</code> (<code>geraet</code>|<code>hand</code>), <code>kapazitaet_zaehlt</code>, <code>kennzeichen</code>, manual fields</td></tr>
+<tr><td class="lang">POST /api/v1/hand/vorgang</td><td class="lang"><code>{akku, treiber, programm, ende, start?, kanal?, geladen_mah?, entladen_mah?, aus_voll?, spannung_v?, strom_a?, bemerkung?, nur_pruefen?}</code> – <code>programm</code> neutral (<code>test</code>) or the name on the device; answer <code>{ok, vorgang, gespeichert, warnungen}</code></td></tr>
+<tr><td class="lang">GET /api/v1/hand/ri?akku=&lt;no&gt;</td><td class="lang">internal resistance by hand (four-wire) and <code>anstieg</code> (same state of charge, per cell) – separate from the estimates</td></tr>
+<tr><td class="lang">POST /api/v1/hand/ri</td><td class="lang"><code>{akku, mohm, treiber?, strom_a?, ladezustand (voll|halb|leer|unbekannt), temp_c?, zeit?, bemerkung?, nur_pruefen?}</code> – mΩ to one decimal; answer with <code>verpol_ri</code>. <code>POST hand/ri_loeschen {id}</code> deletes a reading.</td></tr>
+<tr><td class="lang">GET /api/v1/hand/lotse?akku=&amp;treiber=&amp;zweck=[&amp;kanal=]</td><td class="lang">charging pilot without control: <code>{ok, programm, anzeige, geraetename, ilad, ientl, dauer_s, dauer_text, endwert, einstellen, hinweise}</code></td></tr>
+<tr><td class="lang">GET /api/v1/hand/eigene · POST hand/eigene</td><td class="lang">own devices: <code>{handgeraete, steuerbare}</code>; POST <code>{treiber, eigen}</code> ticks or unticks a device without interface. The pilot only plans with own devices.</td></tr>
+<tr><td class="lang">GET /api/v1/hand/funktion?schluessel=&amp;chemie=</td><td class="lang">own devices offering a function (program or e.g. <code>ri_messen</code>), controllable first, with Ri socket protection and temperature limit</td></tr>
+<tr><td class="lang">GET /api/v1/hand/offen[?akku=]</td><td class="lang">processes started on the device whose result has not been entered yet</td></tr>
+<tr><td class="lang">POST /api/v1/hand/offen_anlegen</td><td class="lang"><code>{akku, treiber, programm, kanal?, start?, dauer_min?, erinnern?, strom_a?, bemerkung?}</code> → <code>{ok, offen}</code></td></tr>
+<tr><td class="lang">POST /api/v1/hand/offen_beenden</td><td class="lang"><code>{id, ende?, geladen_mah?, entladen_mah?, aus_voll?, spannung_v?, verwerfen?}</code> → <code>{ok, vorgang, warnungen}</code></td></tr>
+</table>
+<p><code>POST /api/v1/lotse/erstaufnahme</code> with <code>ri_mohm</code> also creates an Ri reading; new answer field
+<code>ri_vorgang</code>.</p>
+
 <h2 id="web">7. Built-in web page and scanning</h2>
 <p><code>http://127.0.0.1:8657/</code> shows voltage, current, charge, duration, remaining time, temperature and the curve per
 channel, refreshed every 5 s. The pages themselves hold no data; they ask for the key or user name and password once and keep it
@@ -1197,7 +1289,9 @@ administration”, MQTT</a>. In the examples the prefix is <code>akkuwerkzeug</c
 <tr><td>akkuwerkzeug/g1/k1/status</td><td class="lang">text (not for AGFEO)</td></tr>
 <tr><td>akkuwerkzeug/g1/k1/laeuft, …/fertig, …/fehler</td><td class="lang">1 / 0 (running, finished, error)</td></tr>
 <tr><td>akkuwerkzeug/g1/k1/akku</td><td class="lang">own battery number</td></tr>
-<tr><td>akkuwerkzeug/g1/k1/json</td><td class="lang">all values as JSON (numbers as numbers)</td></tr>
+<tr><td>akkuwerkzeug/g1/k1/programm</td><td class="lang">(since 0.9.4) manufacturer-neutral program name in German, e.g. “Kapazität messen” (measure capacity) (text, not for AGFEO)</td></tr>
+<tr><td>akkuwerkzeug/g1/k1/programm_schluessel</td><td class="lang">(since 0.9.4) stable key of the program: <code>laden</code>, <code>entladen</code>, <code>entladen_laden</code>, <code>test</code>, <code>auffrischen</code>, <code>zyklisch</code>, <code>wartung</code>, <code>formieren</code>, <code>lagern</code>; empty if unknown. <b>Use this value for automations</b>, not the display text</td></tr>
+<tr><td>akkuwerkzeug/g1/k1/json</td><td class="lang">all values as JSON (numbers as numbers); since 0.9.4 <code>programm</code> in it is the manufacturer-neutral name (before: the stored name such as “Entl./Laden”), plus <code>programm_schluessel</code>, <code>programm_neutral</code>, <code>programm_geraet</code>, <code>programm_anzeige</code>, <code>programm_beschreibung</code>, <code>programm_endwert</code> as in <a href="#ep-status">GET /api/v1/status</a></td></tr>
 <tr><td>akkuwerkzeug/alle/laeuft, …/fertig, …/fehler</td><td class="lang">summary over all channels (1 / 0)</td></tr>
 <tr><td>akkuwerkzeug/g1/k1/set</td><td class="lang">command (only if <code>steuern = true</code>)</td></tr>
 <tr><td>akkuwerkzeug/g1/k1/meldung</td><td class="lang">answer to the last command (text, not retained)</td></tr>
@@ -1224,7 +1318,11 @@ Kinds: <code>fertig</code>, <code>fehler</code>, <code>warnung</code>, <code>lot
 <p>In <code>[fuehler] mqtt_topic</code> one or more topics (separated by commas) can be entered, which the program subscribes to.
 The payload is a number in °C (also with a comma) or JSON with <code>temperature</code>, <code>temperatur</code>, <code>temp</code>
 or <code>value</code>. The sensor is then called <code>mqtt:&lt;topic&gt;</code> and can be assigned to a channel in
-<code>[fuehler.zuordnung]</code>; above <code>grenze_c</code> a “warnung” notification is sent. Setup:
+<code>[fuehler.zuordnung]</code>; above <code>grenze_c</code> a “warnung” notification is sent. If no value arrives for
+longer than <code>mqtt_veraltet_s</code> seconds (default 300), the sensor counts as missing (“warnung” notification, no
+temperature in the measurement file any more); for safety set the sensor to a fixed reporting interval (e.g. 60 s) and
+lower the value. Stored (retained) values, which the broker re-sends after every connect, do not count as current: they
+appear at most as <code>zuletzt_c</code>, do not lift “missing” and do not go into the measurement file. Setup:
 <a href="../einrichtung/einrichtung.en.html#fuehler">manual “Setup and administration”, sensors</a>.</p>
 <h3 id="mqtt-konfig">8.4 Sections in Schnittstellen.toml</h3>
 <pre><code>[mqtt]
@@ -1259,6 +1357,7 @@ temper = false
 ds18b20 = false
 mqtt_topic = ""
 grenze_c = 45.0
+mqtt_veraltet_s = 300
 [fuehler.zuordnung]
 "ds18b20:28-…" = "g1/k2"</code></pre>
 
@@ -1294,7 +1393,7 @@ delivery log; there is no retry.</li>
 </ul>
 
 <h2 id="ha">10. Home Assistant</h2>
-<p>With discovery on, Home Assistant creates the entities itself (prefix <code>homeassistant/</code>): per channel voltage, current, capacity, temperature, remaining time, duration, status code, status and the binary sensors running/finished/error, grouped per charger. A start/stop switch only exists if control via MQTT is allowed and the driver is unlocked; switching control off removes it again. Requires the MQTT integration and a broker (e.g. the Mosquitto add-on). Without MQTT, the REST integration against <code>/api/v1/status</code> works too.</p>
+<p>With discovery on, Home Assistant creates the entities itself (prefix <code>homeassistant/</code>): per channel voltage, current, capacity, temperature, remaining time, duration, status code, status, program (since 0.9.4, manufacturer-neutral name) and the binary sensors running/finished/error, grouped per charger. A start/stop switch only exists if control via MQTT is allowed and the driver is unlocked; switching control off removes it again. Requires the MQTT integration and a broker (e.g. the Mosquitto add-on). Without MQTT, the REST integration against <code>/api/v1/status</code> works too.</p>
 <pre><code>automation:
   - alias: "Battery finished"
     trigger:
@@ -1405,6 +1504,203 @@ device. Therefore read the <a href="#sicherheit">safety rules</a> before first u
 <tr><td><code>getestet</code></td><td class="lang">Information (tested): <code>true</code> if the driver has been tried on a real device. Otherwise the program shows „ungetestet – bitte Rückmeldung“ (untested – please give feedback). Locks nothing.</td></tr>
 <tr><td><code>status</code></td><td class="lang">Safety lock: <code>"ungeprüft"</code> (unchecked) means that write and start commands are only allowed after unlocking per device. See <a href="#status">chapter 25</a>.</td></tr>
 </table>
+
+<h3 id="ohne-protokoll">14.3 Device description without protocol (<code>protokoll = "keine"</code>)</h3>
+<p>Since 0.9.4. For chargers without a (usable) PC interface there are descriptions in the same file format, but with
+<code>protokoll = "keine"</code>. They serve the manual entry and the charging pilot without control; the program never
+sends anything to such a device, and it does not appear among the connected chargers. Built in: ALC 9000, LiitoKala
+Lii-500, Vapcell S4 Plus, Powerex MH-C9000 and MH-C9000PRO (with <code>basiert_auf</code>), XTAR VC8 and Opus BT-C3100, since the device surveys also ELV ALC 100, ALC 1000/1010/2000 Expert, ALM 7000/7002/7003, PML 9000, Akku-Kapazitäts-Meßgerät (capacity meter) and RIM 1000, in round 2 ELV ALC 9000, GZM 500, PB 500 and Dlyfull T5 (ELV ML10000).</p>
+<ul>
+<li><b>Allowed:</b> <code>schluessel</code>, <code>name</code>, <code>hersteller</code>, <code>reihenfolge</code>,
+<code>hinweis</code>, <code>[kanaele]</code> with <code>anzahl</code> and <code>grenzen</code>,
+<code>[[akkutypen]]</code> (without <code>code</code>; without the list every type is allowed), <code>[[programme]]</code>
+with <code>app</code> and <code>name</code> (without <code>code</code>), <code>[merkmale]</code>, <code>basiert_auf</code>.</li>
+<li><b>Forbidden</b> (check error): <code>saetze</code>, <code>parameter</code>, <code>varianten</code>,
+<code>emulator</code>, <code>pruefung</code> – there is nothing to send.</li>
+<li>Important per program: <code>geraetename</code> (name on the display), <code>endwert</code> (<code>geladen</code>,
+<code>entladen</code> or <code>keiner</code> – which amount the device shows at the end) and <code>quelle</code> (manual,
+page). Without <code>endwert</code> the user assigns the value.</li>
+</ul>
+<pre>format = "akku-werkzeug-treiber"
+formatversion = 1
+schluessel = "beispiel-ohne"
+name = "Example 4"
+hersteller = "Example"
+protokoll = "keine"
+hinweis = "Current in steps 0.25/0.5/1 A; starts 5 s after insertion."
+
+[kanaele]
+anzahl = 4
+grenzen = [ { kanal = 1, i_laden = 1.0, i_entladen = 0.5 } ]
+
+[[akkutypen]]
+name = "NiMH"
+app = "nimh"
+
+[[programme]]
+app = "test"
+name = "Test"
+geraetename = "TEST"
+endwert = "entladen"
+quelle = "Manual p. 6"
+
+[merkmale]
+pc_schnittstelle = "nein"
+anbindung = "keine"
+temperaturfuehler = "unbekannt"
+verpolschutz = { wert = "ja", quelle = "Manual", seite = "3" }</pre>
+<p><b>Functions and front panel</b> (since 0.9.4, for all drivers): <code>[[funktionen]]</code> describes every
+function of the device, not only programs – <code>schluessel</code> from the shared vocabulary (program keys such as
+<code>test</code> or measuring functions <code>ri_messen</code>, <code>spannung_messen</code>, <code>zellspannung</code>,
+<code>temperatur_messen</code>, <code>lasttest</code>, <code>kapazitaet_anzeigen</code>), <code>geraetename</code>,
+<code>parameter</code> (per name <code>{art, min, max, raster, einheit}</code> or <code>{art, werte = [...]}</code>; kinds
+strom, spannung, schlussspannung, kapazitaet, zellen, chemie, zeit, temperatur, auswahl), <code>chemien</code>,
+<code>kanaele</code>, <code>endwert</code>, <code>ergebnisse</code>, <code>quelle</code> and optional operating steps
+<code>tasten = [{taste, anzahl, anzeige}]</code>. An entry with a program key extends that program. Unknown key: no error,
+the function can only be chosen by hand, the pilot never uses it.
+<code>[frontplatte]</code> (sizes in mm, data only, drawing comes later): <code>quelle</code> and <code>lizenz</code>
+required (own, redrawn drawings); <code>gehaeuse = {breite, hoehe, umriss?}</code> with <code>umriss</code> as an SVG path
+for non-rectangular housings; <code>display = {pos = [x, y, b, h]}</code> or <code>{pfad}</code>;
+<code>[[frontplatte.tasten]]</code> with <code>kennung</code>, <code>aufdruck</code>, <code>form</code>
+(rechteck|kreis|pfad), <code>pos</code> or <code>pfad</code> and <code>drehung</code> – or <code>svg</code> with an own
+file and <code>svg_tasten</code>. Keys used in operating steps must be on the front panel.
+The names of function parameters are free and name what can be set at the device (e.g. <code>impulsstrom</code>,
+<code>stromvorgabe</code>, <code>formierstrom</code>, <code>zyklen_max</code>, <code>lagerspannung_liion</code>,
+<code>lagerspannung_lipo</code>, <code>lagerspannung_li435</code>, <code>lagerspannung_lifepo4</code>,
+<code>lagerspannung_nizn</code>). They are <b>data only</b>: the form is checked (kind, range, step or value list),
+nothing of it is sent.</p>
+<pre>[[funktionen]]
+schluessel = "ri_messen"
+geraetename = "mR"
+kanaele = [1, 2, 3, 4]
+ergebnisse = ["mohm"]
+quelle = "Manual p. 4"
+tasten = [{ taste = "schacht", anzahl = 4, anzeige = "mR" }]
+
+[frontplatte]
+quelle = "own drawing after manual p. 2"
+lizenz = "CC0"
+gehaeuse = { breite = 120, hoehe = 90, umriss = "M 10 0 L 110 0 Q 120 45 110 90 L 10 90 Q 0 45 10 0 Z" }
+display = { pos = [20, 10, 80, 30] }
+tasten = [ { kennung = "schacht", aufdruck = "1", form = "kreis", pos = [30, 60, 12, 12] } ]</pre>
+<p><b>Front panel, display, names and firmware</b> (since 0.9.4, after the test build; for all drivers, outside the
+checksum). Identifiers of keys, LEDs, sockets, display fields, marks and views are ASCII lower case letters, digits and
+<code>_</code> (<code>ok_menu</code>, <code>pfeil_hoch</code>, <code>kanal_1</code>); the real printing (also ↑, ←,
+umlauts) goes freely into <code>aufdruck</code>. Key steps name the identifiers.</p>
+<ul>
+<li><code>[frontplatte]</code> additionally <code>leuchten = [{kennung, aufdruck, farbe, form, pos}]</code> (LEDs) and
+<code>buchsen = [{kennung, kanal, pol, farbe, form, pos}]</code> (sockets); <code>pol</code> = plus | minus |
+sensor_plus | sensor_minus | temperatur | balancer, <code>kanal</code> 1 … anzahl, <code>farbe</code> as an ASCII key
+(gruen, rot, schwarz …). For round-cell chargers instead of sockets
+<code>schaechte = [{kennung, kanal, form, pos, laenge, breite}]</code> (slots): <code>form</code> = rund_aaaa | rund_aaa |
+rund_aa | rund_c | rund_d | rund_sub_c | rund_18650 | rund_21700 | rund_26650 | 9v_block | flach | universal,
+<code>pos</code> = <code>[x, y, w, h]</code> in mm (rectangle of the slot), <code>laenge</code>/<code>breite</code>
+optional in mm (largest cell); a channel may have several slots (e.g. round cell and 9 V block).</li>
+<li><code>[anzeige]</code> (display; optionally <code>art</code>, <code>blasse_segmente</code>, <code>quelle</code>):
+<code>felder = [{kennung, bedeutung, schrift, stellen, einheiten, groesse, pos, einheit_pos, gilt_wenn}]</code>,
+<code>marken = [{kennung, aufdruck, bedeutung, wert, pos, gilt_wenn}]</code> and for devices with several screens
+<code>ansichten = [{kennung, erkennung, erkennung_kopf, gilt_wenn, felder, marken, zeilen}]</code>.
+<code>erkennung_kopf</code> = text in the header of the display by which the reader recognises the view or display
+(counts as a recognition feature). <code>kanal = n</code> on a field or mark: overview of several channels at once
+(SkyRC MC3000, ALC 9000); marks with <code>bedeutung = "kanal"</code> may carry the channel number as <code>wert</code>.
+<code>zeilen = [{beschriftung, bedeutung, einheiten, hinweis}]</code>: values that move when scrolling are found by
+their label instead of a fixed position. <code>pos</code> is <code>[x, y, w, h]</code>
+as a share 0 to 1 of the visible display (fits any rectified photo). <code>schrift</code> = 7segment | punktraster |
+text; <code>bedeutung</code> from the fixed set spannung, strom, kapazitaet, energie, leistung, zeit, temperatur, ri,
+programm, kanal, zellenzahl, akkutyp, zyklus, zustand, richtung, zusatz, text. <code>gilt_wenn = { leuchte =
+"&lt;kennung&gt;", an = true }</code> refers to an LED of the front panel (ALM series: only the LED tells which quantity
+the single number display shows); equal field identifiers are then allowed with different <code>gilt_wenn</code>. Test
+photos with target values do not belong in the driver file.</li>
+<li>Inheritance via <code>basiert_auf</code>: <code>[frontplatte]</code> and <code>[anzeige]</code> are inherited; an own
+entry replaces the inherited one as a whole. If the child changes the channel count, both are dropped without an own
+entry; likewise with <code>frontplatte_erben = false</code> (child's front not documented, e.g. MH-C9000PRO).</li>
+<li>Device settings (class "device setting") in <code>[[funktionen]]</code>: <code>abgleich</code>,
+<code>anzeigekanal_waehlen</code>, <code>einstellungen_anzeigen</code>, <code>lagerspannung_einstellen</code> – part of
+the vocabulary, never used by the pilot. Each function optionally with <code>ab_firmware = "2.08"</code>: available
+only when the device actually reported a firmware from this version on; unknown or not clearly comparable counts as not
+available (the pilot then does not offer it).</li>
+<li><code>vertriebsnamen = [{name, hersteller, bestellnr, quelle}]</code> – all known sales names with order number
+(also rebranded devices such as Voltcraft, robbe).</li>
+<li><code>ausfuehrungen = [{name, name_en, bestellnr, anbindung, hinweis, hinweis_en}]</code> (versions);
+<code>anbindung</code> as the feature (keine | nur_lesen | steuern). A version with <code>anbindung = "keine"</code>
+(order number required) additionally appears as a device description without protocol with the key
+<code>&lt;driver&gt;-&lt;order no.&gt;</code> (e.g. <code>alc7000-422-51</code>, ALC 7000 Expert without RS-232):
+selectable among the own devices of manual entry, never as a connected device.</li>
+<li><code>[firmware]</code> additionally <code>bekannt = [{version, datum, neu, neu_en, quelle}]</code> (all known
+versions with evidence), <code>abgedeckt</code> (text with version numbers, "A bis B" or "A–B" as a range;
+<code>abgedeckt_en</code> optional) and <code>geprueft = ["…"]</code> (checked on a real device). If a device reports a
+firmware outside <code>abgedeckt</code>, device header, web page and interface show a warning notice – the program blocks
+nothing. Optionally <code>eignung</code>/<code>eignung_en</code> (suitability, free text, also per known version) and
+<code>oem_annahme = true</code> for OEM devices: notice "not explicitly released by the manufacturer for this OEM device
+– equality presumed", no update recommendation.</li>
+<li><code>bezugsquellen = [{titel, titel_en, url, art, geprueft}]</code> (sources) – only manufacturer/dealer
+addresses where users find the files today (https), <code>art</code> = anleitung | software | firmware | treiber |
+datenblatt | sonstiges, <code>geprueft</code> = date YYYY-MM-DD or <code>false</code> (not checked). The program never
+accesses the network for it. Optionally <code>dateityp</code> = pdf | zip | exe | html. Checking goes by content
+(file start or content type), never by HTTP status alone – some servers answer 200 with their error page (developer tool
+<code>werkzeuge/bezugsquellen_pruefen.py --netz</code>).</li>
+</ul>
+<p>Display: the window "Documents and articles" (program) and the "Documents" box of the web page show sales names,
+versions, firmware (known, covered, checked) and sources. Interface (added only):
+<code>GET /api/v1/unterlagen?treiber=…</code> → <code>geraeteinfo</code>, <code>geraeteinfo_titel</code>;
+<code>GET /api/v1/status</code> and <code>GET /api/v1/geraete</code> → per device <code>firmware_abdeckung</code>
+(<code>{art, gemeldet, abgedeckt, text}</code> or <code>null</code>).</p>
+<pre>[[vertriebsnamen]]
+name = "Example 4, ready-built without interface"
+hersteller = "Example"
+bestellnr = "12-34"
+quelle = "Catalogue 2001 p. 9"
+
+[[ausfuehrungen]]
+name = "Ready-built without interface"
+bestellnr = "12-34"
+anbindung = "keine"
+
+[[bezugsquellen]]
+titel = "Manufacturer: manual"
+url = "https://example.invalid/manual.pdf"
+art = "anleitung"
+geprueft = "2026-12-31"
+
+[anzeige]
+felder = [ { kennung = "strom", bedeutung = "strom", schrift = "7segment", stellen = 4, einheiten = ["mA", "A"],
+             pos = [0.05, 0.1, 0.5, 0.3], gilt_wenn = { leuchte = "led_strom", an = true } } ]</pre>
+<p><b>Features since 0.9.4</b> (for all drivers, outside the checksum): <code>pc_schnittstelle</code> (yes/no),
+<code>anbindung</code> (choice <code>keine</code>|<code>nur_lesen</code>|<code>steuern</code>; without a value a driver with
+a protocol counts as <code>steuern</code>, otherwise <code>keine</code>), <code>temperaturfuehler</code> (choice
+<code>vorhanden</code>|<code>fehlt</code>, also per channel; without a documented sensor an over-temperature limit of the
+device counts as not effective) and <code>verpolschutz_ri</code> (Ri sockets; unknown counts as unprotected, source
+required). For this the feature type <code>auswahl</code> is new (fixed list of values plus <code>unbekannt</code>).</p>
+<p>Structure of <code>[merkmale]</code>: per feature <code>wert</code>, <code>quelle</code>, <code>seite</code>, optionally <code>kanaele</code> (value per channel). Missing features count as <code>unbekannt</code>; a child driver inherits them and replaces the whole entry per feature. Unknown features, invalid values and a safety-relevant “yes” without a source are reported by the check and then count as <code>unbekannt</code>; the driver stays usable. <code>verpolschutz</code>: <code>unbekannt</code> acts like <code>nein</code>. Documented without protection: ALC 7000 Expert and SkyRC MC3000; the ELV devices ALC 3000/5000/8000/8500 stay “unknown”, because their “reverse-polarity protection” is only a fuse. <code>gemeinsame_endstufe</code> is derived from the device description (display only).</p>
+<p><b>Extensions from the device surveys</b> (0.9.4):</p>
+<ul>
+<li><code>nur_am_geraet = true</code> per function: the function works on the device only. The pilot offers manual entry
+only – also on a controllable device – and never uses it via the interface (e.g. the Ri measurement of the ALC 8500
+family and the ALC 5000, “Maintain” of the ALC 8500-2, “Batt IR” of the MC3000: no command triggers it, only the Ri
+value from the program start is readable). The field only restricts, it never enables anything.</li>
+<li>More function keys: <code>aktivator</code> (lead battery activator), <code>tiefentladene_wecken</code> (revive deeply
+discharged batteries), <code>schonladung</code> (gentle charging); display names in the text catalogue
+<code>[c_fn094]</code>. New parameter kinds <code>anzahl</code> (e.g. cycles) and <code>prozent</code>; the kind
+<code>auswahl</code> now requires a list of values.</li>
+<li><code>kanaele.anzahl</code> up to 32 (before: 8).</li>
+<li>Limits per slot and form factor: a <code>grenzen</code> entry with <code>bauform</code> (neutral key, e.g.
+<code>9v_block</code>, <code>aa</code>, <code>aaa</code>, <code>c</code>, <code>d</code>, <code>sub_c</code>,
+<code>18650</code>) applies only to batteries of that form factor in that slot. If a device names a form factor, it fits
+only the slots naming it; a slot with form-factor entries only takes only those. Pilot and manual entry respect this;
+with an unknown form factor the smaller value applies in the chosen slot.
+<code>{ kanal = 3, bauform = "9v_block", i_laden = 0.02, i_entladen = 0.06 }</code></li>
+<li>Limits per chemistry: a <code>grenzen</code> entry with <code>chemie</code> (app battery type key such as
+<code>nimh</code>, <code>liion</code>, as text or list) applies only to batteries of that chemistry in that slot and
+replaces the general limit there; it never excludes a slot. <code>chemie</code> and <code>bauform</code> never share an
+entry. Pilot and manual entry respect this; with an unknown chemistry (or a partly matching one, e.g. “NiCd/NiMH” against
+<code>nimh</code> only) the smaller value applies.
+<code>{ kanal = 1, chemie = ["nicd", "nimh"], i_laden = 2.0, i_entladen = 0.7 }</code></li>
+<li>Without a protocol <code>i_laden</code> or <code>i_entladen</code> may be 0 (= the device cannot do it, e.g. a
+discharge-only meter), and a pure measuring device needs no <code>[[programme]]</code> if <code>[[funktionen]]</code>
+exist (RIM 1000).</li>
+<li><code>[[funktionen]]</code> and <code>[frontplatte]</code>, like <code>[merkmale]</code>, are not part of the driver
+checksum: they contain no commands.</li>
+</ul>
 
 <h2 id="ablage">15. Location, file extension and load order</h2>
 
@@ -1522,6 +1818,7 @@ type, you must give the whole <code>[[akkutypen]]</code> list. The same applies 
 <code>kanaele.grenzen</code>, <code>kanaele.strom_min</code>, <code>faehigkeiten</code> or a field list <code>felder = [...]</code>
 are always replaced as a whole – so give all channels or all fields.</li>
 <li> <b>Exception</b> with <code>akkutypen_ergaenzen = true</code> (add battery types) in the inheriting file: the base's battery types stay, an entry with the same <code>code</code> replaces the base's, new ones are appended (example: <code>alm7010</code> adds Li-Ion and lead to the base <code>alm-basis</code>).</li>
+<li> <b>Exception</b> (since 0.9.4) with <code>programme_ergaenzen = true</code> (add to programs) in the inheriting file: the base's programs stay, in their order; a <code>[[programme]]</code> entry with the same <code>app</code> changes only the fields given. If it names a display field (<code>geraetename</code>, <code>beschreibung</code>, <code>beschreibung_en</code>, <code>endwert</code>, <code>quelle</code>), no display fields of the base apply any more – source and end value are never mixed from two manuals. New <code>app</code> values are appended. If only display fields change, the checksum stays the same (example: <code>alm7004</code> with the names of its own manual).</li>
 <li> <code>nur_vorlage = true</code> (template only) marks a pure base file (e.g. <code>alm-basis</code>): it does not appear in the device selection. Not inherited.</li>
 <li>The base can be a built-in, a downloaded or your own file; also over several levels (A inherits from B, B from C).</li>
 <li>Only <code>format</code>, <code>schluessel</code> and <code>basiert_auf</code> are required in the inheriting file; the
@@ -1554,6 +1851,7 @@ not checked (if missing, an error only occurs when connecting); empty = optional
 <tr><td><code>[[pruefpunkte]]</code></td><td></td><td> open contradictions as questions for the driver test: <code>id</code> and <code>frage</code> (required), <code>quellen</code>, <code>app</code> (value the app uses until clarified), <code>lesen</code> (id of a read step, e.g. <code>param.j</code>, <code>K2.mess</code>, <code>uhr</code>). Inherited or replaced like all table lists</td></tr>
 <tr><td><code>zusatzbefehle_gegenprueft</code></td><td></td><td> table capability → cross-check of extra commands, e.g. <code>{ echtzeituhr = "quellen-2" }</code>. Unless it says <code>quellen-2</code> or <code>quellen-3</code>, the app writes that command (set clock, learn transponder, set active battery) only after its own unlock per device</td></tr>
 <tr><td><code>akkutypen_ergaenzen</code></td><td></td><td> <code>true</code>: <code>[[akkutypen]]</code> adds to the base's list instead of replacing it</td></tr>
+<tr><td><code>programme_ergaenzen</code></td><td></td><td> (since 0.9.4) <code>true</code>: <code>[[programme]]</code> changes the base's entries with the same <code>app</code> instead of replacing the list (<a href="#vererbung-regeln">rules</a>)</td></tr>
 <tr><td><code>basiert_auf</code></td><td></td><td>key of the driver this file inherits from (<a href="#vererbung">chapter 17</a>)</td></tr>
 <tr><td><code>reihenfolge</code></td><td></td><td>position in the model list (number, default 100)</td></tr>
 <tr><td><code>hersteller</code></td><td></td><td>manufacturer (text)</td></tr>
@@ -1591,9 +1889,9 @@ not checked (if missing, an error only occurs when connecting); empty = optional
 <h3 id="f-kanaele">18.4 <code>[kanaele]</code> (channels)</h3>
 <table class="t">
 <tr><th style="width:18%">Key</th><th style="width:9%">Req.</th><th>Meaning</th></tr>
-<tr><td><code>anzahl</code></td><td>P</td><td>number of channels, 1 to 8</td></tr>
+<tr><td><code>anzahl</code></td><td>P</td><td>number of channels, 1 to 32 (up to 0.9.3: 8)</td></tr>
 <tr><td><code>im_rahmen</code></td><td></td><td>(elv-stx) <code>"nummer-1"</code> (default): channel byte in the frame = printed number − 1; <code>"null"</code>: always 0 (ALC 3000 PC); <code>"nummer"</code>: channel byte = printed number (ALC 8000); (elv-alm) <code>"vorwahl"</code> (preselection): the channel is selected beforehand with <code>K n</code></td></tr>
-<tr><td><code>grenzen</code></td><td>P per entry</td><td>list <code>{ kanal, i_laden, i_entladen, w_laden, w_entladen }</code> (limits). <code>kanal</code> must exist (1 … anzahl); <code>i_laden</code> and <code>i_entladen</code> (A, charge/discharge current) must be positive numbers; <code>w_laden</code>/<code>w_entladen</code> (W) are optional. Allowed current = min(i, w ÷ nominal voltage). Optionally also <code>i_stufen = [[up to V, at most A], …]</code> (ascending by voltage): current steps by nominal voltage, the smallest value applies (ALC 7000: up to 7.2 V 3.5 A, up to 12 V 2.4 A, above 1.2 A). <b>Never above data sheet or device</b> (<a href="#sicherheit">chapter 23</a>)</td></tr>
+<tr><td><code>grenzen</code></td><td>P per entry</td><td>list <code>{ kanal, i_laden, i_entladen, w_laden, w_entladen }</code> (limits). <code>kanal</code> must exist (1 … anzahl); <code>i_laden</code> and <code>i_entladen</code> (A, charge/discharge current) must be positive numbers (without a protocol also 0 = cannot do this); optionally <code>bauform</code> (limit for this form factor only) or <code>chemie</code> (limit for this chemistry only, both <a href="#ohne-protokoll">14.3</a>); <code>w_laden</code>/<code>w_entladen</code> (W) are optional. Allowed current = min(i, w ÷ nominal voltage). Optionally also <code>i_stufen = [[up to V, at most A], …]</code> (ascending by voltage): current steps by nominal voltage, the smallest value applies (ALC 7000: up to 7.2 V 3.5 A, up to 12 V 2.4 A, above 1.2 A). <b>Never above data sheet or device</b> (<a href="#sicherheit">chapter 23</a>)</td></tr>
 <tr><td><code>geteilt</code></td><td></td><td>list <code>{ kanal, mit, strom }</code> (shared): the channel shares a total of <code>strom</code> A with channel <code>mit</code> (ALC 7000/8500: channels 3 and 4 together 1 A)</td></tr>
 <tr><td><code>leistung_gemeinsam</code></td><td></td><td> list <code>{ kanaele = [a, b, …], va = … }</code>: these channels share <code>va</code> VA of charging power (ALC 8500/8500-2: <code>[1, 2]</code> 40 VA, <code>[3, 4]</code> 15 VA). Each channel alone may use its full limit; while the neighbour charges, the runtime estimate uses what is left. At least two existing channels; <code>va</code> &gt; 0</td></tr>
 <tr><td><code>endstufen_paare</code></td><td></td><td>list of pairs <code>[a, b]</code>: channels with a shared power output stage that are served one after the other (ALC 7000: <code>[ [1, 2] ]</code>)</td></tr>
@@ -1661,10 +1959,19 @@ no templates yet and no plausibility check of the voltages</td></tr>
 <tr><th style="width:18%">Key</th><th style="width:7%">Req.</th><th>Meaning</th></tr>
 <tr><td><code>code</code></td><td>P</td><td>program number in the device (elv-stx: in the <code>p</code>/<code>P</code> frame)</td></tr>
 <tr><td><code>app</code></td><td>P</td><td>program of the application (list <code>PROGRAMM_APP</code>): <code>laden</code> (charge), <code>entladen</code> (discharge), <code>entladen_laden</code> (discharge/charge), <code>test</code>, <code>zyklisch</code> (cycle), <code>auffrischen</code> (refresh), <code>wartung</code> (maintenance), <code>formieren</code> (forming), <code>lagern</code> (storage, Li types of the MC3000)</td></tr>
-<tr><td><code>name</code></td><td></td><td>display name</td></tr>
+<tr><td><code>name</code></td><td></td><td>name in the driver (messages; fallback if <code>geraetename</code> is missing)</td></tr>
 <tr><td><code>start</code></td><td></td><td>(elv-stx, only with <code>startcodes</code>) code in the start command <code>A</code></td></tr>
+<tr><td><code>geraetename</code></td><td></td><td>(since 0.9.4) the name on the device or in its manual, e.g. <code>"Refresh"</code>; the program shows “Measure capacity (on the device: Refresh)”</td></tr>
+<tr><td><code>beschreibung</code>, <code>beschreibung_en</code></td><td></td><td>(since 0.9.4) one or two sentences on what <i>this</i> device does in the program (German, English; without English the German applies)</td></tr>
+<tr><td><code>endwert</code></td><td></td><td>(since 0.9.4) what the capacity value shown at the end means: <code>geladen</code> (amount charged), <code>entladen</code> (amount taken out – a capacity only from a full battery) or <code>keiner</code> (none). Enter only when documented, otherwise leave out</td></tr>
+<tr><td><code>quelle</code></td><td></td><td>(since 0.9.4) source for <code>geraetename</code> and <code>endwert</code> (manual, chapter)</td></tr>
 </table>
-<p>The order of the entries is the order in the program selection.</p>
+<p>The order of the entries is the order in the program selection. The name the program shows does not come from the
+driver; it is manufacturer-neutral and the same for all devices (<code>app</code> → Charge, Discharge, Discharge and charge,
+Measure capacity, Refresh, Cycles, Maintenance, Forming, Storage); the driver only supplies the name on the device and the
+description. The fields <code>geraetename</code>, <code>beschreibung</code>, <code>beschreibung_en</code>, <code>endwert</code>
+and <code>quelle</code> are display only and not part of the driver checksum – releases stay valid. An invalid
+<code>endwert</code> does not block the driver, it is only reported.</p>
 
 <h3 id="f-faehig">18.8 <code>faehigkeiten</code> (capabilities)</h3>
 <p>Known capabilities (list <code>FAEHIGKEITEN</code>); an unknown one leads to „Fähigkeit … unbekannt“:</p>
@@ -1716,6 +2023,7 @@ big-endian. The program expects these record and field names:</p>
 <tr><td><code>werte</code></td><td>–</td><td>(<code>art = "auswahl"</code>) names of the raw values as a table, e.g. <code>werte = { "0" = "aus", "1" = "an" }</code> (keys as text). Note: with <code>bits</code>, <code>werte</code> is a list instead (see above)</td></tr>
 <tr><td><code>hinweis</code></td><td><code>""</code></td><td>explanation (tooltip or grey line)</td></tr>
 <tr><td><code>schreibbar</code></td><td><code>true</code></td><td><code>false</code>: field is not shown in the dialog and written back unchanged (e.g. unknown bytes)</td></tr>
+<tr><td><code>schreibbar_wenn_roh</code></td><td>–</td><td>(0.9.4, numbers only) <code>[from, to]</code> in raw values, e.g. <code>[100, 122]</code>: the field can only be changed if the raw value <b>read from the device</b> lies inside; otherwise locked with a notice and written back unchanged. Safety lock for values with an uncertain <code>teiler</code> (LowBat limit ALC 3000/5000). <code>min</code>/<code>max</code> must lie inside. Counts towards the driver checksum</td></tr>
 <tr><td><code>experte</code></td><td><code>false</code></td><td>expert value („do not change“), labelled in grey in the dialog</td></tr>
 </table>
 
@@ -1778,7 +2086,8 @@ after the <a href="#status">unlock</a>. The ALM report no serial number, so the 
 <tr><td><code>[schnittstelle] paritaet</code>, <code>dtr</code></td><td><code>"O"</code> (odd) and <code>false</code>; the family takes both from the file</td></tr>
 <tr><td><code>[strom] modi</code></td><td>required: allowed current modes out of <code>C/20</code>, <code>C/10</code>, <code>C/5</code>, <code>C/1</code>, <code>super</code>, <code>manuell</code>. If the current matches C/n exactly, the program sends <code>IC&lt;n&gt;</code>, else <code>IM&lt;mA&gt;</code>. It never picks “super” by itself</td></tr>
 <tr><td><code>[strom] getrennt</code></td><td><code>true</code>: separate charge and discharge current (<code>IL</code>/<code>IE</code>, ALM 9010); otherwise one shared value (discharge current for discharge only)</td></tr>
-<tr><td><code>[strom] manuell_max</code> or <code>manuell_max_laden</code>/<code>_entladen</code></td><td>maximum manual current in A</td></tr>
+<tr><td><code>[strom] manuell_max</code> or <code>manuell_max_laden</code>/<code>manuell_max_entladen</code></td><td>maximum manual current in A (separate for charging and discharging on the ALM 9010 M: 5 A and 20 A); the start check reports higher currents</td></tr>
+<tr><td><code>[kanaele] entladeleistung_max_w</code></td><td>optional: highest discharge power in W (ALM 9010 M: 150). The start check warns when battery voltage × discharge current exceeds it and names the largest fitting current</td></tr>
 <tr><td><code>akkutypen.code</code>, <code>programme.code</code></td><td>ASCII value of the command letter (78 = “N”, 76 = “L”); <code>zeichen</code> names the letter and is checked</td></tr>
 <tr><td><code>akkutypen.u_nenn</code>, <code>stufe_v</code></td><td>required: nominal voltage per cell (mV) and step of the P command (1.2 V; lead 2.0 V). Sent is <code>P &lt;capacity in 10 mAh&gt;,&lt;cells × u_nenn ÷ stufe_v&gt;</code></td></tr>
 </table>
@@ -1805,12 +2114,67 @@ USB <code>0x88</code> (firmware update mode) is never sent, Bluetooth <code>0x66
 <tr><td><code>akkutypen[].zellen_max</code></td><td>must be 1; code 0–8 (9 = sodium-ion is not enabled)</td></tr>
 <tr><td><code>[ble]</code></td><td><code>dienst</code>, <code>merkmal</code>, <code>programm_pause_ms</code> (50), <code>stopp_vor_programm_ms</code> (500), <code>selbststart_nach_programm</code> (always <code>false</code>), <code>system_ab_fw</code> (“1.14”)</td></tr>
 <tr><td><code>erkennung.ble_namen</code></td><td>advertising names for “<code>ble:auto</code>”</td></tr>
+<tr><td><code>erkennung.produkttext</code></td><td>expected USB HID product string (<code>"STM32 Custm HID"</code>); if it differs, only a notice appears, nothing is blocked</td></tr>
 <tr><td><code>kanaele.entladeleistung_gemeinsam_w</code></td><td>discharge power of all slots together (15 W)</td></tr>
 <tr><td><code>kanaele.trickle_max_ma</code>, <code>temp_abschaltung_vorgabe</code></td><td>trickle at most 50 mA; default cut-off temperature 45 °C</td></tr>
+<tr><td><code>kanaele.temp_abschaltung</code></td><td><code>[min, max]</code> in °C: allowed range of the cut-off temperature (CUT TEMP, 20 to 70). If <code>temp_abschaltung_vorgabe</code> lies outside, the program writes no program; it is sent in the device's temperature unit (°F rounded down)</td></tr>
+<tr><td><code>kanaele.spannung_min</code></td><td>data only: lowest battery voltage per slot in V according to the manual (below it the device reports “Check Voltage”); the program does not evaluate it</td></tr>
 <tr><td><code>[zustaende]</code></td><td>state code → text; “<code>fehler:…</code>” is shown as an error (138 = short circuit/overload, 140 = unknown error)</td></tr>
+<tr><td><code>[zyklusarten]</code></td><td>data only: cycle mode code → text (<code>"0" = "C&gt;D"</code>, <code>"1" = "C&gt;D&gt;C"</code>, <code>"2" = "D&gt;C"</code>, <code>"3" = "D&gt;C&gt;D"</code>) as evidence; which cycle mode is sent is fixed by the program</td></tr>
+<tr><td><code>schnittstelle.report_bytes</code>, <code>schnittstelle.abstand_ms</code>, <code>ble.abstand_ms</code></td><td>data only: frame length over USB (64 bytes) and documented minimum gaps between two requests (USB 160 ms, Bluetooth 250 ms); frame length and polling rate are fixed in the program (<code>abfrage_min_s</code> takes effect)</td></tr>
 </table>
 <p>Linux/Raspberry Pi need a udev rule for USB, e.g. <code>/etc/udev/rules.d/70-skyrc-mc3000.rules</code>:<br>
 <code>SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0000", ATTRS{idProduct}=="0001", MODE="0660", TAG+="uaccess"</code>.</p>
+
+<h3 id="f-firmware">18.15 <code>[firmware]</code> – firmware notice (optional)</h3>
+<p>Since 0.9.2, for all drivers; the section does not count for the driver checksum and changes nothing sent to the
+device. If a device reports an older firmware than <code>neueste</code>, device header, web page, app and device info
+show a notice. The program never flashes firmware itself and never goes online for it. Every text can optionally have
+an <code>_en</code> twin for the English interface (if missing, the German one is used). The overview in
+<a href="#firmware-staende">37.12</a> is built from these entries as well. The fields added in 0.9.4
+(<code>bekannt</code>, <code>abgedeckt</code>, <code>geprueft</code>, <code>eignung</code>, <code>oem_annahme</code>) are
+described in <a href="#ohne-protokoll">14.3</a>.</p>
+<table class="t">
+<tr><th style="width:26%">Key</th><th style="width:14%">Type</th><th>Meaning</th></tr>
+<tr><td><code>neueste</code></td><td>text</td><td>newest known version, e.g. <code>"2.08"</code>; <code>""</code> = unknown (then no notice about an older firmware)</td></tr>
+<tr><td><code>update_moeglich</code></td><td>true/false, default <code>true</code></td><td><code>false</code>: no update possible (e.g. factory-programmed processors) – the notice then names no source, tool or instructions, but “no firmware update possible” with <code>grund</code></td></tr>
+<tr><td><code>grund</code>, <code>grund_en</code></td><td>text</td><td>why no update is possible</td></tr>
+<tr><td><code>empfehlung</code>, <code>empfehlung_en</code></td><td>text</td><td>only a documented statement about the newest version, otherwise leave out</td></tr>
+<tr><td><code>treiber_geprueft</code></td><td>list of versions</td><td>versions the driver has been checked with on a real device (together with <code>geprueft</code>); gives the “driver” line of the notice</td></tr>
+<tr><td><code>treiber_unterlagen</code></td><td>list of versions</td><td>versions the driver was written for from documents, but not checked on a device</td></tr>
+<tr><td><code>warnungen</code>, <code>warnungen_en</code></td><td>list of texts</td><td>manufacturer's warnings about the update (update mode, duration, pitfalls)</td></tr>
+<tr><td><code>rat</code>, <code>rat_en</code></td><td>text</td><td>own advice, clearly marked as such (“Own advice (not from the manufacturer): …”)</td></tr>
+<tr><td><code>[firmware.bezug]</code>, <code>[firmware.werkzeug]</code>, <code>[firmware.anleitung]</code></td><td>table</td><td>firmware file, update tool and instructions, each with <code>name</code>/<code>name_en</code>, <code>url</code> (manufacturer's address) and <code>archiv</code> (archive copy), both with <code>https://</code>; <code>quelle_art</code> = <code>archiv</code> | <code>hersteller</code> | <code>haendler</code> | <code>keine</code> (default: <code>archiv</code> if there is an archive copy, otherwise <code>hersteller</code>; <code>keine</code> = only in a private collection: no link, notice “no longer publicly available”); <code>erreichbar</code> (default <code>true</code>; <code>false</code> gives the notice “no longer available”); <code>geprueft</code> (date of the link check). The archive copy is shown first</td></tr>
+<tr><td><code>[[firmware.fassungen]]</code></td><td>array of tables</td><td>per version <code>fassung</code> (required), <code>auch</code> (further spellings a device may report, e.g. <code>["1.5"]</code> for <code>"1.05"</code>), <code>datum</code>, <code>quelle</code>, <code>aenderungen</code>/<code>aenderungen_en</code> (if missing: “changes unknown”)</td></tr>
+<tr><td><code>[[firmware.varianten]]</code></td><td>array of tables</td><td><code>kennbuchstaben = ["i"]</code> plus every field that differs for this variant (e.g. <code>neueste = ""</code>, <code>fassungen = []</code>, <code>empfehlung</code>); applies when the device reports this identity letter</td></tr>
+</table>
+<p>Error messages (in German): „firmware muß eine Tabelle sein ([firmware])“, „firmware.fassungen[n]: „fassung“ ist
+Pflicht“, „firmware.bezug muß eine Tabelle sein“, „firmware.bezug.url muß mit https:// beginnen“,
+„firmware.bezug.quelle_art muß archiv, hersteller, haendler oder keine sein“ (likewise for <code>werkzeug</code> and
+<code>anleitung</code>).</p>
+<pre>[firmware]
+neueste = "1.05"
+update_moeglich = true
+treiber_geprueft = []
+treiber_unterlagen = []
+warnungen = ["Update mode: hold both arrow keys while switching on."]
+rat = "Eigener Rat (keine Herstellerangabe): vorher alle Ladevorgänge beenden."
+rat_en = "Own advice (not from the manufacturer): finish all charging first."
+
+[firmware.bezug]
+name = "Manufacturer: firmware 1.05"
+url = "https://example.invalid/firmware.zip"
+archiv = "https://web.archive.org/web/2026/https://example.invalid/firmware.zip"
+quelle_art = "archiv"
+erreichbar = true
+geprueft = "2026-12-26"
+
+[[firmware.fassungen]]
+fassung = "1.05"
+auch = ["1.5"]
+quelle = "manufacturer's version history"
+aenderungen = "Entladestrom für Blei bis 1 C"
+aenderungen_en = "discharge current for lead up to 1 C"</pre>
 
 <h2 id="fehlermeldungen">19. Check and error messages</h2>
 <p>When loading, the program checks every file. A faulty file is <b>not</b> loaded (note the
@@ -1818,7 +2182,7 @@ USB <code>0x88</code> (firmware update mode) is never sent, Bluetooth <code>0x66
 and in the preview when opening, in this form (messages are in German):</p>
 <pre><code>Treiberdatei „mein-alc5000.ladetreiber“:
 – Protokoll „xyz“ unbekannt (bekannt: alc7000, elv-stx) – dafür ist ein App-Update nötig
-– kanaele.anzahl muß 1 bis 8 sein</code></pre>
+– kanaele.anzahl muß 1 bis 32 sein</code></pre>
 <table class="t">
 <tr><th style="width:50%">Message</th><th>Cause</th></tr>
 <tr><td class="lang"><code>Schreibfehler in der Datei: …</code></td><td>TOML syntax error, e.g. inline table over several lines, missing quote, comma instead of point</td></tr>
@@ -1827,7 +2191,7 @@ and in the preview when opening, in this form (messages are in German):</p>
 <tr><td class="lang"><code>Formatversion &lt;n&gt; ist neuer als diese App (1) …</code></td><td>file for a newer program version</td></tr>
 <tr><td class="lang"><code>Pflichtangabe „schluessel“ / „name“ / „protokoll“ fehlt</code></td><td>required item missing, empty or not text</td></tr>
 <tr><td class="lang"><code>Protokoll „&lt;p&gt;“ unbekannt … – dafür ist ein App-Update nötig</code></td><td>new protocol family</td></tr>
-<tr><td class="lang"><code>kanaele.anzahl muß 1 bis 8 sein</code> / <code>… ist keine Zahl</code></td><td>channel count out of range / not a number</td></tr>
+<tr><td class="lang"><code>kanaele.anzahl muß 1 bis 32 sein</code> / <code>… ist keine Zahl</code></td><td>channel count out of range / not a number</td></tr>
 <tr><td class="lang"><code>kanaele.grenzen: Kanal &lt;k&gt; gibt es nicht</code></td><td>channel number outside 1 … anzahl</td></tr>
 <tr><td class="lang"><code>kanaele.grenzen Kanal &lt;k&gt;: „i_laden“ fehlt oder ist nicht positiv</code> (also <code>i_entladen</code>)</td><td>current limit missing or not positive</td></tr>
 <tr><td class="lang"><code>Akkutyp „&lt;name&gt;“: app = „&lt;x&gt;“ unbekannt (bekannt: …)</code></td><td>value not in the list in <a href="#f-akkutypen">18.6</a></td></tr>
@@ -2267,6 +2631,7 @@ battery names in the device database only in the device's character set (umlauts
 record lengths of the 1st generation are checked when connecting.</li>
 <li><b>ALC 3000 / ALC 5000:</b> additional USB IDs <code>18EF:E00E</code> and <code>18EF:E003</code> (macOS may need the
 FTDI VCP driver for them).</li>
+<li><b>ALC 3000 / ALC 5000, LowBat limit (since 0.9.4):</b> can only be changed if the device reports a raw value of 100 to 122 (10.0–12.2 V); otherwise the field stays locked, a notice names the raw value, and the value is written back unchanged, also when restoring a device backup. The checksums of these two drivers change as a result; confirm releases again.</li>
 <li><b>ALC 7000:</b> <code>lade_c_max = 1</code> – starts above 1 C are refused.</li>
 </ul>
 
@@ -2742,7 +3107,7 @@ every <code>id</code> must be unique within the whole archive, and the file need
 
 <h2 id="geraete">36. Device overview and test status</h2>
 <p>This overview states honestly what has been <b>checked on the real device</b> for each device and what was only taken from
-documents or tested against the <b>emulator</b> (replica in the program). As of 27 Dec 2026, version <span class="fassung">0.9.3.1</span> (<b>beta</b>). Section 36.1 is worded the same as the overview in the user
+documents or tested against the <b>emulator</b> (replica in the program). As of 27 Dec 2026, version <span class="fassung">0.9.4</span> (<b>beta</b>). Section 36.1 is worded the same as the overview in the user
 manual and in the about window; 36.2 and 36.3 show the details per function. How the drivers were made safe is described in
 <a href="#absicherung">chapter 37</a>.</p>
 <table class="t"><tr><th style="width:22%">Level</th><th>Meaning</th></tr>
@@ -2831,7 +3196,7 @@ we deliberately do not name individual programs, projects, authors or forums.</p
 <li><b>Firmware:</b> Where the firmware is available unencrypted, we analysed it statically (one device, two firmware versions). Where it is encrypted, we only evaluated its structure and behaviour (one device in five versions, another sharing the same files). No firmware was flashed or modified.</li>
 </ul>
 <h3 id="absicherung-abgleich">37.2 Cross-check and what followed from it</h3>
-<p>We cross-checked all results per device – 161 individual findings in total. 121 of them agree with the driver or are deliberately covered by the more cautious value; 40 differed or were open and were fixed, researched further or turned into check points of the driver test. Where sources contradict each other, the more cautious value always applies until a device test confirms it. The result: a write lock for every driver not yet tested on a real device (twelve of thirteen models), at least twelve separate locks or confirmations for risky commands, and 44 check points in the driver test.</p>
+<p>We cross-checked all results per device – 161 individual findings in total (as of the first release, 0.9.2). 121 of them agree with the driver or are deliberately covered by the more cautious value; 40 differed or were open and were fixed, researched further or turned into check points of the driver test. Where sources contradict each other, the more cautious value always applies until a device test confirms it. The result: a write lock for every driver not yet tested on a real device (twelve of thirteen models), at least twelve separate locks or confirmations for risky commands, and 44 check points in the driver test.</p>
 <ul>
 <li><b>Cautious values:</b> where sources contradict each other, the driver holds the smaller or more cautious value
 (<a href="#vorsicht087">23.1</a>, <a href="#vorsicht088">23.2</a>).</li>

@@ -1,0 +1,51 @@
+# =============================================================================================
+#  Gerätebeschreibung OHNE Protokoll (ab 0.9.4) / device description WITHOUT protocol – ELV Akku-Kapazitäts-Meßgerät
+#  Quelle: ELVjournal 6/1996, Akku-Kapazitäts-Meßgerät. Aus der Anleitung, nicht am Gerät geprüft. Seiten = PDF-Seiten.
+#  Reines Entlade-Meßgerät, daher i_laden = 0. Blei nur 6 V und 12 V. Seiten = gedruckte Heftseiten.
+#  0.9.4: device description WITHOUT protocol – draft from the manual/article, not checked on the device;
+#  manual entry only. Adopted unchanged except where marked „Mac-App 0.9.4“.
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "akku-kapazitaets-messgeraet"
+reihenfolge = 268   # Mac-App 0.9.4: Entwurf 248, +20 (240 = XTAR VC8)
+name = "Akku-Kapazitäts-Meßgerät"
+hersteller = "ELV"
+protokoll = "keine"
+getestet = false
+quelle = "ELVjournal 6/1996, Akku-Kapazitäts-Meßgerät"
+hinweis = "Nur Handeingabe. Kann nur entladen, nicht laden. Zellenzahl und Strom vor dem Start einstellen."
+hinweis_en = "Manual entry only. Can only discharge, not charge. Set number of cells and current before starting."
+
+[kanaele]
+anzahl = 1
+grenzen = [
+  { kanal = 1, i_laden = 0.0, i_entladen = 3.0 },
+]
+
+[[akkutypen]]
+name = "NC"
+app = "nicd"
+[[akkutypen]]
+name = "NiMH"
+app = "nimh"
+[[akkutypen]]
+name = "Pb"
+app = "blei"
+
+[[programme]]
+app = "entladen"
+name = "Entladen"
+geraetename = "Entladen"
+beschreibung = "Entlädt bis zur Entladeschlußspannung (Anzeige „Low-Bat“). Die Kapazität bleibt auch nach dem Abklemmen stehen, bis zum nächsten Start."
+beschreibung_en = "Discharges to the end voltage (“Low-Bat” shown). The capacity stays on display after disconnecting, until the next start."
+endwert = "entladen"
+quelle = "ELVjournal 6/1996, Akku-Kapazitäts-Meßgerät, S. 54"
+
+[merkmale]
+# In der gelesenen Unterlage ist keine Schnittstelle erwähnt; ausdrücklich verneint wird sie nicht.
+pc_schnittstelle = "unbekannt"
+anbindung = "keine"
+verpolschutz = "unbekannt"
+temperaturfuehler = "unbekannt"

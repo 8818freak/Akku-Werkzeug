@@ -24,6 +24,12 @@
 [c_fuehler]
 # DE: Temperaturfühler %s%s: %.1f °C über der Grenze %.1f °C
 ueber_grenze = "Temperature sensor %s%s: %.1f °C above the limit %.1f °C"
+# DE: Temperaturfühler {fuehler}{wo} liefert keine Werte mehr (zuletzt gelesen {zeit}) – Temperatur wird nicht mehr überwacht
+fehlt = "Temperature sensor {fuehler}{wo} no longer delivers values (last read {zeit}) – temperature is no longer monitored"
+# DE: Temperaturfühler {fuehler}{wo} liefert wieder Werte: {temp} °C
+wieder = "Temperature sensor {fuehler}{wo} delivers values again: {temp} °C"
+# DE: fehlt seit {zeit}
+fehlt_seit = "missing since {zeit}"
 
 [c_selbstentladung]
 # DE: Selbstentladung messen

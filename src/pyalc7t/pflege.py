@@ -544,6 +544,8 @@ class PflegeStart(QtWidgets.QDialog):
          eltern = self.parent()
 
          def nach_stopp(ok=True):
+            """Nach dem Partner-Stopp Pflege starten und „Akku entnehmen“ zeigen, sonst warnen.
+            after the partner stop start the care run and show "remove the battery", else warn."""
             if ok:
                starten(alc7t, kn, nummer, kette, profil)
                QtWidgets.QMessageBox.information(eltern, _tx("mt_pflege"), _TX.t("lotse_dlg.entnehmen", partner=ptitel))

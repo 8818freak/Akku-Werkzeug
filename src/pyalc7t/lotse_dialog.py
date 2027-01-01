@@ -41,6 +41,16 @@ def _u(text):
    return _TX.uebersetzen(text) if text else text
 
 
+def _prog(x):
+   """Mac-App 0.9.4: Programm eines Kanaleintrags herstellerneutral mit Bezeichnung am Gerät (programm_anzeige),
+   sonst wie bisher. / 0.9.4: program of a channel entry, neutral with the device's name, else as before."""
+   if _TX.sprache() != "de" and x.get("programm_anzeige_en"):
+      return x["programm_anzeige_en"]
+   if _TX.sprache() == "de" and x.get("programm_anzeige"):
+      return x["programm_anzeige"]
+   return _u(x.get("programm_name"))
+
+
 def _gross(text):
    """Erster Buchstabe groß (Fachwortliste schreibt z. B. „first check-in“ klein). / first letter upper case."""
    return text[:1].upper() + text[1:] if text else text
@@ -252,6 +262,12 @@ class LotseDialog(QtWidgets.QDialog):
       self.aus.setToolTip(_TX.t("c_lotse_dialog.ausgeschaltete_tip"))
       self.aus.toggled.connect(self._einstellungen_merken)
       ein.addWidget(self.aus); ein.addStretch(1)
+      # Mac-App 0.9.4: Geräte ohne PC-Steuerung – „am Gerät einstellen“, Vorgang von Hand eintragen
+      # 0.9.4: devices without PC control – "set on the device", enter the run by hand
+      self.k_hand = QtWidgets.QPushButton(_TX.t("c_hand094.knopf_lotse"))
+      self.k_hand.setToolTip(_TX.t("c_hand094.knopf_lotse_tip"))
+      self.k_hand.clicked.connect(self._ohne_steuerung)
+      ein.addWidget(self.k_hand)
       zu = QtWidgets.QPushButton(_TX.t("knopf.schliessen")); zu.clicked.connect(self.close); ein.addWidget(zu)
       lay.addLayout(ein)
 
@@ -268,6 +284,12 @@ class LotseDialog(QtWidgets.QDialog):
             self.zweck_waehlen(zweck)
 
    # ------------------------------------------------------------------ Hilfen / helpers
+   def _ohne_steuerung(self):
+      """Mac-App 0.9.4: Ladelotse für Geräte ohne Steuerung mit dem gewählten Akku und Zweck. / pilot without control."""
+      from . import handeingabe_dialog as HD
+      nr = self.a["nummer"] if getattr(self, "a", None) is not None else ""
+      HD.lotse_ohne_steuerung(self, nr, self.zweck or "voll")
+
    def _geraete(self):
       return L.aus_app(self.alc)
 
@@ -438,7 +460,7 @@ class LotseDialog(QtWidgets.QDialog):
       """Auswahlliste „Anderer Kanal“ aus self.erg füllen. / fills the "other channel" list from self.erg."""
       self.andere.clear()
       for x in self.erg["alle"]:
-         self.andere.addItem("%s – %s%s" % (_kanal(x), _u(x["programm_name"]),
+         self.andere.addItem("%s – %s%s" % (_kanal(x), _prog(x),
                                            (_t("belegt_frei", dauer=_dauer(x["restzeit_s"]))
                                             if x.get("restzeit_s") else _t("belegt")) if x["belegt"] else ""), x)
 
@@ -511,7 +533,7 @@ class LotseDialog(QtWidgets.QDialog):
       teile = [zusatz] if zusatz else []
       nv = e.get("nicht_verbunden_besser")
       if nv is not None:
-         teile.append(_t("nv_besser", titel=_kanal(nv), programm=_u(nv["programm_name"]), dauer=_dauer(nv["dauer_s"]),
+         teile.append(_t("nv_besser", titel=_kanal(nv), programm=_prog(nv), dauer=_dauer(nv["dauer_s"]),
                          aufforderung=nv.get("aufforderung_en") if _en() and nv.get("aufforderung_en")
                          else nv["aufforderung"]))
       if e["belegt_besser"] is not None:
@@ -530,7 +552,7 @@ class LotseDialog(QtWidgets.QDialog):
             # Mac-App 0.9.3.1: bester Kanal am ausgeschalteten Gerät → sagen, was an einem eingeschalteten auch ginge
             # 0.9.3.1: best channel on a switched-off device → say what would also work on a switched-on one
             teile.append(_t("nv_auch"))
-         teile.append(_t("wahl", zweck=zn, titel=_kanal(w), programm=_u(w["programm_name"]), ilad=_zahl(w["ilad"], 3),
+         teile.append(_t("wahl", zweck=zn, titel=_kanal(w), programm=_prog(w), ilad=_zahl(w["ilad"], 3),
                          ientl=_zahl(w["ientl"], 3), dauer=_dauer(w["dauer_s"])))
          if w.get("gruende_schlechter"):
             teile.append(_t("schlechter", liste=", ".join(_u(g) for g in w["gruende_schlechter"])))
@@ -794,6 +816,8 @@ class LotseDialog(QtWidgets.QDialog):
          starten(); return
 
       def stoppe(i):
+         """Beendet zu_stoppen[i] und danach rekursiv den nächsten; am Ende starten.
+         stops zu_stoppen[i] and then the next one recursively; starts at the end."""
          if i >= len(zu_stoppen):
             starten(); return
          w_ = zu_stoppen[i]

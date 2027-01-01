@@ -2,7 +2,7 @@
 
 [English](README.md) | **Deutsch**
 
-Stand: 27.12.2026
+Stand: 31.12.2026
 
 **Herunterladen:** [github.com/8818freak/Akku-Werkzeug/releases](https://github.com/8818freak/Akku-Werkzeug/releases)
 
@@ -11,7 +11,7 @@ die das Programm selbst bereitstellt, eine Android-App und ein Dienst ohne Bilds
 
 Für Telefonsammler besonders nützlich: Pufferakkus aus Telefonanlagen und alten Telefonen, DECT-Akkupacks und Notstromakkus lassen sich mit fertigen Vorlagen anlegen, schonend prüfen, auffrischen und beschriften – damit Speicher- und Notstromversorgung nicht unbemerkt ausfallen und kein auslaufender Akku eine Platine zerfrißt.
 
-Fassung **0.9.3 ist eine Beta** (Vorabversion). Bitte vor dem Anschließen eines Ladegeräts den
+Fassung **0.9.4 ist eine Beta** (Vorabversion). Bitte vor dem Anschließen eines Ladegeräts den
 [Prüfstand](#prüfstand-was-wie-weit-geprüft-ist) lesen.
 
 ## Dank und Ursprung
@@ -74,15 +74,29 @@ Hinweise und Treibertest-Ergebnisse.
   einlegen, Start mit dem Vorschlag des Ladelotsen, Ampelkacheln, „Akku herausgenommen“, Etikett.
 - **Android-App:** Übersicht, Ladelotse, Akkuliste und -Detail, Meldungen – spricht nur mit dem eigenen Rechner im
   Heimnetz (keine Google-Dienste, kein Internet).
+- **Ladegeräte ohne Schnittstelle (Handeingabe):** Vorgänge von Hand eintragen – Gerät, Schacht, Programm mit dem
+  Namen am Gerät, Menge und was der angezeigte Endwert laut Anleitung bedeutet; der Ladelotse sagt, was am Gerät
+  einzustellen ist. Zwanzig solche Geräte sind beschrieben (u. a. ELV ALC 9000, ALC 1000/1010/2000 Expert,
+  ALM 7000/7002/7003, RIM 1000, Powerex MH-C9000, XTAR VC8, Opus BT-C3100); an sie wird nie etwas gesendet.
+- **Innenwiderstand von Hand (Vierleiter):** mit Impulsstrom, Ladezustand und Temperatur, getrennt von den
+  Schätzwerten; deutliche Warnung, solange kein Verpolschutz der Ri-Meßbuchsen belegt ist.
+- **Gerätebeschreibungen:** Frontplatte und Anzeige fast aller Geräte, Vertriebsnamen mit Bestellnummer, geprüfte
+  Bezugsquellen, Verpolschutz je Gerät belegt; Programme einheitlich benannt mit der Bezeichnung am Gerät
+  („Kapazität messen (am Gerät: Refresh)“).
+- **Etiketten:** Drucker je Etikettenart, Rückfrage „Bitte Rolle X einlegen“, Tabelle je Bauform mit Vorschau,
+  Akkunummer immer in Klarschrift; alle Etiketten-Hinweise in einer Liste, beantwortbar von jeder Oberfläche.
 - **Eigene Namen und Aufstellort** je Ladegerät und Kanal; angezeigt mit Hersteller · Typ · Firmware darunter.
 - **Firmware-Hinweis:** Ist die Geräte-Firmware älter als die neueste bekannte, nennt das Programm Bezugsquelle
-  (Archivkopie und Herstelleradresse), Update-Werkzeug und Warnhinweise – eingespielt wird nie etwas.
+  (Archivkopie und Herstelleradresse), Update-Werkzeug und Warnhinweise; deckt der Treiber die gemeldete Firmware
+  nicht ab, warnt es – eingespielt oder gesperrt wird nie etwas.
 - **Vorsicht eingebaut:** Schreiben bei nicht am Gerät geprüften Treibern gesperrt, bis man es je Gerät freigibt; vor
   dem ersten Start mit einem solchen Treiber zeigt das Programm die Werte und fragt einmal nach.
 - **Raspberry Pi:** Debian-Paket und Testabbild für den Dienst ohne Bildschirm; ab Paket 0.9.3 Aktualisierung über die
-  Einrichtungsseite ohne neue SD-Karte, mit Sicherung vorher und selbsttätigem Rückweg (Updatesuche ab Werk aus).
+  Einrichtungsseite ohne neue SD-Karte, mit Sicherung vorher und selbsttätigem Rückweg (Updatesuche ab Werk aus);
+  Anzeige der Stromversorgung (Unterspannung, Drosselung) und USB-Laufwerke sicher auswerfen.
 - **Anbindungen (ab Werk aus):** MQTT, Home Assistant, IP-Symcon, AGFEO, Webhook; Temperaturfühler.
-- Deutsch und Englisch; weitere Sprachen lassen sich als einfache Textdateien ergänzen.
+- Deutsch und Englisch (Zahlen mit dem Dezimalzeichen der Sprache); weitere Sprachen lassen sich als einfache
+  Textdateien ergänzen.
 
 ### Programm (macOS)
 
@@ -136,6 +150,7 @@ auf der Stufe „Emulator / Testdaten“.
 | Windows | Emulator / Testdaten | in einer virtuellen Maschine mit nachgebildetem Ladegerät; noch kein echtes Ladegerät |
 | Linux | Emulator / Testdaten | nur auf dem Mac nachgestellt |
 | Raspberry Pi (Paket, Abbild) | Emulator / Testdaten | auf dem Mac gebaut und geprüft; echte Pi-Hardware ungeprüft |
+| Handeingabe, Ri von Hand, Geräte ohne Schnittstelle (0.9.4) | Emulator / Testdaten | Bedientest am Mac; Gerätebeschreibungen nur aus Anleitungen und Belegen |
 | MQTT, Home Assistant, IP-Symcon, AGFEO, Webhook | Emulator / Testdaten | mit eigenem Testbroker; an echten Anlagen ungeprüft |
 | andere Etikettendrucker und -formate (Dymo 400/450/550, Brother, Zebra, A4-Bögen) | **gar nicht geprüft** | nur Vorschau und PDF |
 | Drucken unter Windows | **gar nicht geprüft** | nur Druckdialog und PDF |
@@ -158,11 +173,11 @@ zusammengetragen, was wir finden konnten, und es je Gerät miteinander vergliche
 - **Firmware-Analyse:** Wo die Firmware unverschlüsselt vorliegt, haben wir sie statisch analysiert (ein Gerät,
   zwei Firmwarestände). Wo sie verschlüsselt ist, haben wir nur Aufbau und Verhalten ausgewertet (ein Gerät in fünf
   Ständen, ein weiteres mit denselben Dateien). Geflasht oder verändert wurde keine Firmware.
-- **Abgleich:** Alle Ergebnisse haben wir je Gerät gegeneinander abgeglichen – insgesamt 161 Einzelbefunde. 121
+- **Abgleich:** Alle Ergebnisse haben wir je Gerät gegeneinander abgeglichen – insgesamt 161 Einzelbefunde (Stand der Erstveröffentlichung 0.9.2). 121
   davon stimmen mit dem Treiber überein oder sind bewußt mit dem vorsichtigeren Wert berücksichtigt; 40 waren
   abweichend oder offen und wurden nachgearbeitet, nachrecherchiert oder als Prüfpunkt in den Treibertest
   übernommen. Bei Widersprüchen gilt immer der vorsichtigere Wert, bis ein Gerätetest ihn bestätigt. Daraus folgen
-  eine Schreibsperre für alle nicht am echten Gerät geprüften Treiber (12 von 13 Modellen), mindestens zwölf
+  eine Schreibsperre für alle nicht am echten Gerät geprüften Treiber (12 von 13 Modellen mit Schnittstelle), mindestens zwölf
   gesonderte Sperren oder Rückfragen für heikle Befehle und 44 Prüfpunkte im Treibertest.
 
 <details>
@@ -203,19 +218,19 @@ Treibertest am Gerät bestanden ist. Ladende Akkus nie unbeaufsichtigt lassen.
 
 ## Herunterladen
 
-Bei den [GitHub-Releases](https://github.com/8818freak/Akku-Werkzeug/releases) (Fassung 0.9.3, Vorabversion):
+Bei den [GitHub-Releases](https://github.com/8818freak/Akku-Werkzeug/releases) (Fassung 0.9.4, Vorabversion):
 
 | Datei | Inhalt |
 |---|---|
-| `Mathias Akku-Werkzeug Ver. 0.9.3 Mac.dmg` | Programm für macOS 11 oder neuer |
-| `Mathias Akku-Werkzeug Ver. 0.9.3 Win.zip` | Programm für Windows 10/11 (64 Bit) |
-| `Akku-Werkzeug-0.9.3.apk` | Android-App |
+| `Mathias Akku-Werkzeug Ver. 0.9.4 Mac.dmg` | Programm für macOS 11 oder neuer |
+| `Mathias Akku-Werkzeug Ver. 0.9.4 Win.zip` | Programm für Windows 10/11 (64 Bit) |
+| `Akku-Werkzeug-0.9.4.apk` | Android-App |
 | `…Bedienungsanleitung-DE/EN.pdf` | Bedienungsanleitung (Programm, Webseite, App), deutsch / englisch |
 | `…Einrichtung-und-Verwaltung-DE/EN.pdf` | Einrichtung und Verwaltung, deutsch / englisch |
 | `…Schnittstellen-und-Treiber-DE/EN.pdf` | Schnittstellen und Treiber, mit Prüfstand je Gerät, deutsch / englisch |
 | `…Kurzbeschreibung-DE/EN.pdf` | Kurzbeschreibung, deutsch / englisch |
 | `…Ladelexikon-DE/EN.pdf` | Ladelexikon (Begriffe rund ums Laden), deutsch / englisch |
-| `Mathias Akku-Werkzeug Ver. 0.9.3 Pi.akkuupdate` | Aktualisierung für den Dienst auf dem Raspberry Pi (ab Pi-Paket 0.9.3 über die Einrichtungsseite) |
+| `Mathias Akku-Werkzeug Ver. 0.9.4 Pi.akkuupdate` | Aktualisierung für den Dienst auf dem Raspberry Pi (ab Pi-Paket 0.9.3 über die Einrichtungsseite) |
 
 Auf telefonanleitungen.de gibt es die [Programmseite](https://www.telefonanleitungen.de/akku-werkzeug) (Programm nach Anmeldung) und die Handbücher als PDF
 (frei) bei den GitHub-Releases und im [Downloadbereich `Verschiedenes/Mathias Akku-Werkzeug`](https://www.telefonanleitungen.de/downloads/Verschiedenes/Mathias%20Akku-Werkzeug). Linux und das Raspberry-Pi-Paket entstehen aus dem Quelltext (siehe
@@ -240,11 +255,11 @@ Handbüchern.
 ## Updateprüfung
 
 Hilfe → *Nach Aktualisierungen suchen …* kann bei GitHub nachsehen, ob es eine neuere Fassung gibt. **Ab Werk ist das
-ausgeschaltet** und geht nur nach Ihrer ausdrücklichen Einwilligung. Für die Prüfung stellt das Programm eine einzige
-Anfrage an GitHub (api.github.com) und fragt nur die Liste der veröffentlichten Fassungen ab – Daten über Ihren
-Rechner, Ihre Akkus oder Ihre Ladegeräte werden nicht gesendet. Was gesucht wird, ist einzeln einstellbar: das
-Programm, die Android-App und jedes Anleitungs-PDF je Sprache. Gefundenes wird **nur gemeldet**; geladen wird erst,
-wenn Sie es bestätigen, und installiert wird nie von selbst. Die Android-App bekommt den Hinweis über den Rechner;
+ausgeschaltet** und geht nur nach ausdrücklicher Einwilligung. Für die Prüfung stellt das Programm eine einzige
+Anfrage an GitHub (api.github.com) und fragt nur die Liste der veröffentlichten Fassungen ab – Daten über Deinen
+Rechner, Deine Akkus oder Deine Ladegeräte werden nicht gesendet. Was gesucht wird, ist einzeln einstellbar: das
+Programm, die Android-App und jedes Anleitungs-PDF je Sprache. Gefundenes wird **nur gemeldet**; geladen wird erst
+nach Bestätigung, und installiert wird nie von selbst. Die Android-App bekommt den Hinweis über den Rechner;
 installiert wird dort nur nach Bestätigung am Handy.
 
 ## Bauen aus dem Quelltext

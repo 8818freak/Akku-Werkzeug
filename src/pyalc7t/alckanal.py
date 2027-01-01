@@ -119,6 +119,18 @@ def ui_call(fn):
       return
    _invoker.sig.emit(fn)
 
+def _prog_name(kanal, progr, ersatz="?", sprache=None):
+   """Mac-App 0.9.4: Programmname für Meldungen und Logbuch – herstellerneutral mit der Bezeichnung am Gerät
+   („Kapazität messen (am Gerät: Refresh)“), Vorgabe Deutsch wie alle gespeicherten Meldungen (die Rückwärtssuche
+   übersetzt sie beim Anzeigen); unbekanntes Programm → ersatz. Die Kopfzeile der Meßdatei behält den alten Namen
+   (wird beim Einlesen ausgewertet).
+   0.9.4: program name for messages and the log – manufacturer-neutral with the device's name, German by default like
+   all stored messages (the reverse lookup translates them when shown); unknown program → ersatz. The header line of
+   the measurement file keeps the old name (it is parsed when read)."""
+   from . import programmnamen as _PN094
+   return _PN094.meldungsname(_PN094.kanal_geraet(kanal), progr, ersatz, sprache or "de")
+
+
 class cls_kanal(QtCore.QObject):
    """Ein Ladekanal mit Menü, Kachel, Meßwertverarbeitung und Aufzeichnung.
    One charging channel with menu, tile, measurement processing and recording."""
@@ -727,7 +739,7 @@ class cls_kanal(QtCore.QObject):
             self.show_conf()
             from .kachel import zahl
             text= T.t("c_alckanal2.vorgefunden_gelesen" if vorgefunden else "c_alckanal2.am_geraet_gelesen", "de") % (
-               dict_programme.get(self.Progr,"?"), self.AnzZellen, zahl(self.CNenn,3), zahl(self.ILad,3), zahl(self.IEntl,3))
+               _prog_name(self, self.Progr), self.AnzZellen, zahl(self.CNenn,3), zahl(self.ILad,3), zahl(self.IEntl,3))
             self.start_text= text
             if offen and self.akku_nr:
                # der vom Programm gestartete Vorgang lief nie an – sein Logbuch-Start bekommt ein Ende
@@ -735,8 +747,8 @@ class cls_kanal(QtCore.QObject):
                from .akkudb import ereignis
                ereignis(self.akku_nr, self.schluessel, "ende", T.t(
                   "c_alckanal2.nicht_angelaufen_kein_akku" if offen.get("kein_akku") else "c_alckanal2.nicht_angelaufen",
-                  "de") % (dict_programme.get(offen.get("progr", alt_progr), T.t("c_kachel.programm", "de")),
-                           dict_programme.get(self.Progr, "?")))
+                  "de") % (_prog_name(self, offen.get("progr", alt_progr), T.t("c_kachel.programm", "de")),
+                           _prog_name(self, self.Progr)))
             if self.akku_nr:
                seit= getattr(self, "_zuordnung_zeit", None)
                if seit and datetime.datetime.now() - seit > datetime.timedelta(hours=1):
@@ -752,8 +764,8 @@ class cls_kanal(QtCore.QObject):
          elif not self.akku_nr:
             # Mac-App 0.9.2: vom Programm gestartet, aber ohne zugeordneten Akku (Kachel zeigte nur den letzten)
             # 0.9.2: started by the app but without an assigned battery (the tile only showed the last one)
-            text= T.t("c_alckanal2.vom_programm_gestartet", "de") % dict_programme.get(self.Progr,
-                                                                                    T.t("c_kachel.programm", "de"))
+            text= T.t("c_alckanal2.vom_programm_gestartet", "de") % _prog_name(self, self.Progr,
+                                                                               T.t("c_kachel.programm", "de"))
             self.start_text= text
             ui_call(lambda: self._akku_fragen(text))
          self.TStart= datetime.datetime.now()
@@ -942,7 +954,7 @@ class cls_kanal(QtCore.QObject):
       try:
          if umgestellt is not None:
             self.write_log_msg(T.t("c_alckanal2.log_umgestellt", "de") % (
-               dict_programme.get(self.Progr, "?"), dict_programme.get(umgestellt, "?")))
+               _prog_name(self, self.Progr), _prog_name(self, umgestellt)))
          self.close_log()
       finally:
          # Mac-App 0.9.3.1: Zustand immer stimmig – nie Aufz=True ohne Abschluß / state always consistent
@@ -1174,7 +1186,7 @@ class cls_kanal(QtCore.QObject):
       box.setIcon(QtWidgets.QMessageBox.Question)
       box.setWindowTitle(T.t("c_alckanal2.uebernehmen_titel") % self.kanalnummer)
       box.setText(T.t("c_alckanal2.uebernehmen_frage") % (
-                  self.kanalnummer, T.uebersetzen(dict_programme.get(self.Progr, "?")), nr, seit.strftime("%d.%m. %H:%M")))
+                  self.kanalnummer, _prog_name(self, self.Progr, sprache=T.sprache()), nr, seit.strftime("%d.%m. %H:%M")))
       ja= box.addButton(T.t("c_alckanal2.uebernehmen_ja") % nr, QtWidgets.QMessageBox.YesRole)
       anderer= box.addButton(T.t("c_alckanal2.anderen_akku"), QtWidgets.QMessageBox.ActionRole)
       nein= box.addButton(T.t("c_alckanal2.ohne_akku"), QtWidgets.QMessageBox.NoRole)
@@ -1359,7 +1371,7 @@ class cls_kanal(QtCore.QObject):
          #   showed the last battery). If the shown/remembered battery is unambiguous adopt it silently (log entry),
          #   otherwise ask.
          text= T.t("c_alckanal2.laeuft_fortgesetzt", "de") % (
-            dict_programme.get(self.Progr, T.t("c_kachel.programm", "de")), self.TStart.strftime("%d.%m. %H:%M"))
+            _prog_name(self, self.Progr, T.t("c_kachel.programm", "de")), self.TStart.strftime("%d.%m. %H:%M"))
          if not self._still_uebernehmen(text, d.get("akku_anzeige"), self._zuordnung_gemerkt()):
             ui_call(lambda: self._akku_fragen(text))
       if self.akku_nr:
@@ -1443,7 +1455,7 @@ class cls_kanal(QtCore.QObject):
       # DE: Mac-App 0.9.3.1: ganze Sätze aus dem Katalog (Auffrischen bzw. Kontakt-Hinweis), keine Bruchstücke.
       # EN: 0.9.3.1: whole sentences from the catalogue (refresh or contact hint), no fragments.
       schl= "selbst_beendet_auffrischen" if self.Progr == PROG_REFRESH else "selbst_beendet_kontakt"
-      werte= (dict_programme.get(self.Progr, T.t("c_alckanal2.das_programm", "de")), sek//60, sek%60, grund,
+      werte= (_prog_name(self, self.Progr, T.t("c_alckanal2.das_programm", "de")), sek//60, sek%60, grund,
               zahl(self.UMess), round(self.IMess*1000))
       text= T.t("c_alckanal2." + schl, "de") % werte
       # Mac-App 0.9.3: Flachkopf-Akku → Kontakt-Hinweis anhängen und an die Meldungsziele (sonst wie bisher)
@@ -1530,7 +1542,7 @@ class cls_kanal(QtCore.QObject):
          return
       from .kachel import zahl, mitteilung
       from .akkudb import ereignis
-      prog= dict_programme.get(so.get("progr", self.Progr), T.t("c_kachel.programm", "de"))
+      prog= _prog_name(self, so.get("progr", self.Progr), T.t("c_kachel.programm", "de"))
       if self.KanStatus == KSTAT_AKTIV and self.AkStatus == AKSTAT_KEIN_AKKU and not so.get("kein_akku"):
          so["kein_akku"]= True
          werte= (prog, zahl(self.UMess), round(self.IMess*1000))
@@ -1904,7 +1916,7 @@ class cls_kanal(QtCore.QObject):
          um= getattr(self, "_umgestellt", None)
          ergebnis= _LE.ende_ergebnis(self.KanStatus, self.AkStatus, getattr(self, "_eigener_stopp", False),
                                      self.CGrFlag, self.IGrFlag, (self.abbruch_info or {}).get("richtung"),
-                                     dict_programme.get(um, "?") if um is not None else None)
+                                     _prog_name(self, um) if um is not None else None)
          self._eigener_stopp= False
          try:
             _LE.merken(self._le_schluessel(), ergebnis, self.akku_anzeige or self.akku_nr)
@@ -2113,7 +2125,7 @@ class cls_kanal(QtCore.QObject):
          a= m.addAction(T.t("c_alckanal2.keine_akkutypen")); a.setEnabled(False); return
       frei= self.status == STAT_ENABLED and self.KanStatus != KSTAT_AKTIV and not self.busy
       for v in vs:
-         a= m.addAction("%s – %d × %s, %s Ah" % (v["name"], v["zellen"], dict_akku_typ.get(v["akkutyp"], "?"), ("%.3f" % v["cnenn"]).replace(".", ",")))
+         a= m.addAction("%s – %d × %s, %s Ah" % (v["name"], v["zellen"], dict_akku_typ.get(v["akkutyp"], "?"), T.Zahl(v["cnenn"], 3).text(T.sprache())))
          a.setMenuRole(QtGui.QAction.NoRole)
          geht= info is None or v["akkutyp"] in info.akkutypen
          a.setEnabled(frei and geht)
@@ -2265,7 +2277,7 @@ class cls_kanal(QtCore.QObject):
          if vorher != soll["Progr"]:
             self.Progr= vorher
             raise Rs232Error(T.t("c_alckanal2.programm_abweichend", "de") % (
-               dict_programme.get(vorher, "?"), dict_programme.get(soll["Progr"], "?")))
+               _prog_name(self, vorher), _prog_name(self, soll["Progr"])))
          co.write_KanAktivieren(self.kanalnummer,1)
          self._warte_auf(co.read_KanStatus, 1)
          self.KanStatus=1
@@ -2438,7 +2450,7 @@ def start_vergleich(soll, kanal):
    Ströme und Kapazität mit 2 mA bzw. 2 mAh Toleranz (Rundung im Gerät). / readable mismatches after start."""
    aus= []
    if soll["Progr"] != kanal.Progr:
-      aus.append(T.t("c_alckanal2.abw_programm", "de") % (dict_programme.get(soll["Progr"], "?"), dict_programme.get(kanal.Progr, "?")))
+      aus.append(T.t("c_alckanal2.abw_programm", "de") % (_prog_name(kanal, soll["Progr"]), _prog_name(kanal, kanal.Progr)))
    if soll["AKTyp"] != kanal.AKTyp:
       aus.append(T.t("c_alckanal2.abw_akkutyp", "de") % (dict_akku_typ.get(soll["AKTyp"], "?"), dict_akku_typ.get(kanal.AKTyp, "?")))
    if soll["AnzZellen"] != kanal.AnzZellen:

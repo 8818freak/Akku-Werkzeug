@@ -1,0 +1,109 @@
+# =============================================================================================
+#  Gerätebeschreibung OHNE Protokoll für „Mathias Akku-Werkzeug“ (ab 0.9.4) / device description WITHOUT protocol
+#  ELV GZM 500 (Akku-Monitor, Einbaumodul)
+#  Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings (gzm500*.toml, Stand 2026-12-31), nicht am Gerät
+#  geprüft. Nur Handeingabe, nichts wird gesendet. Übernommen bis auf Stellen mit „Mac-App 0.9.4“.
+#  Reines Meßgerät: zählt die Ladung, lädt nicht selbst (ELVjournal 3/2011).
+#  0.9.4 (device drafts round 2): twin's draft, not checked on the device; manual entry only, nothing is sent.
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "gzm500"
+reihenfolge = 250
+name = "GZM 500"
+hersteller = "ELV"
+protokoll = "keine"
+getestet = false
+quelle = "ELVjournal 3/2011 S. 102–106"
+hinweis = "Nur Handeingabe. Zählt geladene und entnommene Ladung, lädt nicht selbst. Vor einer Messung den Zähler zurücksetzen und den eingestellten Meßwiderstand prüfen."
+hinweis_en = "Manual entry only. Counts charge in and out, does not charge. Reset the counter before measuring and check the configured shunt value."
+
+[kanaele]
+anzahl = 1
+grenzen = [
+  { kanal = 1, i_laden = 0.0, i_entladen = 5.12 },   # Meßbereichsende je nach Shunt 5,12 mA bis 5,12 A (S. 102)
+]
+
+[[funktionen]]
+schluessel = "kapazitaet_anzeigen"
+geraetename = "aufsummierte Ladung"
+nur_am_geraet = true
+# Anzeige mit + und - wechseln: Strom (mA/A), Ladung (mAh/Ah), Zeit (hh:mm). Kein Hinweis auf das Programm des Laders.
+# Startwert nach dem Rücksetzen ist einstellbar (QDEF, 0 bis 9999 mAh): Steht er nicht auf 0, zeigt das Gerät eine Restladung.
+# Rücksetzen: QRES = AUTO (nach erkanntem Ladeende) oder MANU (nur TA 3).
+ergebnisse = ["mah"]
+quelle = "ELVjournal 3/2011 S. 102–106"
+tasten = [
+  { taste = "ta3", anzeige = "mehrere Sekunden halten: Countdown, dann zurückgesetzt" },
+  { taste = "plus", anzeige = "wiederholt drücken bis zur Ladung (mAh oder Ah)" },
+]
+
+[merkmale]
+# In den gelesenen Unterlagen ist keine Schnittstelle erwähnt.
+pc_schnittstelle = "unbekannt"
+anbindung = "keine"
+verpolschutz = "unbekannt"
+temperaturfuehler = "unbekannt"
+
+# ---------------------------------------------------------------------------------- Frontplatte und Anzeige
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings gzm500_frontplatte (Stand 2026-12-31, Format Nr. 169).
+# Nicht Teil der Treiber-Prüfsumme. Hinweise des Entwurfs:
+# ELV GZM 500: Modulansicht und Anzeigefelder. Format nach Mac Nr. 169.
+# Aus dem Artikelfoto, Genauigkeit etwa 2 mm. Drei Ansichten, unterschieden durch die Einheit; die Zeit hat keine, nur
+# den Doppelpunkt.
+# Anschlüsse sind Lötpunkte links (ST1 bis ST4), keine Buchsen.
+# 0.9.4 (device drafts round 2): twin's draft of the front panel and display fields; not part of the driver checksum.
+[frontplatte]
+quelle = "eigene Nachzeichnung nach dem Artikelfoto ELVjournal 3/2011"
+lizenz = "CC0"
+gehaeuse = { breite = 53, hoehe = 20 }
+display = { pos = [19.9, 6, 16.8, 9.4] }
+tasten = [
+  { kennung = "plus", aufdruck = "+", form = "kreis", pos = [46.7, 3.6, 3.0, 3.0] },
+  { kennung = "ta3", aufdruck = "TA3", form = "kreis", pos = [41.4, 9.2, 3.0, 3.0] },
+  { kennung = "minus", aufdruck = "−", form = "kreis", pos = [46.3, 14.2, 3.0, 3.0] },
+]
+
+[anzeige]
+art = "lcd_segment"
+blasse_segmente = false
+quelle = "ELVjournal 3/2011 S. 102–103"
+felder = [
+  { kennung = "ladung", bedeutung = "kapazitaet", schrift = "7segment", stellen = 4, einheiten = ["mAh", "Ah"], pos = [0.01, 0.08, 0.93, 0.6], einheit_pos = [0.3, 0.7, 0.45, 0.26] },
+  { kennung = "strom", bedeutung = "strom", schrift = "7segment", stellen = 4, einheiten = ["mA", "A"], pos = [0.01, 0.08, 0.93, 0.6], einheit_pos = [0.3, 0.7, 0.45, 0.26] },
+  { kennung = "zeit", bedeutung = "zeit", schrift = "7segment", stellen = 4, einheiten = [], pos = [0.01, 0.08, 0.93, 0.6] },
+]
+marken = [
+]
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen, Bezugsquellen
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings gzm500_namen_fw (Stand 2026-12-31). Bezugsquellen am
+# 31.12.2026 vom Zwilling ganz geladen und geprüft (PDF geöffnet, ZIP fehlerfrei, Inhalt gegen den Titel; dateityp).
+# Nicht Teil der Treiber-Prüfsumme.
+# Mac-App 0.9.4: Schaltplan und Leseridee als art „sonstiges“ (keine Anleitung).
+# 0.9.4 (device drafts round 2): twin's draft of sales names and sources (fully downloaded and checked on
+# 2026-12-31). Not part of the driver checksum.
+[[vertriebsnamen]]
+name = "GZM 500"
+hersteller = "ELV"
+bestellnr = "098820"
+quelle = "ELVjournal 2/2012 S. 29 (JN-09 88 20), 3/2015 S. 49 (J9-09 88 20)"
+
+[[bezugsquellen]]
+titel = "ELV: Schaltplan"
+titel_en = "ELV: circuit diagram"
+url = "https://media.elv.com/file/98820_gzm_schaltplan.pdf"
+art = "sonstiges"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+
+[[bezugsquellen]]
+titel = "ELV: Leseridee Solaranlage, ELVjournal"
+titel_en = "ELV: reader's idea solar system, ELVjournal (German)"
+url = "https://media.elv.com/file/leseridee_gleichstromzaehlermodul.pdf"
+art = "sonstiges"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+# Firmware: in den Unterlagen kein Stand genannt (Entwurf: bekannt = [], abgedeckt „nicht belegt“) – daher
+# kein Abschnitt [firmware]. / firmware: no version named in the documents – hence no [firmware] section.

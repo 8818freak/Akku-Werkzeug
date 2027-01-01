@@ -83,41 +83,77 @@ zellen_max = 15                  # 18 V Ladespannung (ALM 7004/7006); Liste in W
 programme = ["laden", "entladen", "entladen_laden", "test", "wartung", "auffrischen", "zyklisch"]
 
 # Programme: code = ASCII-Wert des Funktionsbuchstabens (✔2 W, P)
+# Mac-App 0.9.4: geraetename/beschreibung/beschreibung_en/endwert/quelle = reine Anzeige (herstellerneutrale
+# Programmnamen, programmnamen.py); nicht in der Treiber-Prüfsumme. endwert = was der am Ende angezeigte
+# Kapazitätswert bedeutet (geladen|entladen|keiner), nur mit Beleg in der Anleitung.
+# 0.9.4: display-only fields (neutral program names); not part of the checksum. endwert = meaning of the capacity
+# shown at the end (charged|discharged|none), only when documented in the manual.
 [[programme]]
 code = 76
 zeichen = "L"
 app = "laden"
 name = "Laden"
+geraetename = "Laden"
+beschreibung = "Lädt auf die tatsächliche Kapazität, danach Impuls-Erhaltungsladung mit einem Hundertstel der Nennkapazität."
+beschreibung_en = "Charges to the actual capacity, then pulse trickle charge at one hundredth of the rated capacity."
+quelle = "ALM 7010 Bau- und Bedienungsanleitung V 7.01 (2008-10), Bedienung und Funktion"
 [[programme]]
 code = 69
 zeichen = "E"
 app = "entladen"
 name = "Entladen"
+geraetename = "Entladen"
+beschreibung = "Entlädt bis zur Entladeschlußspannung (Entladestrom = Ladestrom); danach steht die Kapazität im Display (LED „Kapazität“)."
+beschreibung_en = "Discharges down to the end-of-discharge voltage (discharge current = charging current); then the capacity is shown on the display (LED “Kapazität”)."
+endwert = "entladen"
+quelle = "ALM 7010 Bau- und Bedienungsanleitung V 7.01 (2008-10), Bedienung und Funktion"
 [[programme]]
 code = 65
 zeichen = "A"
 app = "entladen_laden"
 name = "Automatik (Entl./Laden)"
+geraetename = "Entladen/Laden"
+beschreibung = "Am PC-Anschluß „Automatik“ (A): entlädt erst, lädt dann wie „Laden“, danach Erhaltungsladung."
+beschreibung_en = "Called “Automatik” (A) on the PC interface: discharges first, then charges as “Laden”, then trickle charge."
+quelle = "ALM 7010 Bau- und Bedienungsanleitung V 7.01 (2008-10), Bedienung und Funktion"
 [[programme]]
 code = 84
 zeichen = "T"
 app = "test"
 name = "Testen"
+geraetename = "Test"
+beschreibung = "Lädt voll, entlädt unter Nennbedingungen (Strom z. B. C/10, C/20 oder C/5) bis zur Entladeschlußspannung und lädt wieder; die gemessene Kapazität steht danach im Display."
+beschreibung_en = "Charges fully, discharges under nominal conditions (current e.g. C/10, C/20 or C/5) down to the end-of-discharge voltage and charges again; the measured capacity is then shown on the display."
+endwert = "entladen"
+quelle = "ALM 7010 Bau- und Bedienungsanleitung V 7.01 (2008-10), Bedienung und Funktion"
 [[programme]]
 code = 87
 zeichen = "W"
 app = "wartung"
 name = "Wartung"
+geraetename = "Wartung"
+beschreibung = "Vor allem für überwinternde Bleiakkus: Erhaltungsladung und etwa wöchentlich 20 % entladen mit anschließender Ladung."
+beschreibung_en = "Mainly for lead batteries over winter: trickle charge and about weekly a 20 % discharge followed by a charge."
+quelle = "ALM 7010 Bau- und Bedienungsanleitung V 7.01 (2008-10), Bedienung und Funktion"
 [[programme]]
 code = 70
 zeichen = "F"
 app = "auffrischen"
 name = "Auffrischen"
+geraetename = "Auffrischen"
+beschreibung = "Wählt nach dem Innenwiderstand: langsames „Erholen“ mit drei Entlade-/Ladezyklen (C/10, C/5, C/10) oder vorher starke Stromimpulse gegen einen inneren Schluß; die Kapazität des letzten Entladezyklus steht danach im Display."
+beschreibung_en = "Chooses by the internal resistance: slow “recovery” with three discharge/charge cycles (C/10, C/5, C/10) or first strong current pulses against an internal short; the capacity of the last discharge cycle is then shown on the display."
+endwert = "entladen"
+quelle = "ALM 7010 Bau- und Bedienungsanleitung V 7.01 (2008-10), Bedienung und Funktion"
 [[programme]]
 code = 90
 zeichen = "Z"
 app = "zyklisch"
 name = "Zyklen"
+geraetename = "Zyklen"
+beschreibung = "Lädt und entlädt, bis die Kapazität je Entladezyklus nicht mehr um 0,01 Ah steigt."
+beschreibung_en = "Charges and discharges until the capacity per discharge cycle no longer rises by 0.01 Ah."
+quelle = "ALM 7010 Bau- und Bedienungsanleitung V 7.01 (2008-10), Bedienung und Funktion"
 
 [emulator]
 variante = "3"
@@ -129,3 +165,23 @@ id = "tastensperre"
 frage = "„M V“ senden (Treibertest, nur nach Freigabe): sind die Tasten gesperrt, und hebt „M E“ die Sperre wieder auf?"
 quellen = "LogView (Formular „Betriebsmodus“) · ALMWIN sendet „M“ ohne erklärte Bedeutung"
 app = "nicht gesendet"
+
+# ---------------------------------------------------------------------------------- Merkmale
+# Mac-App 0.9.4: Merkmalskatalog (src/pyalc7t/merkmale.py). Je Merkmal eine Zeile:
+#   name = { wert = "ja" | "nein" | "unbekannt", quelle = "Unterlage, Kapitel", seite = "12" }
+#   optional je Kanal: kanaele = { 3 = "nein" }. Fehlt ein Merkmal, gilt „unbekannt“ (Programm verfährt vorsichtig).
+#   Sicherheitsrelevantes „ja“ nur mit Quelle. Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4: feature catalogue. One line per feature; missing = "unknown" (cautious). Safety-relevant "ja" only with a
+#   source. Not part of the driver checksum.
+[merkmale]
+# Durchsicht 2026-12-30 (0.9.4): Keine Angabe zum Verpolschutz in den Unterlagen der ALM-Geräte (ALM 7004
+# Bedienungsanleitung, ALM 7000 Win Artikel ELVjournal 1997-06). ALM 7010 und ALM 9010 M: eigene Einträge.
+# review 2026-12-30: no statement on reverse-polarity protection in the ALM documents; 7010/9010 M: own entries.
+verpolschutz = { wert = "unbekannt", quelle = "", seite = "" }
+# Mac-App 0.9.4 (Handeingabe): Anbindung an das Programm – dieser Treiber liest und steuert das Gerät.
+# 0.9.4 (manual entry): connection to the program – this driver reads and controls the device.
+pc_schnittstelle = "ja"
+anbindung = "steuern"
+
+# Mac-App 0.9.4: keine Gerätefunktionen [[funktionen]] eingetragen / no device functions entered:
+# Reine Vorlage. Zusatzfunktionen stehen bei den einzelnen Geräten.

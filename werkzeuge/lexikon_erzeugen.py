@@ -362,7 +362,9 @@ def html_seite(d, sprache, fassung, stand, ziel="app"):
    w('<p class="kopf"><img src="../gemeinsam/kopf.png" alt="" style="height:22mm;width:auto"></p>\n')
    w("<h1>%s</h1>\n" % NAME)
    w('<p class="gross">%s</p>\n<p class="zeile">%s</p>\n' % (e(t["untertitel"]), e(t["unterzeile"])))
-   w('<p>%s <span class="fassung">%s</span> · %s %s<br>%s</p>\n' % (
+   # Mac-App 0.9.4: Stand in <span class="stand">, damit handbuch_fassung.py ihn beim Bau setzen kann
+   # 0.9.4: date in <span class="stand"> so that handbuch_fassung.py can set it when building
+   w('<p>%s <span class="fassung">%s</span> · %s <span class="stand">%s</span><br>%s</p>\n' % (
       t["fassung"], e(fassung), t["stand"], datum_text(stand, sprache), e(t["anzahl"].format(n=len(d["begriff"])))))
    # DE: Mac-App 0.9.3: Download-Zeile wie in den Handbüchern. / EN: 0.9.3: download line as in the manuals.
    w('<p class="download" style="%s"><b>%s</b> <a href="%s">%s</a></p>\n' % (
@@ -436,7 +438,8 @@ def html_seite(d, sprache, fassung, stand, ziel="app"):
          ' · <a href="%s">%s</a>' % (e(u), e(n)) for n, u in ls)))
    w("</ol>\n")
    w('\n<p style="margin-top:20pt;color:#555;font-size:9.5pt">%s<br>%s</p>\n\n</body>\n</html>\n' % (t["fuss"].format(
-      fassung='<span class="fassung">%s</span>' % e(fassung), stand=datum_text(stand, sprache)), lizenz_html(t, e)))
+      fassung='<span class="fassung">%s</span>' % e(fassung),
+      stand='<span class="stand">%s</span>' % datum_text(stand, sprache)), lizenz_html(t, e)))
    return "".join(o)
 
 
@@ -690,6 +693,15 @@ def main(argv):
          for sp in ("de", "en"):
             ziel = pdf_erzeugen(d, sp, fassung, stand, monat, scratch)
             print("PDF:", ziel)
+         # DE: 0.9.4: Verweise richtigstellen und prüfen (kein file://, kein absoluter Pfad, Ziele vorhanden)
+         # EN: 0.9.4: fix and check links (no file://, no absolute path, destinations present)
+         if W not in sys.path:
+            sys.path.insert(0, W)
+         import pdf_verweise
+         if pdf_verweise.alle(os.path.dirname(ORDNER), ["lexikon"]):
+            return 1
+         for sp in ("de", "en"):
+            ziel = os.path.join(ORDNER, pdf_name(fassung, monat, sp))
             if archiv:
                os.makedirs(archiv, exist_ok=True)
                a = os.path.join(archiv, archiv_name(fassung, monat, sp))

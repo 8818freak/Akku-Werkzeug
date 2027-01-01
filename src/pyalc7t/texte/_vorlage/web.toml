@@ -482,6 +482,8 @@ diagramm = "Chart"
 trend_titel = "Capacity history and trend"
 # DE: Temperaturfühler
 fuehler = "Temperature sensors"
+# DE: fehlt seit {zeit}
+fuehler_fehlt_seit = "missing since {zeit}"
 # DE: CSV mit Berechnetem
 csv_berechnet = "CSV with computed values"
 # DE: Keine Läufe mit Meßdatei.

@@ -383,7 +383,8 @@ class Geraetefaden(threading.Thread):
             return False, T.t("vm093k.da_005", "de")
          return False, T.t("vm093k.da_006", "de") % rf.replace("\n", " ").strip()
       self.co.write_KanAktivieren(k, 1)
-      return True, T.t("vm093k.da_007", "de") % dict_programme.get(w.Progr, "?")
+      from . import programmnamen as _PN094           # Mac-App 0.9.4: neutraler Name / neutral name
+      return True, T.t("vm093k.da_007", "de") % _PN094.meldungsname(getattr(self.co, "b", None), w.Progr)
 
    def befehl(self, k, aktion, frist=10):
       """Reicht einen Befehl in den Gerätefaden und wartet höchstens frist Sekunden auf (ok, Text).
@@ -695,6 +696,13 @@ def main(argv=None):
                      d.melden(T.t("c_dienst.vorgemerkt_beginnt", "de"))
                except Exception as x:          # noqa: BLE001
                   _tick_melden(d, T.t("c_dienst.aktualisierung", "de") % x)
+            # Mac-App 0.9.4: Stromversorgung des Raspberry Pi (höchstens alle 30 s; Übergänge ins Protokoll und als
+            # Mitteilung; auf anderen Systemen nichts) / 0.9.4: Pi power supply (at most every 30 s; nothing elsewhere)
+            try:
+               from . import pisystem as _PS
+               _PS.tick()
+            except Exception:                  # noqa: BLE001 – darf den Dienst nie stören / never disturb
+               logging.getLogger(__name__).debug("pisystem.tick", exc_info=True)
             if a.dauer:
                zustand_alt["lauf"] = False
       except KeyboardInterrupt:

@@ -469,6 +469,8 @@ def lesen_chargeprofessional(pfad, start=None, intervall=5, richtung="auto"):
 
 
 def _start_ergaenzen(reihe, pfad):
+   """Ohne Startzeit die Dateizeit nehmen und das als Hinweis vermerken.
+   without a start time use the file time and add a note about it."""
    if reihe.start is None:
       reihe.start = _dateizeit(pfad)
       reihe.hinweise.append(T.KText("c_importe.startzeit_quelle_dateizeit_verwendet"))

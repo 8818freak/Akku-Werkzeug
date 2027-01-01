@@ -9,6 +9,9 @@
 
 [c_fuehler]
 ueber_grenze = "Temperaturfühler %s%s: %.1f °C über der Grenze %.1f °C"
+fehlt = "Temperaturfühler {fuehler}{wo} liefert keine Werte mehr (zuletzt gelesen {zeit}) – Temperatur wird nicht mehr überwacht"
+wieder = "Temperaturfühler {fuehler}{wo} liefert wieder Werte: {temp} °C"
+fehlt_seit = "fehlt seit {zeit}"
 
 [c_selbstentladung]
 titel = "Selbstentladung messen"

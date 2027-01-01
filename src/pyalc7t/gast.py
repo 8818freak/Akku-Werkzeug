@@ -20,7 +20,8 @@ from . import texte as T                    # Mac-App 0.9.3.1: Texte aus dem Kat
 
 PRAEFIX = "G-"
 # Tabellen mit Akkunummer (Geschichte) / tables with a battery number (history)
-_GESCHICHTE = ("vorgaenge", "logbuch", "lsd_pruefung", "einsatz")
+# Mac-App 0.9.4: dazu Innenwiderstand von Hand und offene Handvorgänge / plus manual Ri and open manual runs
+_GESCHICHTE = ("vorgaenge", "logbuch", "lsd_pruefung", "einsatz", "ri_messungen", "hand_offen")
 
 
 def _db():

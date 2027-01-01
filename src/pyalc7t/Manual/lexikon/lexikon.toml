@@ -26,7 +26,7 @@
 # =====================================================================================================================
 format = "akku-werkzeug-ladelexikon"
 formatversion = 1
-stand = "2026-12-27"
+stand = "2026-12-30"
 
 [kategorien.grundlagen]
 de = "Grundlagen"
@@ -450,13 +450,13 @@ glossar = "Innenwiderstand"
 name = "Innenwiderstand (Ri)"
 kurz = "Widerstand im Inneren des Akkus; er läßt die Spannung unter Last sinken und den Akku warm werden."
 text = "Je größer der Innenwiderstand, desto stärker bricht die Spannung bei hohem Strom ein und desto weniger Strom kann der Akku liefern. Der Innenwiderstand steigt mit dem Alter, bei Kälte und gegen Ende der Entladung. Er ist deshalb ein guter Frühwarnwert für Alterung, oft schon bevor die Kapazität spürbar sinkt."
-programm = "Das Programm schätzt Ri aus dem Spannungssprung beim Ein- oder Umschalten des Stroms. Bei NiMH/NiCd gilt unter 0,15 Ω je Zelle als gesund. Steigt der Wert über die letzten Vorgänge deutlich, erscheint der Befund „Innenwiderstand steigt“."
+programm = "Das Programm schätzt Ri aus dem Spannungssprung beim Ein- oder Umschalten des Stroms. Bei NiMH/NiCd gilt unter 0,15 Ω je Zelle als gesund. Steigt der Wert über die letzten Vorgänge deutlich, erscheint der Befund „Innenwiderstand steigt“. Seit 0.9.4 läßt sich der Innenwiderstand auch von Hand eintragen (Akkuliste → „Ri messen …“), gemessen mit einem Vierleiter-Gerät wie den Ri-Meßbuchsen des ALC 8500, auf eine Nachkommastelle in mΩ, mit Impulsstrom und Ladezustand. Diese Messungen bleiben streng getrennt von den Schätzwerten: eigene Reihe im Verlauf, eigener Grund in der Alterung, wählbare Quelle in der Paarung; ein Anstieg wird nur zwischen Messungen beim selben Ladezustand verglichen. Vorsicht: Die Ri-Meßbuchsen der ALC-Geräte haben systembedingt keinen Verpolungsschutz – falscher Anschluß kann das Gerät zerstören."
 auch = ["Ri"]
 [begriff.en]
 name = "Internal resistance (Ri)"
 kurz = "Resistance inside the battery; it makes the voltage sag under load and the battery warm up."
 text = "The higher the internal resistance, the more the voltage collapses at high current and the less current the battery can deliver. It rises with age, in the cold and towards the end of discharge. It is therefore a good early warning of ageing, often before the capacity drops noticeably."
-programm = "The program estimates Ri from the voltage step when the current is switched on or changed. For NiMH/NiCd below 0.15 Ω per cell counts as healthy. If the value rises clearly over the last runs, the finding “internal resistance rising” appears."
+programm = "The program estimates Ri from the voltage step when the current is switched on or changed. For NiMH/NiCd below 0.15 Ω per cell counts as healthy. If the value rises clearly over the last runs, the finding “internal resistance rising” appears. Since 0.9.4 the internal resistance can also be entered by hand (battery list → “Measure Ri …”), measured with a four-wire meter such as the Ri sockets of the ALC 8500, to one decimal in mΩ, with pulse current and state of charge. These readings are kept strictly apart from the estimates: own series in the history, own reason in the ageing suggestion, selectable source for pairing; a rise is only compared between readings at the same state of charge. Caution: the Ri sockets of the ALC devices have no reverse-polarity protection by design – a wrong connection can destroy the device."
 auch = ["Ri"]
 
 [[begriff]]
@@ -1154,14 +1154,14 @@ quellen = ["treiber", "alc8500-anl", "bedienung"]
 name = "Lagerspannung"
 kurz = "Spannung je Zelle, auf die man Lithium-Akkus (und NiZn) für längere Lagerung bringt – etwa halb voll."
 text = "Voll geladene Lithium-Akkus altern beim Lagern deutlich schneller, leere drohen tiefentladen zu werden. Deshalb lagert man sie teilgeladen, bei Li-Ion etwa bei 3,6–3,8 V je Zelle (rund 40–60 % Ladezustand), LiFePO4 etwa bei 3,2–3,3 V. Die ALC-Geräte mit Firmware 2.08 haben dafür Vorgaben (Li-4.1: 3,60 V, Li-4.2 und Li-4.35: 3,70 V, NiZn: 1,73 V je Zelle)."
-programm = "Die Lagerspannung der ALC 8500-2 liest das Programm aus; das Schreiben ist gesperrt, bis die Zuordnung am Gerät geprüft und freigeschaltet ist."
-auch = ["Einlagerungsspannung", "Storage-Spannung"]
+programm = "Die Lagerspannung der ALC 8500-2 liest das Programm aus; das Schreiben ist gesperrt, bis die Zuordnung am Gerät geprüft und freigeschaltet ist. Das Programm „Einlagern“ (am SkyRC MC3000: „Storage“) bringt Lithium-Akkus auf die Lagerspannung."
+auch = ["Einlagerungsspannung", "Storage-Spannung", "Einlagern (Programm)"]
 [begriff.en]
 name = "Storage voltage"
 kurz = "The voltage per cell to which lithium batteries (and NiZn) are brought for longer storage – about half full."
 text = "Fully charged lithium batteries age much faster in storage, empty ones risk deep discharge. They are therefore stored partly charged: Li-ion at about 3.6–3.8 V per cell (roughly 40–60 % state of charge), LiFePO4 at about 3.2–3.3 V. ALC devices with firmware 2.08 have defaults for it (Li-4.1: 3.60 V, Li-4.2 and Li-4.35: 3.70 V, NiZn: 1.73 V per cell)."
-programm = "The program reads the storage voltage of the ALC 8500-2; writing is locked until the mapping has been checked and unlocked on the device."
-auch = ["Storage charge voltage"]
+programm = "The program reads the storage voltage of the ALC 8500-2; writing is locked until the mapping has been checked and unlocked on the device. The program “storage” (on the SkyRC MC3000: “Storage”) brings lithium batteries to storage voltage."
+auch = ["Storage charge voltage", "Storage (program)"]
 
 [[begriff]]
 id = "lagerung"
@@ -1303,17 +1303,17 @@ kat = "pflege"
 siehe = ["memory-effekt", "lazy-effekt", "test", "zyklisch"]
 quellen = ["alc7000-anl:9", "alc7000-anl:11", "alc8500-elv:19", "bedienung"]
 [begriff.de]
-name = "Entladen/Laden (Programm)"
+name = "Entladen und laden (Programm)"
 kurz = "Ladegeräte-Programm: einmal vollständig bis zur Entladeschlußspannung entladen, danach voll laden."
-text = "Das Gerät entlädt zuerst („Vorentladung“) – beim ALC 7000 bis 1 V je Zelle, beim ALC 8500 bis zur eingestellten Entladeschlußspannung der Chemie –, startet dann selbst die Ladung mit dem eingestellten Ladestrom und geht danach in die Erhaltungsladung. ELV empfiehlt die regelmäßige Vorentladung besonders bei NiCd gegen den Memory-Effekt; bei NiMH hilft sie gegen den Lazy-Effekt. Die beim Entladen gemessene Kapazität ist nur aussagekräftig, wenn der Akku vorher voll war; für eine echte Kapazitätsmessung dient das Programm „Test“."
+text = "Das Gerät entlädt zuerst („Vorentladung“) – beim ALC 7000 bis 1 V je Zelle, beim ALC 8500 bis zur eingestellten Entladeschlußspannung der Chemie –, startet dann selbst die Ladung mit dem eingestellten Ladestrom und geht danach in die Erhaltungsladung. ELV empfiehlt die regelmäßige Vorentladung besonders bei NiCd gegen den Memory-Effekt; bei NiMH hilft sie gegen den Lazy-Effekt. Die beim Entladen gemessene Kapazität ist nur aussagekräftig, wenn der Akku vorher voll war; für eine echte Kapazitätsmessung dient das Programm „Kapazität messen“ (am Gerät meist „Test“). Am Gerät heißt das Programm „Entladen/Laden“ (ALC 7000, ALM), „Discharge/Charge“ (ALC 3000, 5000, 8000, 8500); die ALM-Geräte nennen es an der PC-Schnittstelle „Automatik“."
 programm = "Die Pflege empfiehlt Entladen/Laden bei NiCd, die länger nicht vollständig entladen wurden."
-auch = ["Entl./Laden", "Vorentladung"]
+auch = ["Entladen/Laden", "Entl./Laden", "Discharge/Charge", "Automatik (ALM)", "Vorentladung"]
 [begriff.en]
-name = "Discharge/charge (program)"
+name = "Discharge and charge (program)"
 kurz = "A charger program: discharge once completely down to the end-of-discharge voltage, then charge fully."
-text = "The device first discharges (“pre-discharge”) – on the ALC 7000 down to 1 V per cell, on the ALC 8500 down to the set end-of-discharge voltage of the chemistry –, then starts the charge with the set charging current by itself and finally switches to trickle charge. ELV recommends regular pre-discharge especially for NiCd against the memory effect; for NiMH it helps against the lazy effect. The capacity measured while discharging is only meaningful if the battery was full beforehand; for a real capacity measurement use the program “test”."
+text = "The device first discharges (“pre-discharge”) – on the ALC 7000 down to 1 V per cell, on the ALC 8500 down to the set end-of-discharge voltage of the chemistry –, then starts the charge with the set charging current by itself and finally switches to trickle charge. ELV recommends regular pre-discharge especially for NiCd against the memory effect; for NiMH it helps against the lazy effect. The capacity measured while discharging is only meaningful if the battery was full beforehand; for a real capacity measurement use the program “measure capacity” (on the device usually “Test”). On the device the program is called “Entladen/Laden” (ALC 7000, ALM) or “Discharge/Charge” (ALC 3000, 5000, 8000, 8500); the ALM devices call it “Automatik” on the PC interface."
 programm = "Care recommends discharge/charge for NiCd that have not been fully discharged for a long time."
-auch = ["Pre-discharge"]
+auch = ["Discharge/charge", "Pre-discharge"]
 
 [[begriff]]
 id = "auffrischen"
@@ -1323,13 +1323,13 @@ quellen = ["alc7000-anl:10", "alc7000-anl:12", "alc8500-elv:20", "alc8500-anl:37
 [begriff.de]
 name = "Auffrischen (Programm)"
 kurz = "Programm der ELV-Geräte für schadhafte, tiefentladene oder überlagerte Nickel-Akkus, auch mit Zellenschluß."
-text = "Beim ALC 7000 prüft das Programm zuerst, ob überhaupt Spannung anliegt, und beseitigt gegebenenfalls einen inneren Schluß mit starken Stromimpulsen. Danach folgen zwei Lade-Entlade-Zyklen: der erste mit 10 % der Nennkapazität (0,1 C) und abgeschalteter −ΔU-Erkennung, also zeitgesteuert – deshalb muß die eingestellte Nennkapazität stimmen –, der zweite mit dem eingestellten Ladestrom und −ΔU. Das ALC 8500 und 8500-2 entladen zuerst, geben dann starke Stromimpulse (an den ersten beiden Kanälen höher) und fahren drei Zyklen: den ersten ebenso mit 0,1 C ohne −ΔU, die beiden folgenden mit 0,5 C und −ΔU. Das ALM 7010 entscheidet nach dem Innenwiderstand zwischen langsamem „Erholen“ und impulsartigem „Wiederbeleben“. Am Ende steht jeweils die Erhaltungsladung."
+text = "Beim ALC 7000 prüft das Programm zuerst, ob überhaupt Spannung anliegt, und beseitigt gegebenenfalls einen inneren Schluß mit starken Stromimpulsen. Danach folgen zwei Lade-Entlade-Zyklen: der erste mit 10 % der Nennkapazität (0,1 C) und abgeschalteter −ΔU-Erkennung, also zeitgesteuert – deshalb muß die eingestellte Nennkapazität stimmen –, der zweite mit dem eingestellten Ladestrom und −ΔU. Das ALC 8500 und 8500-2 entladen zuerst, geben dann starke Stromimpulse (an den ersten beiden Kanälen höher) und fahren drei Zyklen: den ersten ebenso mit 0,1 C ohne −ΔU, die beiden folgenden mit 0,5 C und −ΔU. Das ALM 7010 entscheidet nach dem Innenwiderstand zwischen langsamem „Erholen“ und impulsartigem „Wiederbeleben“. Am Ende steht jeweils die Erhaltungsladung. Am Gerät heißt das Programm „Auffrischen“ (ALC 7000, ALM) bzw. „Refresh“ (ALC 3000, 5000, 8000, 8500, Voltcraft). Vorsicht: „Refresh“ beim SkyRC MC3000 ist etwas anderes, nämlich laden – entladen – laden; das Programm nennt es „Kapazität messen“."
 programm = "Die Pflege empfiehlt „Auffrischen → Zyklisch“ bei hohem Innenwiderstand, vorzeitigem „voll“ oder Kapazität unter 60 %; für Blei bietet sie kein Auffrischen an."
 auch = ["Refresh"]
 [begriff.en]
 name = "Refresh (program)"
 kurz = "A program of the ELV devices for damaged, deeply discharged or over-stored nickel batteries, also with a shorted cell."
-text = "On the ALC 7000 the program first checks whether any voltage is present and, if necessary, clears an internal short with strong current pulses. Two charge/discharge cycles follow: the first at 10 % of the rated capacity (0.1 C) with −ΔV detection switched off, i.e. timer-controlled – so the set rated capacity must be correct –, the second with the set charging current and −ΔV. The ALC 8500 and 8500-2 discharge first, then apply strong current pulses (higher on channels 1 and 2) and run three cycles: the first likewise at 0.1 C without −ΔV, the next two at 0.5 C with −ΔV. The ALM 7010 chooses between slow “recovery” and pulse-like “revival” depending on the internal resistance. Each ends with trickle charge."
+text = "On the ALC 7000 the program first checks whether any voltage is present and, if necessary, clears an internal short with strong current pulses. Two charge/discharge cycles follow: the first at 10 % of the rated capacity (0.1 C) with −ΔV detection switched off, i.e. timer-controlled – so the set rated capacity must be correct –, the second with the set charging current and −ΔV. The ALC 8500 and 8500-2 discharge first, then apply strong current pulses (higher on channels 1 and 2) and run three cycles: the first likewise at 0.1 C without −ΔV, the next two at 0.5 C with −ΔV. The ALM 7010 chooses between slow “recovery” and pulse-like “revival” depending on the internal resistance. Each ends with trickle charge. On the device the program is called “Auffrischen” (ALC 7000, ALM) or “Refresh” (ALC 3000, 5000, 8000, 8500, Voltcraft). Caution: “Refresh” on the SkyRC MC3000 is something else, namely charge – discharge – charge; the program calls it “measure capacity”."
 programm = "Care recommends “refresh → cycle” for high internal resistance, premature “full” or capacity below 60 %; for lead it offers no refresh."
 auch = ["Refresh"]
 
@@ -1339,18 +1339,18 @@ kat = "pflege"
 siehe = ["auffrischen", "formieren", "zyklus", "test"]
 quellen = ["alc7000-anl:13", "alc8500-elv:20", "alc8500-anl:37", "bedienung"]
 [begriff.de]
-name = "Zyklisch / Regenerieren (Programm)"
+name = "Zyklen / Regenerieren (Programm)"
 kurz = "Programm, das einen Akku so lange lädt und entlädt, bis die Kapazität nicht mehr steigt."
-text = "Es ist für lange gelagerte und vorgeschädigte Nickel-Akkus gedacht, die selbst nach mehreren normalen Ladungen ihre Sollkapazität nicht erreichen. Die ELV-Geräte (ALC 7000: „Zyklus“, ALC 8500: „Cycle“) wiederholen Laden und Entladen mit den eingestellten Strömen, bis keine Kapazitätssteigerung mehr festzustellen ist, zeigen dann die erreichte Kapazität an und gehen in die Erhaltungsladung. Wie viele Zyklen nötig sind, hängt vom Akku ab. Jeder Zyklus kostet etwas Lebensdauer; gesunde Akkus brauchen das nicht."
+text = "Es ist für lange gelagerte und vorgeschädigte Nickel-Akkus gedacht, die selbst nach mehreren normalen Ladungen ihre Sollkapazität nicht erreichen. Die ELV-Geräte (ALC 7000: „Zyklus“, ALC 8500: „Cycle“) wiederholen Laden und Entladen mit den eingestellten Strömen, bis keine Kapazitätssteigerung mehr festzustellen ist, zeigen dann die erreichte Kapazität an und gehen in die Erhaltungsladung. Wie viele Zyklen nötig sind, hängt vom Akku ab. Jeder Zyklus kostet etwas Lebensdauer; gesunde Akkus brauchen das nicht. Das SkyRC MC3000 („Cycle“) wiederholt dagegen eine fest eingestellte Zahl von Durchgängen nach einem wählbaren Muster (C>D, C>D>C, D>C, D>C>D). Die ALC-8xxx-Geräte zeigen am Ende die zuletzt eingeladene Menge; die Entladekapazitäten des ersten, zweiten und letzten Zyklus lassen sich abrufen."
 programm = "Die Restzeit-Schätzung rechnet mit etwa drei Zyklen oder so vielen, wie dieser Akku früher brauchte."
-auch = ["Regenerieren", "Zyklisch", "Zyklus (Programm)"]
+auch = ["Regenerieren", "Zyklisch", "Zyklus (Programm)", "Cycle"]
 sort = "Zyklisch"
 [begriff.en]
-name = "Cycle / regenerate (program)"
+name = "Cycles / regenerate (program)"
 kurz = "A program that charges and discharges a battery until its capacity no longer rises."
-text = "It is meant for long-stored and pre-damaged nickel batteries that do not reach their nominal capacity even after several normal charges. The ELV devices (ALC 7000: “Zyklus”, ALC 8500: “Cycle”) repeat charging and discharging with the set currents until no further increase in capacity is found, then display the capacity reached and switch to trickle charge. How many cycles are needed depends on the battery. Every cycle costs some service life; healthy batteries do not need it."
+text = "It is meant for long-stored and pre-damaged nickel batteries that do not reach their nominal capacity even after several normal charges. The ELV devices (ALC 7000: “Zyklus”, ALC 8500: “Cycle”) repeat charging and discharging with the set currents until no further increase in capacity is found, then display the capacity reached and switch to trickle charge. How many cycles are needed depends on the battery. Every cycle costs some service life; healthy batteries do not need it. The SkyRC MC3000 (“Cycle”), by contrast, repeats a fixed number of passes in a selectable pattern (C>D, C>D>C, D>C, D>C>D). At the end the ALC 8xxx devices show the amount charged last; the discharge capacities of the first, second and last cycle can be recalled."
 programm = "The remaining-time estimate assumes about three cycles or as many as this battery needed before."
-auch = ["Regenerate", "Cycle"]
+auch = ["Regenerate", "Cycle", "Cycles"]
 sort = "Cycle"
 
 [[begriff]]
@@ -1361,15 +1361,15 @@ quellen = ["alc8500-elv:20", "alc8500-anl:37", "treiber"]
 [begriff.de]
 name = "Formieren (Programm)"
 kurz = "Erste Lade-Entlade-Zyklen mit verringertem Strom, damit neue Nickel-Akkus ihre volle Kapazität erreichen."
-text = "Neue NiCd- und NiMH-Akkus erreichen ihre volle Leistungsfähigkeit oft nicht schon mit der ersten Ladung. Das ALC 8500 und 8500-2 („Forming“) fahren deshalb eine einstellbare Zahl von Lade-Entlade-Zyklen, anfangs mit einem verringerten Formierstrom (wählbar C/10, C/5, C/3 oder C/2); nach der zweiten Ladung arbeiten sie mit den eingestellten Strömen weiter, höchstens aber mit 1 C. Beim ALC 8500-2 ist die Zyklenzahl je Chemie einstellbar (zwei bis zwanzig, ab Werk zehn)."
+text = "Neue NiCd- und NiMH-Akkus erreichen ihre volle Leistungsfähigkeit oft nicht schon mit der ersten Ladung. Das ALC 8500 und 8500-2 („Forming“) fahren deshalb eine einstellbare Zahl von Lade-Entlade-Zyklen, anfangs mit einem verringerten Formierstrom (wählbar C/10, C/5, C/3 oder C/2); nach der zweiten Ladung arbeiten sie mit den eingestellten Strömen weiter, höchstens aber mit 1 C. Beim ALC 8500-2 ist die Zyklenzahl je Chemie einstellbar (zwei bis zwanzig, ab Werk zehn). Das SkyRC MC3000 nennt sein Programm „Break_in“ (Einlaufen); es arbeitet anders, nämlich zeitgesteuert nach IEC 61951 (entladen, 16 Stunden mit 0,1 C laden, entladen). Das Programm faßt beides unter „Formieren“ zusammen und nennt die Bezeichnung am Gerät dazu."
 programm = "Das ALC 7000 hat kein Formier-Programm; das Programm nutzt dort Zyklisch oder schonende Profile."
-auch = ["Formierung", "Formierstrom", "Forming"]
+auch = ["Formierung", "Formierstrom", "Forming", "Break_in", "Einlaufen"]
 [begriff.en]
 name = "Forming (program)"
 kurz = "First charge/discharge cycles at reduced current so that new nickel batteries reach their full capacity."
-text = "New NiCd and NiMH batteries often do not reach their full performance with the first charge. The ALC 8500 and 8500-2 (“Forming”) therefore run an adjustable number of charge/discharge cycles, at first with a reduced forming current (selectable C/10, C/5, C/3 or C/2); after the second charge they continue with the set currents, but at most 1 C. On the ALC 8500-2 the number of cycles is adjustable per chemistry (2–20, ten by default)."
+text = "New NiCd and NiMH batteries often do not reach their full performance with the first charge. The ALC 8500 and 8500-2 (“Forming”) therefore run an adjustable number of charge/discharge cycles, at first with a reduced forming current (selectable C/10, C/5, C/3 or C/2); after the second charge they continue with the set currents, but at most 1 C. On the ALC 8500-2 the number of cycles is adjustable per chemistry (2–20, ten by default). The SkyRC MC3000 calls its program “Break_in”; it works differently, namely timer-controlled according to IEC 61951 (discharge, charge at 0.1 C for 16 hours, discharge). The program groups both under “forming” and shows the name on the device as well."
 programm = "The ALC 7000 has no forming program; there the program uses cycle or gentle profiles."
-auch = ["Formation", "Forming current"]
+auch = ["Formation", "Forming current", "Break_in", "Break-in"]
 
 [[begriff]]
 id = "wartung"
@@ -1379,30 +1379,30 @@ quellen = ["alc8500-elv:20", "alc8500-anl:38", "alm7010-anl:5", "treiber"]
 [begriff.de]
 name = "Wartung (Programm)"
 kurz = "Programm mancher ELV-Geräte, das gelagerte Akkus selbständig in einem guten Zustand hält."
-text = "Beim ALC 8500 und 8500-2 („Maintain“) werden NiCd- und NiMH-Akkus voll geladen und mit der Erhaltungsladung gehalten; zusätzlich entlädt das Gerät sie wöchentlich bis zur Entladeschlußspannung und lädt sie wieder. Bleiakkus werden wöchentlich um 10 % der Nennkapazität entladen und nachgeladen, zusammen mit dem Bleiakku-Aktivator gegen Verhärtung der Platten. Ab Firmware 2.08 gibt es „Maintain“ auch für Lithium und NiZn: Dann lädt oder entlädt das Gerät auf eine Lagerspannung, die sich nur am Gerät selbst einstellen läßt. Das ALM 7010 sieht „Wartung“ vor allem für überwinternde Bleiakkus vor und entlädt sie etwa wöchentlich um rund 20 % mit anschließender Ladung. Das ALC 7000 hat kein Wartungs-Programm."
+text = "Beim ALC 8500 und 8500-2 („Maintain“) werden NiCd- und NiMH-Akkus voll geladen und mit der Erhaltungsladung gehalten; zusätzlich entlädt das Gerät sie wöchentlich bis zur Entladeschlußspannung und lädt sie wieder. Bleiakkus werden wöchentlich um 10 % der Nennkapazität entladen und nachgeladen, zusammen mit dem Bleiakku-Aktivator gegen Verhärtung der Platten. Ab Firmware 2.08 gibt es „Maintain“ auch für Lithium und NiZn: Dann lädt oder entlädt das Gerät auf eine Lagerspannung, die sich nur am Gerät selbst einstellen läßt. Das ALM 7010 sieht „Wartung“ vor allem für überwinternde Bleiakkus vor und entlädt sie etwa wöchentlich um rund 20 % mit anschließender Ladung. Das ALC 7000 hat kein Wartungs-Programm. Am Gerät heißt es „Maintain“ (ALC 3000, 5000, 8000, 8500) bzw. „Wartung“ (ALM)."
 auch = ["Maintain", "Lagerprogramm"]
 [begriff.en]
 name = "Maintenance (program)"
 kurz = "A program of some ELV devices that keeps stored batteries in good condition automatically."
-text = "On the ALC 8500 and 8500-2 (“Maintain”) NiCd and NiMH batteries are fully charged and held on trickle charge; in addition the device discharges them weekly down to the end-of-discharge voltage and charges them again. Lead batteries are discharged weekly by 10 % of the rated capacity and recharged, together with the lead battery activator against hardening of the plates. From firmware 2.08 “Maintain” also exists for lithium and NiZn: the device then charges or discharges to a storage voltage that can only be set on the device itself. The ALM 7010 intends “maintenance” mainly for lead batteries over winter and discharges them about weekly by roughly 20 % followed by a charge. The ALC 7000 has no maintenance program."
+text = "On the ALC 8500 and 8500-2 (“Maintain”) NiCd and NiMH batteries are fully charged and held on trickle charge; in addition the device discharges them weekly down to the end-of-discharge voltage and charges them again. Lead batteries are discharged weekly by 10 % of the rated capacity and recharged, together with the lead battery activator against hardening of the plates. From firmware 2.08 “Maintain” also exists for lithium and NiZn: the device then charges or discharges to a storage voltage that can only be set on the device itself. The ALM 7010 intends “maintenance” mainly for lead batteries over winter and discharges them about weekly by roughly 20 % followed by a charge. The ALC 7000 has no maintenance program. On the device it is called “Maintain” (ALC 3000, 5000, 8000, 8500) or “Wartung” (ALM)."
 auch = ["Maintain", "Storage program"]
 [[begriff]]
 id = "test"
 kat = "messen"
 siehe = ["gemessene-kapazitaet", "nennkapazitaet", "entladen-laden"]
-quellen = ["alc7000-anl:13", "alc8500-elv:19", "bedienung"]
+quellen = ["alc7000-anl:13", "alc8500-elv:19", "alc8500-elv:25", "treiber", "bedienung"]
 [begriff.de]
-name = "Kapazitätstest (Programm „Test“)"
+name = "Kapazität messen (Programm, am Gerät meist „Test“)"
 kurz = "Messung der tatsächlichen Kapazität: erst voll laden, dann bis zur Entladeschlußspannung entladen, danach wieder laden."
-text = "Nur ein vorher voll geladener Akku liefert beim Entladen seine ganze Kapazität; deshalb beginnt der Test mit einer Ladung. Danach entlädt das Gerät mit dem eingestellten Strom bis zur Entladeschlußspannung, mißt dabei die entnommene Kapazität, lädt wieder und geht in die Erhaltungsladung. ELV empfiehlt, unter Nennbedingungen zu messen, bei NiCd oft mit 0,2 C (C/5), bei einem 1-Ah-Akku also 200 mA. Für Vergleiche über die Zeit immer mit demselben Entladestrom und bei ähnlicher Temperatur messen."
-programm = "Kapazität zählt im Programm nur aus Programmen mit Entladung (Entladen, Entladen/Laden, Test, Zyklisch). Die Pflege empfiehlt einen Test, wenn ein Akku noch nie gemessen wurde oder die letzte NiMH-Messung älter als ein halbes Jahr ist."
-auch = ["Test", "Kapazitätsmessung"]
+text = "Nur ein vorher voll geladener Akku liefert beim Entladen seine ganze Kapazität; deshalb beginnt der Test mit einer Ladung. Danach entlädt das Gerät mit dem eingestellten Strom bis zur Entladeschlußspannung, mißt dabei die entnommene Kapazität, lädt wieder und geht in die Erhaltungsladung. ELV empfiehlt, unter Nennbedingungen zu messen, bei NiCd oft mit 0,2 C (C/5), bei einem 1-Ah-Akku also 200 mA. Für Vergleiche über die Zeit immer mit demselben Entladestrom und bei ähnlicher Temperatur messen. Am Gerät heißt das Programm „Test“ (ELV, Voltcraft), beim SkyRC MC3000 „Refresh“. Achtung beim Ablesen: Die ALC-8xxx-Geräte zeigen am Ende die eingeladene Menge der letzten Ladung; die gemessene Kapazität ist die entnommene (am Gerät nach Stopp und „Resume?“, im Programm im Verlauf)."
+programm = "Kapazität zählt im Programm nur aus Programmen mit Entladung (Entladen, Entladen und laden, Kapazität messen, Zyklen). Die Pflege empfiehlt einen Test, wenn ein Akku noch nie gemessen wurde oder die letzte NiMH-Messung älter als ein halbes Jahr ist."
+auch = ["Test", "Kapazitätstest", "Kapazitätsmessung", "Refresh (SkyRC)"]
 [begriff.en]
-name = "Capacity test (program “test”)"
+name = "Measure capacity (program, on the device usually “Test”)"
 kurz = "Measuring the real capacity: charge fully first, then discharge down to the end-of-discharge voltage, then charge again."
-text = "Only a battery that was fully charged beforehand delivers its whole capacity when discharged; that is why the test starts with a charge. The device then discharges with the set current down to the end-of-discharge voltage, measures the capacity taken out, charges again and switches to trickle charge. ELV recommends measuring under nominal conditions, for NiCd often at 0.2 C (C/5), i.e. 200 mA for a 1 Ah battery. For comparisons over time always measure with the same discharge current and at a similar temperature."
-programm = "The program only counts capacity from programs with a discharge (discharge, discharge/charge, test, cycle). Care recommends a test if a battery has never been measured or the last NiMH measurement is older than half a year."
-auch = ["Test", "Capacity measurement"]
+text = "Only a battery that was fully charged beforehand delivers its whole capacity when discharged; that is why the test starts with a charge. The device then discharges with the set current down to the end-of-discharge voltage, measures the capacity taken out, charges again and switches to trickle charge. ELV recommends measuring under nominal conditions, for NiCd often at 0.2 C (C/5), i.e. 200 mA for a 1 Ah battery. For comparisons over time always measure with the same discharge current and at a similar temperature. On the device the program is called “Test” (ELV, Voltcraft), on the SkyRC MC3000 “Refresh”. Careful when reading off: at the end the ALC 8xxx devices show the amount charged by the last charge; the measured capacity is the amount taken out (on the device after stop and “Resume?”, in the program in the history)."
+programm = "The program only counts capacity from programs with a discharge (discharge, discharge and charge, measure capacity, cycles). Care recommends a test if a battery has never been measured or the last NiMH measurement is older than half a year."
+auch = ["Test", "Capacity test", "Capacity measurement", "Refresh (SkyRC)"]
 
 [[begriff]]
 id = "gemessene-kapazitaet"

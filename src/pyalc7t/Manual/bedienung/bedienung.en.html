@@ -39,7 +39,7 @@ img { max-width: 100%; height: auto; }
 <h1>Mathias Akku-Werkzeug (Mathias' battery tool)</h1>
 <p style="margin-top:-8px;color:#555">User manual · program, web page and phone app</p>
 <p><b>Charging, caring for, measuring and managing batteries – with the ELV ALC 7000 Expert and other chargers</b><br>
-Version <span class="fassung">0.9.3.1</span> · as of 27.12.2026 · for macOS, Windows and Linux, plus web page and Android app<br>
+Version <span class="fassung">0.9.4</span> · as of <span class="stand">31 Dec 2026</span> · for macOS, Windows and Linux, plus web page and Android app<br>
 Free software under the GNU General Public License (GPL v2 or later). Grew out of pyALC7T by Joachim Siebold, which is
 based on ALC7t by Frank Steinberg (<a href="#dank">Thanks and origin</a>).</p>
 <p class="download" style="font-size:12pt;margin:6pt 0;padding:4pt 8pt;background:#eef5ec;border-left:4px solid #3a8a3a"><b>Download:</b> <a href="https://github.com/8818freak/Akku-Werkzeug/releases">github.com/8818freak/Akku-Werkzeug/releases</a></p>
@@ -116,6 +116,7 @@ articles …</i> (also in the window Firmware – notes, on the web page under C
 instructions of all versions, firmware and software as well as the ELVjournal articles with issue and page – each with archived
 copy and original. The list is shipped with the program; links open only when clicked. Anything not clearly offered freely is
 listed as text only.</p>
+<p>Since 0.9.4 the window also shows trade names with order numbers, variants, the firmware versions known, covered by the driver and checked on a device, and checked sources. If a device reports a firmware outside the covered range, the device header warns (as do the web page and the interface); nothing is blocked.</p>
 <p>Feedback is very welcome, ideally with the result of the driver test (menu Device → Driver test …). It contains no
 personal data.</p>
 <p>How to do it: run the driver test on your own device (a read test is enough to start with), save the report and submit it
@@ -179,7 +180,7 @@ web page and in the app below the device name. The overview below shows the test
 <p>The charger works on its own. The program is control desk and recorder: if it is closed, the channels keep charging. At
 the next start the program continues the recording (<a href="#neustart">chapter 23</a>).</p>
 
-<h3 id="pruefstand">Test status per device (version <span class="fassung">0.9.3.1</span>)</h3>
+<h3 id="pruefstand">Test status per device (version <span class="fassung">0.9.4</span>)</h3>
 <p>Honest and worded the same as in the program and in the manual “Interfaces and drivers”: what has been checked on the real
 device, what only with the built-in emulator, documents or test data, and what has not been checked at all or is locked.</p>
 <table class="t">
@@ -242,7 +243,7 @@ backed by a broad base of sources that were checked against each other:</p>
 <li><b>Forums:</b> In addition, at least 15 forum threads from several specialist forums – including interface captures from real devices – and the manufacturer's FAQ collections.</li>
 <li><b>Manuals, articles, data sheets:</b> We also worked through at least 40 operating, assembly and software manuals – often in several editions that we compared with each other –, at least 35 magazine articles including one independent test report, and at least 10 data sheets and technical data pages in different revisions.</li>
 <li><b>Firmware:</b> Where the firmware is available unencrypted, we analysed it statically (one device, two firmware versions). Where it is encrypted, we only evaluated its structure and behaviour (one device in five versions, another sharing the same files). No firmware was flashed or modified.</li>
-<li><b>Cross-check:</b> We cross-checked all results per device – 161 individual findings in total. 121 of them agree with the driver or are deliberately covered by the more cautious value; 40 differed or were open and were fixed, researched further or turned into check points of the driver test. Where sources contradict each other, the more cautious value always applies until a device test confirms it. The result: a write lock for every driver not yet tested on a real device (12 of 13 models), at least 12 separate locks or confirmations for risky commands, and 44 check points in the driver test.</li>
+<li><b>Cross-check:</b> We cross-checked all results per device – 161 individual findings in total (as of the first release, 0.9.2). 121 of them agree with the driver or are deliberately covered by the more cautious value; 40 differed or were open and were fixed, researched further or turned into check points of the driver test. Where sources contradict each other, the more cautious value always applies until a device test confirms it. The result: a write lock for every driver not yet tested on a real device (12 of 13 models with an interface), at least 12 separate locks or confirmations for risky commands, and 44 check points in the driver test.</li>
 </ul>
 <p class="hinweis"><b>To be honest:</b> No amount of documentation replaces a test on the real device. That is why the program can only read from every device we have not yet connected ourselves – writing and starting stay locked until a driver test on the device has been passed. If you own such a device, a driver test helps a lot
 (<a href="#beta">beta version</a>).</p>
@@ -276,12 +277,17 @@ start: enter battery number</i> (⌘N; Windows/Linux: Ctrl+N) puts the cursor in
 <li>Type the battery number. While you type, the program proposes matching batteries.</li>
 <li>The program shows the battery (type, cells, capacity, last process, health) and chooses the best free channel. If you
 choose a channel yourself, your choice stays.</li>
-<li>Choose the program: <i>Charge</i>, <i>Discharge/Charge</i>, <i>Discharge</i>, <i>Test</i>, <i>Refresh</i> or
-<i>Cycle</i> (depending on the device also <i>Maintenance</i>, <i>Forming</i>, <i>Storage</i>).</li>
+<li>Choose the program: <i>Charge</i>, <i>Discharge and charge</i>, <i>Discharge</i>, <i>Measure capacity</i>,
+<i>Refresh</i> or <i>Cycles</i> (depending on the device also <i>Maintenance</i>, <i>Forming</i>, <i>Storage</i>). After it
+the program's name on the device is shown, e.g. “Measure capacity (on the device: Refresh)” (<a href="#programmnamen">program
+names</a>).</li>
 <li>Choose a profile or leave <i>Profile of the battery type</i> (<a href="#profile">profiles</a>).</li>
 <li><b>Program and start</b>.</li>
 </ol>
-<p>Below the recommendation, in red: “Always connect the battery with correct polarity (+ to +)”. Further notes:</p>
+<p>Below the recommendation is the polarity note (“Always connect the battery with correct polarity (+ to +)”). It
+depends on device and channel: red as long as no reverse-polarity protection is documented for the device – a reversed
+battery may then destroy the channel at once; grey and milder only when the documents confirm such protection. Further
+notes:</p>
 <ul>
 <li>If an LSD check is running for the battery, the quick start warns before a charging program spoils it
 (<a href="#lsd">chapter 15</a>).</li>
@@ -528,6 +534,25 @@ the normal charging pilot.</li>
 <tr><td>○ grey</td><td>free</td></tr>
 </table>
 <p><i>Print label</i> prints the battery’s label. Language and password can be changed under <i>My account</i>. Free programs, settings, curves and editing batteries are deliberately not available here; the service refuses them for this role as well. The page refreshes every five seconds.</p>
+
+<h3 id="lotse-hand">Devices without control</h3>
+<p>Since 0.9.4: in the charging pilot at the bottom <i>Device without control …</i>. For devices the program cannot
+control (feature <i>Connection</i> “none” or “read only”) the pilot suggests program and currents as usual – limited to the
+device limits from its description – but cannot write them. It therefore shows <i>Set on the device: program “…”, charge
+current …, discharge current …, capacity …</i> with the expected duration. If the device does not offer exactly this
+current, choose the next lower step. Then:</p>
+<ul>
+<li>Only <b>own</b> devices are offered: tick the devices you really have via <i>My devices without interface …</i>.
+If one of your controllable devices can do the same, the pilot points this out (there the program monitors the
+process).</li>
+<li><i>Process started on the device</i> creates an open process with the expected end; on request the program reminds
+you at that time (once, as a notification).</li>
+<li><i>Enter result …</i> opens the manual entry with battery, device, program and start filled in; <i>Discard</i> deletes
+the open process without a result.</li>
+<li>The process is not monitored: the device protects itself, the program does not. Without a documented temperature
+sensor an over-temperature limit of the device is not shown as effective.</li>
+<li>Some functions work only on the device, even on controllable ones (e.g. the Ri measurement of the ALC 8500 family and the ALC 5000, “Batt IR” of the MC3000); for these the pilot offers only manual entry. Functions that need a certain firmware are offered only if the device has reported a matching firmware.</li>
+</ul>
 
 <h2 id="akkus">6. Batteries: list, search, filters, details</h2>
 
@@ -895,9 +920,9 @@ internal resistance in the data sheet is usually measured at 1 kHz; the estimate
 <p>On the Health page, under <i>Care</i>, is the recommendation with its reason. The charger has its own programs for this:</p>
 <table class="t">
 <tr><th>Program</th><th>Used for</th></tr>
-<tr><td>Test</td><td>measure capacity: charge fully, discharge, charge again.</td></tr>
-<tr><td>Discharge/Charge</td><td>fully discharge and charge once (NiCd: against the memory effect).</td></tr>
-<tr><td>Cycle (regenerate)</td><td>charges and discharges until the capacity stops rising – for batteries stored for a long
+<tr><td>Measure capacity (test)</td><td>charge fully, discharge, charge again.</td></tr>
+<tr><td>Discharge and charge</td><td>fully discharge and charge once (NiCd: against the memory effect).</td></tr>
+<tr><td>Cycles (regenerate)</td><td>charges and discharges until the capacity stops rising – for batteries stored for a long
 time or damaged.</td></tr>
 <tr><td>Refresh</td><td>for damaged, deeply discharged or over-stored batteries (ALC devices only).</td></tr>
 </table>
@@ -912,6 +937,36 @@ time or damaged.</td></tr>
 <tr><td>still bad after care</td><td>sort out</td></tr>
 <tr><td>lead</td><td>Test only – no refresh, no cycles</td></tr>
 </table>
+<h3 id="programmnamen">Program names</h3>
+<p>Every manufacturer names its programs differently, and equal names do not mean the same: “Refresh” on the SkyRC MC3000
+is a capacity measurement (charge – discharge – charge), on the ALC 8500 the refresh of damaged batteries. The program
+therefore uses its own manufacturer-neutral names and adds what the program is called on the device – so the device's
+manual stays usable. The tile shows the short name; the opened list shows “(on the device: …)”, the tooltip the
+description of what exactly <i>this</i> device does. In English the addition only appears where the device's name means
+something else (e.g. “Refresh” on the MC3000); a mere German word for the same program (“Laden”, “Zyklus”) is left
+out.</p>
+<table class="t">
+<tr><th>Name in the program</th><th>On the device (examples)</th><th>What happens</th></tr>
+<tr><td>Charge</td><td>Laden, Charge</td><td>charge fully without pre-discharge</td></tr>
+<tr><td>Discharge</td><td>Entladen, Discharge</td><td>discharge down to the end-of-discharge voltage; measures the remaining
+capacity</td></tr>
+<tr><td>Discharge and charge</td><td>Entladen/Laden, Discharge/Charge, ALM: Automatik</td><td>discharge first, then charge
+fully (no capacity measurement, the battery was not full before)</td></tr>
+<tr><td>Measure capacity</td><td>Test, SkyRC: Refresh</td><td>charge fully, discharge (that is the capacity), charge
+again</td></tr>
+<tr><td>Refresh</td><td>Auffrischen, Refresh (ELV/Voltcraft)</td><td>for damaged, deeply discharged, over-stored
+batteries</td></tr>
+<tr><td>Cycles</td><td>Zyklus, Zyklen, Cycle</td><td>charge and discharge several times</td></tr>
+<tr><td>Maintenance</td><td>Wartung, Maintain</td><td>keep stored batteries in good condition by itself</td></tr>
+<tr><td>Forming</td><td>Forming, SkyRC: Break_in</td><td>break in new nickel batteries at low current (ELV and SkyRC
+differ!)</td></tr>
+<tr><td>Storage</td><td>SkyRC: Storage</td><td>bring lithium to storage voltage</td></tr>
+</table>
+<p>The previous name is still what is stored (“Test”, “Entladen/Laden” …); old entries in the history and the database stay
+valid and appear with the new name. The web page shows the same; the interface delivers the new fields in addition
+(manual “Interfaces and drivers”). What the value a device shows at the end means is also in the driver: after “Test” the
+ALC 8xxx devices show the amount <i>charged</i> – the capacity is the amount taken out.</p>
+<p>Names that are too long appear as a short name in the channel field of the tile (e.g. “Entl./Laden”), the full name in the tooltip. Messages and the logbook also name the program neutrally with the name on the device; the header line of the measurement file keeps the previous name.</p>
 <h3>In the program</h3>
 <p>Battery list → <i>Start care program …</i>. Besides the recommendation there are fixed sequences such as “Refresh → Cycle →
 Test”. The program starts the steps one after the other, writes each into the log, shows the progress in the tile (“care
@@ -1047,6 +1102,60 @@ resistance; adjustable).</p>
 <div class="bild"><img src="bilder/en_verlauf_alterung.png" alt="History and ageing" style="width:80%"></div>
 <p class="bu">History and ageing of battery 1.</p>
 
+<h3 id="handeingabe">Entering a process by hand (devices without an interface)</h3>
+<p>Since 0.9.4. For chargers the program cannot read (ALC 9000, LiitoKala Lii-500, Vapcell S4 Plus, Powerex MH-C9000/PRO,
+XTAR VC8, Opus BT-C3100, ELV ALC 1000/1010/2000 Expert, ALM 7000/7002/7003, RIM 1000, PB 500 and others (complete list in <a href="../schnittstellen/schnittstellen.en.html#ohne-protokoll">Interfaces and drivers, 14.3</a>) – or any other device): battery list → select a battery → <i>By hand …</i>. Fields: battery,
+device (alphabetical, “other meter” at the top), slot (optional), program (neutral name followed by the name
+on the device, e.g. “Measure capacity (on the device: Grad.)”), start (may be “unknown”) and end, charged or discharged
+amount in mAh, end voltage and current (optional) and a remark.</p>
+<ul>
+<li>Below the program the window shows what the device displays at the end (according to its manual: charged or
+discharged amount). If this is not documented for a device, it says so – then assign it yourself.</li>
+<li><b>Only a discharge of a full battery counts as capacity.</b> Programs that charge fully first by themselves (measure
+capacity, cycles, break-in) fulfil this automatically; with “Discharge” tick <i>Battery was full before discharging</i>.
+Otherwise the process appears in the history but is not used for ageing, health and pairing.</li>
+<li>Implausible values (for example clearly more than the nominal capacity, Ah instead of mAh, voltage not matching the
+number of cells) are shown; saving needs a confirmation. Times in the future and an end before the start are refused.</li>
+<li>In the history the process carries the mark “by hand” and the device name; a log entry is written.</li>
+</ul>
+<p><span class="wo">Web page and app:</span> via the interface <code>/api/v1/hand/…</code>
+(<a href="../schnittstellen/schnittstellen.en.html#ep-hand">Interfaces, section 6.20</a>).</p>
+
+<h3 id="ri-hand">Internal resistance by hand (four-wire)</h3>
+<p>Since 0.9.4: battery list → select a battery → <i>Measure Ri …</i>. For readings taken with a four-wire meter, for
+example the Ri sockets of the ALC 8500/8500-2 or a separate Ri tester. Fields: meter, internal resistance in mΩ (one
+decimal), pulse current (optional), state of charge (full, half, empty, unknown), battery temperature (optional), remark.
+Any number of readings per battery is possible – ideally always at the same state of charge.</p>
+<p>Only devices whose description includes an Ri measurement can be chosen as the meter, plus “other meter”. The Dlyfull T5 (ELV ML10000) is therefore missing: according to tests its Ri reading is useless.</p>
+<ul>
+<li><b>Warning:</b> according to their manuals the Ri sockets of the ALC 8500/8500-2 (and the robbe and Voltcraft
+versions) and of the ALC 5000 have <b>no reverse-polarity protection</b> by design – a battery connected the wrong way
+round can destroy the device. The window shows this clearly in red as long as no protection is documented for the
+selected meter.</li>
+<li>Values entered by hand stay separate from the estimates from current steps: own series in the chart <i>History and
+ageing</i>, own reason in the ageing warning and the retirement suggestion, selectable source in pairing (<i>Ri: by hand
+(four-wire)</i>). A rise is only compared between readings at the same state of charge.</li>
+<li>The <i>Ri</i> field of the first check-in now also creates such a reading (remark “first check-in”); older check-ins
+with whole mΩ remain readable.</li>
+</ul>
+
+<h3 id="hand-web">Manual entry on the web interface</h3>
+<p>Since 0.9.4 also in the browser and on the phone: Batteries → choose a battery → card <i>By hand</i> (only with the
+right “edit batteries”; the role “Simple” does not see it). The fields are the same as in the program, the buttons are
+large enough for a finger, light and dark follow the system.</p>
+<ul>
+<li><i>Enter by hand</i>: first <i>Check and save</i> – the page only has the values checked at first. If there are notes
+(for example clearly more than the nominal capacity), they appear in a box; the entry is saved only after <i>Save
+anyway</i>, <i>Correct</i> goes back to the fields.</li>
+<li><i>Measure Ri</i>: internal resistance with one decimal. If no reverse-polarity protection of the Ri sockets is
+documented for the chosen meter, the warning stands out with a red frame above the fields. Below is the list of manual
+readings; <i>Delete</i> asks first.</li>
+<li><i>Device without control</i>: the pilot without control as in the program (<i>Set on the device: …</i>, own devices,
+<i>Process started on the device</i>). Open processes of the battery are listed on the card with <i>Enter result …</i>
+and <i>Discard</i> (with a question). On the <i>Charging pilot</i> page, after scanning, a button <i>Device without
+control: set on the device …</i> leads there as soon as own devices without interface are entered.</li>
+</ul>
+
 <h3 id="lebenslauf">Life cycle</h3>
 <p><i>Edit battery</i> → purchase date, dealer, price, place of use. The Health page shows age, use, purchase price per
 cycle, capacity and resistance history, electricity and cost.</p>
@@ -1077,10 +1186,14 @@ choice can be changed at any time.</li>
 <li><b>Kind:</b> <i>wrap-around label</i> (all round; width = circumference), <i>flag</i> (one strip, the ends stuck back to
 back) or flat <i>sticker</i> (for packs).</li>
 <li><b>Printer preset</b> and <b>printer / label</b>: for example “Dymo LabelWriter 320 (300 dpi)” – it chooses label and
-kind per form factor. <i>Available labels …</i>: tick which rolls and sheets you really have; then only these are offered.</li>
+kind per form factor. <i>Label settings …</i> (up to 0.9.3 “Available labels …”): tick which rolls and sheets you really
+have – then only these are offered –, plus the label choice and the rolls per printer (see below).</li>
 <li><b>Contents:</b> own number, name, nominal capacity, last measured capacity, purchase date, battery type, place of use; for flat-top batteries also a small “FT” in front of the capacity line (tick box <i>“FT” on labels of flat-top batteries</i>,
 on by default). The font is reduced automatically. If space is short, fields are dropped (place of use first, then date, name, type,
-capacity); the number always stays.</li>
+capacity); the number always stays. Since 0.9.4 the fields apply <b>per form factor</b> (button <i>Customise …</i>), and
+what does not fit is shown <b>grey</b> below the label in the preview or the tick box is grey, instead of being dropped
+silently. Tick box <i>Always print the battery number in plain text</i> (on by default): the number wins over all other
+fields; the code is shrunk for it and only left out if it would otherwise be unreadable.</li>
 <li><b>Code:</b> DataMatrix (default, short content “AW:&lt;number&gt;”) or QR code. Both are generated in the program
 without network. When scanning, the program recognises “AW:…”, “akkuwerkzeug://akku/…”, older IDs and the bare number.</li>
 <li><b>Output:</b> <i>Start at label</i> (A4 sheets only), quantity per battery, <i>Print outline</i>, <i>Fold lines
@@ -1100,11 +1213,72 @@ leave empty.</li>
 </table>
 <p>Thermal labels (Dymo, Brother QL) turn yellow with heat – for batteries in warm devices laminated tapes last longer.</p>
 
+<h3 id="etikettenwahl">Label choice, printers and rolls (from 0.9.4)</h3>
+<p><i>Label settings …</i> in the label dialog:</p>
+<ul>
+<li><b>Label choice:</b> <i>Everything on one label type</i> (by default with “the roll currently loaded” – the behaviour
+up to 0.9.3), <i>Two label types (small and large)</i> (each form factor gets the more similar of the two) or <i>Matching
+per form factor (table)</i>.</li>
+<li><b>Labels per form factor – Customise …:</b> a table with label, attachment (wrap-around, flag, flat), code yes/no and
+the fields of the chosen row (tick boxes, order by dragging or <i>Up</i>/<i>Down</i>). Next to it a real-size preview;
+fields that do not fit appear grey or in brackets. <i>Default</i> resets a row. By default small labels (Dymo 11353 and
+similar) carry only <b>code and number</b>: code on top (about 8 mm), the number below (about 4 mm); large labels as before
+with name and capacities. If you had set your own fields or QR code before, they stay as the default for all form
+factors.</li>
+<li><b>Printers and loaded rolls:</b> one row per printer set up, with <i>Roll 1</i> and <i>Roll 2 (twin)</i>. Several
+identical printers – for example one LabelWriter 320 for 11353 and one for 11352 – appear as rows of their own. Empty means:
+the default of the print queue (CUPS) counts as loaded.</li>
+</ul>
+<p>When <b>printing</b>, the print dialog offers <i>Automatic per label type</i> (as soon as a label choice or rolls are
+set): every label goes to the printer holding the matching roll; a mixed job is split per printer. If you choose a specific
+printer, everything is printed there. <i>Rolls …</i> changes the loaded rolls quickly from the print dialog.</p>
+<p>If no printer holds the matching roll, the program asks: <i>“Please load roll X into printer Y (probably loaded: Z)”</i>
+with</p>
+<ul>
+<li><b>Changed</b> – the roll is loaded now; the program remembers it and prints.</li>
+<li><b>Ignore</b> – print to fit the loaded roll (fields as for this label size).</li>
+<li><b>Cancel</b> – do not print these labels.</li>
+</ul>
+<p>If the loaded roll is unknown (nothing set, no queue default), the program does not ask. When printing <b>unattended</b>
+(service or Raspberry Pi, automatic print after the first check-in, older apps) there is no question: the label is printed
+to fit the loaded roll, and a <b>note</b> appears at the label queue of the charging pilot page (<i>Notes read</i> clears
+it).</p>
+<h3 id="etikettenhinweise">Label notes (since 0.9.4)</h3>
+<p>Everything there is to say or to ask while printing labels is in <b>one</b> list – wherever printing was started (on the
+computer, on the web page, with the app, unattended):</p>
+<ul>
+<li><b>Questions</b> “Please load roll X”: the print waits until someone chooses <i>Changed</i>, <i>Ignore</i> or
+<i>Cancel</i> – on the computer, on the web page or in the app. Then it continues or is dropped.</li>
+<li><b>Notes</b>: printed on the loaded roll (unattended printing), layout notes such as “does not quite go round” (only
+for prints outside the program – there the preview shows them). Identical open notes are merged (“2×”).</li>
+<li><b>Errors</b>: printing failed, printer not reachable or not set up, and 90 seconds after sending a look at CUPS: if
+the job is still waiting or the printer is stopped, the note says “printer reports …” or “possible paper jam, empty roll
+or printer off”.</li>
+</ul>
+<p>An entry stays until it is <i>acknowledged</i> or the question is answered; the list survives a restart. New questions
+and errors are also sent as notifications to phone and browser (kind warning or error).</p>
+<ul>
+<li><span class="wo">Program:</span> button <i>Labels: N open</i> on the right of the status bar (red for questions and
+errors; invisible without open notes) or <i>Batteries → Label notes …</i>. When a question or an error comes from outside,
+the list opens by itself. On the computer the program still asks right away; the answer is also listed (done).
+<i>Show done</i> adds the latest finished entries.</li>
+<li><span class="wo">Web page:</span> banner <i>Labels: N open – Show</i> at the top of every page, leading to the page
+<code>/etiketten</code> with large buttons (phone-friendly, also for the role “Simple”).</li>
+<li><span class="wo">App:</span> follows with the next version of the Android app (the interface is ready).</li>
+</ul>
+<p class="hinweis">Printers with two rolls (twin) are provided for but untested: which input slot the printer driver expects
+(e.g. <code>InputSlot=Left</code>) is still open.</p>
+
 <h3>On the web page and in the app</h3>
 <ul>
 <li>After <a href="#akkuneu">creating a battery</a>: “Print label?” with printer choice.</li>
 <li>Detail view → <i>Reprint label</i>.</li>
-<li>Charging pilot page: <i>Label queue</i> with <i>Print now</i> and <i>Empty</i>; app: <i>Collected labels</i>.</li>
+<li>Charging pilot page: <i>Label queue</i> with <i>Print now</i> and <i>Empty</i>; app: <i>Collected labels</i>. Since
+0.9.4 the notes from unattended printing are shown there too.</li>
+<li>Since 0.9.4 on the web page: printer choice with <i>Automatic per label type</i> and the loaded rolls; if the roll does
+not match, the same question as in the program (<i>Changed</i>, <i>Ignore</i>, <i>Cancel</i>). The label settings (label
+choice, rolls per printer, table per form factor) are on the setup page of the service under <i>Printer</i> (permission
+“settings”).</li>
 </ul>
 <p>Printing from there only works if a printer is set up at the program or service, printing via the interface is allowed and
 you have the permission “Print labels”. Otherwise the page or app tells you the reason.</p>
@@ -1333,7 +1507,7 @@ your own folder of data sheets, which the catalogue then links to.</li>
 <li><span class="wo">Program:</span> <i>Settings → Sprache / Language</i>: same as the system, Deutsch or English. Applies
 after restarting. In English, windows, buttons, menus, column headers and messages are translated; some selection lists and
 entered data stay German. Since 0.9.3 the charger menu and the status bar (“serial no.”) are English too, and temperatures
-use a decimal point.</li>
+use a decimal point. Since 0.9.4 the program and web page show numbers throughout with the decimal separator of the language (German comma, English point), plus “1 cell” or “4 cells”; measurement files, exports and interfaces keep the point.</li>
 <li><span class="wo">Web page:</span> <i>Settings/Account → Sprache / Language</i> (same as the browser, Deutsch, English),
 <i>Save</i>; or the <i>EN</i>/<i>DE</i> button at the top. With a user account the choice applies to the account, otherwise
 only to this browser.</li>
@@ -1591,7 +1765,7 @@ with the download source on the first page).</p>
 </table>
 
 <p style="margin-top:20pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug (Mathias' battery tool) · User manual ·
-version <span class="fassung">0.9.3.1</span> · December 2026. Free software under the GNU General Public License, version 2 or later. Grew out of
+version <span class="fassung">0.9.4</span> · December 2026. Free software under the GNU General Public License, version 2 or later. Grew out of
 pyALC7T by Joachim Siebold (after ALC7t by Frank Steinberg). Licence text: in the program <i>Help → Licence (GNU GPL) …</i>.</p>
 
 </body>

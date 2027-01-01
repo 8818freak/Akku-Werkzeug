@@ -156,45 +156,90 @@ entlade_c_max = 1                 # Blei 1 C ✔3 (Korrektur 1; FW-Historien 8x0
 vollfaktor_max = 150
 # ---------------------------------------------------------------------------------- Programme
 # code = Programmnummer im p/P-Rahmen; start = Code im A-Befehl (nur bei startcodes = true)
+# Mac-App 0.9.4: geraetename/beschreibung/beschreibung_en/endwert/quelle = reine Anzeige (herstellerneutrale
+# Programmnamen, programmnamen.py); nicht in der Treiber-Prüfsumme. endwert = was der am Ende angezeigte
+# Kapazitätswert bedeutet (geladen|entladen|keiner), nur mit Beleg in der Anleitung.
+# 0.9.4: display-only fields (neutral program names); not part of the checksum. endwert = meaning of the capacity
+# shown at the end (charged|discharged|none), only when documented in the manual.
 [[programme]]
 code = 1
 app = "laden"
 name = "Laden"
+geraetename = "Charge"
+beschreibung = "Lädt ohne Vorentladung auf die tatsächliche Kapazität, danach Erhaltungsladung."
+beschreibung_en = "Charges without pre-discharge to the actual capacity, then trickle charge."
+endwert = "geladen"
+quelle = "ALC 8500 Expert Bedienungsanleitung 04-06 (ELV), Kap. 12.4 und 15"
 start = 0
 [[programme]]
 code = 2
 app = "entladen"
 name = "Entladen"
+geraetename = "Discharge"
+beschreibung = "Entlädt bis zur Entladeschlußspannung; die entnommene Kapazität steht danach im Display."
+beschreibung_en = "Discharges down to the end-of-discharge voltage; the capacity taken out is then shown on the display."
+endwert = "entladen"
+quelle = "ALC 8500 Expert Bedienungsanleitung 04-06 (ELV), Kap. 12.4 und 15"
 start = 2
 [[programme]]
 code = 3
 app = "entladen_laden"
 name = "Entladen/Laden"
+geraetename = "Discharge/Charge"
+beschreibung = "Entlädt bis zur Entladeschlußspannung, lädt dann selbst mit dem eingestellten Strom, danach Erhaltungsladung."
+beschreibung_en = "Discharges down to the end-of-discharge voltage, then charges by itself with the set current, then trickle charge."
+endwert = "geladen"
+quelle = "ALC 8500 Expert Bedienungsanleitung 04-06 (ELV), Kap. 12.4 und 15"
 start = 4
 [[programme]]
 code = 4
 app = "test"
 name = "Test"
+geraetename = "Test"
+beschreibung = "Lädt voll, entlädt unter Nennbedingungen bis zur Entladeschlußspannung (Kapazitätsmessung) und lädt wieder. Das Display zeigt am Ende die eingeladene Menge, die entnommene erst nach Stopp und „Resume?“."
+beschreibung_en = "Charges fully, discharges under nominal conditions down to the end-of-discharge voltage (capacity measurement) and charges again. At the end the display shows the amount charged; the amount taken out only after stop and “Resume?”."
+endwert = "geladen"
+quelle = "ALC 8500 Expert Bedienungsanleitung 04-06 (ELV), Kap. 12.4 und 15"
 start = 6
 [[programme]]
 code = 5
 app = "wartung"
 name = "Wartung"
+geraetename = "Maintain"
+beschreibung = "Für gelagerte Akkus: lädt voll, hält mit Erhaltungsladung und entlädt NiCd/NiMH wöchentlich bis zur Entladeschlußspannung (Blei: 10 % der Nennkapazität) mit anschließender Ladung."
+beschreibung_en = "For stored batteries: charges fully, holds on trickle charge and discharges NiCd/NiMH weekly down to the end-of-discharge voltage (lead: 10 % of the rated capacity) followed by a charge."
+endwert = "geladen"
+quelle = "ALC 8500 Expert Bedienungsanleitung 04-06 (ELV), Kap. 12.4 und 15"
 start = 8
 [[programme]]
 code = 6
 app = "formieren"
 name = "Formieren"
+geraetename = "Forming"
+beschreibung = "Für neue Nickel-Akkus: mehrere Lade-Entlade-Zyklen, bis zur zweiten Ladung mit dem gewählten Formierstrom (C/10 bis C/2), danach mit den eingestellten Strömen, höchstens 1 C."
+beschreibung_en = "For new nickel batteries: several charge/discharge cycles, up to the second charge with the selected forming current (C/10 to C/2), then with the set currents, at most 1 C."
+endwert = "geladen"
+quelle = "ALC 8500 Expert Bedienungsanleitung 04-06 (ELV), Kap. 12.4 und 15"
 start = 10
 [[programme]]
 code = 7
 app = "zyklisch"
 name = "Zyklisch"
+geraetename = "Cycle"
+beschreibung = "Regenerieren: lädt und entlädt mit den eingestellten Strömen, bis die Kapazität nicht mehr steigt; die Entladekapazitäten des ersten, zweiten und letzten Zyklus sind am Gerät abrufbar."
+beschreibung_en = "Regenerate: charges and discharges with the set currents until the capacity no longer rises; the discharge capacities of the first, second and last cycle can be recalled on the device."
+endwert = "geladen"
+quelle = "ALC 8500 Expert Bedienungsanleitung 04-06 (ELV), Kap. 12.4 und 15"
 start = 12
 [[programme]]
 code = 8
 app = "auffrischen"
 name = "Auffrischen"
+geraetename = "Refresh"
+beschreibung = "Für schadhafte, tiefentladene oder überlagerte Akkus, auch mit Zellenschluß: entlädt, gibt starke Stromimpulse, dann drei Zyklen – der erste mit 0,1 C ohne −ΔU (Nennkapazität muß stimmen), die beiden folgenden mit 0,5 C."
+beschreibung_en = "For damaged, deeply discharged or over-stored batteries, also with a shorted cell: discharges, applies strong current pulses, then three cycles – the first at 0.1 C without −ΔV (the rated capacity must be right), the next two at 0.5 C."
+endwert = "geladen"
+quelle = "ALC 8500 Expert Bedienungsanleitung 04-06 (ELV), Kap. 12.4 und 15"
 start = 14
 
 # ---------------------------------------------------------------------------------- Sätze
@@ -436,6 +481,17 @@ lesen = "K1.p"
 # Nicht Teil der Treiber-Prüfsumme; das Programm spielt nie etwas ein.
 # 0.9.2: firmware versions of the 1st generation; not part of the driver checksum; the program never flashes.
 [firmware]
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): bekannte Stände laut Entwurf des Zwillings alc8500_namen_fw; an keinem
+# echten Gerät geprüft. / known versions according to the twin's draft; not checked on a real device.
+# abgedeckt nicht gesetzt: laut Entwurf je Version nicht belegt. Schreibweise uneinheitlich: Versionshistorie 1.02
+# bis 1.05, ELV-Downloadseite 1.2 bis 1.5. / abgedeckt not set (not documented per version).
+bekannt = [
+  { version = "1.02", quelle = "ELV-Versionshistorie ALC8x00, Stand 2009-05" },
+  { version = "1.03", quelle = "ELV-Versionshistorie ALC8x00, Stand 2009-05" },
+  { version = "1.04", neu = "Akkutemperatur beim ALC 8000 nicht mehr dem falschen Kanal zugeordnet; Kanalanzeige, Ladeenderkennung und Meßgenauigkeit verbessert", quelle = "ELV-Versionshistorie ALC8x00, Stand 2009-05" },
+  { version = "1.05", neu = "Entladestrom für Blei bis 1 C; Einschaltanzeige neutral, ohne „ELV“", quelle = "ELV-Versionshistorie ALC8x00, Stand 2009-05" },
+]
+geprueft = []
 neueste = "1.05"
 update_moeglich = true
 empfehlung = "Letzte Fassung der 1. Generation; ein Update auf Firmware 2.x ist laut ELV nicht möglich (Speicher zu klein, Bootloader fehlt)."
@@ -504,3 +560,175 @@ datum = "2005-04-16"
 quelle = "ELV-Versionshistorie ALC8x00; updateALC8x00_V1_5.enc (Dateidatum)"
 aenderungen = "Entladestrom für Bleiakkus bis 1 C einstellbar; Ausgabe der Versionsnummer neutral (ohne „ELV“)."
 aenderungen_en = "Discharge current for lead batteries adjustable up to 1 C; version number output neutral (without \"ELV\")."
+
+# ---------------------------------------------------------------------------------- Merkmale
+# Mac-App 0.9.4: Merkmalskatalog (src/pyalc7t/merkmale.py). Je Merkmal eine Zeile:
+#   name = { wert = "ja" | "nein" | "unbekannt", quelle = "Unterlage, Kapitel", seite = "12" }
+#   optional je Kanal: kanaele = { 3 = "nein" }. Fehlt ein Merkmal, gilt „unbekannt“ (Programm verfährt vorsichtig).
+#   Sicherheitsrelevantes „ja“ nur mit Quelle. Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4: feature catalogue. One line per feature; missing = "unknown" (cautious). Safety-relevant "ja" only with a
+#   source. Not part of the driver checksum.
+[merkmale]
+# Belegt 2026-12-30 (Mac-App 0.9.4, Durchsicht der Anleitungen). / documented 2026-12-30 (review of the manuals).
+# Die Anleitung nennt einen „Verpolungsschutz“: Endstufen-Sicherung spricht „in der Regel“ an und muß getauscht
+# werden, sonst Dauer-Alarmton. Kein Schutz, der den Kanal sicher heil läßt → vorsichtig „unbekannt“ (wirkt wie
+# „nein“, harte Warnung). Mit Quelle eingetragen, damit die Fundstelle sichtbar ist.
+# The manual names a "reverse-polarity protection": the output-stage fuse "usually" blows and must be replaced,
+# otherwise a continuous alarm. Not a protection that reliably keeps the channel intact → cautious "unknown".
+# ELV-FAQ ALC 8000/8500 „Verpolungsschutz“: Sicherung löst je nach Akku unterschiedlich schnell aus, „im
+# ungünstigsten Fall … daß der Shunt Widerstand zerstört wird“ – Widerspruch zu „Schutz“ → vorsichtiger Wert.
+# ELV FAQ: the fuse may blow late, "in the worst case the shunt resistor is destroyed" → cautious value.
+# Ri-Messung (eigene Meßleitungen, kein Ladekanal): „Systembedingt ist bei der Akku-Ri-Messfunktion kein
+# Verpolungsschutz möglich“ – gilt unabhängig davon immer. / Ri measurement (own leads): never protected.
+verpolschutz = { wert = "unbekannt", quelle = "ALC 8500 Expert Bedienungsanleitung 04-06 ELV-Original.pdf, Abschn. 18.1; ELV-FAQ ALC 8000 und 8500 Expert (Stand 2015-06-30)", seite = "27 (Ri-Messung: 11); FAQ 11" }
+# Mac-App 0.9.4 (Handeingabe): Anbindung an das Programm – dieser Treiber liest und steuert das Gerät.
+# 0.9.4 (manual entry): connection to the program – this driver reads and controls the device.
+pc_schnittstelle = "ja"
+anbindung = "steuern"
+# Mac-App 0.9.4: Ri-Meßbuchsen (Vierleiter, eigene Meßleitungen): „Systembedingt ist bei der Akku-Ri-Messfunktion kein
+# Verpolungsschutz möglich“ – falscher Anschluß kann das Gerät zerstören. / Ri sockets: never protected.
+verpolschutz_ri = { wert = "nein", quelle = "ALC 8500 Expert Bedienungsanleitung 04-06 ELV-Original.pdf, Ri-Messung", seite = "11" }
+
+# =============================================================================================
+# Mac-App 0.9.4: Gerätefunktionen [[funktionen]] (funktionen.py) – Entwurf des Zwillings aus der Anleitung,
+# nicht am Gerät geprüft; Seiten = PDF-Seiten. Zählt nicht zur Prüfsumme. nur_am_geraet = true: geht nur am
+# Gerät, der Lotse bietet dafür nur die Handeingabe an.
+# 0.9.4: device functions – draft from the manual, not checked on the device; not part of the checksum.
+# nur_am_geraet = true: on the device only, the pilot offers manual entry only.
+# Quelle: Bedienungsanleitung ALC 8500 Expert 2004-06 (ELV-Original)
+# =============================================================================================
+[[funktionen]]
+schluessel = "ri_messen"
+geraetename = "B. Resist."
+nur_am_geraet = true   # Schnittstellenbefehl dafür in keiner Unterlage gefunden
+# Eigene Meßbuchsen mit Vierleiter-Meßleitungen, kein Ladekanal. KEIN Verpolungsschutz (siehe Quelle).
+# own four-wire sockets, not a charging channel; NO reverse-polarity protection (see source)
+# Zuerst Spannung unbelastet, belastet und Impulsstrom; je Start 10 Meßwerte im Abstand von 5 s.
+# first open-circuit and loaded voltage and pulse current; 10 readings 5 s apart per start
+parameter = { impulsstrom = { art = "strom", min = 1.0, max = 10.0, raster = 0.5, einheit = "A" } }
+ergebnisse = ["mohm", "spannung_unbelastet", "spannung_belastet", "impulsstrom"]
+quelle = "Bedienungsanleitung ALC 8500 Expert 2004-06 (ELV-Original), S. 21–22; Verpolung S. 11"
+tasten = [
+  { taste = "ok_menu", anzahl = 1, anzeige = "Main-Menu" },
+  { taste = "drehgeber", anzeige = "B. Resist." },
+  { taste = "ok_menu", anzahl = 1, anzeige = "Vorgabe Impulsstrom" },
+  { taste = "drehgeber", anzeige = "gewünschter Strom" },
+  { taste = "ok_menu", anzahl = 2, anzeige = "Ri-Hauptfenster, dann Start der Messung" },
+]
+
+[[funktionen]]
+schluessel = "formieren"
+geraetename = "Forming"
+parameter = { formierstrom = { art = "auswahl", werte = ["C/10", "C/5", "C/3", "C/2"] }, zyklen_max = { art = "anzahl", min = 2, max = 20, raster = 1 } }
+quelle = "Bedienungsanleitung ALC 8500 Expert 2004-06 (ELV-Original), S. 20, 25"
+
+[[funktionen]]
+schluessel = "zyklisch"
+geraetename = "Cycle"
+parameter = { zyklen_max = { art = "anzahl", min = 2, max = 20, raster = 1 } }
+quelle = "Bedienungsanleitung ALC 8500 Expert 2004-06 (ELV-Original), S. 20, 24–25"
+
+[[funktionen]]
+schluessel = "kapazitaet_anzeigen"
+geraetename = "Resume?"
+# Entnommene Kapazität nach „Test“ usw.: das Hauptfenster zeigt am Ende die GELADENE Menge.
+# discharged capacity after “Test” etc.: at the end the main window shows the CHARGED amount
+# Bei „Cycle“ und „Forming“: erster, zweiter und letzter Zyklus, Wechsel mit dem Drehimpulsgeber.
+# with “Cycle” and “Forming”: first, second and last cycle, switch with the rotary encoder
+endwert = "entladen"
+ergebnisse = ["mah"]
+quelle = "Bedienungsanleitung ALC 8500 Expert 2004-06 (ELV-Original), S. 26"
+
+[[funktionen]]
+schluessel = "aktivator"
+geraetename = "Bleiakku-Aktivator"
+# Impulse während der Erhaltungsladung, bis 15 V Akkuspannung. Über die Schnittstelle zuschaltbar (Zusatz-Bit im Treiber).
+# pulses during trickle charge, up to 15 V battery voltage; can be switched on via the interface (extra bit)
+chemien = ["blei"]
+kanaele = [2]
+quelle = "Bedienungsanleitung ALC 8500 Expert 2004-06 (ELV-Original), S. 12"
+
+# ---------------------------------------------------------------------------------- Frontplatte und Anzeige
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings alc8500_frontplatte (Stand 2026-12-31, Format Nr.
+# 169). Nicht Teil der Treiber-Prüfsumme. Hinweise des Entwurfs:
+# ELV ALC 8500 Expert (1. Generation): Frontplatte, Leuchten, Buchsen und Anzeigefelder. Format nach Mac Nr. 169.
+# Maße aus dem Frontfoto, auf 315 mm Breite bezogen; Genauigkeit einige mm. Höhe und Tiefe sind in der Anleitung
+# vertauscht.
+# Diese Ausführung hat links oben nur die Leuchte „Activator“ und KEINE Kanalleuchten. Heftfotos von 2005 zeigen auch
+# ein „ALC 8500 Expert“ mit Kanalleuchten und „Power“; dafür die Zeichnung des ALC 8500-2 nehmen.
+# Zahlenfelder am Foto geprüft. Marken vom ALC 8500-2 übertragen (gleicher Aufbau); am Foto bestätigt nur „Discharge“,
+# „Charge“ und der Pfeil in den Akku.
+# 0.9.4 (device drafts round 2): twin's draft of the front panel and display fields; not part of the driver checksum.
+[frontplatte]
+quelle = "eigene Nachzeichnung nach dem Frontfoto der Bedienungsanleitung 04-06; Gehäusemaße: ebenda"
+lizenz = "CC0"
+gehaeuse = { breite = 315, hoehe = 109 }
+display = { pos = [60.4, 28.8, 59.8, 36.9] }
+tasten = [
+  { kennung = "netz", aufdruck = "Ein/Aus-Zeichen", form = "kreis", pos = [43.1, 75.5, 8.1, 8.1] },
+  { kennung = "pfeil_links", aufdruck = "←", form = "kreis", pos = [67.5, 75.5, 8.1, 8.1] },
+  { kennung = "pfeil_rechts", aufdruck = "→", form = "kreis", pos = [105.3, 75.5, 8.1, 8.1] },
+  { kennung = "ok_menu", aufdruck = "OK/Menu", form = "kreis", pos = [140.0, 75.5, 8.1, 8.1] },
+  { kennung = "drehgeber", aufdruck = "↑ ↓", form = "kreis", pos = [129.8, 35.0, 28.5, 28.5] },
+]
+leuchten = [
+  { kennung = "aktivator", aufdruck = "Activator", farbe = "rot", form = "kreis", pos = [46.5, 23.2, 5.0, 5.0] },
+]
+buchsen = [
+  { kennung = "kanal_1_plus", kanal = 1, pol = "plus", farbe = "rot", form = "kreis", pos = [177.2, 52.0, 9.9, 9.9] },
+  { kennung = "kanal_1_minus", kanal = 1, pol = "minus", farbe = "schwarz", form = "kreis", pos = [177.2, 71.5, 9.9, 9.9] },
+  { kennung = "kanal_2_plus", kanal = 2, pol = "plus", farbe = "rot", form = "kreis", pos = [205.0, 52.0, 9.9, 9.9] },
+  { kennung = "kanal_2_minus", kanal = 2, pol = "minus", farbe = "schwarz", form = "kreis", pos = [205.0, 71.5, 9.9, 9.9] },
+  { kennung = "kanal_3_plus", kanal = 3, pol = "plus", farbe = "rot", form = "kreis", pos = [232.9, 52.0, 9.9, 9.9] },
+  { kennung = "kanal_3_minus", kanal = 3, pol = "minus", farbe = "schwarz", form = "kreis", pos = [232.9, 71.5, 9.9, 9.9] },
+  { kennung = "kanal_4_plus", kanal = 4, pol = "plus", farbe = "rot", form = "kreis", pos = [260.8, 52.0, 9.9, 9.9] },
+  { kennung = "kanal_4_minus", kanal = 4, pol = "minus", farbe = "schwarz", form = "kreis", pos = [260.8, 71.5, 9.9, 9.9] },
+]
+
+[anzeige]
+art = "segment_und_punktraster"
+blasse_segmente = true
+quelle = "Frontfoto Bedienungsanleitung 04-06; Bedeutungen: Displaybeschreibung 2026-12-29"
+felder = [
+  { kennung = "spannung", bedeutung = "spannung", schrift = "7segment", stellen = 4, einheiten = ["V"], pos = [0.083, 0.067, 0.244, 0.194], einheit_pos = [0.328, 0.186, 0.026, 0.068] },
+  { kennung = "strom", bedeutung = "strom", schrift = "7segment", stellen = 4, einheiten = ["mA", "A"], pos = [0.083, 0.317, 0.236, 0.189], einheit_pos = [0.324, 0.435, 0.067, 0.071] },
+  { kennung = "kapazitaet", bedeutung = "kapazitaet", schrift = "7segment", stellen = 4, einheiten = ["mAh", "Ah"], pos = [0.445, 0.314, 0.246, 0.193], einheit_pos = [0.69, 0.435, 0.086, 0.071] },
+  { kennung = "kanal", bedeutung = "kanal", schrift = "7segment", stellen = 1, pos = [0.724, 0.067, 0.069, 0.128] },
+  { kennung = "punktraster", bedeutung = "text", schrift = "punktraster", pos = [0.03, 0.52, 0.95, 0.47] },
+]
+marken = [
+  { kennung = "m_discharge", aufdruck = "Discharge", bedeutung = "programm", wert = "entladen", pos = [0.389, 0.02, 0.184, 0.058] },
+  { kennung = "m_test", aufdruck = "Test", bedeutung = "programm", wert = "test", pos = [0.603, 0.02, 0.092, 0.058] },
+  { kennung = "m_charge", aufdruck = "Charge", bedeutung = "programm", wert = "laden", pos = [0.388, 0.081, 0.141, 0.069] },
+  { kennung = "m_forming", aufdruck = "Forming", bedeutung = "programm", wert = "formieren", pos = [0.539, 0.086, 0.156, 0.065] },
+  { kennung = "m_refresh", aufdruck = "Refresh", bedeutung = "programm", wert = "auffrischen", pos = [0.389, 0.159, 0.141, 0.063] },
+  { kennung = "m_maintain", aufdruck = "Maintain", bedeutung = "programm", wert = "lagern", pos = [0.538, 0.159, 0.158, 0.063] },
+  { kennung = "m_cycle", aufdruck = "Cycle", bedeutung = "programm", wert = "zyklisch", pos = [0.389, 0.226, 0.108, 0.066] },
+  { kennung = "m_activator", aufdruck = "Activator", bedeutung = "zusatz", wert = "aktivator", pos = [0.524, 0.226, 0.172, 0.066] },
+  { kennung = "m_nc", aufdruck = "NC", bedeutung = "akkutyp", wert = "nicd", pos = [0.9, 0.119, 0.081, 0.052] },
+  { kennung = "m_nimh", aufdruck = "NiMH", bedeutung = "akkutyp", wert = "nimh", pos = [0.9, 0.176, 0.082, 0.058] },
+  { kennung = "m_pb", aufdruck = "Pb", bedeutung = "akkutyp", wert = "blei", pos = [0.9, 0.238, 0.081, 0.052] },
+  { kennung = "m_ram", aufdruck = "RAM", bedeutung = "akkutyp", wert = "ram", pos = [0.9, 0.295, 0.081, 0.052] },
+  { kennung = "m_liion", aufdruck = "Li-Ion", bedeutung = "akkutyp", wert = "liion", pos = [0.9, 0.352, 0.081, 0.055] },
+  { kennung = "m_pfeil_laden", aufdruck = "Pfeil in den Akku", bedeutung = "richtung", wert = "laden", pos = [0.774, 0.181, 0.116, 0.107] },
+  { kennung = "m_pfeil_entladen", aufdruck = "Pfeil aus dem Akku", bedeutung = "richtung", wert = "entladen", pos = [0.774, 0.282, 0.116, 0.104] },
+]
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen, Bezugsquellen
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings alc8500_namen_fw (Stand 2026-12-31). Bezugsquellen am
+# 31.12.2026 vom Zwilling ganz geladen und geprüft (PDF geöffnet, ZIP fehlerfrei, Inhalt gegen den Titel; dateityp).
+# Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4 (device drafts round 2): twin's draft of sales names and sources (fully downloaded and checked on
+# 2026-12-31). Not part of the driver checksum.
+[[vertriebsnamen]]
+name = "ALC 8500 Expert"
+hersteller = "ELV"
+quelle = "Bedienungsanleitung 04-06"
+
+[[bezugsquellen]]
+titel = "ELV: ChargeProfessional 2005 v1.71 mit Firmware 1.5"
+titel_en = "ELV: ChargeProfessional 2005 v1.71 with firmware 1.5"
+url = "https://media.elv.com/file/alc8000_plus_software_v1_71.zip"
+art = "software"
+dateityp = "zip"
+geprueft = "2026-12-31"

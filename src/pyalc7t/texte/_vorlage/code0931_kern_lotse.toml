@@ -148,7 +148,7 @@ gesundheit_prozent = "Health: <b style='color:%s'>%d %%</b> (%s of %s Ah%s)"
 gesundheit_bewertung = "Health: <b style='color:%s'>%s</b> – details under Batteries → Health"
 # DE: Gesundheit: noch nicht gemessen (Entladen oder Test)
 gesundheit_nicht_gemessen = "Health: not measured yet (discharge or test)"
-# DE: ⚠ Programm im Gerät ist jetzt %s – Ihre Auswahl „%s“ wurde nicht übernommen. Bitte neu wählen.
+# DE: ⚠ Programm im Gerät ist jetzt %s – die Auswahl „%s“ wurde nicht übernommen. Bitte neu wählen.
 programm_geaendert = "⚠ The program in the device is now %s – your choice “%s” was not applied. Please choose again."
 # DE: ⏱ Programm dauert %s
 programm_dauert = "⏱ Program takes %s"

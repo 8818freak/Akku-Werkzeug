@@ -343,6 +343,20 @@ class cls_alc7t(QtCore.QObject):
       except Exception as e:
          import sys
          print(T.t("c_pyalc7tmain.schnittstellen_fehlt") % e, file=sys.stderr)
+      # Mac-App 0.9.4: auf dem Raspberry Pi Stromversorgung in der Statuszeile und USB-Laufwerke sicher auswerfen
+      # 0.9.4: on the Raspberry Pi power supply in the status bar and safely ejecting USB drives
+      try:
+         from . import pi_dialog
+         pi_dialog.einrichten(self)
+      except Exception:
+         _logging.getLogger(__name__).warning("pi_dialog", exc_info=True)
+      # Mac-App 0.9.4 (Schritt 7): Etiketten-Hinweise in der Statuszeile und im Akkus-Menü (auch Druck von außen)
+      # 0.9.4 (step 7): label notes in the status bar and the batteries menu (also prints from outside)
+      try:
+         from . import etiketten_hinweise_dialog
+         etiketten_hinweise_dialog.einrichten(self, self.menuAkkus)
+      except Exception:
+         _logging.getLogger(__name__).warning("etiketten_hinweise_dialog", exc_info=True)
       # Mac-App: Qt verschiebt sonst Menüpunkte nach Textähnlichkeit ins App-Menü
       # (z. B. „Beenden“ eines Kanals als App-Beenden) – nur die drei gewollten behalten ihre Rolle
       gewollt= (self.ui.actionExit, self.ui.actionConfig, self.ui.actionAbout)

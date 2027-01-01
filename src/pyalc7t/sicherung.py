@@ -744,6 +744,20 @@ def ergaenzen(info, kurven=True):
                       (nr, e["zeit"], e["kanal"], e["art"], e["text"],
                        (e["geraet"] if "geraet" in e.keys() else 1) or 1))
             da.add((nr, e["zeit"], e["text"])); ber["logbuch_neu"] += 1
+         # Mac-App 0.9.4: Innenwiderstand von Hand: doppelt = gleiche Nummer + Zeit + Wert (Tabelle fehlt in älteren
+         # Sicherungen) / manual internal resistance: duplicate = same number + time + value (missing in older backups)
+         if q.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ri_messungen'").fetchone():
+            rsp = [r[1] for r in c.execute("PRAGMA table_info(ri_messungen)") if r[1] != "id"]
+            da = {(r["nummer"], r["zeit"], r["mohm"]) for r in c.execute("SELECT nummer, zeit, mohm FROM ri_messungen")}
+            for e in q.execute("SELECT * FROM ri_messungen ORDER BY id"):
+               nr = nmap.get(e["nummer"])
+               if nr is None or (nr, e["zeit"], e["mohm"]) in da:
+                  continue
+               werte = {x: e[x] for x in rsp if x in e.keys()}
+               werte["nummer"] = nr
+               c.execute("INSERT INTO ri_messungen(%s) VALUES(%s)" % (",".join(werte), ",".join("?" * len(werte))),
+                         list(werte.values()))
+               da.add((nr, e["zeit"], e["mohm"]))
          # LSD-Prüfungen: doppelt = gleiche Nummer + Start; keine zweite aktive je Akku
          # EN: LSD tests: duplicate = same number + start; never a second active test per battery
          lsp = [r[1] for r in c.execute("PRAGMA table_info(lsd_pruefung)") if r[1] != "id"]

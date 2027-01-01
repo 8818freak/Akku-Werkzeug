@@ -213,6 +213,8 @@ def lauf(liste, json_pfad=None, sichern_an=False, fortsetzen=False, pause=1.5, b
          reihe.append(u)
 
    def ausgeben():
+      """Ergebnisliste je Fundstelle bilden und ins JSON schreiben; liefert die Liste.
+      builds the result list per occurrence and writes it to the JSON; returns the list."""
       erg = []
       for datei, feld, u in liste:
          if u in je_url:

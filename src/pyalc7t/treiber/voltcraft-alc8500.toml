@@ -72,3 +72,184 @@ archiv = "https://web.archive.org/web/20261226215828id_/https://asset.conrad.com
 quelle_art = "archiv"
 erreichbar = true
 geprueft = "2026-12-26"
+
+# ---------------------------------------------------------------------------------- Merkmale
+# Mac-App 0.9.4: Merkmalskatalog (src/pyalc7t/merkmale.py). Je Merkmal eine Zeile:
+#   name = { wert = "ja" | "nein" | "unbekannt", quelle = "Unterlage, Kapitel", seite = "12" }
+#   optional je Kanal: kanaele = { 3 = "nein" }. Fehlt ein Merkmal, gilt „unbekannt“ (Programm verfährt vorsichtig).
+#   Sicherheitsrelevantes „ja“ nur mit Quelle. Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4: feature catalogue. One line per feature; missing = "unknown" (cautious). Safety-relevant "ja" only with a
+#   source. Not part of the driver checksum.
+# Erbt alle Merkmale von „alc8500-2“ (basiert_auf); hier nur Abweichungen eintragen.
+# inherits all features from the base driver; enter differences only.
+[merkmale]
+# Belegt 2026-12-30 (Mac-App 0.9.4, Durchsicht der Anleitungen). / documented 2026-12-30 (review of the manuals).
+# Conrad-Anleitung: gleicher Wortlaut wie ELV (Sicherung „in der Regel“, Dauer-Alarm; Ri-Messung ohne Schutz).
+# Conrad manual: same wording as ELV.
+verpolschutz = { wert = "unbekannt", quelle = "Voltcraft ALC-8500 Expert Bedienungsanleitung 2019-03.pdf, Kap. „Verpolungsschutz“", seite = "58 (Ri-Messung: 24)" }
+# Mac-App 0.9.4: Ri-Meßbuchsen (Vierleiter, eigene Meßleitungen): „Systembedingt ist bei der Akku-Ri-Messfunktion kein
+# Verpolungsschutz möglich“ – falscher Anschluß kann das Gerät zerstören. / Ri sockets: never protected.
+verpolschutz_ri = { wert = "nein", quelle = "Voltcraft ALC-8500 Expert Bedienungsanleitung 2019-03.pdf, Ri-Messung", seite = "24" }
+
+# =============================================================================================
+# Mac-App 0.9.4: Gerätefunktionen [[funktionen]] (funktionen.py) – Entwurf des Zwillings aus der Anleitung,
+# nicht am Gerät geprüft; Seiten = PDF-Seiten. Zählt nicht zur Prüfsumme. nur_am_geraet = true: geht nur am
+# Gerät, der Lotse bietet dafür nur die Handeingabe an.
+# 0.9.4: device functions – draft from the manual, not checked on the device; not part of the checksum.
+# nur_am_geraet = true: on the device only, the pilot offers manual entry only.
+# Quelle: Bedienungsanleitung Voltcraft ALC-8500 Expert 2019-03 (Conrad 200850)
+# =============================================================================================
+# ACHTUNG: gilt für Firmware 2.08. Das Gerät von Mathias hat laut Anzeige FW 2.07, dort fehlt „lagern“ also vermutlich.
+# Lagerspannungen: Bereiche aus der ELV-Anleitung 2019-02 übernommen, Conrad-Tabelle dafür nicht einzeln verglichen.
+# „Forming“ NiCd steht auf S. 46 als „2–2“, Druckfehler; Bereich nach ELV-Anleitung.
+
+[[funktionen]]
+schluessel = "ri_messen"
+geraetename = "B. Resist."
+nur_am_geraet = true   # Schnittstellenbefehl dafür in keiner Unterlage gefunden
+# Eigene Meßbuchsen mit Vierleiter-Meßleitungen, kein Ladekanal. KEIN Verpolungsschutz (siehe Quelle).
+# own four-wire sockets, not a charging channel; NO reverse-polarity protection (see source)
+# Zuerst Spannung unbelastet, belastet und Impulsstrom; je Start 10 Meßwerte im Abstand von 5 s.
+# first open-circuit and loaded voltage and pulse current; 10 readings 5 s apart per start
+parameter = { impulsstrom = { art = "strom", min = 1.0, max = 10.0, raster = 0.5, einheit = "A" } }
+ergebnisse = ["mohm", "spannung_unbelastet", "spannung_belastet", "impulsstrom"]
+quelle = "Bedienungsanleitung Voltcraft ALC-8500 Expert 2019-03 (Conrad 200850), S. 40–41; Verpolung S. 24"
+tasten = [
+  { taste = "ok_menu", anzahl = 1, anzeige = "Main-Menu" },
+  { taste = "drehgeber", anzeige = "B. Resist." },
+  { taste = "ok_menu", anzahl = 1, anzeige = "Vorgabe Impulsstrom" },
+  { taste = "drehgeber", anzeige = "gewünschter Strom" },
+  { taste = "ok_menu", anzahl = 2, anzeige = "Ri-Hauptfenster, dann Start der Messung" },
+]
+
+[[funktionen]]
+schluessel = "lagern"
+geraetename = "Maintain"
+# Mac-App 0.9.4 (nach der Testfassung): NICHT nur_am_geraet – wie beim ALC 8500-2 (Programm 5 über p/P und A startbar;
+# ChargeProfessional 3.0 erlaubt Wartung für alle Akkutypen). Nur das Einstellen der Lagerspannung geht offiziell nur am
+# Gerät (lagerspannung_einstellen). Gilt nur ab Firmware 2.08; ein Gerät mit 2.07 kennt Maintain vermutlich nicht.
+# 0.9.4 (after the test build): NOT nur_am_geraet – as on the ALC 8500-2. Only setting the storage voltage is officially
+# device only. Firmware 2.08 or later only; a unit with 2.07 probably lacks Maintain.
+# Erst ab Firmware 2.08. Lädt oder entlädt bis zur eingestellten Zellenspannung.
+# firmware 2.08 or later only; charges or discharges to the set cell voltage
+chemien = ["liion", "lipo", "li435", "lifepo4", "nizn"]
+endwert = "keiner"
+ab_firmware = "2.08"
+quelle = "Bedienungsanleitung Voltcraft ALC-8500 Expert 2019-03 (Conrad 200850), S. 38–39; Bereiche: ELV 2019-02 S. 28–29"
+
+[funktionen.parameter]
+lagerspannung_liion = { art = "spannung", min = 3.10, max = 4.05, raster = 0.01, einheit = "V" }
+lagerspannung_lipo = { art = "spannung", min = 3.20, max = 4.15, raster = 0.01, einheit = "V" }
+lagerspannung_li435 = { art = "spannung", min = 3.20, max = 4.25, raster = 0.01, einheit = "V" }
+lagerspannung_lifepo4 = { art = "spannung", min = 3.00, max = 3.65, raster = 0.01, einheit = "V" }
+lagerspannung_nizn = { art = "spannung", min = 1.60, max = 1.80, raster = 0.01, einheit = "V" }
+
+[[funktionen]]
+schluessel = "formieren"
+geraetename = "Forming"
+parameter = { formierstrom = { art = "auswahl", werte = ["C/10", "C/5", "C/3", "C/2"] }, zyklen_max = { art = "anzahl", min = 2, max = 20, raster = 1 } }
+quelle = "Bedienungsanleitung Voltcraft ALC-8500 Expert 2019-03 (Conrad 200850), S. 37, 46"
+
+[[funktionen]]
+schluessel = "zyklisch"
+geraetename = "Cycle"
+parameter = { zyklen_max = { art = "anzahl", min = 2, max = 20, raster = 1 } }
+quelle = "Bedienungsanleitung Voltcraft ALC-8500 Expert 2019-03 (Conrad 200850), S. 37, 46"
+
+[[funktionen]]
+schluessel = "kapazitaet_anzeigen"
+geraetename = "Resume?"
+# Mac-App 0.9.4 (nach der Testfassung): nur am Gerät wie beim ALC 8500-2 (gleiches Protokoll; für die „Resume?“-Werte
+# ist kein Protokollbefehl bekannt). / device only as on the ALC 8500-2 (same protocol; no command known).
+nur_am_geraet = true
+# Entnommene Kapazität nach „Test“ usw.: das Hauptfenster zeigt am Ende die GELADENE Menge.
+# discharged capacity after “Test” etc.: at the end the main window shows the CHARGED amount
+# Bei „Cycle“ und „Forming“: erster, zweiter und letzter Zyklus, Wechsel mit dem Drehimpulsgeber.
+# with “Cycle” and “Forming”: first, second and last cycle, switch with the rotary encoder
+endwert = "entladen"
+ergebnisse = ["mah"]
+quelle = "Bedienungsanleitung Voltcraft ALC-8500 Expert 2019-03 (Conrad 200850), S. 48"
+
+[[funktionen]]
+schluessel = "aktivator"
+geraetename = "Bleiakku-Aktivator"
+# Impulse während der Erhaltungsladung, bis 15 V Akkuspannung. Über die Schnittstelle zuschaltbar (Zusatz-Bit im Treiber).
+# pulses during trickle charge, up to 15 V battery voltage; can be switched on via the interface (extra bit)
+chemien = ["blei"]
+kanaele = [2]
+quelle = "Bedienungsanleitung Voltcraft ALC-8500 Expert 2019-03 (Conrad 200850), S. 25"
+
+[[funktionen]]
+schluessel = "lagerspannung_einstellen"
+geraetename = "Maintain"
+ab_firmware = "2.08"
+# Mac-App 0.9.4: offiziell nur am Gerät; per Z laut ELV-Anleitung Kap. 22.8.3 vermutlich möglich, ungetestet → gesperrt.
+# 0.9.4: officially device only; via Z probably possible (ELV manual ch. 22.8.3), untested → blocked.
+nur_am_geraet = true
+chemien = ["liion", "lipo", "li435", "lifepo4", "nizn"]
+quelle = "Bedienungsanleitung ALC 8500-2 Expert 2019-02 (6. Ausgabe), Kap. 16 und 22.8.3"
+
+# Mac-App 0.9.4 (Runde 2, Zwilling Nr. 238 Punkt 5): Abgleich als Geräteeinstellung wie beim ALC 8500-2 (nicht für den
+# Lotsen; [[funktionen]] des Kinds ersetzen die Liste der Basis, daher hier wiederholt).
+# 0.9.4 (round 2): calibration as a device setting like on the ALC 8500-2 (never for the pilot; repeated here because
+# the child's [[funktionen]] replace the base's list).
+[[funktionen]]
+schluessel = "abgleich"
+geraetename = "Kalibrierung"
+nur_am_geraet = true
+quelle = "ALC 8xxx Geräteabgleich (ELV); gleiche Hardware wie ALC 8500-2 Expert"
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen, Bezugsquellen
+# Mac-App 0.9.4 (nach der Testfassung): Entwurf des Zwillings voltcraft-alc8500_namen_fw (Stand 2026-12-31). Auf der
+# Front steht nur „ALC 8500“; ob es die Ausführung -2 ist, zeigen Typenschild und Einschaltanzeige. Länderfassungen der
+# Anleitung: DE, EN, FR, CS, HU, PL, SL; Rapid Online führt das Gerät als 560006 (bytegleiche englische Anleitung).
+# Firmware (bekannt/abgedeckt/geprüft), Frontplatte und Anzeige: von alc8500-2 geerbt (gleiche Hardware; Gehäuse
+# gleich laut Benutzer). Bezugsquellen: Conrad-Downloads, neu geprüft am 31.12.2026 (ersetzt die Liste vom 26.12.2026).
+# 0.9.4 (after the test build): twin's draft. Firmware, front panel and display inherited from alc8500-2 (same
+# hardware). Sources: Conrad downloads, rechecked on 2026-12-31 (replaces the list of 2026-12-26).
+[[vertriebsnamen]]
+name = "Voltcraft ALC 8500 Expert"
+hersteller = "Voltcraft (Conrad)"
+bestellnr = "512285"
+quelle = "Voltcraft-Anleitung 2007-05"
+
+[[vertriebsnamen]]
+name = "Voltcraft ALC 8500 Expert"
+hersteller = "Voltcraft (Conrad)"
+bestellnr = "200850"
+quelle = "Voltcraft-Anleitung 2019-03"
+
+# Mac-App 0.9.4 (Runde 2): ersetzt die Liste vom 26.12.2026 (deren Prüfung ist nicht mehr belegbar); der Zwilling hat
+# jede Datei am 31.12.2026 ganz geladen und den Inhalt geprüft.
+# 0.9.4 (round 2): replaces the list of 2026-12-26.
+[[bezugsquellen]]
+titel = "Conrad: Bedienungsanleitung 2019-03 (200850)"
+titel_en = "Conrad: operating instructions 2019-03 (200850)"
+url = "https://asset.conrad.com/media10/add/160267/c1/-/de/000200850ML02/"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+
+[[bezugsquellen]]
+titel = "Conrad: Bedienungsanleitung 2007-05 (512285)"
+titel_en = "Conrad: operating instructions 2007-05 (512285)"
+url = "https://asset.conrad.com/media10/add/160267/c1/-/de/000512285ML02/"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+
+[[bezugsquellen]]
+titel = "Conrad: Bedienungsanleitung englisch"
+titel_en = "Conrad: operating instructions in English"
+url = "https://asset.conrad.com/media10/add/160267/c1/-/en/000200850ML03/"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+
+[[bezugsquellen]]
+titel = "Conrad: Firmware 2.08 und ChargeProfessional 3.0"
+titel_en = "Conrad: firmware 2.08 and ChargeProfessional 3.0"
+url = "https://asset.conrad.com/media10/add/160267/c1/-/de/000200850DL01/"
+art = "software"
+dateityp = "zip"
+geprueft = "2026-12-31"

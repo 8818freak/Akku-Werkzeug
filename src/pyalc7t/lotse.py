@@ -473,6 +473,16 @@ def programm_fuer(zweck, a, co, schritt=0):
    except Exception:
       _plog.warning("programm_fuer: erlaubte Programme leer", exc_info=True)
       erlaubt = set()
+   # Mac-App 0.9.4: an einem steuerbaren Gerät nie ein Programm mit nur_am_geraet = true (geht nur am Gerät; dafür
+   # bietet der Lotse ausschließlich die Handeingabe an). / 0.9.4: on a controllable device never a program marked
+   # nur_am_geraet (works on the device only; the pilot offers manual entry only).
+   if b is not None and erlaubt:
+      try:
+         from . import funktionen as _FN, merkmale as _MK, programmnamen as _PN
+         if _MK.angebunden(b):
+            erlaubt = {p for p in erlaubt if not _FN.nur_am_geraet(b, _PN.SCHLUESSEL.get(p))}
+      except Exception:
+         _plog.warning("programm_fuer: nur_am_geraet nicht geprüft", exc_info=True)
 
    def nimm(*kandidaten):
       """Erstes am Gerät erlaubte Programm der Kandidaten, sonst (None, Grund).
@@ -708,6 +718,15 @@ def bewerten(a, zweck, geraete, schritt=0, profil=None, ausgeschaltete=None):
                         akku_eingelegt=(not bel) and (not fe) and getattr(w, "AkStatus", 0) in (AKSTAT_AKKU_ANG, AKSTAT_AKKU_VOLL,
                                                                                   AKSTAT_AKKU_LEER),
                         u_mess=round(float(getattr(w, "UMess", 0) or 0), 3), hinweise=list(e["hinweise"]))
+         # Mac-App 0.9.4: neutraler Programmname mit Bezeichnung am Gerät (DE + EN, nur ergänzt)
+         # 0.9.4: neutral program name with the device's name (DE + EN, added only)
+         try:
+            from . import programmnamen as _PN094
+            _b094 = getattr(g.co, "b", None)
+            eintrag.update(programm_anzeige=_PN094.anzeige(_b094, prog, "de"),
+                           programm_anzeige_en=_PN094.anzeige(_b094, prog, "en"))
+         except Exception:
+            _plog.debug("bewerten: Programmname", exc_info=True)
          geeignet.append(eintrag)
 
    messen = zweck in ("messen", "erstaufnahme")
@@ -908,9 +927,10 @@ def vorschlaege(a):
       erg.append(dict(zweck="erstaufnahme", grund=T.t("c_lotse.grund_erstaufnahme" if n_vorg
                                                       else "c_lotse.grund_neuer_akku", "de")))
    kette = pflegekette(a)
+   from . import programmnamen as _PN094     # Mac-App 0.9.4: neutrale Programmnamen / neutral program names
    if kette:
       erg.append(dict(zweck="pflege", grund=T.t("c_lotse.grund_pflege", "de") % " → ".join(
-         dict_programme.get(p, "?") for p in kette)))
+         _PN094.neutral(p, "de") for p in kette)))     # Mac-App 0.9.4: neutrale Namen / neutral names
    if fam in ("nimh", "nicd") and n_vorg < 3:
       erg.append(dict(zweck="einlaufen", grund=T.t("c_lotse.grund_einlaufen", "de")))
    if fam in ("nimh", "nicd"):
@@ -1116,7 +1136,10 @@ def erstaufnahme_html(nummer):
    if e.get("prozent") is not None:
       teile.append(_tr(T.t("c_lotse.prozent_nenn", "de") % _z(e["prozent"], 1)))
    if e.get("ri_mohm"):
-      teile.append("Ri %s mΩ" % _z(e["ri_mohm"], 0))
+      # Mac-App 0.9.4: eine Nachkommastelle, wenn vorhanden (Altwerte ganze mΩ bleiben so lesbar)
+      # 0.9.4: one decimal if present (old whole-mΩ values stay readable)
+      r_ = float(e["ri_mohm"])
+      teile.append("Ri %s mΩ" % _z(r_, 0 if r_ == int(r_) else 1))
    if e.get("u_leer"):
       teile.append(_tr(T.t("c_lotse.leerlauf_v", "de") % _z(e["u_leer"], 3)))
    zeit = (e.get("zeit") or "")[:10]
@@ -1358,6 +1381,13 @@ def beobachten(bild, geraete_fn=None, starter=None):
    Schritt fertig → nächster Schritt mit Vorschlag (Umstecken) oder Ende. geraete_fn() liefert die Geräteliste für
    den Vorschlag des Folgeschritts.
    after every state update: waiting channel free → note; running step finished → next step with suggestion."""
+   # Mac-App 0.9.4: Erinnerungen offener Handvorgänge (Geräte ohne Steuerung), höchstens einmal je Minute
+   # 0.9.4: reminders of open manual runs (devices without control), at most once a minute
+   try:
+      from . import handeingabe as _HAND
+      _HAND.erinnerungen_takt()
+   except Exception:
+      _plog.debug("beobachten: Erinnerung Handvorgang", exc_info=True)
    kan = {(g["id"], k["nr"]): k for g in bild.get("geraete", []) for k in g.get("kanaele", [])}
    verb = {g["id"]: bool(g.get("verbunden")) for g in bild.get("geraete", [])}
    # Mac-App 0.8.7: „frei“ heißt: Gerät verbunden (fehlt die Angabe, gilt es als verbunden) und Kanal läuft nicht.
@@ -1986,8 +2016,11 @@ def einstellen_liste(w, a, prog, ilad, ientl):
    if s != i:
       dazu("zellen", "c_lotse.feld_zellen", str(s))
    if prog != getattr(w, T.kennung("Progr"), None):
-      name = dict_programme.get(prog, str(prog))
-      dazu("programm", "c_lotse.feld_programm", name, AT.PROGRAMME_EN.get(name, name))
+      # Mac-App 0.9.4: neutraler Name mit Bezeichnung am Gerät – hier wird am Gerät eingestellt
+      # 0.9.4: neutral name with the device's name – this is set on the device
+      from . import programmnamen as _PN094
+      _b094 = getattr(getattr(getattr(w, "alc7t", None), "commobject", None), "b", None)
+      dazu("programm", "c_lotse.feld_programm", _PN094.anzeige(_b094, prog, "de"), _PN094.anzeige(_b094, prog, "en"))
    c = float(_get(a, "cnenn", 0) or 0)
    if c and abs(float(getattr(w, "CNenn", 0) or 0) - c) > 0.01 * c + 0.001:
       dazu("cnenn", "c_lotse.feld_nennkapazitaet", "%s Ah" % _z(c, 3), "%.3f Ah" % c)

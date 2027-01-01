@@ -1,0 +1,37 @@
+# Mathias Akku-Werkzeug – 0.9.4: Merkmalskatalog (Gerätemerkmale der Treiber) – Englisch
+# Mathias Akku-Werkzeug – 0.9.4: feature catalogue (device features of the drivers) – English
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({name}, {wert}), gleich in allen Sprachen.
+# [merkmal]: je Merkmal aus merkmale.KATALOG „<schluessel>“ (Name) und „<schluessel>_erklaerung“.
+# [merkmal]: per feature of merkmale.KATALOG "<key>" (name) and "<key>_erklaerung" (explanation).
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[merkmal]
+verpolschutz = "Reverse-polarity protection"
+verpolschutz_erklaerung = "Does the device protect itself when a battery is connected the wrong way round? Until this is documented, the device counts as unprotected."
+gemeinsame_endstufe = "Shared output stage"
+gemeinsame_endstufe_erklaerung = "Two channels share one power output stage and cannot charge at the same time."
+
+[merkmal_wert]
+ja = "yes"
+nein = "no"
+unbekannt = "unknown"
+
+[c_merkmale]
+zeile = "{name}: {wert}"
+zeile_quelle = "{name}: {wert} (source: {quelle})"
+quelle_seite = "{quelle}, p. {seite}"
+p_abschnitt = "Section [merkmale] must be a table – all features count as “unknown”."
+p_unbekannt = "Feature “{merkmal}” is not in the feature catalogue of this program version and is skipped."
+p_abgeleitet = "Feature “{merkmal}” is computed from other driver data and must not appear in [merkmale] – skipped."
+p_form = "Feature “{merkmal}”: a value or a table {{ wert = …, quelle = …, seite = … }} is expected – “unknown” applies."
+p_feld = "Feature “{merkmal}”: unknown field “{feld}” (allowed: {erlaubt}) – skipped."
+p_wert = "Feature “{merkmal}”: value “{wert}” is invalid (allowed: {erlaubt}) – “unknown” applies."
+p_quelle = "Feature “{merkmal}”: “{wert}” without a source does not count (safety-relevant) – “unknown” applies."
+p_kein_kanal = "Feature “{merkmal}” has no per-channel values – “kanaele” skipped."
+p_kanaele = "Feature “{merkmal}”: “kanaele” must be a table {{ channel = value }} – skipped."
+p_kanal = "Feature “{merkmal}”: channel “{kanal}” does not exist – skipped."

@@ -46,6 +46,12 @@ def _sprache(sprache=None):
    return T.sprache_pruefen(sprache) if sprache else T.sprache()
 
 
+def _pn094(name):
+   """Mac-App 0.9.4: gespeicherten Programmnamen herstellerneutral (deutsch; _u übersetzt). / neutral program name."""
+   from . import programmnamen as _PN094
+   return _PN094.gespeichert_anzeige(name or "", "de")
+
+
 def _u(x):
    """Mac-App 0.9.1: Text in die Berichtssprache (Bausteine, Vorlagen, gespeicherte deutsche Werte).
    text into the report language (building blocks, templates, stored German values)."""
@@ -266,7 +272,7 @@ def _messungen(c, nummer, a, anzahl=10):
          ent = "%s Ah" % _zahl(r["entladen"])
          if cnenn:
             ent += " (%d %%)" % round(100 * r["entladen"] / cnenn)
-      w = [_tag(r["ende"]), kanal, _u(r["programm"] or ""), ("%s Ah" % _zahl(r["geladen"])) if r["geladen"] else "", ent]
+      w = [_tag(r["ende"]), kanal, _u(_pn094(r["programm"])), ("%s Ah" % _zahl(r["geladen"])) if r["geladen"] else "", ent]
       if mit_e:
          w.append(("%s Wh" % _zahl(r["energie_wh"], 2)) if r["energie_wh"] else "")
       if mit_ee:
@@ -340,7 +346,7 @@ def _akku_html(nummer, bilder, erster):
                schl = "temp_%d" % len(bilder)
                bilder[schl] = img
                z.append("<p style='margin:8px 0 2px 0'><b>%s</b></p>" % _e(_u(T.KText("c_bericht.temperaturverlauf")) % (
-                  _tag(r["ende"]), _u(r["programm"] or ""))))
+                  _tag(r["ende"]), _u(_pn094(r["programm"])))))
                z.append("<p><img src='bild://%s' width='%d' height='240'></p>" % (schl, BILD_BREITE))
                break
    z.append("<p style='color:gray;font-size:8pt'>%s</p>" % _e(_u(

@@ -23,7 +23,7 @@
 # Desktop texts DE → EN, part 2 of 4 (part of texte/, see katalog.toml)
 # Module / modules: alcwidgets.py … gast_dialog.py
 [uebersetzung]
-"Möchten Sie folgende Datei überschfreiben: " = "Do you want to overwrite the following file: "
+"Folgende Datei überschreiben: " = "Do you want to overwrite the following file: "
 "Formierstrom (A, 0 = 0,1 C)" = "Forming current (A, 0 = 0.1 C)"
 "Pause Laden/Entladen (min)" = "Pause charge/discharge (min)"
 "Maximale Ladung (Vollfaktor)" = "Maximum charge (full factor)"
@@ -179,7 +179,7 @@
 "Treibertest" = "Driver test"
 "Anbei ein Treibertest-Bericht aus „Mathias Akku-Werkzeug“ (ohne persönliche Daten, Seriennummer nur als Hash).\nEr zeigt, welche Werte des Ladetreibers am echten Gerät stimmen." = "Attached is a driver test report from “Mathias Akku-Werkzeug” (without personal data, serial number only as a hash).\nIt shows which values of the charging driver are correct on the real device."
 "Zur Prüfung einreichen – %s" = "Submit for review – %s"
-"Das Programm lädt nichts hoch. Es füllt das Formular „%s einreichen“ des Archivs <code>%s</code> vor und öffnet es nach Rückfrage im Browser; dort schicken Sie es selbst ab (GitHub-Konto nötig). Bitte keine Mailadresse eintragen." = "The program uploads nothing. It pre-fills the form “Submit %s” of the archive <code>%s</code> and, after asking, opens it in the browser; you send it off yourself there (GitHub account required). Please do not enter an e-mail address."
+"Das Programm lädt nichts hoch. Es füllt das Formular „%s einreichen“ des Archivs <code>%s</code> vor und öffnet es nach Rückfrage im Browser; dort schickst Du es selbst ab (GitHub-Konto nötig). Bitte keine Mailadresse eintragen." = "The program uploads nothing. It pre-fills the form “Submit %s” of the archive <code>%s</code> and, after asking, opens it in the browser; you send it off yourself there (GitHub account required). Please do not enter an e-mail address."
 "Titel:" = "Title:"
 "Link zum Datenblatt / zur Herstellerseite" = "Link to the data sheet / manufacturer page"
 "Anleitung, Protokollbeschreibung, eigene Mitschnitte" = "Manual, protocol description, your own captures"

@@ -371,6 +371,17 @@ def groesse_begrenzen(w):
       g = s.availableGeometry()
       fr = w.frameGeometry()
       if fr.width() <= g.width() and fr.height() <= g.height():
+         # Mac-App 0.9.4 (Mac-Bedientest): paßt in der Größe, ragt aber hinaus (z. B. mittig über dem Hauptfenster
+         # unten über den Rand) → hineinschieben / fits in size but sticks out (e.g. centred over the main window,
+         # beyond the bottom edge) → move it inside
+         if not g.contains(fr):
+            x = min(max(fr.x(), g.x()), g.x() + g.width() - fr.width())
+            y = min(max(fr.y(), g.y()), g.y() + g.height() - fr.height())
+            w.setProperty("_fg_setze", True)
+            try:
+               w.move(x, y)
+            finally:
+               w.setProperty("_fg_setze", False)
          return
       kopf = max(0, w.geometry().y() - fr.y())
       rand = max(0, fr.width() - w.geometry().width())
@@ -388,6 +399,95 @@ def groesse_begrenzen(w):
          w.setProperty("_fg_setze", False)
    except RuntimeError:
       pass
+
+
+def rollbar(inhalt):
+   """Mac-App 0.9.4 (Mac-Bedientest): Inhalt eines großen Dialogs in einen rahmenlosen Rollbereich legen. Damit
+   schrumpft die Mindestgröße des Dialogs; groesse_begrenzen() kann ihn auf den Schirm einpassen, die Knöpfe
+   (außerhalb des Rollbereichs) bleiben erreichbar und der Inhalt wird gerollt. Liefert den QScrollArea.
+   0.9.4: put a large dialog's content into a frameless scroll area. The dialog's minimum size then shrinks, so
+   groesse_begrenzen() can fit it onto the screen; the buttons (outside the scroll area) stay reachable and the
+   content scrolls. Returns the QScrollArea."""
+   QtCore, QtGui, QtWidgets = _qt()
+
+   class _Rollbereich(QtWidgets.QScrollArea):
+      """Rollbereich mit fester Wunschgröße (dem Inhalt, auf den Schirm begrenzt). / scroll area with a fixed hint."""
+      will = QtCore.QSize(400, 300)
+
+      def sizeHint(self):
+         return self.will
+
+   sa = _Rollbereich()
+   sa.setWidgetResizable(True)
+   sa.setFrameShape(QtWidgets.QFrame.NoFrame)
+   sa.setWidget(inhalt)
+   # Wunschgröße = Inhalt (sonst öffnet der Dialog winzig) / size hint = content (else the dialog opens tiny)
+   will = inhalt.sizeHint().expandedTo(inhalt.minimumSizeHint())
+   sb = sa.style().pixelMetric(QtWidgets.QStyle.PM_ScrollBarExtent)
+   s = _bildschirm_von(inhalt) or QtGui.QGuiApplication.primaryScreen()
+   g = s.availableGeometry() if s is not None else None
+   b, h = will.width() + sb, will.height()
+   if g is not None:
+      # beim Öffnen höchstens der Schirm (Platz für Titelleiste und Knöpfe) / at most the screen when opening
+      b, h = min(b, g.width() - 40), min(h, g.height() - TITEL_PX - 120)
+   sa.setMinimumSize(min(b, 360), min(h, 240))
+   sa.will = QtCore.QSize(b, h)
+   return sa
+
+
+def label_waechst(label):
+   """Mac-App 0.9.4 (Mac-Bedientest): mehrzeiliges QLabel (wordWrap), dessen Text sich ändert, wächst mit dem Inhalt
+   – Mindesthöhe = Höhe für die aktuelle Breite, neu bei jeder Textänderung (label_text_setzen) und Größenänderung.
+   Ein QFormLayout gab solchen Zeilen sonst nur die alte Höhe (Text oben und unten abgeschnitten).
+   0.9.4: a multi-line QLabel (wordWrap) whose text changes grows with its content – minimum height = height for
+   the current width, renewed on every text change (label_text_setzen) and resize. A QFormLayout otherwise kept
+   such rows at their old height (text cut off at top and bottom)."""
+   QtCore, QtGui, QtWidgets = _qt()
+   label.setWordWrap(True)
+   # Höhe kommt aus der Mindesthöhe, nicht aus heightForWidth: QFormLayout setzte übergreifende Zeilen mit
+   # heightForWidth falsch (Folgezeile überdeckte den Text) / height from the minimum height, not heightForWidth:
+   # QFormLayout placed spanning rows with heightForWidth wrongly (the next row covered the text)
+   sp = label.sizePolicy()
+   sp.setHeightForWidth(False)
+   label.setSizePolicy(sp)
+
+   class _Hoehe(QtCore.QObject):
+      """Ereignisfilter: bei Größenänderung Mindesthöhe nachführen. / event filter: update min height on resize."""
+
+      def eventFilter(self, obj, ev):
+         if ev.type() == QtCore.QEvent.Resize:
+            _label_hoehe(obj)
+         return False
+
+   f = _Hoehe(label)
+   label.installEventFilter(f)
+   label.setProperty("_label_waechst", True)
+   _label_hoehe(label)
+   return label
+
+
+def _label_hoehe(label):
+   """Mindesthöhe eines Labels auf seine Höhe für die aktuelle Breite setzen. / min height = height for width."""
+   if not label.text():
+      h = 0
+   else:
+      w = label.width() if label.isVisible() and label.width() > 50 else label.sizeHint().width()
+      h = max(label.heightForWidth(w), 0)
+   if h != label.minimumHeight():
+      label.setMinimumHeight(h)
+
+
+def label_text_setzen(label, text):
+   """Text eines mit label_waechst() eingerichteten Labels setzen und die Höhe sofort nachführen.
+   sets the text of a label prepared with label_waechst() and updates its height at once."""
+   label.setText(text)
+   _label_hoehe(label)
+   w = label.window()
+   lay = w.layout() if w is not None else None
+   if lay is not None:
+      lay.activate()
+   if w is not None and w.isVisible() and w.height() < w.minimumSizeHint().height():
+      w.resize(w.width(), w.minimumSizeHint().height())
 
 
 def einpassen(r, schirme=None, vorzug=None):

@@ -1,0 +1,160 @@
+# =============================================================================================
+#  Gerätebeschreibung OHNE Protokoll für „Mathias Akku-Werkzeug“ (ab 0.9.4) / device description WITHOUT protocol
+#  Dlyfull T5 (auch ELV ML10000, Best.-Nr. 144246; Conrad 2250367)
+#  Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings (dlyfull-t5*.toml, Stand 2026-12-31), nicht am Gerät
+#  geprüft. Nur Handeingabe, nichts wird gesendet. Übernommen bis auf Stellen mit „Mac-App 0.9.4“.
+#  Innenwiderstand laut Test unbrauchbar (kein ri_messen), Kapazität schachtabhängig.
+#  0.9.4 (device drafts round 2): twin's draft, not checked on the device; manual entry only, nothing is sent.
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "dlyfull-t5"
+reihenfolge = 257
+name = "T5"
+hersteller = "Dlyfull"
+protokoll = "keine"
+getestet = false
+quelle = "Dlyfull T5 Datenblatt V0 2018-04; ELV ML10000 Bedienungsanleitung V 1.0 2017-09"
+hinweis = "Nur Handeingabe. 2 A Ladestrom nur mit höchstens zwei Akkus, 1,5 A mit drei, 1 A mit vier. Kapazität nur als Anhalt: Laut Test zeigen die Schächte 1 und 4 mehr an als 2 und 3, zum Vergleichen immer denselben Schacht nehmen. Der angezeigte Innenwiderstand ist laut Test unbrauchbar. Entladen wird immer mit 500 mA."
+hinweis_en = "Manual entry only. 2 A charging current only with two batteries at most, 1.5 A with three, 1 A with four. Capacity is a rough guide: in a test, slots 1 and 4 read higher than 2 and 3, so always use the same slot for comparisons. The displayed internal resistance was found to be useless in that test. Discharge current is always 500 mA."
+
+[kanaele]
+anzahl = 4
+# 2 A nur mit 2 Zellen, 1,5 A mit 3 Zellen, 1 A mit 4 Zellen. Größe D nur in Schacht 1 und 4.
+grenzen = [
+  { kanal = 1, i_laden = 2.0, i_entladen = 0.5 },
+  { kanal = 2, i_laden = 2.0, i_entladen = 0.5 },
+  { kanal = 3, i_laden = 2.0, i_entladen = 0.5 },
+  { kanal = 4, i_laden = 2.0, i_entladen = 0.5 },
+]
+
+[[akkutypen]]
+name = "NiMH"   # auch NiCd
+app = "nicd_nimh"
+[[akkutypen]]
+name = "Li-ion"
+app = "liion"
+
+[[programme]]
+app = "laden"
+name = "CHARGE"
+geraetename = "CHARGE"
+beschreibung = "Lädt; angezeigt wird die geladene Menge."
+beschreibung_en = "Charges; shows the charged amount."
+endwert = "geladen"
+quelle = "ELV ML10000 Bedienungsanleitung V 1.0 2017-09, S. 2"
+
+[[programme]]
+app = "entladen"
+name = "DISCHARGE"
+geraetename = "DISCHARGE"
+beschreibung = "Entlädt mit 500 mA; angezeigt wird die entladene Menge."
+beschreibung_en = "Discharges at 500 mA; shows the discharged amount."
+endwert = "entladen"
+quelle = "Dlyfull T5 Datenblatt V0 2018-04, S. 2"
+
+[[programme]]
+app = "test"
+name = "TEST"
+geraetename = "TEST"
+beschreibung = "Lädt voll, entlädt mit 500 mA und hält die entladene Menge fest, lädt wieder voll."
+beschreibung_en = "Charges fully, discharges at 500 mA and records the discharged amount, charges fully again."
+endwert = "entladen"
+quelle = "Dlyfull T5 Datenblatt V0 2018-04, S. 2; lygte-info: „showing the result from the discharge“"
+
+# Innenwiderstand („mR“) bewußt NICHT als Funktion ri_messen: laut lygte-info „mostly useless“, laut Hersteller „nur als Referenz“.
+
+[merkmale]
+# Eine Schnittstelle nennen die Unterlagen nicht, verneinen sie aber auch nicht.
+pc_schnittstelle = "unbekannt"
+anbindung = "keine"
+# Mac-App 0.9.4 (Runde 2): „ja“ jetzt mit Quelle belegt. / 0.9.4 (round 2): "ja" now documented with a source.
+verpolschutz = { wert = "ja", quelle = "Dlyfull T5 Datenblatt V0 2018-04, Protection Design: „reverse polarity protection“", seite = "2" }
+temperaturfuehler = "unbekannt"
+
+# ---------------------------------------------------------------------------------- Frontplatte und Anzeige
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings dlyfull-t5_frontplatte (Stand 2026-12-31, Format Nr.
+# 169). Nicht Teil der Treiber-Prüfsumme. Hinweise des Entwurfs:
+# Dlyfull T5 (ELV ML10000): Draufsicht und Anzeigefelder. Format nach Mac Nr. 169.
+# Zeigt immer einen Schacht (CH 1–4). Die Wörter CHARGE, DISCHARGE, TEST leuchten immer; das Programm zeigt nur der
+# Pfeil davor.
+# Ebenso der gewählte Strom: nur der Pfeil dahinter zählt. Bei DISCHARGE steht nur 500mA da.
+# „null“ = leer oder Akku nicht erkannt. Voll/fertig: ELV-Anleitung und Fotos „END“, Datenblatt nennt „FULL“.
+# 0.9.4 (device drafts round 2): twin's draft of the front panel and display fields; not part of the driver checksum.
+[frontplatte]
+quelle = "eigene Nachzeichnung nach der Zeichnung in der ELV-Anleitung ML10000 S. 1; Maße: Dlyfull-Datenblatt V0 2018-04"
+lizenz = "CC0"
+gehaeuse = { breite = 110, hoehe = 160 }
+display = { pos = [13.1, 106.4, 83.9, 30.6] }
+tasten = [
+  { kennung = "mode", aufdruck = "MODE", form = "rechteck", pos = [13.7, 143.0, 21.9, 11.8] },
+  { kennung = "display", aufdruck = "DISPLAY", form = "rechteck", pos = [44.6, 143.0, 21.5, 11.8] },
+  { kennung = "current", aufdruck = "CURRENT", form = "rechteck", pos = [76.0, 143.0, 21.5, 11.8] },
+]
+schaechte = [
+  { kennung = "schacht_1", kanal = 1, form = "universal", pos = [8.0, 19.2, 23.1, 76.6] },
+  { kennung = "schacht_2", kanal = 2, form = "universal", pos = [37.6, 19.2, 15.3, 76.6] },
+  { kennung = "schacht_3", kanal = 3, form = "universal", pos = [57.3, 19.2, 15.1, 76.6] },
+  { kennung = "schacht_4", kanal = 4, form = "universal", pos = [79.4, 19.2, 24.1, 76.6] },
+]
+
+[anzeige]
+art = "lcd_segment"
+blasse_segmente = false
+quelle = "Fotos lygte-info.dk, Segmenttest und Betrieb"
+felder = [
+  { kennung = "kanal", bedeutung = "kanal", schrift = "7segment", stellen = 1, einheiten = [], pos = [0.332, 0.041, 0.041, 0.163] },
+  { kennung = "spannung", bedeutung = "spannung", schrift = "7segment", stellen = 3, einheiten = ["V"], pos = [0.466, 0.259, 0.163, 0.238], einheit_pos = [0.629, 0.34, 0.039, 0.15] },
+  { kennung = "kapazitaet", bedeutung = "kapazitaet", schrift = "7segment", stellen = 5, einheiten = ["mAh"], pos = [0.346, 0.497, 0.268, 0.259], einheit_pos = [0.612, 0.653, 0.085, 0.116] },
+  { kennung = "zeit", bedeutung = "zeit", schrift = "7segment", stellen = 4, einheiten = ["h"], pos = [0.339, 0.782, 0.166, 0.19], einheit_pos = [0.505, 0.871, 0.029, 0.102] },
+  { kennung = "ri", bedeutung = "ri", schrift = "7segment", stellen = 3, einheiten = ["mR"], pos = [0.559, 0.782, 0.095, 0.19], einheit_pos = [0.651, 0.871, 0.049, 0.102] },
+]
+marken = [
+  { kennung = "m_ende", aufdruck = "END", bedeutung = "text", wert = "fertig", pos = [0.656, 0.041, 0.117, 0.163] },
+  { kennung = "m_liion", aufdruck = "Li-ion", bedeutung = "akkutyp", wert = "liion", pos = [0.366, 0.259, 0.102, 0.116] },
+  { kennung = "m_nimh", aufdruck = "NiMH", bedeutung = "akkutyp", wert = "nicd_nimh", pos = [0.363, 0.374, 0.105, 0.109] },
+  { kennung = "m_charge", aufdruck = "▶", bedeutung = "programm", wert = "laden", pos = [0.046, 0.401, 0.032, 0.109] },
+  { kennung = "m_discharge", aufdruck = "▶", bedeutung = "programm", wert = "entladen", pos = [0.046, 0.565, 0.032, 0.109] },
+  { kennung = "m_test", aufdruck = "▶", bedeutung = "programm", wert = "test", pos = [0.046, 0.728, 0.032, 0.109] },
+  { kennung = "m_strom_500", aufdruck = "◀", bedeutung = "text", wert = "500 mA", pos = [0.929, 0.415, 0.034, 0.095] },
+  { kennung = "m_strom_1000", aufdruck = "◀", bedeutung = "text", wert = "1000 mA", pos = [0.929, 0.551, 0.034, 0.095] },
+  { kennung = "m_strom_1500", aufdruck = "◀", bedeutung = "text", wert = "1500 mA", pos = [0.929, 0.687, 0.034, 0.095] },
+  { kennung = "m_strom_2000", aufdruck = "◀", bedeutung = "text", wert = "2000 mA", pos = [0.929, 0.816, 0.034, 0.095] },
+]
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen, Bezugsquellen
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings dlyfull-t5_namen_fw (Stand 2026-12-31). Bezugsquellen
+# am 31.12.2026 vom Zwilling ganz geladen und geprüft (PDF geöffnet, ZIP fehlerfrei, Inhalt gegen den Titel;
+# dateityp). Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4 (device drafts round 2): twin's draft of sales names and sources (fully downloaded and checked on
+# 2026-12-31). Not part of the driver checksum.
+[[vertriebsnamen]]
+name = "T5 Test Charger"
+hersteller = "Dlyfull"
+bestellnr = "2250367 (Conrad)"
+quelle = "Datenblatt V0 2018-04 bei Conrad"
+
+[[vertriebsnamen]]
+name = "4fach-Ladegerät und Analyzer ML10000"
+hersteller = "ELV"
+bestellnr = "144246"
+quelle = "Bedienungsanleitung V 1.0 2017-09; Abbildung S. 1 trägt „DLYFULL T5“"
+
+[[bezugsquellen]]
+titel = "Conrad: Anleitung (en, de, ja)"
+titel_en = "Conrad: manual (en, de, ja)"
+url = "https://asset.conrad.com/media10/add/160267/c1/-/en/002250367ML00/"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+
+[[bezugsquellen]]
+titel = "Conrad: Datenblatt (englisch)"
+titel_en = "Conrad: data sheet (English)"
+url = "https://asset.conrad.com/media10/add/160267/c1/-/en/002250367DS00/"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+# Firmware: in den Unterlagen kein Stand genannt (Entwurf: bekannt = [], abgedeckt „nicht belegt“) – daher
+# kein Abschnitt [firmware]. / firmware: no version named in the documents – hence no [firmware] section.

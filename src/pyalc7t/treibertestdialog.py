@@ -23,6 +23,18 @@ URTEIL_WAHL = [("c_treibertestdialog.w_offen", ""), ("c_treibertestdialog.w_stim
                ("c_treibertestdialog.w_falsch", "falsch"), ("c_treibertestdialog.w_unklar", "unklar")]
 
 
+def titel(geraet, treiber):
+   """Mac-App 0.9.4 (Mac-Bedientest): Fenstertitel; den Treibernamen in Klammern nur, wenn er sich vom Gerätenamen
+   unterscheidet (sonst „ALC 7000 Expert (ALC 7000 Expert)“). / 0.9.4: window title; the driver name in brackets only
+   if it differs from the device name."""
+   if (treiber or "").strip().casefold() in ("", (geraet or "").strip().casefold()):
+      return _T.t("c_treibertestdialog.titel_einfach", geraet=geraet)
+   return _T.t("c_treibertestdialog.titel", geraet=geraet, treiber=treiber)
+
+
+ROH_BREITE = 300                     # Mac-App 0.9.4: höchste Breite der Spalte „Rohdaten“ / max width of the raw column
+
+
 class TreibertestDialog(QtWidgets.QDialog):
    """Treibertest mit vier Reitern: Lesetest, Schreibtest/Kurztest, Prüfpunkte, Mitschnitt.
       Driver test with four tabs: read test, write/short test, check points, trace."""
@@ -38,7 +50,7 @@ class TreibertestDialog(QtWidgets.QDialog):
       self.zeilen = []              # (feld_id, combobox, bemerkung)
       self.schreib = None
       self.kurz = None
-      self.setWindowTitle(_T.t("c_treibertestdialog.titel", geraet=geraet.name, treiber=self.co.b.name))
+      self.setWindowTitle(titel(geraet.name, self.co.b.name))
       self.resize(1000, 700)
       lay = QtWidgets.QVBoxLayout(self)
       kopf = QtWidgets.QLabel(_T.t("c_treibertestdialog.kopf"))
@@ -101,6 +113,13 @@ class TreibertestDialog(QtWidgets.QDialog):
          # 0.9.2: end a running practical test step (stop a channel we started)
          self._praxis_abbrechen(still=True)
       finally:
+         # Mac-App 0.9.4 (VM-Test 0.9.4-2 B3): Mitschnitt-Hülle entfernen, sonst bleibt sie bis zum Trennen um die
+         # Schnittstelle und sammelt weiter
+         # 0.9.4 (VM test B3): remove the capture wrapper, otherwise it stays around the port until disconnecting
+         try:
+            TT.mitschnitt_aus(self.co)
+         except Exception:
+            _plog.warning("TreibertestDialog.done: Mitschnitt aus", exc_info=True)
          self.geraet.resume_commthread()
          self.geraet.treibertest = None
          try:
@@ -121,9 +140,17 @@ class TreibertestDialog(QtWidgets.QDialog):
          return
       self._gefragt = True
       if self.ergebnisse and not self.pfad:
-         if QtWidgets.QMessageBox.question(self, _T.t("vm093g.dlg_treibertest"), _T.t("c_treibertestdialog.frage_speichern"),
-                                           QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No,
-                                           QtWidgets.QMessageBox.Yes) == QtWidgets.QMessageBox.Yes:
+         # Mac-App 0.9.4 (Mac-Bedientest): Rückfrage fest am Treibertest (Mac: als Blatt am Dialog) statt losgelöst
+         # oben rechts auf dem Bildschirm / 0.9.4: question attached to the driver test (Mac: as a sheet) instead
+         # of detached at the top right of the screen
+         mb = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Question, _T.t("vm093g.dlg_treibertest"),
+                                    _T.t("c_treibertestdialog.frage_speichern"),
+                                    QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No, self)
+         mb.setDefaultButton(QtWidgets.QMessageBox.Yes)
+         mb.setWindowModality(QtCore.Qt.WindowModal)
+         if self.isVisible():
+            self.raise_(); self.activateWindow()
+         if mb.exec() == QtWidgets.QMessageBox.Yes:
             self.speichern(ohne_frage=True)
 
    def _job(self, text, arbeit, fertig):
@@ -175,7 +202,7 @@ class TreibertestDialog(QtWidgets.QDialog):
             self._mitschnitt_zeigen()
             return
          self._job(_T.t("c_treibertestdialog.job", "de") % schritte[i]["titel"], lambda: TT.schritt_ausfuehren(self.co, schritte[i], self.sn),
-                   lambda e: (self._zeigen(e), naechster(i + 1)))
+                   lambda e: (self._zeigen(e), self._mitschnitt_zeigen(), naechster(i + 1)))
       naechster(0)
 
    def _zeigen(self, e):
@@ -202,6 +229,10 @@ class TreibertestDialog(QtWidgets.QDialog):
          bem = QtWidgets.QLineEdit(); self.tab.setCellWidget(r, 5, bem)
          self.zeilen.append((fid, cb, bem))
       self.tab.resizeColumnsToContents()
+      # Mac-App 0.9.4 (Mac-Bedientest): Rohdaten begrenzt (voller Inhalt im Tooltip), damit Urteil und Bemerkung
+      # sichtbar bleiben / raw data limited (full content in the tooltip) so verdict and remark stay visible
+      if self.tab.columnWidth(3) > ROH_BREITE:
+         self.tab.setColumnWidth(3, ROH_BREITE)
 
    def _alle(self, wert):
       """Alle noch offenen Urteile auf den Wert setzen. / set all still open verdicts to the value."""
@@ -234,7 +265,8 @@ class TreibertestDialog(QtWidgets.QDialog):
       if kenn or fw:
          teile.append(_T.t("vm093b.meldet_sich") % (kenn or "?") + ((_T.t("vm093b.firmware") % fw) if fw else ""))
       port = getattr(self.co, "port", "") or getattr(self.geraet, "port", "") or ""
-      zeile2 = _T.t("vm093b.treiber_kanaele") % (b.schluessel, int(getattr(b, "kanaele", 1) or 1)) + (
+      n = int(getattr(b, "kanaele", 1) or 1)
+      zeile2 = _T.t("vm093b.treiber_kanaele_eins" if n == 1 else "vm093b.treiber_kanaele_mehr") % (b.schluessel, n) + (
          _T.t("vm093b.anschluss") % port if isinstance(port, str) and port else "")
       self.geraet_kopf.setText("%s<br><span style='font-size: 11pt; font-weight: normal'>%s</span>" % (" – ".join(teile), zeile2))
 
@@ -400,7 +432,11 @@ class TreibertestDialog(QtWidgets.QDialog):
          self.ptab.setItem(r, 1, QtWidgets.QTableWidgetItem(u(p.get("quellen", ""))))
          self.ptab.setItem(r, 2, QtWidgets.QTableWidgetItem(u(p.get("app", ""))))
          e = QtWidgets.QLineEdit(); self.ptab.setCellWidget(r, 3, e); self.pfelder[p["id"]] = e
-      self.ptab.setColumnWidth(0, 420); self.ptab.setWordWrap(True); self.ptab.resizeRowsToContents()
+      # Mac-App 0.9.4 (Mac-Bedientest): Spalte „Quellen“ breit genug, Text bricht um (war „Summenprüf…“)
+      # 0.9.4: "sources" column wide enough, text wraps (was cut off)
+      self.ptab.setColumnWidth(0, 360); self.ptab.setColumnWidth(1, 260); self.ptab.setColumnWidth(2, 160)
+      self.ptab.setTextElideMode(QtCore.Qt.ElideNone)
+      self.ptab.setWordWrap(True); self.ptab.resizeRowsToContents()
       l.addWidget(self.ptab)
       self.reiter.addTab(w, _T.t("c_treibertestdialog.r_punkte", n=len(self.punkte)))
 
@@ -637,14 +673,24 @@ class TreibertestDialog(QtWidgets.QDialog):
       w = QtWidgets.QWidget(); l = QtWidgets.QVBoxLayout(w)
       self.mtext = QtWidgets.QPlainTextEdit(); self.mtext.setReadOnly(True)
       f = QtGui.QFontDatabase.systemFont(QtGui.QFontDatabase.FixedFont); self.mtext.setFont(f)
+      # Mac-App 0.9.4 (Mac-Bedientest): leer nicht ohne Erklärung / not empty without an explanation
+      self.mtext.setPlaceholderText(_T.t("c_treibertestdialog.mitschnitt_leer"))
       l.addWidget(self.mtext)
       self.reiter.addTab(w, _T.t("c_treibertestdialog.r_mitschnitt"))
+      # beim Öffnen des Reiters auffrischen / refresh when the tab is opened
+      self.reiter.currentChanged.connect(lambda i, w=w: self._mitschnitt_zeigen() if self.reiter.widget(i) is w else None)
 
    def _mitschnitt_zeigen(self):
       """Letzte 3000 Mitschnitt-Einträge zeigen; die Seriennummer wird dabei geschwärzt.
          Show the last 3000 trace entries; the serial number is blacked out."""
+      # Mac-App 0.9.4: nach dem Schließen (späte Rückmeldung eines Auftrags) die Hülle nicht wieder anlegen
+      # 0.9.4: after closing (late callback of a job) do not put the wrapper back
+      if getattr(self, "_beendet", False):
+         return
       m = TT.mitschnitt_an(self.co)
-      if m:
+      if m is None:
+         self.mtext.setPlaceholderText(_T.t("c_treibertestdialog.mitschnitt_nicht_moeglich"))
+      elif m.eintraege:
          self.mtext.setPlainText("\n".join("%s %s %s" % (datetime.datetime.fromtimestamp(z).strftime("%H:%M:%S.%f")[:-3], r,
                                                           TT.hexascii(TT.schwaerzen(x, self.sn))) for z, r, x in m.eintraege[-3000:]))
 

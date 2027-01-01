@@ -106,3 +106,145 @@ id = "blei-zellen"
 frage = "Blei: Wie viele Zellen läßt das Gerät höchstens einstellen (Nennspannung in 2-V-Stufen)?"
 quellen = "abgeleitet aus 30 V · LogView unterscheidet nicht (1–20 für alle Typen)"
 app = "12 Zellen"
+
+# ---------------------------------------------------------------------------------- Merkmale
+# Mac-App 0.9.4: Merkmalskatalog (src/pyalc7t/merkmale.py). Je Merkmal eine Zeile:
+#   name = { wert = "ja" | "nein" | "unbekannt", quelle = "Unterlage, Kapitel", seite = "12" }
+#   optional je Kanal: kanaele = { 3 = "nein" }. Fehlt ein Merkmal, gilt „unbekannt“ (Programm verfährt vorsichtig).
+#   Sicherheitsrelevantes „ja“ nur mit Quelle. Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4: feature catalogue. One line per feature; missing = "unknown" (cautious). Safety-relevant "ja" only with a
+#   source. Not part of the driver checksum.
+# Erbt alle Merkmale von „alm-basis“ (basiert_auf); hier nur Abweichungen eintragen.
+# inherits all features from the base driver; enter differences only.
+[merkmale]
+# Belegt 2026-12-30 (Mac-App 0.9.4, Durchsicht der Anleitungen). / documented 2026-12-30 (review of the manuals).
+# „Zum Schutz der angeschlossenen Akkus bei Verpolung … dient die Sicherung SI 2“ – schützt den Akku, nicht
+# das Gerät; ein Verpolschutz des Kanals ist nicht belegt → „unbekannt“. / fuse protects the battery only.
+verpolschutz = { wert = "unbekannt", quelle = "ALM 7010 Bau- und Bedienungsanleitung V 7.01 2008-10.pdf (Schaltungsbeschreibung)", seite = "10" }
+
+# =============================================================================================
+# Mac-App 0.9.4: Gerätefunktionen [[funktionen]] (funktionen.py) – Entwurf des Zwillings aus der Anleitung,
+# nicht am Gerät geprüft; Seiten = PDF-Seiten. Zählt nicht zur Prüfsumme. nur_am_geraet = true: geht nur am
+# Gerät, der Lotse bietet dafür nur die Handeingabe an.
+# 0.9.4: device functions – draft from the manual, not checked on the device; not part of the checksum.
+# nur_am_geraet = true: on the device only, the pilot offers manual entry only.
+# Quelle: Bau- und Bedienungsanleitung ALM 7010 V 7.01 2008-10
+# =============================================================================================
+[[funktionen]]
+schluessel = "kapazitaet_anzeigen"
+geraetename = "Abgespeicherte Entladekapazitäten"
+# Bis zu 3 früher ermittelte Entladekapazitäten. Ob der PC sie abrufen kann, steht nicht in der Anleitung.
+# up to 3 earlier discharge capacities; whether the PC can read them is not stated in the manual
+# Mac-App 0.9.4: kein Beleg für den Abruf über die Schnittstelle → nur am Gerät (Anleitung ALM 7004 S. 2 nennt sie nicht).
+# 0.9.4: no evidence for reading them via the interface → on the device only.
+nur_am_geraet = true
+endwert = "entladen"
+ergebnisse = ["mah"]
+quelle = "Bau- und Bedienungsanleitung ALM 7010 V 7.01 2008-10, S. 6"
+tasten = [
+  { taste = "anzeige", anzeige = "gedrückt halten, bis LED „Kapazität“ blinkt" },
+  { taste = "eingabe", anzeige = "nächste gespeicherte Kapazität" },
+]
+
+# ---------------------------------------------------------------------------------- Frontplatte und Anzeige
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings alm7010_frontplatte (Stand 2026-12-31, Format Nr.
+# 169). Nicht Teil der Treiber-Prüfsumme. Hinweise des Entwurfs:
+# ELV ALM 7010: Frontplatte, Leuchten, Buchsen und Anzeigefelder. Format nach Mac Nr. 169.
+# Eine Zahlenanzeige für alles: Welche Größe sie zeigt, sagt nur die Leuchte (gilt_wenn). Auf der Anzeige steht keine
+# Einheit.
+# Laden und Entladen zugleich (eine hell, eine gedimmt) = Entladen/Laden. Blinkende Leuchte = Programm fertig.
+# Maße aus einem Foto entzerrt, Genauigkeit etwa 5 mm.
+# led_typ3: am Gerätefoto „Li-Ion“, auf dem Katalog- und Anleitungsfoto „Blei-Gel“ (zwei Ausführungen).
+# Gilt für das Kunststoffgehäuse. ALM 7010 M: gleiche Front, Metallgehäuse 305 x 97 mm.
+# Strom in A: Bereich bis 3,5 A, der Abgleich zeigt „2.500“.
+# 0.9.4 (device drafts round 2): twin's draft of the front panel and display fields; not part of the driver checksum.
+[frontplatte]
+quelle = "eigene Nachzeichnung nach dem ELV-Katalogfoto; Gehäusemaße: Bau- und Bedienungsanleitung V 2.0 2002-03"
+lizenz = "CC0"
+gehaeuse = { breite = 272, hoehe = 92 }
+display = { pos = [44.0, 19.3, 51.6, 17.9] }
+tasten = [
+  { kennung = "netz", aufdruck = "Ein/Aus-Zeichen", form = "kreis", pos = [16.9, 60.8, 8, 8] },
+  { kennung = "ausgang", aufdruck = "Ausgang 1 / Ausgang 2", form = "kreis", pos = [65.1, 42.4, 8, 8] },
+  { kennung = "pfeil_hoch", aufdruck = "↑", form = "kreis", pos = [112.0, 19.8, 8, 8] },
+  { kennung = "pfeil_runter", aufdruck = "↓", form = "kreis", pos = [112.1, 30.7, 8, 8] },
+  { kennung = "pfeil_links", aufdruck = "←", form = "kreis", pos = [112.2, 42.4, 8, 8] },
+  { kennung = "start", aufdruck = "Start", form = "kreis", pos = [112.4, 62.5, 8, 8] },
+  { kennung = "eingabe", aufdruck = "Eingabe", form = "kreis", pos = [134.8, 35.1, 8, 8] },
+  { kennung = "anzeige", aufdruck = "Anzeige", form = "kreis", pos = [135.1, 66.0, 8, 8] },
+  { kennung = "strom", aufdruck = "Strom", form = "kreis", pos = [179.2, 52.5, 8, 8] },
+  { kennung = "funktion", aufdruck = "Funktion", form = "kreis", pos = [220.5, 52.2, 8, 8] },
+]
+leuchten = [
+  { kennung = "led_nc_nimh", aufdruck = "NC/NiMH", farbe = "gruen", form = "kreis", pos = [19.8, 20.2, 3.2, 3.2] },
+  { kennung = "led_pb", aufdruck = "Pb", farbe = "gruen", form = "kreis", pos = [19.8, 25.5, 3.2, 3.2] },
+  { kennung = "led_typ3", aufdruck = "Li-Ion", farbe = "gruen", form = "kreis", pos = [19.9, 30.8, 3.2, 3.2] },
+  { kennung = "led_ausgang_1", aufdruck = "Ausgang 1", farbe = "gruen", form = "kreis", pos = [49.0, 45.4, 3.2, 3.2] },
+  { kennung = "led_ausgang_2", aufdruck = "Ausgang 2", farbe = "gruen", form = "kreis", pos = [86.4, 44.9, 3.2, 3.2] },
+  { kennung = "led_akkutyp", aufdruck = "Akkutyp", farbe = "gruen", form = "kreis", pos = [137.6, 20.3, 3.2, 3.2] },
+  { kennung = "led_nennkapazitaet", aufdruck = "Nennkapazität", farbe = "gruen", form = "kreis", pos = [137.6, 25.9, 3.2, 3.2] },
+  { kennung = "led_nennspannung", aufdruck = "Nennspannung", farbe = "gruen", form = "kreis", pos = [137.7, 31.1, 3.2, 3.2] },
+  { kennung = "led_akkuspannung", aufdruck = "Akkuspannung", farbe = "gruen", form = "kreis", pos = [137.9, 50.9, 3.2, 3.2] },
+  { kennung = "led_ladestrom", aufdruck = "Ladestrom", farbe = "gruen", form = "kreis", pos = [138.0, 56.4, 3.2, 3.2] },
+  { kennung = "led_kapazitaet", aufdruck = "Kapazität", farbe = "gruen", form = "kreis", pos = [138.0, 61.7, 3.2, 3.2] },
+  { kennung = "led_c20", aufdruck = "C/20", farbe = "gruen", form = "kreis", pos = [181.9, 19.9, 3.2, 3.2] },
+  { kennung = "led_c10", aufdruck = "C/10", farbe = "gruen", form = "kreis", pos = [182.0, 25.4, 3.2, 3.2] },
+  { kennung = "led_c5", aufdruck = "C/5", farbe = "gruen", form = "kreis", pos = [182.1, 30.6, 3.2, 3.2] },
+  { kennung = "led_c1", aufdruck = "C/1", farbe = "gruen", form = "kreis", pos = [182.2, 36.1, 3.2, 3.2] },
+  { kennung = "led_superschnell", aufdruck = "Super Schnell", farbe = "gruen", form = "kreis", pos = [182.2, 41.7, 3.2, 3.2] },
+  { kennung = "led_manuell", aufdruck = "Manuell", farbe = "gruen", form = "kreis", pos = [182.3, 46.9, 3.2, 3.2] },
+  { kennung = "led_laden", aufdruck = "Laden", farbe = "gruen", form = "kreis", pos = [223.4, 19.4, 3.2, 3.2] },
+  { kennung = "led_entladen", aufdruck = "Entladen", farbe = "gruen", form = "kreis", pos = [223.5, 24.9, 3.2, 3.2] },
+  { kennung = "led_test", aufdruck = "Test", farbe = "gruen", form = "kreis", pos = [223.6, 30.1, 3.2, 3.2] },
+  { kennung = "led_wartung", aufdruck = "Wartung", farbe = "gruen", form = "kreis", pos = [223.7, 35.6, 3.2, 3.2] },
+  { kennung = "led_auffrischen", aufdruck = "Auffrischen", farbe = "gruen", form = "kreis", pos = [223.8, 41.1, 3.2, 3.2] },
+  { kennung = "led_zyklen", aufdruck = "Zyklen", farbe = "gruen", form = "kreis", pos = [223.9, 46.3, 3.2, 3.2] },
+]
+buchsen = [
+  { kennung = "kanal_1_plus", kanal = 1, pol = "plus", farbe = "rot", form = "kreis", pos = [29.8, 57.4, 16, 16] },
+  { kennung = "kanal_1_minus", kanal = 1, pol = "minus", farbe = "schwarz", form = "kreis", pos = [49.2, 57.1, 16, 16] },
+  { kennung = "kanal_2_plus", kanal = 2, pol = "plus", farbe = "rot", form = "kreis", pos = [68.3, 56.8, 16, 16] },
+  { kennung = "kanal_2_minus", kanal = 2, pol = "minus", farbe = "schwarz", form = "kreis", pos = [87.5, 56.5, 16, 16] },
+]
+
+[anzeige]
+art = "led_7segment"
+blasse_segmente = false
+quelle = "Fotos; Bau- und Bedienungsanleitung V 7.01 2008-10 S. 3–6"
+felder = [
+  { kennung = "akkutyp", bedeutung = "akkutyp", schrift = "7segment", stellen = 4, einheiten = [], pos = [0.02, 0.04, 0.96, 0.92], gilt_wenn = { leuchte = "led_akkutyp", an = true } },
+  { kennung = "nennkapazitaet", bedeutung = "kapazitaet", schrift = "7segment", stellen = 4, einheiten = ["Ah"], pos = [0.02, 0.04, 0.96, 0.92], gilt_wenn = { leuchte = "led_nennkapazitaet", an = true } },
+  { kennung = "nennspannung", bedeutung = "spannung", schrift = "7segment", stellen = 4, einheiten = ["V"], pos = [0.02, 0.04, 0.96, 0.92], gilt_wenn = { leuchte = "led_nennspannung", an = true } },
+  { kennung = "spannung", bedeutung = "spannung", schrift = "7segment", stellen = 4, einheiten = ["V"], pos = [0.02, 0.04, 0.96, 0.92], gilt_wenn = { leuchte = "led_akkuspannung", an = true } },
+  { kennung = "strom", bedeutung = "strom", schrift = "7segment", stellen = 4, einheiten = ["A"], pos = [0.02, 0.04, 0.96, 0.92], gilt_wenn = { leuchte = "led_ladestrom", an = true } },
+  { kennung = "kapazitaet", bedeutung = "kapazitaet", schrift = "7segment", stellen = 4, einheiten = ["Ah"], pos = [0.02, 0.04, 0.96, 0.92], gilt_wenn = { leuchte = "led_kapazitaet", an = true } },
+]
+marken = [
+]
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen, Bezugsquellen
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings alm7010_namen_fw (Stand 2026-12-31). Bezugsquellen am
+# 31.12.2026 vom Zwilling ganz geladen und geprüft (PDF geöffnet, ZIP fehlerfrei, Inhalt gegen den Titel; dateityp).
+# Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4 (device drafts round 2): twin's draft of sales names and sources (fully downloaded and checked on
+# 2026-12-31). Not part of the driver checksum.
+[[vertriebsnamen]]
+name = "ALM 7010"
+hersteller = "ELV"
+bestellnr = "29121"
+quelle = "Bau- und Bedienungsanleitung V 2.0 2002-03 und V 7.01 2008-10"
+
+[[vertriebsnamen]]
+name = "ALM 7010 M"
+hersteller = "ELV"
+quelle = "Bau- und Bedienungsanleitung V 2.0 2002-03 (Metallgehäuse)"
+
+[[bezugsquellen]]
+titel = "ELV: Artikel ALM 7000 Win, ELVjournal 6/1997"
+titel_en = "ELV: article ALM 7000 Win, ELVjournal 6/1997 (German)"
+url = "https://media.elv.com/file/1997_06_09_almwin.pdf"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+# Firmware: in den Unterlagen kein Stand genannt (Entwurf: bekannt = [], abgedeckt „nicht belegt“) – daher
+# kein Abschnitt [firmware]. / firmware: no version named in the documents – hence no [firmware] section.

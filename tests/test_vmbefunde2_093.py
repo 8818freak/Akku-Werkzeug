@@ -126,7 +126,8 @@ class Uebersetzung(unittest.TestCase):
       def lauf(o):
          if isinstance(o, dict):
             for k, v in o.items():
-               if k == "titel" and isinstance(v, str):
+               # Mac-App 0.9.4: Bezugsquellen tragen ihre Übersetzung selbst (titel_en) / sources carry titel_en
+               if k == "titel" and isinstance(v, str) and "titel_en" not in o:
                   alle.add(v)
                lauf(v)
          elif isinstance(o, list):

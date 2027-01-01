@@ -5,7 +5,7 @@ Maintainer: Mathias (Akku-Werkzeug) <noreply@invalid>
 Installed-Size: @GROESSE@
 Depends: python3 (>= 3.11), python3-serial, python3-cryptography, adduser, systemd
 Recommends: avahi-daemon
-Suggests: network-manager, python3-hid, python3-bleak, cups, printer-driver-dymo, gpiod, cifs-utils, nfs-common, rsync
+Suggests: network-manager, udisks2, python3-hid, python3-bleak, cups, printer-driver-dymo, gpiod, cifs-utils, nfs-common, rsync
 Section: misc
 Priority: optional
 Description: Mathias Akku-Werkzeug - Dienst ohne Bildschirm

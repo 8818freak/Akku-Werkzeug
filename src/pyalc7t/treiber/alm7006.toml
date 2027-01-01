@@ -33,3 +33,103 @@ programme = ["laden", "entladen", "entladen_laden", "test", "wartung", "auffrisc
 
 [emulator]
 variante = "2"
+
+# ---------------------------------------------------------------------------------- Merkmale
+# Mac-App 0.9.4: Merkmalskatalog (src/pyalc7t/merkmale.py). Je Merkmal eine Zeile:
+#   name = { wert = "ja" | "nein" | "unbekannt", quelle = "Unterlage, Kapitel", seite = "12" }
+#   optional je Kanal: kanaele = { 3 = "nein" }. Fehlt ein Merkmal, gilt „unbekannt“ (Programm verfährt vorsichtig).
+#   Sicherheitsrelevantes „ja“ nur mit Quelle. Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4: feature catalogue. One line per feature; missing = "unknown" (cautious). Safety-relevant "ja" only with a
+#   source. Not part of the driver checksum.
+# Erbt alle Merkmale von „alm-basis“ (basiert_auf); hier nur Abweichungen eintragen.
+# inherits all features from the base driver; enter differences only.
+[merkmale]
+
+# Mac-App 0.9.4: keine Gerätefunktionen [[funktionen]] eingetragen / no device functions entered:
+# Keine eigene Anleitung vorhanden, nur ein Foto (radiomuseum.org) und ELVjournal 6/97.
+
+# ---------------------------------------------------------------------------------- Frontplatte und Anzeige
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings alm7006_frontplatte (Stand 2026-12-31, Format Nr.
+# 169). Nicht Teil der Treiber-Prüfsumme. Hinweise des Entwurfs:
+# ELV ALM 7006: Frontplatte, Leuchten, Buchsen und Anzeigefelder. Format nach Mac Nr. 169.
+# Eine Zahlenanzeige für alles: Welche Größe sie zeigt, sagt nur die Leuchte (gilt_wenn). Auf der Anzeige steht keine
+# Einheit.
+# Laden und Entladen zugleich (eine hell, eine gedimmt) = Entladen/Laden. Blinkende Leuchte = Programm fertig.
+# Maße aus einem Foto entzerrt, Genauigkeit etwa 5 mm.
+# Keine eigene Anleitung vorhanden. Gehäusemaße vom gleich aussehenden ALM 7004/7010 übernommen (angenommen).
+# Einheit der Stromanzeige nicht belegt, daher keine angegeben. Eine Pfeiltaste und zwei Leuchten verdeckt das
+# Wasserzeichen im Foto; Lage nach dem ALM 7004.
+# 0.9.4 (device drafts round 2): twin's draft of the front panel and display fields; not part of the driver checksum.
+[frontplatte]
+quelle = "eigene Nachzeichnung nach einem Gerätefoto (radiomuseum.org)"
+lizenz = "CC0"
+gehaeuse = { breite = 272, hoehe = 92 }
+display = { pos = [43.1, 19.7, 53.8, 17.1] }
+tasten = [
+  { kennung = "netz", aufdruck = "Ein/Aus-Zeichen", form = "kreis", pos = [15.9, 66.3, 8, 8] },
+  { kennung = "pfeil_hoch", aufdruck = "↑", form = "kreis", pos = [109.0, 20.8, 8, 8] },
+  { kennung = "pfeil_runter", aufdruck = "↓", form = "kreis", pos = [108.6, 36.0, 8, 8] },
+  { kennung = "pfeil_links", aufdruck = "←", form = "kreis", pos = [108.3, 50.9, 8, 8] },
+  { kennung = "start", aufdruck = "Start", form = "kreis", pos = [107.9, 66.0, 8, 8] },
+  { kennung = "eingabe", aufdruck = "Eingabe", form = "kreis", pos = [136.7, 32.8, 8, 8] },
+  { kennung = "anzeige", aufdruck = "Anzeige", form = "kreis", pos = [136.6, 67.4, 8, 8] },
+  { kennung = "strom", aufdruck = "Strom", form = "kreis", pos = [180.3, 53.9, 8, 8] },
+  { kennung = "funktion", aufdruck = "Funktion", form = "kreis", pos = [223.6, 53.9, 8, 8] },
+]
+leuchten = [
+  { kennung = "led_nennkapazitaet", aufdruck = "Nennkapazität", farbe = "gruen", form = "kreis", pos = [138.8, 21.6, 3.2, 3.2] },
+  { kennung = "led_nennspannung", aufdruck = "Nennspannung", farbe = "gruen", form = "kreis", pos = [138.8, 27.3, 3.2, 3.2] },
+  { kennung = "led_akkuspannung", aufdruck = "Akkuspannung", farbe = "gruen", form = "kreis", pos = [138.7, 50.8, 3.2, 3.2] },
+  { kennung = "led_ladestrom", aufdruck = "Ladestrom", farbe = "gruen", form = "kreis", pos = [138.7, 56.3, 3.2, 3.2] },
+  { kennung = "led_kapazitaet", aufdruck = "Kapazität", farbe = "gruen", form = "kreis", pos = [138.7, 61.6, 3.2, 3.2] },
+  { kennung = "led_c20", aufdruck = "C/20", farbe = "gruen", form = "kreis", pos = [182.5, 21.5, 3.2, 3.2] },
+  { kennung = "led_c10", aufdruck = "C/10", farbe = "gruen", form = "kreis", pos = [182.4, 27.2, 3.2, 3.2] },
+  { kennung = "led_c5", aufdruck = "C/5", farbe = "gruen", form = "kreis", pos = [182.4, 32.5, 3.2, 3.2] },
+  { kennung = "led_c1", aufdruck = "C/1", farbe = "gruen", form = "kreis", pos = [182.3, 37.8, 3.2, 3.2] },
+  { kennung = "led_manuell", aufdruck = "Manuell", farbe = "gruen", form = "kreis", pos = [182.5, 48.3, 3.2, 3.2] },
+  { kennung = "led_laden", aufdruck = "Laden", farbe = "gruen", form = "kreis", pos = [225.3, 21.4, 3.2, 3.2] },
+  { kennung = "led_entladen", aufdruck = "Entladen", farbe = "gruen", form = "kreis", pos = [225.4, 27.1, 3.2, 3.2] },
+  { kennung = "led_test", aufdruck = "Test", farbe = "gruen", form = "kreis", pos = [225.4, 32.4, 3.2, 3.2] },
+  { kennung = "led_wartung", aufdruck = "Wartung", farbe = "gruen", form = "kreis", pos = [225.4, 37.7, 3.2, 3.2] },
+  { kennung = "led_auffrischen", aufdruck = "Auffrischen", farbe = "gruen", form = "kreis", pos = [225.4, 42.8, 3.2, 3.2] },
+  { kennung = "led_zyklen", aufdruck = "Zyklen", farbe = "gruen", form = "kreis", pos = [225.5, 48.3, 3.2, 3.2] },
+]
+buchsen = [
+  { kennung = "kanal_1_minus", kanal = 1, pol = "minus", farbe = "schwarz", form = "kreis", pos = [44.3, 58.6, 16, 16] },
+  { kennung = "kanal_1_plus", kanal = 1, pol = "plus", farbe = "rot", form = "kreis", pos = [75.7, 58.6, 16, 16] },
+]
+
+[anzeige]
+art = "led_7segment"
+blasse_segmente = false
+quelle = "Gerätefoto; Bedeutung der Leuchten wie ALM 7004 (angenommen)"
+felder = [
+  { kennung = "nennkapazitaet", bedeutung = "kapazitaet", schrift = "7segment", stellen = 4, einheiten = ["Ah"], pos = [0.02, 0.04, 0.96, 0.92], gilt_wenn = { leuchte = "led_nennkapazitaet", an = true } },
+  { kennung = "nennspannung", bedeutung = "spannung", schrift = "7segment", stellen = 4, einheiten = ["V"], pos = [0.02, 0.04, 0.96, 0.92], gilt_wenn = { leuchte = "led_nennspannung", an = true } },
+  { kennung = "spannung", bedeutung = "spannung", schrift = "7segment", stellen = 4, einheiten = ["V"], pos = [0.02, 0.04, 0.96, 0.92], gilt_wenn = { leuchte = "led_akkuspannung", an = true } },
+  { kennung = "strom", bedeutung = "strom", schrift = "7segment", stellen = 4, einheiten = [], pos = [0.02, 0.04, 0.96, 0.92], gilt_wenn = { leuchte = "led_ladestrom", an = true } },
+  { kennung = "kapazitaet", bedeutung = "kapazitaet", schrift = "7segment", stellen = 4, einheiten = ["Ah"], pos = [0.02, 0.04, 0.96, 0.92], gilt_wenn = { leuchte = "led_kapazitaet", an = true } },
+]
+marken = [
+]
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen, Bezugsquellen
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings alm7006_namen_fw (Stand 2026-12-31). Bezugsquellen am
+# 31.12.2026 vom Zwilling ganz geladen und geprüft (PDF geöffnet, ZIP fehlerfrei, Inhalt gegen den Titel; dateityp).
+# Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4 (device drafts round 2): twin's draft of sales names and sources (fully downloaded and checked on
+# 2026-12-31). Not part of the driver checksum.
+[[vertriebsnamen]]
+name = "ALM 7006"
+hersteller = "ELV"
+quelle = "Katalog 1/98; ELVjournal 6/1997"
+
+[[bezugsquellen]]
+titel = "ELV: Artikel ALM 7000 Win, ELVjournal 6/1997"
+titel_en = "ELV: article ALM 7000 Win, ELVjournal 6/1997 (German)"
+url = "https://media.elv.com/file/1997_06_09_almwin.pdf"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+# Firmware: in den Unterlagen kein Stand genannt (Entwurf: bekannt = [], abgedeckt „nicht belegt“) – daher
+# kein Abschnitt [firmware]. / firmware: no version named in the documents – hence no [firmware] section.

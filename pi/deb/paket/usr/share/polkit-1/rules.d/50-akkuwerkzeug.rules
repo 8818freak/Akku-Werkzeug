@@ -16,3 +16,28 @@ polkit.addRule(function(action, subject) {
     }
     return polkit.Result.NOT_HANDLED;
 });
+
+// 0.9.4: „USB-Laufwerke sicher auswerfen“ (Webseite) über udisksctl: der Dienstbenutzer hat keine Sitzung am Pi,
+// deshalb braucht er für fremd eingehängte Laufwerke „unmount-others“ und zum Abschalten „power-off-drive(-other)“.
+// Nur der Dienstbenutzer, nur diese drei Aktionen und nur für Laufwerke, die udisks2 als abziehbar meldet
+// (drive.removable, z. B. USB). Systemlaufwerke (power-off-drive-system, filesystem-unmount-system) bleiben gesperrt;
+// das Programm prüft zusätzlich selbst, daß weder das Systemlaufwerk noch das Laufwerk mit dem Datenordner betroffen ist.
+// 0.9.4: "safely eject USB drives" (web page) via udisksctl: the service user has no session on the Pi, so it needs
+// "unmount-others" for drives mounted by someone else and "power-off-drive(-other)" to power off. Service user only,
+// only these three actions and only for drives udisks2 reports as removable (drive.removable, e.g. USB). System drives
+// (power-off-drive-system, filesystem-unmount-system) stay locked; the program also checks itself that neither the
+// system drive nor the drive holding the data folder is affected.
+polkit.addRule(function(action, subject) {
+    if (subject.user != "akkuwerkzeug") {
+        return polkit.Result.NOT_HANDLED;
+    }
+    var auswerfen = [
+        "org.freedesktop.udisks2.filesystem-unmount-others",
+        "org.freedesktop.udisks2.power-off-drive",
+        "org.freedesktop.udisks2.power-off-drive-other"
+    ];
+    if (auswerfen.indexOf(action.id) >= 0 && action.lookup("drive.removable") == "true") {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

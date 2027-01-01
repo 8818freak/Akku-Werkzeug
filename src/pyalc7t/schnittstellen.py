@@ -40,7 +40,9 @@ STANDARD = {
                  "telefon_weg": "mqtt", "nebenstellen_sensoren": {}, "telefon_dauer_s": 60, "webhook": "", "sprache": "de"},
    # Mac-App 0.8.0: externe Temperaturfühler (fuehler.py), ab Werk aus / external temperature sensors, off by default
    "fuehler": {"an": False, "temper": False, "ds18b20": False, "mqtt_topic": "", "grenze_c": 45.0,
-               "zuordnung": {}},
+               "zuordnung": {},
+               # Mac-App 0.9.4: MQTT-Fühlerwert gilt nach so vielen Sekunden als veraltet / MQTT value stale after s
+               "mqtt_veraltet_s": 300},
 }
 
 

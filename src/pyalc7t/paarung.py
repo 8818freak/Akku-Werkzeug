@@ -121,11 +121,17 @@ def _chemie(r):
    return c or dict_akku_typ.get(r["akkutyp"], "?")
 
 
-def kandidaten(chemie=None, gleiche_vorlage=False):
+RI_SCHAETZUNG = "schaetzung"   # Mac-App 0.9.4: Ri aus Stromsprüngen (wie bisher) / Ri from current steps (as before)
+RI_HAND = "hand"               # Mac-App 0.9.4: Ri von Hand (Vierleiter), jüngste Messung / manual Ri, latest reading
+
+
+def kandidaten(chemie=None, gleiche_vorlage=False, ri_quelle=RI_SCHAETZUNG):
    """Nicht ausgemusterte Akkus mit gemessener Kapazität als dict-Liste für gruppen().
    Non-retired batteries with measured capacity as dict list for gruppen().
    chemie: nur diese Chemie (Text wie in der Vorlage, sonst Akkutyp-Name) oder None = alle.
-   gleiche_vorlage: Schlüssel enthält auch die Vorlage."""
+   gleiche_vorlage: Schlüssel enthält auch die Vorlage.
+   ri_quelle (Mac-App 0.9.4): RI_SCHAETZUNG (Schätzwerte aus Stromsprüngen, wie bisher) oder RI_HAND (jüngste Messung
+   von Hand, Vierleiter) – die beiden Meßarten werden nie gemischt. / the two kinds of Ri are never mixed."""
    from .akkudb import db, gemessene_kapazitaet
    from . import gesundheit as GES
    with db() as c:
@@ -143,9 +149,13 @@ def kandidaten(chemie=None, gleiche_vorlage=False):
          continue
       ri = None
       try:
-         st, wort, farbe, e = GES.kurzbewertung(r["nummer"])
-         if e:
-            ri = e.get("r_zelle")
+         if ri_quelle == RI_HAND:
+            from . import handeingabe as _H
+            ri = _H.ri_aktuell(r["nummer"])
+         else:
+            st, wort, farbe, e = GES.kurzbewertung(r["nummer"])
+            if e:
+               ri = e.get("r_zelle")
       except Exception:
          _plog.debug("kandidaten: Innenwiderstand fehlt je Akku", exc_info=True)
       schl = (ch.lower(), r["vorlage_id"]) if gleiche_vorlage else ch.lower()
@@ -222,7 +232,14 @@ class PaarungDialog(QtWidgets.QDialog):
       self.tr = QtWidgets.QDoubleSpinBox(); self.tr.setRange(1, 100); self.tr.setValue(STD_TOL_RI)
       self.tr.setPrefix("± "); self.tr.setSuffix(" %")
       self.mit_ri.toggled.connect(self.tr.setEnabled)
-      form.addWidget(self.mit_ri, 2, 0, 1, 3); form.addWidget(self.tr, 2, 3)
+      form.addWidget(self.mit_ri, 2, 0, 1, 2); form.addWidget(self.tr, 2, 3)
+      # Mac-App 0.9.4: Quelle des Innenwiderstands – Schätzwerte ODER von Hand (nie gemischt)
+      # 0.9.4: source of the internal resistance – estimates OR by hand (never mixed)
+      self.ri_quelle = QtWidgets.QComboBox()
+      self.ri_quelle.addItem(T.t("c_hand094.paarung_ri_schaetzung"), RI_SCHAETZUNG)
+      self.ri_quelle.addItem(T.t("c_hand094.paarung_ri_hand"), RI_HAND)
+      self.mit_ri.toggled.connect(self.ri_quelle.setEnabled)
+      form.addWidget(self.ri_quelle, 2, 2)
       b = QtWidgets.QPushButton(T.t("knopf.suchen")); b.setDefault(True); b.clicked.connect(self.suchen)
       form.addWidget(b, 2, 4)
       lay.addLayout(form)
@@ -258,7 +275,8 @@ class PaarungDialog(QtWidgets.QDialog):
       """Kandidaten laden, Gruppen bilden und die Tabelle füllen. / load candidates, form groups and fill the table."""
       QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
       try:
-         daten = kandidaten(self.chemie.currentData(), self.vorlage.isChecked())
+         daten = kandidaten(self.chemie.currentData(), self.vorlage.isChecked(),
+                            self.ri_quelle.currentData() or RI_SCHAETZUNG)
          tol_ri = self.tr.value() if self.mit_ri.isChecked() else None
          self.ergebnis = gruppen(daten, self.n.value(), self.tk.value(), tol_ri)
       finally:

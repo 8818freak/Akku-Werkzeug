@@ -2,17 +2,17 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- DE: Kurzbeschreibung 0.9.3, druckfertig (A4). PDF erzeugt der Koordinator (Chrome headless), h1/h2/h3 werden
+<!-- DE: Kurzbeschreibung (Fassung und Stand setzt werkzeuge/handbuch_fassung.py), druckfertig (A4). PDF erzeugt der Koordinator (Chrome headless), h1/h2/h3 werden
          zu PDF-Lesezeichen. Bilder relativ aus ../bilder/.
-     EN: short description 0.9.3, print-ready (A4); the PDF is generated separately, headings become bookmarks. -->
-<title>Mathias Akku-Werkzeug – Kurzbeschreibung, Fassung 0.9.3</title>
+     EN: short description (version and date set by werkzeuge/handbuch_fassung.py), print-ready (A4); the PDF is generated separately, headings become bookmarks. -->
+<title>Mathias Akku-Werkzeug – Kurzbeschreibung</title>
 <link rel="stylesheet" href="druck.css">
 </head>
 <body>
 <img class="kopf" src="../src/pyalc7t/Manual/gemeinsam/kopf.png" alt="telefonanleitungen.de">
-<h1>Mathias Akku-Werkzeug – Kurzbeschreibung, Fassung 0.9.3</h1>
+<h1>Mathias Akku-Werkzeug – Kurzbeschreibung, Fassung <span class="fassung">0.9.4</span></h1>
 <div class="untertitel">Steuerung, Datenlogger und Akkuverwaltung für Ladegeräte · Programm für macOS, Windows,
-Linux · Webseite · Android-App · Raspberry Pi · Beta · Stand: 27.12.2026</div>
+Linux · Webseite · Android-App · Raspberry Pi · Beta · Stand: <span class="stand">31.12.2026</span></div>
 <p class="bezug"><b>Herunterladen:</b> <a href="https://github.com/8818freak/Akku-Werkzeug/releases">github.com/8818freak/Akku-Werkzeug/releases</a></p>
 <p>Für Telefonsammler besonders nützlich: Pufferakkus aus Telefonanlagen und alten Telefonen, DECT-Akkupacks und Notstromakkus lassen sich mit fertigen Vorlagen anlegen, schonend prüfen, auffrischen und beschriften – damit Speicher- und Notstromversorgung nicht unbemerkt ausfallen und kein auslaufender Akku eine Platine zerfrißt.</p>
 
@@ -56,20 +56,23 @@ und Ströme vor und wartet auf einen freien Kanal.</li>
 <li><b>Auswertung:</b> Läufe übereinander, Statistik, Kapazitätstrend mit Prognose, CSV/PNG/PDF,
 Prüfprotokoll als PDF.</li>
 <li><b>Webseite und Dienst</b> mit Benutzerkonten und Rechten, auch ohne Bildschirm (z. B. auf dem Raspberry Pi).</li>
-<li><b>Rolle „Einfach“</b> (neu in 0.9.3): eine stark vereinfachte Oberfläche auf Webseite und App für Gelegenheitsnutzer – Akku scannen, in den vorgeschlagenen Kanal einlegen, Start mit dem Programm des Ladelotsen; Kanalkacheln mit Ampel (Farbe, Symbol und Text), „Akku herausgenommen“, Etikett drucken. Alles andere lehnt der Dienst für diese Rolle ab.</li>
-<li><b>Zugänge im Griff</b> (0.9.3): Paßwortregeln einstellbar – ab Werk nur eine Empfehlung mit Rückfrage statt Sperre, harte Regeln nur auf Wunsch, jede Ablehnung nennt den Grund; „Zugänge und Handys“ zeigt alle Zugänge (per Code gekoppelt, angemeldete Benutzer, Zugriffe mit dem Token) und läßt jeden einzeln entziehen; der Schalter „Benutzeranmeldung“ wirkt jetzt wirklich; die Adressen der Webseite stehen zum Kopieren bereit.</li>
-<li><b>Raspberry Pi aktualisieren ohne neue SD-Karte</b> (0.9.3): geprüfte Aktualisierungsdatei über die Einrichtungsseite einspielen; vorher werden Einstellungen, Akkudatenbank, Benutzer und Kopplungen gesichert, kommt der Dienst danach nicht hoch, geht es selbsttätig auf die vorige Fassung zurück. „Nach Updates suchen“ ist ab Werk aus.</li>
+<li><b>Rolle „Einfach“</b> (0.9.3): stark vereinfachte Oberfläche auf Webseite und App für Gelegenheitsnutzer – Akku scannen, in den vorgeschlagenen Kanal einlegen, Start mit dem Vorschlag des Ladelotsen, Kanalkacheln mit Ampel, Etikett drucken.</li>
+<li><b>Zugänge im Griff</b> (0.9.3): Paßwortregeln einstellbar (ab Werk nur Empfehlung), „Zugänge und Handys“ zeigt jeden Zugang und läßt ihn einzeln entziehen.</li>
+<li><b>Ladegeräte ohne Schnittstelle</b> (neu in 0.9.4): Vorgänge von Hand eintragen – Gerät, Schacht, Programm mit dem Namen am Gerät, Menge und was der angezeigte Endwert laut Anleitung bedeutet; der Ladelotse sagt, was am Gerät einzustellen ist. Zwanzig solche Geräte sind beschrieben (u. a. ELV ALC 9000, ALC 1000/1010/2000 Expert, ALM 7000/7002/7003, RIM 1000, Powerex MH-C9000, XTAR VC8, Opus BT-C3100, LiitoKala Lii-500); an sie sendet das Programm nie etwas.</li>
+<li><b>Innenwiderstand von Hand</b> (0.9.4): Vierleiter-Messungen mit Impulsstrom, Ladezustand und Temperatur, streng getrennt von den Schätzwerten; Anstieg nur beim selben Ladezustand verglichen. Deutliche Warnung, solange für das Meßgerät kein Verpolschutz der Ri-Buchsen belegt ist.</li>
+<li><b>Gerätebeschreibungen</b> (0.9.4): Frontplatte und Anzeige fast aller Geräte, Vertriebsnamen mit Bestellnummer, geprüfte Bezugsquellen; Verpolschutz je Gerät aus den Anleitungen belegt (Polungswarnung danach); Programme einheitlich benannt mit der Bezeichnung am Gerät, z. B. „Kapazität messen (am Gerät: Refresh)“.</li>
+<li><b>Raspberry Pi:</b> aktualisieren ohne neue SD-Karte, mit Sicherung und selbsttätigem Rückweg (0.9.3); seit 0.9.4 Anzeige der Stromversorgung (Unterspannung, Drosselung, Temperatur) und USB-Laufwerke sicher auswerfen.</li>
 <li><b>Android-App</b> ohne Google-Dienste und ohne Internet – sie spricht nur mit dem eigenen Rechner.</li>
 <li><b>Eigene Namen und Aufstellort</b> je Ladegerät und Kanal, darunter Hersteller · Typ · Firmware.</li>
-<li><b>Firmware-Hinweis:</b> ist die Geräte-Firmware älter als die neueste bekannte, nennt das Programm Bezugsquelle (Archivkopie und Herstelleradresse), Update-Werkzeug und Warnhinweise – eingespielt wird nie etwas.</li>
-<li><b>Vorsicht eingebaut:</b> Schreiben bei nicht am Gerät geprüften Treibern gesperrt; vor dem ersten Start mit einem solchen Treiber zeigt das Programm die Werte und fragt einmal nach.</li>
+<li><b>Firmware-Hinweis:</b> ist die Geräte-Firmware älter als die neueste bekannte, nennt das Programm Bezugsquelle (Archivkopie und Herstelleradresse), Update-Werkzeug und Warnhinweise; seit 0.9.4 warnt es auch, wenn der Treiber die gemeldete Firmware nicht abdeckt – eingespielt oder gesperrt wird nie etwas.</li>
+<li><b>Vorsicht eingebaut:</b> Schreiben bei nicht am Gerät geprüften Treibern gesperrt; vor dem ersten Start mit einem solchen Treiber zeigt das Programm die Werte und fragt einmal nach. Die LowBat-Grenze von ALC 3000 und ALC 5000 ist nur bei plausiblem Rohwert änderbar (0.9.4).</li>
 <li><b>Akkutyp schnell anlegen:</b> fertige, vorsichtige Vorlagen (z. B. 9-V-Block NiMH/NiCd, Rundzellen, DECT, Modellbau), dazu je eine Flachkopf-Variante für AA und AAA.</li>
 <li><b>Flachkopf-Zellen</b> (0.9.3): Merkmal „ohne Pluspol-Nippel“ am Akkutyp und am Akku; meldet das Gerät dann „kein Akku“, kommt ein Kontakt-Hinweis (Magnet oder Messing-Aufsatz, nicht auflöten), auf Etiketten steht ein kleines „FT“.</li>
-<li><b>Etiketten:</b> vom Rechner, von der Webseite und vom Handy gleich – das im Drucker eingelegte Etikett wird erkannt, „sammeln, bis die Seite voll ist“; die Bauform (AA, AAA, 9-V-Block, C, D, Akkupack …) wird aus dem Akku vorgewählt.</li>
+<li><b>Etiketten:</b> vom Rechner, von der Webseite und vom Handy gleich – das eingelegte Etikett wird erkannt, „sammeln, bis die Seite voll ist“, Bauform aus dem Akku vorgewählt. Seit 0.9.4: Drucker je Etikettenart (z. B. ein Drucker für kleine, einer für große Etiketten), Rückfrage „Bitte Rolle X einlegen“, Tabelle je Bauform mit Vorschau, Akkunummer immer in Klarschrift; alle Etiketten-Hinweise und Rückfragen landen in einer Liste (Statuszeile, Webseite <code>/etiketten</code>) und lassen sich von jeder Oberfläche beantworten.</li>
 <li><b>Unterlagen je Ladegerät:</b> Anleitungen aller Fassungen, Software/Firmware und ELVjournal-Artikel, je mit Archivkopie und Original.</li>
 <li><b>Treibertest mit geführtem Praxistest</b> und Bericht zum Kopieren (ohne persönliche Daten).</li>
 <li><b>Anbindungen</b> (ab Werk aus): MQTT, Home Assistant, IP-Symcon, AGFEO, Webhook; Temperaturfühler.</li>
-<li>Deutsch und Englisch (seit 0.9.3 auch das Menü des Ladegeräts vollständig englisch), weitere Sprachen als Textdateien ergänzbar.</li>
+<li>Deutsch und Englisch (seit 0.9.3 auch das Menü des Ladegeräts vollständig englisch; seit 0.9.4 Zahlen mit dem Dezimalzeichen der Sprache und Texte ohne Siezen – neutral oder mit „Du“), weitere Sprachen als Textdateien ergänzbar.</li>
 </ul>
 
 <div class="bildzeile"><img src="../bilder/desktop_hauptfenster_de.png" alt="Hauptfenster"><img src="../bilder/app_uebersicht_de.png" alt="App: Übersicht"><img src="../bilder/app_akku_detail_de.png" alt="App: Akku-Detail"></div>
@@ -129,8 +132,10 @@ mit echten Daten vom Mac: alle Reiter, Akku-Detail, Typsuche, Sprache, Akkus anl
 <tr><td>Raspberry Pi (Paket, Abbild)</td><td><span class="stufe emu">Emulator / Testdaten</span></td><td>auf dem Mac gebaut und geprüft; echte Pi-Hardware ungeprüft</td></tr>
 <tr><td>Raspberry Pi: Aktualisierung mit Sicherung und Rückweg (0.9.3)</td><td><span class="stufe emu">Emulator / Testdaten</span></td><td>nur nachgestellt; Einspielen am echten Pi ungeprüft</td></tr>
 <tr><td>Einfache Oberfläche (Rolle „Einfach“, 0.9.3)</td><td><span class="stufe emu">Emulator / Testdaten</span></td><td>Webseite und Dienst auf dem Mac; in der App am Handy ungeprüft</td></tr>
+<tr><td>Handeingabe, Ri von Hand und Geräte ohne Schnittstelle (0.9.4)</td><td><span class="stufe emu">Emulator / Testdaten</span></td><td>Bedientest am Mac; die Gerätebeschreibungen stammen nur aus Anleitungen und Belegen</td></tr>
+<tr><td>Raspberry Pi: Stromversorgung, USB-Laufwerke auswerfen (0.9.4)</td><td><span class="stufe emu">Emulator / Testdaten</span></td><td>nur nachgestellt; am echten Pi ungeprüft</td></tr>
 <tr><td>MQTT, Home Assistant, IP-Symcon, AGFEO, Webhook</td><td><span class="stufe emu">Emulator / Testdaten</span></td><td>eigener Testbroker; echte Anlagen ungeprüft</td></tr>
-<tr><td>andere Etikettendrucker und -formate</td><td><span class="stufe nicht">gar nicht geprüft</span></td><td>nur Vorschau und PDF</td></tr>
+<tr><td>andere Etikettendrucker und -formate, Twin-Drucker (zweite Rolle)</td><td><span class="stufe nicht">gar nicht geprüft</span></td><td>nur Vorschau und PDF</td></tr>
 <tr><td>Drucken unter Windows</td><td><span class="stufe nicht">gar nicht geprüft</span></td><td>nur Druckdialog und PDF</td></tr>
 <tr><td>Temperaturfühler (TEMPer-USB, DS18B20)</td><td><span class="stufe nicht">gar nicht geprüft</span></td><td>kein Gerät vorhanden</td></tr>
 </table>
@@ -151,12 +156,12 @@ Datenseiten in verschiedenen Ständen.</li>
 <li><b>Firmware-Analyse:</b> Wo die Firmware unverschlüsselt vorliegt, haben wir sie statisch analysiert (ein Gerät,
 zwei Firmwarestände). Wo sie verschlüsselt ist, haben wir nur Aufbau und Verhalten ausgewertet (ein Gerät in fünf
 Ständen, ein weiteres mit denselben Dateien). Geflasht oder verändert wurde keine Firmware.</li>
-<li><b>Abgleich:</b> Alle Ergebnisse haben wir je Gerät gegeneinander abgeglichen – insgesamt 161 Einzelbefunde.
+<li><b>Abgleich:</b> Alle Ergebnisse haben wir je Gerät gegeneinander abgeglichen – insgesamt 161 Einzelbefunde (Stand der Erstveröffentlichung 0.9.2).
 121 davon stimmen mit dem Treiber überein oder sind bewußt mit dem vorsichtigeren Wert berücksichtigt; 40 waren
 abweichend oder offen und wurden nachgearbeitet, nachrecherchiert oder als Prüfpunkt in den Treibertest übernommen.
 Bei Widersprüchen gilt immer der vorsichtigere Wert, bis ein Gerätetest ihn bestätigt.</li>
 </ul>
-<p>Daraus folgen eine Schreibsperre für alle nicht am echten Gerät geprüften Treiber (12 von 13 Modellen),
+<p>Daraus folgen eine Schreibsperre für alle nicht am echten Gerät geprüften Treiber (12 von 13 Modellen mit Schnittstelle),
 mindestens zwölf gesonderte Sperren oder Rückfragen für heikle Befehle und 44 Prüfpunkte im Treibertest. Die
 Einzelheiten je Gerät stehen im Handbuch „Schnittstellen und Treiber“.</p>
 <div class="hinweis warnung"><b class="marke">Ehrlich gesagt</b>
@@ -185,11 +190,11 @@ Treibertest-Ergebnisse.</p>
 <h2 id="k-systeme">Systeme und Herunterladen</h2>
 <table>
 <tr><th>System</th><th>Datei / Weg</th><th>Hinweis</th></tr>
-<tr><td>macOS 11 oder neuer</td><td>… Ver. 0.9.3 Mac.dmg</td><td>selbst signiert, nicht notarisiert: beim ersten Start
+<tr><td>macOS 11 oder neuer</td><td>… Ver. <span class="fassung">0.9.4</span> Mac.dmg</td><td>selbst signiert, nicht notarisiert: beim ersten Start
 unter Systemeinstellungen → Datenschutz &amp; Sicherheit „Dennoch öffnen“</td></tr>
-<tr><td>Windows 10/11 (64 Bit)</td><td>… Ver. 0.9.3 Win.zip</td><td>auspacken und starten; bei SmartScreen „Weitere
+<tr><td>Windows 10/11 (64 Bit)</td><td>… Ver. <span class="fassung">0.9.4</span> Win.zip</td><td>auspacken und starten; bei SmartScreen „Weitere
 Informationen → Trotzdem ausführen“</td></tr>
-<tr><td>Android</td><td>Akku-Werkzeug-0.9.3.apk</td><td>braucht das Programm oder den Dienst auf einem Rechner im Heimnetz</td></tr>
+<tr><td>Android</td><td>Akku-Werkzeug-<span class="fassung">0.9.4</span>.apk</td><td>braucht das Programm oder den Dienst auf einem Rechner im Heimnetz</td></tr>
 <tr><td>Linux, Raspberry Pi</td><td>aus dem Quelltext</td><td>Startskript bzw. Debian-Paket für den Dienst</td></tr>
 </table>
 <p><b>Herunterladen:</b> bei den GitHub-Releases
@@ -200,7 +205,7 @@ frei im <a href="https://www.telefonanleitungen.de/downloads/Verschiedenes/Mathi
 <p><b>Handbücher</b> (je deutsch und englisch): Bedienungsanleitung · Einrichtung und Verwaltung · Schnittstellen und
 Treiber (mit Prüfstand je Gerät) · Ladelexikon · diese Kurzbeschreibung.</p>
 <p><b>Updateprüfung:</b> ab Werk aus, nur nach Einwilligung; Programm, App und jedes Anleitungs-PDF je Sprache
-einzeln einstellbar. Sie meldet nur – geladen wird erst nach Rückfrage, installiert wird nie von selbst.
+einzeln einstellbar. Die Prüfung meldet nur – geladen wird erst nach Rückfrage, installiert wird nie von selbst.
 <b>Raspberry Pi:</b> ab dem Pi-Paket 0.9.3 über die Einrichtungsseite aktualisieren (Datei „… Pi.akkuupdate“ von der
 Release-Seite); von 0.9.0 aus einmal von Hand mit <code>apt</code>, Einzelheiten im Handbuch „Einrichtung und Verwaltung“.</p>
 <p><b>HTTPS und Mitteilungen im Browser</b> (seit 0.9.3): Die eingebaute Webseite kann auf Wunsch verschlüsselt laufen (ab Werk aus), mit einer eigenen Zertifizierungsstelle, die nur für Heimnetz-Namen gilt. Dann zeigt der Browser Meldungen als Mitteilung des Betriebssystems, solange ein Tab offen ist – ohne Push-Dienste.
@@ -210,7 +215,7 @@ Release-Seite); von 0.9.0 aus einmal von Hand mit <code>apt</code>, Einzelheiten
 <p>Freie Software unter der GNU General Public License, Version 2 oder später – wie das Original. Teile aus dem
 Original © Joachim Siebold (pyALC7T) und Frank Steinberg (ALC7t); die Urhebervermerke bleiben in den Quelldateien.</p>
 
-<div class="fuss">Mathias Akku-Werkzeug 0.9.3 (Beta) – ein Programm von Mathias, kostenlos bereitgestellt von
+<div class="fuss">Mathias Akku-Werkzeug <span class="fassung">0.9.4</span> (Beta) – ein Programm von Mathias, kostenlos bereitgestellt von
 Telefonanleitungen.de · GPL v2 oder später · © 2026 Mathias Herbers (8818freak) · Fehler und Rückmeldungen bitte als
 Issue auf GitHub</div>
 </body>

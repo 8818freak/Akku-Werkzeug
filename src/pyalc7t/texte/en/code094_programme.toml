@@ -1,0 +1,52 @@
+# Mathias Akku-Werkzeug – 0.9.4: herstellerneutrale Programmnamen (programmnamen.py) – Englisch
+# Mathias Akku-Werkzeug – 0.9.4: manufacturer-neutral program names (programmnamen.py) – English
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({neutral}), gleich in allen Sprachen.
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[c_prog094]
+n_laden = "Charge"
+n_entladen = "Discharge"
+n_entladen_laden = "Discharge and charge"
+n_test = "Measure capacity"
+n_auffrischen = "Refresh"
+n_zyklisch = "Cycles"
+n_wartung = "Maintenance"
+n_formieren = "Forming"
+n_lagern = "Storage"
+# 0.9.4 (after the test build): short names for the channel field of the tile – the full name is in the tooltip
+k_laden = "Charge"
+k_entladen = "Discharge"
+k_entladen_laden = "Disch./Charge"
+k_test = "Meas. capacity"
+k_auffrischen = "Refresh"
+k_zyklisch = "Cycles"
+k_wartung = "Maintenance"
+k_formieren = "Forming"
+k_lagern = "Storage"
+i_laden = "Charges the battery fully without discharging it first."
+i_entladen = "Discharges down to the end-of-discharge voltage and measures what was left (remaining capacity)."
+i_entladen_laden = "Discharges completely first, then charges fully (for NiCd against the memory effect). The discharge does not start from a full battery – no capacity measurement."
+i_test = "Charges fully, then discharges down to the end-of-discharge voltage (the amount taken out is the capacity) and charges again."
+i_auffrischen = "For damaged, deeply discharged or long-stored nickel batteries: current pulses and slow cycles."
+i_zyklisch = "Charges and discharges several times in a row, usually until the capacity no longer rises."
+i_wartung = "Keeps stored batteries in good condition by itself (trickle charge, regular discharge and recharge)."
+i_formieren = "First charge/discharge cycles at low current so that new nickel batteries reach their full capacity."
+i_lagern = "Brings lithium batteries to storage voltage (about half full)."
+mit_geraet = "{neutral} (on the device: {geraet})"
+# Mac-App 0.9.4: dieselbe Form als %-Muster (Rückwärtssuche gespeicherter deutscher Meldungen).
+# 0.9.4: the same form as a %-pattern (reverse lookup of stored German messages).
+mit_geraet_muster = "%s (on the device: %s)"
+am_geraet = "On the device: {geraet}"
+endwert_geladen = "At the end the device shows the amount charged – not a capacity measurement."
+endwert_entladen = "At the end the device shows the amount taken out."
+endwert_keiner = "The value at the end is not a capacity figure."
+geraeteinfo_titel = "Programs"
+geraeteinfo_kopf = "<tr><th>Program</th><th>On the device</th><th>What the device does</th></tr>"
+p_endwert = "Program “{name}”: endwert = “{wert}” unknown (allowed: {erlaubt})"
+p_endwert_quelle = "Program “{name}”: endwert without quelle"
+p_text = "Program “{name}”: field {feld} must be a text"

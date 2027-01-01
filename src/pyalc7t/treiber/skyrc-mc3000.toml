@@ -270,36 +270,70 @@ hinweis = "Ab Firmware 1.25 (statisch ausgewertet); am Gerät ungeprüft."
 programme = ["laden", "test", "lagern", "entladen", "zyklisch"]
 betriebsarten = { laden = 0, test = 1, lagern = 2, entladen = 3, zyklisch = 4 }
 
+# Mac-App 0.9.4: geraetename/beschreibung/beschreibung_en/endwert/quelle = reine Anzeige (herstellerneutrale
+# Programmnamen, programmnamen.py); nicht in der Treiber-Prüfsumme. endwert = was der am Ende angezeigte
+# Kapazitätswert bedeutet (geladen|entladen|keiner), nur mit Beleg in der Anleitung.
+# 0.9.4: display-only fields (neutral program names); not part of the checksum. endwert = meaning of the capacity
+# shown at the end (charged|discharged|none), only when documented in the manual.
 [[programme]]
 code = 0
 app = "laden"
 name = "Charge (Laden)"
+geraetename = "Charge"
+beschreibung = "Lädt mit dem Verfahren des Akkutyps (CC bzw. CC-CV) bis voll."
+beschreibung_en = "Charges with the method of the battery type (CC or CC-CV) until full."
+endwert = "geladen"
+quelle = "SkyRC MC3000 Bedienungsanleitung V 1.15 (2024-03), Betriebsmodi und Anzeige der Kapazität"
 
 [[programme]]
 code = 1
 app = "test"
 name = "Refresh (Laden–Entladen–Laden)"
+geraetename = "Refresh"
+beschreibung = "Laden – Entladen – Laden mit Pausen (wie „Cycle“ C>D>C, ein Durchgang); zeigt danach Entlade- und Ladekapazität. Nicht das Auffrischen der ELV-Geräte."
+beschreibung_en = "Charge – discharge – charge with rests (like “Cycle” C>D>C, one pass); then shows discharge and charge capacity. Not the refresh of the ELV devices."
+endwert = "entladen"
+quelle = "SkyRC MC3000 Bedienungsanleitung V 1.15 (2024-03), Betriebsmodi und Anzeige der Kapazität"
 
 [[programme]]
 code = 2
 app = "lagern"
 name = "Storage (Lagern, nur Li-Typen)"
+geraetename = "Storage"
+beschreibung = "Nur Lithium-Typen: lädt oder entlädt auf eine Lagerspannung."
+beschreibung_en = "Lithium types only: charges or discharges to a storage voltage."
+endwert = "keiner"
+quelle = "SkyRC MC3000 Bedienungsanleitung V 1.15 (2024-03), Betriebsmodi und Anzeige der Kapazität"
 
 [[programme]]
 code = 2
 app = "formieren"
 name = "Break_in (IEC 61951, nur Ni-Typen)"
+geraetename = "Break_in"
+beschreibung = "Nur Nickel-Typen: zeitgesteuert nach IEC 61951 (Entladen, 0,1 C 16 h laden, Entladen); zeigt danach die Entladekapazitäten. Nicht das Formieren der ELV-Geräte."
+beschreibung_en = "Nickel types only: timed according to IEC 61951 (discharge, charge at 0.1 C for 16 h, discharge); then shows the discharge capacities. Not the forming of the ELV devices."
+endwert = "entladen"
+quelle = "SkyRC MC3000 Bedienungsanleitung V 1.15 (2024-03), Betriebsmodi und Anzeige der Kapazität"
 hinweis = "Zeitgesteuert nach IEC 61951 (0,1C 16 h); nicht das ALC-Formieren."
 
 [[programme]]
 code = 3
 app = "entladen"
 name = "Discharge (Entladen)"
+geraetename = "Discharge"
+beschreibung = "Entlädt bis zur Entladeschlußspannung."
+beschreibung_en = "Discharges down to the end-of-discharge voltage."
+endwert = "entladen"
+quelle = "SkyRC MC3000 Bedienungsanleitung V 1.15 (2024-03), Betriebsmodi und Anzeige der Kapazität"
 
 [[programme]]
 code = 4
 app = "zyklisch"
 name = "Cycle (Zyklen)"
+geraetename = "Cycle"
+beschreibung = "Wiederholt Laden und Entladen nach dem eingestellten Muster (C>D, C>D>C, D>C, D>C>D) und der eingestellten Zyklenzahl."
+beschreibung_en = "Repeats charging and discharging according to the set pattern (C>D, C>D>C, D>C, D>C>D) and the set number of cycles."
+quelle = "SkyRC MC3000 Bedienungsanleitung V 1.15 (2024-03), Betriebsmodi und Anzeige der Kapazität"
 
 # Mac-App 0.8.8 (S6): Prüfpunkt „usb-einzelstart“ gestrichen – Firmware 1.25/1.27 bestätigt: 0x05 per USB startet
 # alle bereiten Schächte. Die Rückfrage vor jedem USB-Start/-Stopp bleibt.
@@ -424,3 +458,199 @@ aenderungen_en = "Battery type Na-ion (sodium-ion) present according to manual V
 fassung = "1.27"
 datum = "2026-08-13"
 quelle = "SkyRC-Produktseite, Downloads"
+
+# ---------------------------------------------------------------------------------- Merkmale
+# Mac-App 0.9.4: Merkmalskatalog (src/pyalc7t/merkmale.py). Je Merkmal eine Zeile:
+#   name = { wert = "ja" | "nein" | "unbekannt", quelle = "Unterlage, Kapitel", seite = "12" }
+#   optional je Kanal: kanaele = { 3 = "nein" }. Fehlt ein Merkmal, gilt „unbekannt“ (Programm verfährt vorsichtig).
+#   Sicherheitsrelevantes „ja“ nur mit Quelle. Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4: feature catalogue. One line per feature; missing = "unknown" (cautious). Safety-relevant "ja" only with a
+#   source. Not part of the driver checksum.
+# Spur (nicht belegt): Zustand 139 „Verpolung“ – das Gerät ERKENNT Verpolung; ob der Kanal geschützt ist, steht
+# damit nicht fest. / lead (not proven): state 139 reports reverse polarity; protection itself is not documented.
+[merkmale]
+# Belegt 2026-12-30 (Mac-App 0.9.4, Durchsicht der Anleitungen). / documented 2026-12-30 (review of the manuals).
+# Fehlermeldungstabelle: „Reverse Polarity – No such warning when a battery is connected incorrectly. Don't fool
+# around.“; FAQ 7 („built-in protection against reverse polarity …?“) verweist nur auf sachgemäßen Gebrauch → „nein“.
+# error table: no reverse-polarity detection; FAQ 7 only asks for proper use → "no".
+verpolschutz = { wert = "nein", quelle = "SkyRC MC3000 Bedienungsanleitung V 1.17 EN 2020-00.pdf (dt.: V 1.15 2024-03, S. 21)", seite = "19–20" }
+# Mac-App 0.9.4 (Handeingabe): Anbindung an das Programm – dieser Treiber liest und steuert das Gerät.
+# 0.9.4 (manual entry): connection to the program – this driver reads and controls the device.
+pc_schnittstelle = "ja"
+anbindung = "steuern"
+# Mac-App 0.9.4: Schachttemperatur je Schacht (USB-Satz Byte 14–15) und Abschalttemperatur CUT TEMP – Fühler eingebaut.
+# 0.9.4: slot temperature per slot and cut-off temperature CUT TEMP – sensor built in.
+temperaturfuehler = { wert = "vorhanden", quelle = "SkyRC MC3000 Bedienungsanleitung V 1.17 EN (CUT TEMP); Schachttemperatur im USB-Satz" }
+
+# =============================================================================================
+# Mac-App 0.9.4: Gerätefunktionen [[funktionen]] (funktionen.py) – Entwurf des Zwillings aus der Anleitung,
+# nicht am Gerät geprüft; Seiten = PDF-Seiten. Zählt nicht zur Prüfsumme. nur_am_geraet = true: geht nur am
+# Gerät, der Lotse bietet dafür nur die Handeingabe an.
+# 0.9.4: device functions – draft from the manual, not checked on the device; not part of the checksum.
+# nur_am_geraet = true: on the device only, the pilot offers manual entry only.
+# Quelle: Bedienungsanleitung SkyRC MC3000 V 1.15 2024-03
+# =============================================================================================
+# Zusätzlich mißt das Gerät Ri bei jedem Programmstart, laut S. 16 aber ungenauer als mit dieser Tastenfolge.
+# additionally the device measures Ri at every program start, per p. 16 less exact than with this key sequence.
+
+[[funktionen]]
+schluessel = "ri_messen"
+geraetename = "Batt IR"
+# In allen bereiten Schächten zugleich. / in all ready slots at once.
+# Mac-App 0.9.4, Protokollbeschreibung Doku/Protokoll_SkyRC_MC3000.md: KEIN Befehl löst diese Messung aus (USB 1.3 und
+# BLE 2.3 kennen nur 0x55/0x56/0x57/0x5A/0x5F/0x61/0x63/0x11/0x05/0xFE/0x65/0x66/0x88). Lesbar ist nur der beim
+# Programmstart gemessene Wert im Meßwertsatz 0x55, Byte 16–17 (mΩ, USB ✔2, BLE ✔3; treiber_skyrc „ri“). Deshalb
+# nur am Gerät. / no command triggers this measurement; only the value measured at program start is readable (0x55,
+# bytes 16–17). Hence on the device only.
+nur_am_geraet = true
+kanaele = [1, 2, 3, 4]
+ergebnisse = ["mohm"]
+quelle = "Bedienungsanleitung SkyRC MC3000 V 1.15 2024-03, PDF-S. 9 und 16"
+tasten = [ { taste = "pfeil_hoch", anzahl = 1, anzeige = "zugleich mit ▼ drücken" }, { taste = "pfeil_runter", anzahl = 1, anzeige = "Batt IR je Schacht" } ]
+
+# ---------------------------------------------------------------------------------- Frontplatte und Anzeige
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings skyrc-mc3000_frontplatte (Stand 2026-12-31, Format Nr.
+# 169). Nicht Teil der Treiber-Prüfsumme. Hinweise des Entwurfs:
+# SkyRC MC3000: Draufsicht und Anzeigefelder. Format nach Mac Nr. 169, schaechte nach VM Nr. 228.
+# Untere Hälfte nach Fotos. Gehäusemaße aus der Anleitung (200 x 124 mm). Rand neben den Tasten und Lage der Schächte
+# sind GESCHÄTZT (Titelzeichnung).
+# Punktraster 128 x 64, mehrere Ansichten. [anzeige] felder = Übersicht (TOV), Kopf „# VOLT CURR mAh“: je Schacht eine
+# Zeile.
+# Steht im Kopf „# VOLT TYPE CURR“, ist noch nichts gestartet: dann KEINE Kapazität lesen (Ansicht tov_bereit).
+# Fertig = Symbol invers und Strom 0.00 und Leuchte grün. Minus vor dem Strom = Entladen.
+# In der Einzelansicht (SOV) wandern die Zeilen beim Blättern: nach der Beschriftung zuordnen, nie nach der Lage.
+# Mac-App 0.9.4: Leuchtenfarbe „rot/gruen“ als ASCII-Kennung „rot_gruen“ (zweifarbige LED); „Energy:“ mit bedeutung
+# „energie“ statt „text“.
+# 0.9.4 (device drafts round 2): twin's draft of the front panel and display fields; not part of the driver checksum.
+[frontplatte]
+quelle = "eigene Nachzeichnung nach Gerätefotos und der Titelzeichnung der Bedienungsanleitung V 1.30; Maße siehe Kopf"
+lizenz = "CC0"
+gehaeuse = { breite = 124, hoehe = 200 }
+display = { pos = [16.8, 129.8, 90.1, 33.1] }
+tasten = [
+  { kennung = "kanal_1", aufdruck = "1", form = "rechteck", pos = [11.4, 108.6, 18.6, 7.3] },
+  { kennung = "kanal_2", aufdruck = "2", form = "rechteck", pos = [38.7, 108.6, 18.8, 7.3] },
+  { kennung = "kanal_3", aufdruck = "3", form = "rechteck", pos = [65.6, 108.6, 18.8, 7.3] },
+  { kennung = "kanal_4", aufdruck = "4", form = "rechteck", pos = [93.1, 108.6, 18.6, 7.3] },
+  { kennung = "stop_setup", aufdruck = "■ SETUP", form = "rechteck", pos = [11.0, 176.7, 18.5, 10.8] },
+  { kennung = "pfeil_hoch", aufdruck = "▲", form = "rechteck", pos = [38.7, 176.7, 18.5, 10.8] },
+  { kennung = "pfeil_runter", aufdruck = "▼", form = "rechteck", pos = [66.4, 176.7, 18.5, 10.8] },
+  { kennung = "enter", aufdruck = "ENTER", form = "rechteck", pos = [94.0, 176.7, 18.6, 10.8] },
+]
+leuchten = [
+  { kennung = "led_1", aufdruck = "", farbe = "rot_gruen", form = "rechteck", pos = [26.0, 110.0, 2.1, 3.3] },
+  { kennung = "led_2", aufdruck = "", farbe = "rot_gruen", form = "rechteck", pos = [52.9, 110.0, 2.1, 3.3] },
+  { kennung = "led_3", aufdruck = "", farbe = "rot_gruen", form = "rechteck", pos = [80.0, 109.6, 2.1, 3.3] },
+  { kennung = "led_4", aufdruck = "", farbe = "rot_gruen", form = "rechteck", pos = [107.1, 109.6, 2.1, 3.3] },
+]
+schaechte = [
+  { kennung = "schacht_1", kanal = 1, form = "universal", pos = [11, 14, 24, 84] },
+  { kennung = "schacht_2", kanal = 2, form = "universal", pos = [37, 14, 24, 84] },
+  { kennung = "schacht_3", kanal = 3, form = "universal", pos = [63, 14, 24, 84] },
+  { kennung = "schacht_4", kanal = 4, form = "universal", pos = [89, 14, 24, 84] },
+]
+
+[anzeige]
+art = "punktmatrix"
+punkte = [128, 64]
+blasse_segmente = false
+erkennung_kopf = "# VOLT CURR mAh"
+quelle = "Bedienungsanleitung V 1.30 S. 12–27; Fotos"
+felder = [
+  { kennung = "s1_symbol", bedeutung = "programm", schrift = "punktraster", einheiten = [], pos = [0.075, 0.262, 0.065, 0.17], kanal = 1 },
+  { kennung = "s1_spannung", bedeutung = "spannung", schrift = "punktraster", einheiten = ["V"], pos = [0.135, 0.262, 0.21, 0.17], kanal = 1 },
+  { kennung = "s1_strom", bedeutung = "strom", schrift = "punktraster", einheiten = ["A"], pos = [0.38, 0.262, 0.29, 0.17], kanal = 1 },
+  { kennung = "s1_kapazitaet", bedeutung = "kapazitaet", schrift = "punktraster", einheiten = ["mAh"], pos = [0.69, 0.262, 0.29, 0.17], kanal = 1 },
+  { kennung = "s2_symbol", bedeutung = "programm", schrift = "punktraster", einheiten = [], pos = [0.075, 0.437, 0.065, 0.17], kanal = 2 },
+  { kennung = "s2_spannung", bedeutung = "spannung", schrift = "punktraster", einheiten = ["V"], pos = [0.135, 0.437, 0.21, 0.17], kanal = 2 },
+  { kennung = "s2_strom", bedeutung = "strom", schrift = "punktraster", einheiten = ["A"], pos = [0.38, 0.437, 0.29, 0.17], kanal = 2 },
+  { kennung = "s2_kapazitaet", bedeutung = "kapazitaet", schrift = "punktraster", einheiten = ["mAh"], pos = [0.69, 0.437, 0.29, 0.17], kanal = 2 },
+  { kennung = "s3_symbol", bedeutung = "programm", schrift = "punktraster", einheiten = [], pos = [0.075, 0.612, 0.065, 0.17], kanal = 3 },
+  { kennung = "s3_spannung", bedeutung = "spannung", schrift = "punktraster", einheiten = ["V"], pos = [0.135, 0.612, 0.21, 0.17], kanal = 3 },
+  { kennung = "s3_strom", bedeutung = "strom", schrift = "punktraster", einheiten = ["A"], pos = [0.38, 0.612, 0.29, 0.17], kanal = 3 },
+  { kennung = "s3_kapazitaet", bedeutung = "kapazitaet", schrift = "punktraster", einheiten = ["mAh"], pos = [0.69, 0.612, 0.29, 0.17], kanal = 3 },
+  { kennung = "s4_symbol", bedeutung = "programm", schrift = "punktraster", einheiten = [], pos = [0.075, 0.787, 0.065, 0.17], kanal = 4 },
+  { kennung = "s4_spannung", bedeutung = "spannung", schrift = "punktraster", einheiten = ["V"], pos = [0.135, 0.787, 0.21, 0.17], kanal = 4 },
+  { kennung = "s4_strom", bedeutung = "strom", schrift = "punktraster", einheiten = ["A"], pos = [0.38, 0.787, 0.29, 0.17], kanal = 4 },
+  { kennung = "s4_kapazitaet", bedeutung = "kapazitaet", schrift = "punktraster", einheiten = ["mAh"], pos = [0.69, 0.787, 0.29, 0.17], kanal = 4 },
+]
+marken = [
+]
+
+[[anzeige.ansichten]]
+kennung = "tov_bereit"
+erkennung_kopf = "# VOLT TYPE CURR"
+hinweis = "Nichts gestartet: TYPE = Akkutyp, CURR = Vorgabe mit einer Nachkommastelle, keine Kapazität"
+
+[[anzeige.ansichten]]
+kennung = "sov"
+erkennung_kopf = "#1 bis #4 links, Akkutyp rechts"
+quelle = "Bedienungsanleitung V 1.30 S. 24–26; Fotos 15 und 23"
+# Zuordnung über die Beschriftung links, Wert rechtsbündig in derselben Zeile
+zeilen = [
+  { beschriftung = "Mode:", bedeutung = "programm" },
+  { beschriftung = "Capacity:", bedeutung = "kapazitaet", einheiten = ["mAh"] },
+  { beschriftung = "CYCLE 1:", bedeutung = "kapazitaet", einheiten = ["mAh"], hinweis = "Zahl = Zyklus" },
+  { beschriftung = "Volt:", bedeutung = "spannung", einheiten = ["V"], hinweis = "Istwert/Endspannung, nur den ersten Wert nehmen" },
+  { beschriftung = "Voltage:", bedeutung = "spannung", einheiten = ["V"], hinweis = "wie Volt:" },
+  { beschriftung = "C.Current:", bedeutung = "strom", einheiten = ["A"] },
+  { beschriftung = "D.Current:", bedeutung = "strom", einheiten = ["A"] },
+  { beschriftung = "Energy:", bedeutung = "energie", einheiten = ["Wh"] },
+  { beschriftung = "Time:", bedeutung = "zeit", hinweis = "Dauer des Abschnitts, hh:mm:ss" },
+  { beschriftung = "Total:", bedeutung = "zeit", hinweis = "Gesamtzeit, Tage + hh:mm:ss" },
+  { beschriftung = "BattTemp:", bedeutung = "temperatur", einheiten = ["°C", "°F"], hinweis = "Istwert/Abschalttemperatur, nur den ersten Wert nehmen" },
+  { beschriftung = "Batt IR:", bedeutung = "ri", einheiten = ["mΩ"], hinweis = "auch N/A" },
+]
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen, Bezugsquellen
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings skyrc-mc3000_namen_fw (Stand 2026-12-31).
+# Bezugsquellen am 31.12.2026 vom Zwilling ganz geladen und geprüft (PDF geöffnet, ZIP fehlerfrei, Inhalt gegen den
+# Titel; dateityp). Nicht Teil der Treiber-Prüfsumme.
+# Firmware-Stände stehen in [[firmware.fassungen]]; firmware.bekannt aus dem Entwurf (nur 1.27) daher nicht
+# übernommen.
+# 0.9.4 (device drafts round 2): twin's draft of sales names and sources (fully downloaded and checked on
+# 2026-12-31). Not part of the driver checksum.
+[[vertriebsnamen]]
+name = "MC3000"
+hersteller = "SkyRC"
+quelle = "Bedienungsanleitung V 1.30 2025-01"
+
+[[bezugsquellen]]
+titel = "SkyRC: Anleitung V 1.30 (englisch)"
+titel_en = "SkyRC: manual V 1.30 (English)"
+url = "https://www.skyrc.com/files/94/7504-0680-11--MC3000%E8%AF%B4%E6%98%8E%E4%B9%A6%E8%8B%B1%E8%AF%AD.pdf"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+
+[[bezugsquellen]]
+titel = "SkyRC: Anleitung V 1.15 (deutsch)"
+titel_en = "SkyRC: manual V 1.15 (German)"
+url = "https://www.skyrc.com/files/92/7504-0961-04%20V1.15_MC3000%E8%AF%B4%E6%98%8E%E4%B9%A6%20DE%20German-.pdf"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+
+[[bezugsquellen]]
+titel = "SkyRC: MC3000 Monitor V 1.06 (Windows)"
+titel_en = "SkyRC: MC3000 Monitor V 1.06 (Windows)"
+url = "https://www.skyrc.com/files/283/MC3000_Monitor_V1.06.zip"
+art = "software"
+dateityp = "zip"
+geprueft = "2026-12-31"
+
+[[bezugsquellen]]
+titel = "SkyRC: Firmware V 1.27 (Windows)"
+titel_en = "SkyRC: firmware V 1.27 (Windows)"
+url = "https://www.skyrc.com/files/93/MC3000_Firmware_Update__V1.27.zip"
+art = "firmware"
+dateityp = "zip"
+geprueft = "2026-12-31"
+
+[[bezugsquellen]]
+titel = "SkyRC: Firmware V 1.27 (Mac)"
+titel_en = "SkyRC: firmware V 1.27 (Mac)"
+url = "https://www.skyrc.com/files/203/MC3000_Firmware_Update_V1.27_macOS.zip"
+art = "firmware"
+dateityp = "zip"
+geprueft = "2026-12-31"

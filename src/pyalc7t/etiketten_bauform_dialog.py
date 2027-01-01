@@ -21,6 +21,8 @@ import os
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from . import etiketten_bauform as EB
+from . import etiketten_einstellung as ES          # Mac-App 0.9.4 / 0.9.4
+from . import etiketten_verteilen as EV            # Mac-App 0.9.4 / 0.9.4
 from . import etiketten_wahl as EW
 
 # Mac-App 0.8.9: Texte des Windows-Drucks im Dialog (für eine spätere Übersetzung)
@@ -102,7 +104,7 @@ class BauformDialog(QtWidgets.QDialog):
       self.nur_vorhandene.setEnabled(bool(EW.vorhandene()))
       self.nur_vorhandene.toggled.connect(lambda *_: self._medien_fuellen(self.medium.currentData()))
       mz.addWidget(self.nur_vorhandene)
-      vb = QtWidgets.QPushButton(T.t("c_etiketten_bauform_dialog.vorhandene_etiketten")); vb.clicked.connect(self._vorhandene)
+      vb = QtWidgets.QPushButton(T.t("e094.einstellungen_knopf")); vb.clicked.connect(self._vorhandene)
       mz.addWidget(vb)
       self._medien_fuellen(cfg["medium"])
       self.medium.currentIndexChanged.connect(self._medium_gewechselt)
@@ -133,6 +135,10 @@ class BauformDialog(QtWidgets.QDialog):
          c = QtWidgets.QCheckBox(t); c.setChecked(k in cfg["felder"]); c.toggled.connect(self._vorschau)
          self.felder[k] = c; fl.addWidget(c)
       fl.addStretch(1)
+      # Mac-App 0.9.4: Tabelle je Bauform (Etikett, Anbringung, Felder + Reihenfolge, Code) mit Vorschau
+      # 0.9.4: table per cell size (label, attachment, fields + order, code) with preview
+      ab = QtWidgets.QPushButton(T.t("e094.anpassen")); ab.setToolTip(T.t("e094.anpassen_tip"))
+      ab.clicked.connect(lambda *_: self._anpassen()); fl.addWidget(ab)
       form.addRow(T.t("c_etiketten_bauform_dialog.inhalt"), fl)
       cz = QtWidgets.QHBoxLayout()
       self.code = QtWidgets.QComboBox()
@@ -168,7 +174,13 @@ class BauformDialog(QtWidgets.QDialog):
       from . import texte as _T093
       self.ft = QtWidgets.QCheckBox(_T093.t("flachkopf.etikett")); self.ft.setChecked(bool(cfg.get("ft", True)))
       self.ft.setToolTip(_T093.t("flachkopf.etikett_tip")); self.ft.toggled.connect(self._vorschau)
-      oz.addWidget(self.ft); oz.addStretch(1)
+      oz.addWidget(self.ft)
+      # Mac-App 0.9.4: Akkunummer immer in Klarschrift (gilt für alle Etiketten) / number always in plain text
+      self.nummer_immer = QtWidgets.QCheckBox(T.t("e094.nummer_immer"))
+      self.nummer_immer.setToolTip(T.t("e094.nummer_immer_tip"))
+      self.nummer_immer.setChecked(bool(ES.laden().get("nummer_immer", True)))
+      self.nummer_immer.toggled.connect(self._nummer_immer_gewechselt)
+      oz.addWidget(self.nummer_immer); oz.addStretch(1)
       form.addRow(T.t("c_etiketten_bauform_dialog.ausgabe"), oz)
       # Mac-App 0.7.0: freie Hälfte bei ungerader Anzahl (Rollen mit zwei Etiketten je Seite) und Warteschlange
       # 0.7.0: free half with an odd count (two-up rolls) and collect queue
@@ -248,6 +260,11 @@ class BauformDialog(QtWidgets.QDialog):
       # Mac-App 0.7.0: nur vorhandene Etiketten, „immer diese“ zuerst / only labels on hand, "always" first
       if EW.immer_diese() or not EW.erlaubt(cfg["medium"]):
          cfg["medium"], cfg["art"] = EW.passend(cfg["bauform"], cfg["medium"], cfg.get("art"))
+      # Mac-App 0.9.4: Inhalt aus der Tabelle je Bauform, Etikett nach der Etikettenwahl
+      # 0.9.4: content from the table per cell size, label by the label choice
+      bf = (nummern and EB.bauform_vorschlag(nummern[0])) or cfg["bauform"]
+      soll = ES.soll(bf)[0]
+      cfg = ES.cfg_fuer(bf, soll or cfg["medium"], basis=cfg)
       return cfg
 
    def _vorauswahl(self, cfg, nummern):
@@ -333,7 +350,7 @@ class BauformDialog(QtWidgets.QDialog):
          if d.exec() != QtWidgets.QDialog.Accepted:
             return None
          drucker = d.drucker.currentData()
-      erg = DR.warteschlange_drucken(drucker)
+      erg = DR.warteschlange_drucken(drucker, quelle="desktop", bediener=True)   # Mac-App 0.9.4: Hinweisliste
       if not erg.get("ok"):
          QtWidgets.QMessageBox.warning(self, T.t("c_etiketten_bauform_dialog.etiketten"),
                                        T.t("c_etiketten_bauform_dialog.drucken_fehlgeschlagen") % erg.get("meldung"))
@@ -348,13 +365,21 @@ class BauformDialog(QtWidgets.QDialog):
       return dict(bauform=self.bauform.currentData(), art=self.art.currentData() or "wickel",
                   medium=self.medium.currentData(), frei_b=self.frei_b.value(), frei_h=self.frei_h.value(),
                   fahne_b=self.fahne_b.value(), fahne_h=self.fahne_h.value(), flach_b=self.flach_b.value(),
-                  flach_h=self.flach_h.value(), felder=[k for k, _ in EB.FELDER if self.felder[k].isChecked()],
+                  flach_h=self.flach_h.value(), felder=self._felder_gewaehlt(),
                   code=self.code.currentData(), inhalt=self.inhalt.currentData(), falz=self.falz.isChecked(),
                   ft=self.ft.isChecked(),                       # Mac-App 0.9.3 / 0.9.3
+                  nummer_immer=self.nummer_immer.isChecked() if hasattr(self, "nummer_immer") else True,   # 0.9.4
                   drucker=self.drucker.currentData() or "",
                   bogen=dict(b=self.frei_b.value(), h=self.frei_h.value(), spalten=self.g_sp.value(),
                              zeilen=self.g_ze.value(), links=self.g_l.value(), oben=self.g_o.value(),
                              abstand_x=self.g_ax.value(), abstand_y=self.g_ay.value()))
+
+   def _felder_gewaehlt(self):
+      """Mac-App 0.9.4: angehakte Felder in der Reihenfolge der Tabelle (neu angehakte hinten).
+      0.9.4: ticked fields in the order of the table (newly ticked ones at the end)."""
+      an = [k for k, _ in EB.FELDER if self.felder[k].isChecked()]
+      reihe = [f for f in getattr(self, "_felder_reihe", []) if f in an]
+      return reihe + [f for f in an if f not in reihe]
 
    def _liste(self):
       return EB.nummern_text(self.nummern.text())
@@ -383,6 +408,40 @@ class BauformDialog(QtWidgets.QDialog):
       self.art.setCurrentIndex(max(0, i))
       self.art.blockSignals(False)
       self._drucker_anwenden()
+      self._tabelle_anwenden()
+
+   def _tabelle_anwenden(self):
+      """Mac-App 0.9.4: Einstellung der Tabelle für die gewählte Bauform übernehmen (Felder, Code, Inhalt, Anbringung;
+      das Etikett nur, wenn die Etikettenwahl eins vorgibt). / apply the table setting of the chosen cell size."""
+      if not hasattr(self, "nummer_immer"):
+         return
+      bf = self.bauform.currentData()
+      soll = ES.soll(bf)[0]
+      cfg = ES.cfg_fuer(bf, soll or self.medium.currentData(), basis=self.cfg())
+      for k, c in self.felder.items():
+         c.blockSignals(True); c.setChecked(k in cfg["felder"]); c.blockSignals(False)
+      self._felder_reihe = list(cfg["felder"])
+      for w, k in ((self.code, "code"), (self.inhalt, "inhalt"), (self.art, "art")):
+         i = w.findData(cfg[k])
+         if i >= 0:
+            w.blockSignals(True); w.setCurrentIndex(i); w.blockSignals(False)
+      if soll and self.medium.findData(soll) < 0:
+         self._medien_fuellen(soll)
+      if soll and self.medium.findData(soll) >= 0 and self.medium.currentData() != soll:
+         self.medium.setCurrentIndex(self.medium.findData(soll))     # löst Vorschau aus / triggers preview
+      self._vorschau()
+
+   def _anpassen(self):
+      """Mac-App 0.9.4: „Anpassen …“ – Tabelle je Bauform; danach die gewählte Bauform neu übernehmen.
+      0.9.4: "customise …" – table per cell size; afterwards re-apply the chosen cell size."""
+      from . import etiketten_einstellung_dialog as ED
+      if ED.tabelle_oeffnen(self, None, self.bauform.currentData()):
+         self._tabelle_anwenden()
+
+   def _nummer_immer_gewechselt(self, an):
+      """Schalter „Nummer immer in Klarschrift“ sofort für alle Etiketten speichern. / store the switch at once."""
+      d = ES.laden(); d["nummer_immer"] = bool(an); ES.speichern(d)
+      self._vorschau()
 
    def _drucker_anwenden(self, *a):
       """Drucker-Vorgabe auf Etikett und Art anwenden. / apply the printer preset to label and kind."""
@@ -426,6 +485,13 @@ class BauformDialog(QtWidgets.QDialog):
          self.start.setValue(1)
       self.ungerade_zeile.setVisible(EW.plaetze(self.cfg()) > 1)
       self._warteschlange_zeigen()
+      # Mac-App 0.9.4: ohne eigene Felder für diese Bauform gelten die Felder je Etikettengröße (11353: Code + Nummer)
+      # 0.9.4: without own fields for this cell size the fields per label size apply (11353: code + number)
+      if hasattr(self, "nummer_immer") and ES.eintrag(self.bauform.currentData())["felder"] is None:
+         f = EB.felder_vorgabe(self.medium.currentData())
+         for k, c in self.felder.items():
+            c.blockSignals(True); c.setChecked(k in f); c.blockSignals(False)
+         self._felder_reihe = list(f)
       self._vorschau()
 
    def _serie(self):
@@ -455,9 +521,14 @@ class BauformDialog(QtWidgets.QDialog):
       daten = None if liste else dict(name=EB._wort("Beispiel-Akku"), cnenn=2.0, gemessen=1.92, gemessen_am="12/26",
                                        kaufdatum="03/2024", typ="NiMH LSD")
       try:
-         img, lay = EB.bild(nr, cfg, dpi=300, daten=daten, rahmen=True)
+         # Mac-App 0.9.4: Felder, die nicht passen, grau unter dem Etikett / fields that do not fit in grey below
+         from . import etiketten_einstellung_dialog as ED
+         img, lay, status = ED.vorschau_bild(nr, cfg, daten, 300 / 25.4)
       except Exception as e:
          self.info.setText(T.t("c_etiketten_bauform_dialog.vorschau_moeglich") % e); return
+      for k, c in self.felder.items():
+         c.setStyleSheet("color: gray" if status.get(k) == "weg" else "")
+         c.setToolTip(T.t("e094.grau_erklaerung") if status.get(k) == "weg" else "")
       b, h, _, art = EB.groesse(cfg)
       # DE: Mac-App 0.9.3: Infozeilen Stück für Stück in der Programmsprache (Zahlen mit deren Dezimalzeichen)
       # EN: 0.9.3: info lines piece by piece in the program language (numbers with its decimal separator)
@@ -484,13 +555,25 @@ class BauformDialog(QtWidgets.QDialog):
       self.bild.setPixmap(pm.scaled(QtCore.QSize(760, 260), QtCore.Qt.KeepAspectRatio, QtCore.Qt.SmoothTransformation))
 
    def _merken(self):
-      """Aktuelle Einstellungen als JSON in der Konfiguration sichern. / store the current settings as JSON."""
+      """Aktuelle Einstellungen als JSON in der Konfiguration sichern; Mac-App 0.9.4: Inhalt zusätzlich in die Tabelle
+      je Bauform (Werte gleich der Vorgabe werden nicht gespeichert; das Etikett nur bei „passend je Bauform“).
+      store the current settings as JSON; 0.9.4: content also into the table per cell size (values equal to the
+      default are not stored; the label only with "matching per cell size")."""
       try:
          from .alcconfig import ALCCONFIG
          ALCCONFIG.put(NAME, "etikett_bauform", json.dumps(self.cfg()))
          ALCCONFIG.save()
       except Exception:
          pass
+      try:
+         c = self.cfg()
+         d = ES.laden()
+         werte = dict(felder=c["felder"], code=c["code"], inhalt=c["inhalt"], art=c["art"])
+         if d["modus"] == "bauform":
+            werte["medium"] = c["medium"]
+         ES.speichern(ES.eintrag_setzen(d, c["bauform"], **werte))
+      except Exception:
+         _plog.debug("BauformDialog._merken: Tabelle", exc_info=True)
 
    def _pruefen(self):
       """Akkuliste oder None mit Hinweis, wenn leer. / battery list, or None with a message if empty."""
@@ -510,7 +593,7 @@ class BauformDialog(QtWidgets.QDialog):
       directly with QPrinter (drucken.py)."""
       return EB.MEDIEN[self.cfg()["medium"]].get("art") != "bogen"
 
-   def lp_drucken(self, liste, drucker, kopien=None):
+   def lp_drucken(self, liste, drucker, kopien=None, cfg=None):
       """PDF in exakter Größe mit dem Qt-freien PDF-Schreiber (etiketten_pdf, derselbe Weg wie der Kopflos-Druck –
       am Dymo LW 320 mit 11353 bestätigt) erzeugen und per lp senden. Liefert dict(ok, meldung).
       create the exact-size PDF with the Qt-free writer (same path as headless printing, confirmed on the LW 320)
@@ -518,7 +601,7 @@ class BauformDialog(QtWidgets.QDialog):
       import tempfile
       from . import drucken as DR
       from . import etiketten_pdf
-      cfg = self.cfg()
+      cfg = cfg or self.cfg()                   # Mac-App 0.9.4: je Druckerauftrag eigene / own per printer job
       start = self.start.value() - 1 if EW.ist_bogen(cfg) else 0
       if DR._ist_windows():
          # Mac-App 0.8.9: Windows – direkt mit QPrinter statt PDF+lp / Windows – directly with QPrinter
@@ -530,17 +613,17 @@ class BauformDialog(QtWidgets.QDialog):
       try:
          with os.fdopen(fd, "wb") as f:
             f.write(roh)
-         return DR.pdf_drucken(pfad, drucker, cfg)
+         return DR.pdf_drucken(pfad, drucker, cfg, akkus=[str(x) for x in liste if isinstance(x, str)])
       finally:
          try:
             os.unlink(pfad)
          except OSError:
             pass
 
-   def aufteilen(self, liste, fuer_pdf=False):
+   def aufteilen(self, liste, fuer_pdf=False, cfg=None):
       """Mac-App 0.7.0: Akkuliste × Kopien für Rollen mit zwei Plätzen je Seite nach der Regel „freie Hälfte“
       aufteilen. Liefert dict(drucken, gesammelt, aufgefuellt). / split for two-up rolls by the free-half rule."""
-      cfg = self.cfg()
+      cfg = cfg or self.cfg()
       if EW.plaetze(cfg) <= 1:
          return dict(drucken=[n for n in liste for _ in range(self.kopien.value())], gesammelt=[], aufgefuellt=0)
       regel = self.ungerade.currentData()
@@ -548,13 +631,50 @@ class BauformDialog(QtWidgets.QDialog):
          regel = "leer"
       return EW.aufteilen(liste, cfg, regel, self.kopien.value())
 
+   def paare(self, liste):
+      """Mac-App 0.9.4: [(nummer, cfg)] – ein Akku oder Akkus einer Bauform: die Einstellung des Dialogs; gemischte
+      Bauformen: Akkus der Dialog-Bauform (oder ohne bekannte Bauform) mit der Dialog-Einstellung, die übrigen nach
+      der Tabelle je Bauform und der Etikettenwahl.
+      0.9.4: one battery or one cell size: the dialog setting; mixed cell sizes: the dialog cell size (or unknown)
+      with the dialog setting, the others by the table and the label choice."""
+      basis = self.cfg()
+      if len(liste) <= 1:
+         return [(nr, dict(basis)) for nr in liste]
+      formen = {nr: EB.bauform_vorschlag(nr) for nr in dict.fromkeys(liste)}
+      d = ES.laden()
+      aus = []
+      for nr in liste:
+         bf = formen.get(nr)
+         if not bf or bf == basis["bauform"]:
+            aus.append((nr, dict(basis)))
+         else:
+            m = ES.soll(bf, d)[0] or basis["medium"]
+            aus.append((nr, ES.cfg_fuer(bf, m, d, basis=dict(basis, bauform=bf))))
+      return aus
+
+   def druckauftraege(self, paare, drucker):
+      """Mac-App 0.9.4: Aufträge je Drucker und Rolle (ohne Rückfragen): [dict(drucker, soll, nummern)].
+      drucker "auto" = je Etikettenart der Drucker mit dieser Rolle. / jobs per printer and roll, without questions."""
+      from . import drucken as DR
+      liste = DR.drucker_liste()
+      auto = drucker == EV.AUTOMATISCH
+      gewaehlt = (DR.etikettendrucker_vorwahl(liste) or (liste[0]["name"] if liste else "")) if auto else drucker
+      infos = {x["name"]: x for x in liste}
+      return EV.plan([(nr, c["medium"]) for nr, c in paare], list(infos), gewaehlt, auto,
+                     info_von=lambda p: infos.get(p, {"name": p})), infos
+
    def drucken(self):
       """Drucken: Rollen/Bänder über den kleinen Druckdialog (lp bzw. Windows-QPrinter), A4-Bögen über den
-      Systemdruckdialog. / print: rolls/tapes via the small print dialog, A4 sheets via the system print dialog."""
+      Systemdruckdialog. Mac-App 0.9.4: je Drucker und Rolle ein Auftrag; paßt die eingelegte Rolle nicht, fragt
+      das Programm („Bitte Rolle X in Drucker Y einlegen“: Gewechselt / Ignorieren / Abbrechen).
+      print: rolls/tapes via the small print dialog, A4 sheets via the system print dialog. 0.9.4: one job per
+      printer and roll; if the loaded roll does not match, the program asks."""
+      from . import etiketten_einstellung_dialog as ED
       liste = self._pruefen()
       if not liste:
          return
       if self._ueber_lp():
+         paare = self.paare(liste)
          d = LpDruckDialog(self, self.bild.pixmap(), self.cfg(), len(liste) * self.kopien.value())
          r = d.exec()
          if r == WIN_SYSTEMDIALOG:
@@ -565,24 +685,56 @@ class BauformDialog(QtWidgets.QDialog):
          if r != QtWidgets.QDialog.Accepted:
             return
          self.kopien.setValue(d.kopien.value())
-         t = self.aufteilen(liste)
-         try:
-            erg = self.lp_drucken(t["drucken"], d.drucker.currentData(), kopien=1) if t["drucken"] else \
-                  dict(ok=True, meldung=T.KText("c_etiketten_bauform_dialog.nur_gesammelt"))
-         except Exception as e:
-            erg = dict(ok=False, meldung=str(e))
-         if not erg.get("ok"):
-            if t.get("regel") == "sammeln":
-               # schon Gesammelte, die mitgedruckt werden sollten, zurück in die Warteschlange
-               # previously collected labels that were to be printed go back into the queue
-               EW.einreihen(t["drucken"], self.cfg())
+         gewaehlt = d.drucker.currentData()
+         cfg_von = {}
+         for nr, c in paare:
+            cfg_von.setdefault(nr, c)
+         auftraege, infos = self.druckauftraege(paare, gewaehlt)
+         gesammelt, fehler, gedruckt = [], None, False
+         for a in auftraege:
+            q = EV.frage(a, ES.laden(), infos.get(a["drucker"]))
+            medium = a["soll"]
+            if q:
+               antwort = ED.wechsel_fragen(self, q)
+               # Mac-App 0.9.4 (Schritt 7): Frage und Antwort auch in die Etiketten-Hinweise / also into the notes
+               from . import etiketten_hinweise_dialog as EHD
+               EHD.am_desktop_gefragt(q, antwort)
+               medium = EV.anwenden(a, antwort, q["ist"])
+               if medium is None:
+                  continue
+            eintr = []
+            for nr in a["nummern"]:
+               c = cfg_von[nr]
+               eintr.append((nr, c if c["medium"] == medium else ES.cfg_fuer(c["bauform"], medium, basis=c)))
+            basis = eintr[0][1]
+            liste_g = [EW._eintrag(nr, c, basis) for nr, c in eintr]
+            t = self.aufteilen(liste_g, cfg=basis)
+            try:
+               erg = self.lp_drucken(t["drucken"], a["drucker"], kopien=1, cfg=basis) if t["drucken"] else \
+                     dict(ok=True, meldung=T.KText("c_etiketten_bauform_dialog.nur_gesammelt"))
+            except Exception as e:
+               erg = dict(ok=False, meldung=str(e))
+            if not erg.get("ok"):
+               from . import etiketten_hinweise_dialog as EHD      # Mac-App 0.9.4 / 0.9.4
+               EHD.am_desktop_fehler(erg.get("meldung"), a["nummern"], a["drucker"])
+               if t.get("regel") == "sammeln":
+                  # schon Gesammelte, die mitgedruckt werden sollten, zurück in die Warteschlange
+                  # previously collected labels that were to be printed go back into the queue
+                  EW.einreihen(t["drucken"], basis)
+               fehler = erg
+               break
+            gedruckt = gedruckt or bool(t["drucken"])
+            gesammelt += t["gesammelt"]
+         if fehler is not None:
             QtWidgets.QMessageBox.warning(self, T.t("c_etiketten_bauform_dialog.etiketten"),
-                                          T.t("c_etiketten_bauform_dialog.drucken_fehlgeschlagen") % erg.get("meldung"))
+                                          T.t("c_etiketten_bauform_dialog.drucken_fehlgeschlagen") % fehler.get("meldung"))
             return
-         if t["gesammelt"]:
+         if not gedruckt and not gesammelt:
+            return                              # alles abgebrochen / everything cancelled
+         if gesammelt:
             QtWidgets.QMessageBox.information(
-               self, T.t("c_etiketten_bauform_dialog.etiketten"), T.t("c_etiketten_bauform_dialog.etikett_en_gesammelt_naechsten") % (len(t["gesammelt"]), EW.anzahl()))
-         _letzter_drucker_merken(d.drucker.currentData())
+               self, T.t("c_etiketten_bauform_dialog.etiketten"), T.t("c_etiketten_bauform_dialog.etikett_en_gesammelt_naechsten") % (len(gesammelt), EW.anzahl()))
+         _letzter_drucker_merken(gewaehlt)
          self._merken()
          self.accept()
          return
@@ -685,19 +837,25 @@ class LpDruckDialog(QtWidgets.QDialog):
       self.drucker = QtWidgets.QComboBox()
       liste = DR.drucker_liste()
       med = EB.MEDIEN[cfg["medium"]]
-      for d in liste:
-         self.drucker.addItem(d["name"] + (T.t("c_etiketten_bauform_dialog.standard") if d["standard"] else ""),
-                              d["name"])
+      self._liste = liste
+      self._fuellen()
       # Vorwahl: zuletzt benutzt, sonst ein Etikettendrucker passend zur Vorgabe, sonst der Standarddrucker
       # preselect: last used, else a label printer matching the preset, else the default printer
       wahl = _letzter_drucker()
-      if not any(d["name"] == wahl for d in liste):
+      if wahl == EV.AUTOMATISCH and self.drucker.findData(wahl) < 0:
+         wahl = ""
+      if not wahl and self.drucker.findData(EV.AUTOMATISCH) >= 0:
+         wahl = EV.AUTOMATISCH                # Mac-App 0.9.4: ab Werk automatisch, wenn eingestellt / if set up
+      if wahl != EV.AUTOMATISCH and not any(d["name"] == wahl for d in liste):
          p = cfg.get("drucker") or ""
          wahl = next((d["name"] for d in liste if p and d.get("profil") == p), "") or \
                 next((d["name"] for d in liste if d.get("dymo") and med.get("ppd", "").startswith("w")), "") or \
                 next((d["name"] for d in liste if d["standard"]), "")
       self.drucker.setCurrentIndex(max(0, self.drucker.findData(wahl)))
-      form.addRow(T.t("app_allgemein.drucker"), self.drucker)
+      dz = QtWidgets.QHBoxLayout(); dz.addWidget(self.drucker, 1)
+      # Mac-App 0.9.4: eingelegte Rollen kurz ändern / change the loaded rolls quickly
+      rb = QtWidgets.QPushButton(T.t("e094.rollen_knopf")); rb.clicked.connect(lambda *_: self._rollen()); dz.addWidget(rb)
+      form.addRow(T.t("app_allgemein.drucker"), dz)
       self.kopien = QtWidgets.QSpinBox(); self.kopien.setRange(1, 50)
       self.kopien.setValue(max(1, parent.kopien.value() if hasattr(parent, "kopien") else 1))
       form.addRow(T.t("c_etiketten_bauform_dialog.etiketten_je_akku"), self.kopien)
@@ -723,6 +881,27 @@ class LpDruckDialog(QtWidgets.QDialog):
       elif not liste:
          self.ok.setEnabled(False)
          info.setText(T.t("c_etiketten_bauform_dialog.kein_drucker_eingerichtet_lpstat"))
+
+   def _fuellen(self):
+      """Mac-App 0.9.4: Druckerliste mit eingelegten Rollen, oben „Automatisch je Etikettenart“ (wenn eingestellt).
+      0.9.4: printer list with loaded rolls, "automatic per label type" on top (if set up)."""
+      alt = self.drucker.currentData()
+      self.drucker.clear()
+      if ES.aktiv() and self._liste:
+         self.drucker.addItem(T.t("e094.automatisch"), EV.AUTOMATISCH)
+      for d in self._liste:
+         rollen = ES.eingelegt(d["name"], d)
+         self.drucker.addItem(d["name"] + (T.t("c_etiketten_bauform_dialog.standard") if d["standard"] else "")
+                              + ((" – " + " + ".join(EV.medium_name(m) for m in rollen)) if rollen else ""),
+                              d["name"])
+      if alt is not None and self.drucker.findData(alt) >= 0:
+         self.drucker.setCurrentIndex(self.drucker.findData(alt))
+
+   def _rollen(self):
+      """Rollen-Dialog öffnen; nach OK die Auswahl neu füllen. / open the rolls dialog; after OK refill the choice."""
+      from . import etiketten_einstellung_dialog as ED
+      if ED.RollenDialog(self).exec() == QtWidgets.QDialog.Accepted:
+         self._fuellen()
 
 
 class VorhandeneDialog(QtWidgets.QDialog):
@@ -755,8 +934,28 @@ class VorhandeneDialog(QtWidgets.QDialog):
       self.liste.itemChanged.connect(self._immer_fuellen)
       lay.addWidget(self.liste, 1)
       form = QtWidgets.QFormLayout()
+      # Mac-App 0.9.4: Etikettenwahl – alles auf eine Art / zwei Arten / passend je Bauform
+      # 0.9.4: label choice – everything on one type / two types / matching per cell size
+      self.d = ES.laden()
+      self.modus = QtWidgets.QComboBox()
+      for k, t in ES.MODI:
+         self.modus.addItem(T.uebersetzen(t), k)
+      self.modus.setCurrentIndex(max(0, self.modus.findData(self.d["modus"])))
+      self.modus.currentIndexChanged.connect(lambda *_: self._modus_zeigen())
+      form.addRow(T.t("e094.wahl"), self.modus)
       self.immer = QtWidgets.QComboBox()
-      form.addRow(T.t("c_etiketten_bauform_dialog.immer_diese_verwenden"), self.immer)
+      self.immer_text = QtWidgets.QLabel(T.t("e094.art1"))
+      form.addRow(self.immer_text, self.immer)
+      self.art2 = QtWidgets.QComboBox()
+      self.art2_text = QtWidgets.QLabel(T.t("e094.art2"))
+      form.addRow(self.art2_text, self.art2)
+      tb = QtWidgets.QPushButton(T.t("e094.anpassen")); tb.setToolTip(T.t("e094.anpassen_tip"))
+      tb.clicked.connect(lambda *_: self._tabelle())
+      form.addRow(T.t("e094.je_bauform"), tb)
+      self.nummer_immer = QtWidgets.QCheckBox(T.t("e094.nummer_immer"))
+      self.nummer_immer.setToolTip(T.t("e094.nummer_immer_tip"))
+      self.nummer_immer.setChecked(bool(self.d.get("nummer_immer", True)))
+      form.addRow("", self.nummer_immer)
       self.nach = QtWidgets.QComboBox()
       for k, t in EW.NACH_ANLEGEN:
          self.nach.addItem(t, k)
@@ -768,15 +967,48 @@ class VorhandeneDialog(QtWidgets.QDialog):
       self.ungerade.setCurrentIndex(max(0, self.ungerade.findData(EW.ungerade_regel())))
       form.addRow(T.t("c_etiketten_bauform_dialog.freie_haelfte_ungerader_anzahl"), self.ungerade)
       lay.addLayout(form)
-      hinweis = QtWidgets.QLabel(T.t("c_etiketten_bauform_dialog.immer_diese_gilt_alle"))
+      # Mac-App 0.9.4: Drucker und eingelegte Rollen (mehrere gleiche Drucker, Drucker mit zwei Rollen)
+      # 0.9.4: printers and loaded rolls (several identical printers, printers with two rolls)
+      from . import etiketten_einstellung_dialog as ED
+      lay.addWidget(QtWidgets.QLabel(T.t("e094.drucker_rollen")))
+      self.rollen = ED.DruckerRollen(self.d, self)
+      lay.addWidget(self.rollen)
+      hinweis = QtWidgets.QLabel(T.t("e094.einstellungen_erklaerung"))
       hinweis.setWordWrap(True); hinweis.setStyleSheet("color: gray")
       lay.addWidget(hinweis)
       bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
       bb.accepted.connect(self.speichern); bb.rejected.connect(self.reject)
       lay.addWidget(bb)
       self._immer_fuellen()
-      self.immer.setCurrentIndex(max(0, self.immer.findData(EW.immer_diese())))
-      self.resize(560, 560)
+      self.immer.setCurrentIndex(max(0, self.immer.findData(EW.immer_diese() or (self.d["arten"] or [""])[0])))
+      self.art2.setCurrentIndex(max(0, self.art2.findData((self.d["arten"] + ["", ""])[1])))
+      self._modus_zeigen()
+      self.setWindowTitle(T.t("e094.einstellungen_titel"))
+      self.resize(640, 760)
+
+   def _modus_zeigen(self):
+      """Felder je Etikettenwahl zeigen. / show the fields per label choice."""
+      m = self.modus.currentData()
+      for w in (self.immer, self.immer_text):
+         w.setVisible(m != "bauform")
+      for w in (self.art2, self.art2_text):
+         w.setVisible(m == "zwei")
+
+   def _tabelle(self):
+      """„Anpassen …“ auf der noch nicht gespeicherten Einstellung. / "customise …" on the unsaved setting."""
+      from . import etiketten_einstellung_dialog as ED
+      self._uebernehmen()
+      ED.tabelle_oeffnen(self, self.d)
+
+   def _uebernehmen(self):
+      """Dialogwerte in self.d schreiben (ohne zu speichern). / write the dialog values into self.d."""
+      m = self.modus.currentData()
+      a1, a2 = self.immer.currentData() or "", self.art2.currentData() or ""
+      self.d["modus"] = m
+      self.d["arten"] = [] if m == "bauform" else [x for x in (a1, a2 if m == "zwei" else "") if x]
+      self.d["nummer_immer"] = self.nummer_immer.isChecked()
+      self.rollen.uebernehmen(self.d)
+      return self.d
 
    def angehakt(self):
       return [self.liste.item(i).data(QtCore.Qt.UserRole) for i in range(self.liste.count())
@@ -785,19 +1017,24 @@ class VorhandeneDialog(QtWidgets.QDialog):
    def _immer_fuellen(self, *a):
       """Auswahl „Immer diese“ aus den angehakten Etiketten neu füllen, alte Wahl halten.
       Refill the "always this one" choice from the ticked labels, keep the old choice."""
-      alt = self.immer.currentData()
-      self.immer.blockSignals(True)
-      self.immer.clear()
-      self.immer.addItem(T.t("c_etiketten_bauform_dialog.nein_je_bauform_passend"), "")
-      for k in self.angehakt():
-         self.immer.addItem(EB.MEDIEN[k]["name"], k)
-      self.immer.setCurrentIndex(max(0, self.immer.findData(alt)))
-      self.immer.blockSignals(False)
+      from . import texte as _T
+      for box, leer in ((self.immer, T.t("e094.eingelegte_rolle")), (self.art2, T.t("e094.keine"))):
+         alt = box.currentData()
+         box.blockSignals(True)
+         box.clear()
+         box.addItem(leer, "")
+         # Mac-App 0.9.4: ohne Häkchen alle Etiketten anbieten / without ticks offer all labels
+         for k in (self.angehakt() or [x for x in EB.MEDIEN if not x.startswith("ppd:")]):
+            box.addItem(_T.uebersetzen(EB.MEDIEN[k]["name"]), k)
+         box.setCurrentIndex(max(0, box.findData(alt)))
+         box.blockSignals(False)
 
    def speichern(self):
       """Alle Einstellungen des Dialogs übernehmen. / store all settings of the dialog."""
       EW.vorhandene_setzen(self.angehakt())
-      EW.immer_setzen(self.immer.currentData() or "")
+      # Mac-App 0.9.4: Etikettenwahl, Rollen, „Nummer immer“ (schreibt auch „immer diese“ für ältere Fassungen)
+      # 0.9.4: label choice, rolls, "number always" (also writes "always this one" for older versions)
+      ES.speichern(self._uebernehmen())
       EW.nach_anlegen_setzen(self.nach.currentData())
       EW.ungerade_setzen(self.ungerade.currentData())
       self.accept()

@@ -1,0 +1,52 @@
+# Mathias Akku-Werkzeug – 0.9.4: Raspberry Pi – Stromversorgung (Unterspannung/Drosselung), SoC-Temperatur,
+# USB-Laufwerke sicher auswerfen – Deutsch
+# Mathias Akku-Werkzeug – 0.9.4: Raspberry Pi – power supply (under-voltage/throttling), SoC temperature, safely
+# ejecting USB drives – German
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml. Ein Schlüssel darf nur in EINER Datei stehen.
+# A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[pi094]
+# Stromversorgung / power supply
+kachel_titel = "Raspberry Pi: Stromversorgung"
+unterspannung_hinweis = "⚠︎ Unterspannung: Netzteil/PoE-Versorgung zu schwach – USB-Geräte und Ladegeräte-Verbindung können ausfallen."
+seit_start_hinweis = "Seit dem Start trat Unterspannung auf – Netzteil/PoE-Versorgung prüfen (USB-Geräte und Ladegeräte-Verbindung können ausfallen)."
+versorgung_ok = "Stromversorgung in Ordnung"
+nicht_lesbar = "Zustand der Stromversorgung nicht lesbar"
+temperatur_kurz = "SoC {wert} °C"
+jetzt = "jetzt: {liste}"
+seit_start = "seit Start: {liste}"
+bit_unterspannung = "Unterspannung"
+bit_frequenz_gedeckelt = "Takt gedeckelt"
+bit_gedrosselt = "gedrosselt"
+bit_temperatur_grenze = "Temperaturgrenze erreicht"
+quelle = "Quelle: {quelle} · Wert {wert}"
+# Programmprotokoll (gespeichert deutsch) / program log (stored in German)
+lb_zustand = "Raspberry Pi: Stromversorgung/Drosselung get_throttled=%s, jetzt: %s"
+lb_wieder_ok = "Raspberry Pi: Stromversorgung wieder in Ordnung (get_throttled=%s)"
+# Laufwerke / drives
+laufwerke_titel = "USB-Laufwerke"
+keine_laufwerke = "Kein USB-Laufwerk angeschlossen."
+knopf_auswerfen = "Sicher auswerfen"
+knopf_neu_lesen = "Neu einlesen"
+rueckfrage = "„{name}“ jetzt sicher auswerfen? Danach ist es nicht mehr nutzbar, bis es neu angesteckt wird."
+nicht_eingehaengt = "nicht eingehängt"
+eingehaengt_unter = "eingehängt unter {punkte}"
+datenordner_hier = "Datenordner liegt hier – erst umziehen."
+ok = "„{name}“ kann jetzt abgezogen werden."
+ok_ohne_abschalten = "„{name}“ ist ausgehängt und kann abgezogen werden (Abschalten ging nicht: {grund})."
+fehler = "„{name}“ konnte nicht ausgeworfen werden: {grund}"
+grund_benutzt = "das Laufwerk wird benutzt (eine Datei oder ein Ordner darauf ist noch geöffnet)"
+grund_recht = "keine Berechtigung (udisks2/polkit-Regel fehlt?)"
+grund_unbekannt = "unbekannter Fehler"
+unbekanntes_laufwerk = "Unbekanntes oder geschütztes Laufwerk – Liste neu einlesen."
+kein_pi = "Nur auf dem Raspberry Pi verfügbar."
+recht_fehlt = "Recht „Einstellungen“ fehlt."
+# Desktop-Programm auf dem Pi / desktop program on the Pi
+menue = "USB-Laufwerke sicher auswerfen …"
+dialog_titel = "USB-Laufwerke sicher auswerfen"
+spalte_laufwerk = "Laufwerk"
+spalte_groesse = "Größe"
+spalte_zustand = "Zustand"

@@ -1,0 +1,328 @@
+# =============================================================================================
+#  Gerätebeschreibung OHNE Protokoll für „Mathias Akku-Werkzeug“ (ab 0.9.4) / device description WITHOUT protocol
+#  ELV ALC 9000
+#
+#  protokoll = "keine": Das Programm kann das Gerät weder lesen noch steuern. Die Datei liefert nur Gerätewissen für
+#  die Handeingabe („Vorgang von Hand eintragen“) und den Ladelotsen („am Gerät einstellen: …“): Kanäle, Akkutypen,
+#  Programme mit Bezeichnung am Gerät und Endwert, Merkmale. Befehlssätze sind hier nicht erlaubt.
+#  protokoll = "keine": the program can neither read nor control the device. Knowledge for manual entry and the pilot.
+#
+#  Quellen: ELVjournal 6/03–6/04, Teile 1–7 (T1–T7). Mac-App 0.9.4 (Runde 2): vollständiger Entwurf des Zwillings
+#  (alc9000*.toml, Stand 2026-12-31, Nr. 236) ersetzt die frühere Fassung; nicht am Gerät geprüft. Endwert bei
+#  Entladen & Laden und Kapazitäts-Test jetzt offen (Heft sagt nicht, welche Menge am Ende steht).
+#  0.9.4 (round 2): the twin's complete draft replaces the earlier version; end value of discharge & charge and
+#  capacity test now open.
+#  Das Gerät hat USB (ELV UM 100, FTDI), das Protokoll ist aber unbekannt → anbindung = keine. Kein Senden ohne
+#  belegtes Protokoll (Firmware-Update über die Schnittstelle möglich, falsche Bytes könnten schaden).
+#  The device has USB but the protocol is unknown → no connection; nothing is ever sent without a documented protocol.
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "alc9000"
+reihenfolge = 256
+name = "ALC 9000"
+hersteller = "ELV"
+protokoll = "keine"
+getestet = false
+quelle = "ELVjournal 6/2003 bis 6/2004, Teile 1–7"
+hinweis = "Nur Handeingabe, die USB-Verbindung ist noch nicht entschlüsselt. In der Übersicht ist QL die geladene und QE die entladene Menge. Eine Zeit mit ~ davor ist die geschätzte Restzeit, nicht die Dauer."
+hinweis_en = "Manual entry only, the USB link has not been decoded yet. In the overview QL is the charged and QE the discharged amount. A time with ~ in front is the estimated remaining time, not the duration."
+
+[kanaele]
+anzahl = 6
+grenzen = [
+  { kanal = 1, i_laden = 3.5, i_entladen = 3.5 },
+  { kanal = 2, i_laden = 3.5, i_entladen = 3.5 },
+  { kanal = 3, i_laden = 3.5, i_entladen = 3.5 },
+  { kanal = 4, i_laden = 3.5, i_entladen = 3.5 },
+  { kanal = 5, i_laden = 3.5, i_entladen = 3.5 },
+  { kanal = 6, i_laden = 3.5, i_entladen = 3.5 },
+  # Entladestrom: Das Heft nennt nur 3,5 A je Kanal, nicht getrennt für Laden und Entladen.
+]
+
+# Li-Ion: im Heft genannt (6/2003 S. 77, 81), fehlt aber in den technischen Daten (1/2004 S. 71). Daher nicht aufgenommen.
+[[akkutypen]]
+name = "NC"
+app = "nicd"
+[[akkutypen]]
+name = "NiMH"
+app = "nimh"
+[[akkutypen]]
+name = "Blei"
+app = "blei"
+
+[[programme]]
+app = "laden"
+name = "Laden"
+geraetename = "Laden"
+beschreibung = "Lädt voll, danach Impuls-Erhaltungsladung."
+beschreibung_en = "Charges fully, then pulse trickle charge."
+endwert = "geladen"
+quelle = "ELVjournal 6/2003 S. 79–80"
+
+[[programme]]
+app = "entladen"
+name = "Entladen"
+geraetename = "Entladen"
+beschreibung = "Entlädt bis zur Entladeschlußspannung und zeigt die entnommene Menge."
+beschreibung_en = "Discharges to the cut-off voltage and shows the amount taken out."
+endwert = "entladen"
+quelle = "ELVjournal 6/2003 S. 80"
+
+# Endwert offen: Ob am Ende QL oder QE steht, sagt das Heft nicht. Beschriftung mit ablesen.
+[[programme]]
+app = "entladen_laden"
+name = "Entladen & Laden"
+geraetename = "Entladen & Laden"
+beschreibung = "Entlädt, lädt dann voll. Danach Impuls-Erhaltungsladung."
+beschreibung_en = "Discharges, then charges fully, followed by pulse trickle charge."
+quelle = "ELVjournal 6/2003 S. 80"
+
+# Endwert offen: Das Gerät lädt zuletzt; welche Menge dann angezeigt wird, sagt das Heft nicht.
+[[programme]]
+app = "test"
+name = "Kapazitäts-Test"
+geraetename = "Kapazitäts-Test"
+beschreibung = "Lädt voll, entlädt und mißt dabei die Kapazität, lädt wieder voll."
+beschreibung_en = "Charges fully, discharges while measuring the capacity, charges fully again."
+quelle = "ELVjournal 6/2003 S. 80"
+
+# ACHTUNG: Im ersten Zyklus ist die Delta-U-Erkennung aus, es zählt nur die Zeit. Nennkapazität muß stimmen.
+[[programme]]
+app = "auffrischen"
+name = "Auffrischen"
+geraetename = "Auffrischen"
+beschreibung = "Stromimpulse, dann drei Lade-/Entladezyklen; der erste mit C/10. Für geschädigte Akkus."
+beschreibung_en = "Current pulses, then three charge/discharge cycles, the first at C/10. For damaged batteries."
+quelle = "ELVjournal 6/2003 S. 80"
+
+# Angezeigt wird die maximale Kapazität. Ob geladen oder entladen, ist nicht gesagt.
+[[programme]]
+app = "zyklisch"
+name = "Zyklen"
+geraetename = "Zyklen"
+beschreibung = "Wiederholt Laden und Entladen, bis die Kapazität nicht mehr steigt, und zeigt die höchste Kapazität."
+beschreibung_en = "Repeats charging and discharging until the capacity no longer rises and shows the highest capacity."
+quelle = "ELVjournal 6/2003 S. 80"
+
+[[programme]]
+app = "formieren"
+name = "Formieren"
+geraetename = "Formieren"
+beschreibung = "Einstellbare Zahl von Lade-/Entladezyklen für neue Akkus; erste Ladung mit C/2,5."
+beschreibung_en = "Configurable number of charge/discharge cycles for new batteries; first charge at C/2.5."
+quelle = "ELVjournal 6/2003 S. 80"
+
+[[funktionen]]
+schluessel = "kapazitaet_anzeigen"
+geraetename = "Gesamtübersicht"
+nur_am_geraet = true
+# Alle sechs Kanäle auf einem Bild. QL = geladen, QE = entladen.
+ergebnisse = ["mah"]
+quelle = "ELVjournal 6/2003 S. 78–79"
+tasten = [
+  { taste = "drehgeber", anzeige = "drehen bis „Gesamtübersicht“" },
+]
+
+[[funktionen]]
+schluessel = "spannung_messen"
+geraetename = "Kanalfenster"
+nur_am_geraet = true
+# Solange ein Programm läuft: Strom, Spannung, Ladung, Restzeit.
+ergebnisse = ["spannung"]
+quelle = "ELVjournal 6/2003 S. 78–79, Bild 3 und 4"
+tasten = [
+  { taste = "drehgeber", anzeige = "drehen bis zum gewünschten Kanal" },
+]
+
+[merkmale]
+pc_schnittstelle = { wert = "ja", quelle = "ELVjournal 3/2004 S. 67–68: USB-Modul UM 100; Protokoll unbekannt" }
+anbindung = "keine"
+verpolschutz = "unbekannt"
+# Mac-App 0.9.4 (Runde 2): Anschluß vorhanden, Fühler extern – je Kanal eine Buchse (BU 1–6, ELVjournal 2/2004
+# S. 53–54), Pflicht für „Super-schnell“ (ELVjournal 6/2003 S. 81). Eingebaut sind nur Fühler für Trafo und
+# Kühlkörper. Ob der Akkufühler beilag, ist nicht belegt, und er muß nicht stecken – das Merkmal kennt nur
+# „vorhanden“/„fehlt“, daher vorsichtig „unbekannt“ (wirkt wie „fehlt“), mit Quelle.
+# 0.9.4 (round 2): socket present, sensor external (one socket per channel); whether the sensor was supplied is not
+# documented and it need not be plugged in – hence cautious "unbekannt" (acts like "fehlt"), with a source.
+temperaturfuehler = { wert = "unbekannt", quelle = "ELVjournal 2/2004 S. 53–54: Buchsen BU 1–6 für externe Akku-Temperaturfühler, je Kanal eine; ELVjournal 6/2003 S. 81: Pflicht für „Super-schnell“", seite = "2/2004: 53–54; 6/2003: 81" }
+
+# ---------------------------------------------------------------------------------- Frontplatte und Anzeige
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings alc9000_frontplatte (Stand 2026-12-31, Format Nr.
+# 169). Nicht Teil der Treiber-Prüfsumme. Hinweise des Entwurfs:
+# ELV ALC 9000: Frontplatte und Anzeigefelder. Format nach Mac Nr. 169.
+# Punktraster 240 x 128. felder = „Gesamtübersicht“ mit allen sechs Kanälen, Kanalfenster siehe ansichten.
+# Bezug sind die gezeichneten Heftabbildungen, kein Foto: Ränder am echten Display können abweichen.
+# QL = geladen, QE = entladen: Feld kN_art IMMER mitlesen. Auf dem Werbefoto steht nur „Q:“, dann entscheidet der
+# Pfeil.
+# Pfeil zum Akkusymbol = laden, vom Akkusymbol weg = entladen. Zeit mit ~ ist Restzeit, „?“ = keine Vorhersage.
+# Dezimalzeichen ist das Komma. Rote Stellen in den Heftbildern sind am einfarbigen Display nicht rot.
+# Mac-App 0.9.4: pol der Buchsen fehlte im Entwurf und ist aus Kennung und Farbe ergänzt (rot = plus, schwarz =
+# minus); belegt durch ELVjournal 6/2004 (Bestückung der Frontplatte). Die Fühlerbuchsen BU 1–6 sind mangels Lage
+# nicht eingezeichnet.
+# 0.9.4 (device drafts round 2): twin's draft of the front panel and display fields; not part of the driver checksum.
+[frontplatte]
+quelle = "eigene Nachzeichnung nach dem Gerätefoto ELVjournal 6/2003 S. 76; Lage aus dem Schrägfoto entzerrt, Größen der Bedienteile geschätzt; Buchsenfarben rot = Plus, schwarz = Minus: ELVjournal 6/2004 (Bestückung der Frontplatte)"
+lizenz = "CC0"
+gehaeuse = { breite = 348, hoehe = 112 }
+display = { pos = [43.1, 25.2, 78, 45] }
+tasten = [
+  { kennung = "pfeil_links", aufdruck = "←", form = "kreis", pos = [65.5, 81.9, 9, 9] },
+  { kennung = "pfeil_rechts", aufdruck = "→", form = "kreis", pos = [91.6, 82.2, 9, 9] },
+  { kennung = "drehgeber", aufdruck = "", form = "kreis", pos = [142.9, 30.3, 34, 34] },
+  { kennung = "menue_ok", aufdruck = "Menü/OK", form = "kreis", pos = [142.7, 81.6, 9, 9] },
+]
+leuchten = [
+  { kennung = "led_kanal_1", aufdruck = "", farbe = "gruen", form = "kreis", pos = [188.1, 56.8, 4, 4] },
+  { kennung = "led_kanal_2", aufdruck = "", farbe = "gruen", form = "kreis", pos = [214.2, 56.7, 4, 4] },
+  { kennung = "led_kanal_3", aufdruck = "", farbe = "gruen", form = "kreis", pos = [240.1, 56.9, 4, 4] },
+  { kennung = "led_kanal_4", aufdruck = "", farbe = "gruen", form = "kreis", pos = [266.1, 56.7, 4, 4] },
+  { kennung = "led_kanal_5", aufdruck = "", farbe = "gruen", form = "kreis", pos = [291.5, 56.8, 4, 4] },
+  { kennung = "led_kanal_6", aufdruck = "", farbe = "gruen", form = "kreis", pos = [317.2, 56.5, 4, 4] },
+  { kennung = "led_menue", aufdruck = "", farbe = "gruen", form = "kreis", pos = [143.4, 66.2, 4, 4] },
+]
+buchsen = [
+  { kennung = "buchse_1_plus", kanal = 1, pol = "plus", farbe = "rot", form = "kreis", pos = [189.4, 67.4, 10, 10] },
+  { kennung = "buchse_1_minus", kanal = 1, pol = "minus", farbe = "schwarz", form = "kreis", pos = [189.4, 80.9, 10, 10] },
+  { kennung = "buchse_2_plus", kanal = 2, pol = "plus", farbe = "rot", form = "kreis", pos = [215.8, 67.2, 10, 10] },
+  { kennung = "buchse_2_minus", kanal = 2, pol = "minus", farbe = "schwarz", form = "kreis", pos = [215.8, 80.7, 10, 10] },
+  { kennung = "buchse_3_plus", kanal = 3, pol = "plus", farbe = "rot", form = "kreis", pos = [241.5, 66.6, 10, 10] },
+  { kennung = "buchse_3_minus", kanal = 3, pol = "minus", farbe = "schwarz", form = "kreis", pos = [241.5, 80.2, 10, 10] },
+  { kennung = "buchse_4_plus", kanal = 4, pol = "plus", farbe = "rot", form = "kreis", pos = [267.2, 66.5, 10, 10] },
+  { kennung = "buchse_4_minus", kanal = 4, pol = "minus", farbe = "schwarz", form = "kreis", pos = [267.9, 79.9, 10, 10] },
+  { kennung = "buchse_5_plus", kanal = 5, pol = "plus", farbe = "rot", form = "kreis", pos = [292.9, 66.3, 10, 10] },
+  { kennung = "buchse_5_minus", kanal = 5, pol = "minus", farbe = "schwarz", form = "kreis", pos = [292.9, 79.5, 10, 10] },
+  { kennung = "buchse_6_plus", kanal = 6, pol = "plus", farbe = "rot", form = "kreis", pos = [318.9, 66.1, 10, 10] },
+  { kennung = "buchse_6_minus", kanal = 6, pol = "minus", farbe = "schwarz", form = "kreis", pos = [318.9, 79.3, 10, 10] },
+]
+
+[anzeige]
+art = "punktmatrix"
+punkte = [240, 128]
+blasse_segmente = false
+erkennung_kopf = "Gesamtübersicht:"
+quelle = "ELVjournal 6/2003 S. 77–81, Bilder 2, 4, 5"
+felder = [
+  { kennung = "k1_programm", bedeutung = "programm", schrift = "punktraster", einheiten = [], pos = [0.105, 0.284, 0.075, 0.1], kanal = 1 },
+  { kennung = "k1_richtung", bedeutung = "programm", schrift = "punktraster", einheiten = [], pos = [0.198, 0.284, 0.072, 0.1], kanal = 1 },
+  { kennung = "k1_art", bedeutung = "text", schrift = "punktraster", einheiten = [], pos = [0.293, 0.284, 0.075, 0.105], kanal = 1 },
+  { kennung = "k1_ladung", bedeutung = "kapazitaet", schrift = "punktraster", einheiten = ["mAh", "Ah"], pos = [0.385, 0.284, 0.235, 0.1], kanal = 1 },
+  { kennung = "k1_restzeit", bedeutung = "zeit", schrift = "punktraster", einheiten = [], pos = [0.73, 0.284, 0.235, 0.1], kanal = 1 },
+  { kennung = "k2_programm", bedeutung = "programm", schrift = "punktraster", einheiten = [], pos = [0.105, 0.401, 0.075, 0.1], kanal = 2 },
+  { kennung = "k2_richtung", bedeutung = "programm", schrift = "punktraster", einheiten = [], pos = [0.198, 0.401, 0.072, 0.1], kanal = 2 },
+  { kennung = "k2_art", bedeutung = "text", schrift = "punktraster", einheiten = [], pos = [0.293, 0.401, 0.075, 0.105], kanal = 2 },
+  { kennung = "k2_ladung", bedeutung = "kapazitaet", schrift = "punktraster", einheiten = ["mAh", "Ah"], pos = [0.385, 0.401, 0.235, 0.1], kanal = 2 },
+  { kennung = "k2_restzeit", bedeutung = "zeit", schrift = "punktraster", einheiten = [], pos = [0.73, 0.401, 0.235, 0.1], kanal = 2 },
+  { kennung = "k3_programm", bedeutung = "programm", schrift = "punktraster", einheiten = [], pos = [0.105, 0.517, 0.075, 0.1], kanal = 3 },
+  { kennung = "k3_richtung", bedeutung = "programm", schrift = "punktraster", einheiten = [], pos = [0.198, 0.517, 0.072, 0.1], kanal = 3 },
+  { kennung = "k3_art", bedeutung = "text", schrift = "punktraster", einheiten = [], pos = [0.293, 0.517, 0.075, 0.105], kanal = 3 },
+  { kennung = "k3_ladung", bedeutung = "kapazitaet", schrift = "punktraster", einheiten = ["mAh", "Ah"], pos = [0.385, 0.517, 0.235, 0.1], kanal = 3 },
+  { kennung = "k3_restzeit", bedeutung = "zeit", schrift = "punktraster", einheiten = [], pos = [0.73, 0.517, 0.235, 0.1], kanal = 3 },
+  { kennung = "k4_programm", bedeutung = "programm", schrift = "punktraster", einheiten = [], pos = [0.105, 0.634, 0.075, 0.1], kanal = 4 },
+  { kennung = "k4_richtung", bedeutung = "programm", schrift = "punktraster", einheiten = [], pos = [0.198, 0.634, 0.072, 0.1], kanal = 4 },
+  { kennung = "k4_art", bedeutung = "text", schrift = "punktraster", einheiten = [], pos = [0.293, 0.634, 0.075, 0.105], kanal = 4 },
+  { kennung = "k4_ladung", bedeutung = "kapazitaet", schrift = "punktraster", einheiten = ["mAh", "Ah"], pos = [0.385, 0.634, 0.235, 0.1], kanal = 4 },
+  { kennung = "k4_restzeit", bedeutung = "zeit", schrift = "punktraster", einheiten = [], pos = [0.73, 0.634, 0.235, 0.1], kanal = 4 },
+  { kennung = "k5_programm", bedeutung = "programm", schrift = "punktraster", einheiten = [], pos = [0.105, 0.75, 0.075, 0.1], kanal = 5 },
+  { kennung = "k5_richtung", bedeutung = "programm", schrift = "punktraster", einheiten = [], pos = [0.198, 0.75, 0.072, 0.1], kanal = 5 },
+  { kennung = "k5_art", bedeutung = "text", schrift = "punktraster", einheiten = [], pos = [0.293, 0.75, 0.075, 0.105], kanal = 5 },
+  { kennung = "k5_ladung", bedeutung = "kapazitaet", schrift = "punktraster", einheiten = ["mAh", "Ah"], pos = [0.385, 0.75, 0.235, 0.1], kanal = 5 },
+  { kennung = "k5_restzeit", bedeutung = "zeit", schrift = "punktraster", einheiten = [], pos = [0.73, 0.75, 0.235, 0.1], kanal = 5 },
+  { kennung = "k6_programm", bedeutung = "programm", schrift = "punktraster", einheiten = [], pos = [0.105, 0.867, 0.075, 0.1], kanal = 6 },
+  { kennung = "k6_richtung", bedeutung = "programm", schrift = "punktraster", einheiten = [], pos = [0.198, 0.867, 0.072, 0.1], kanal = 6 },
+  { kennung = "k6_art", bedeutung = "text", schrift = "punktraster", einheiten = [], pos = [0.293, 0.867, 0.075, 0.105], kanal = 6 },
+  { kennung = "k6_ladung", bedeutung = "kapazitaet", schrift = "punktraster", einheiten = ["mAh", "Ah"], pos = [0.385, 0.867, 0.235, 0.1], kanal = 6 },
+  { kennung = "k6_restzeit", bedeutung = "zeit", schrift = "punktraster", einheiten = [], pos = [0.73, 0.867, 0.235, 0.1], kanal = 6 },
+]
+marken = [
+]
+
+[[anzeige.ansichten]]
+kennung = "kanalfenster"
+erkennung_kopf = "Kanal: links oben, Name: rechts daneben"
+# Meßwerte stehen nur da, solange das Programm läuft (Stop-Zeichen im Feld laeuft). Steht rechts unten „Start“, sind es Vorgaben.
+# Das Symbol zwischen „Strom“ und Doppelpunkt sagt, ob gerade geladen oder entladen wird.
+felder = [
+  { kennung = "kanal", bedeutung = "kanal", schrift = "punktraster", einheiten = [], pos = [0.225, 0.04, 0.075, 0.19] },
+  { kennung = "laeuft", bedeutung = "text", schrift = "punktraster", einheiten = [], pos = [0.3, 0.035, 0.125, 0.2] },
+  { kennung = "name", bedeutung = "text", schrift = "punktraster", einheiten = [], pos = [0.615, 0.045, 0.35, 0.095] },
+  { kennung = "programm", bedeutung = "programm", schrift = "punktraster", einheiten = [], pos = [0.45, 0.275, 0.535, 0.1] },
+  { kennung = "akkutyp", bedeutung = "akkutyp", schrift = "punktraster", einheiten = [], pos = [0.188, 0.395, 0.2, 0.095] },
+  { kennung = "nennspannung", bedeutung = "text", schrift = "punktraster", einheiten = ["V"], pos = [0.188, 0.51, 0.2, 0.1] },
+  { kennung = "nennkapazitaet", bedeutung = "text", schrift = "punktraster", einheiten = ["mAh"], pos = [0.188, 0.625, 0.21, 0.1] },
+  { kennung = "richtung", bedeutung = "programm", schrift = "punktraster", einheiten = [], pos = [0.645, 0.51, 0.08, 0.1] },
+  { kennung = "strom", bedeutung = "strom", schrift = "punktraster", einheiten = ["mA"], pos = [0.77, 0.51, 0.215, 0.1] },
+  { kennung = "spannung", bedeutung = "spannung", schrift = "punktraster", einheiten = ["V"], pos = [0.77, 0.63, 0.215, 0.1] },
+  { kennung = "ladung", bedeutung = "kapazitaet", schrift = "punktraster", einheiten = ["mAh", "Ah"], pos = [0.77, 0.745, 0.215, 0.1] },
+  { kennung = "restzeit", bedeutung = "zeit", schrift = "punktraster", einheiten = [], pos = [0.75, 0.86, 0.235, 0.1] },
+]
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen, Bezugsquellen
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings alc9000_namen_fw (Stand 2026-12-31). Bezugsquellen am
+# 31.12.2026 vom Zwilling ganz geladen und geprüft (PDF geöffnet, ZIP fehlerfrei, Inhalt gegen den Titel; dateityp).
+# Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4 (device drafts round 2): twin's draft of sales names and sources (fully downloaded and checked on
+# 2026-12-31). Not part of the driver checksum.
+[[vertriebsnamen]]
+name = "ALC 9000"
+hersteller = "ELV"
+quelle = "ELVjournal 6/2003 S. 76"
+
+[[bezugsquellen]]
+titel = "ELV: Artikel ALC 9000 Teil 1, ELVjournal 6/2003"
+titel_en = "ELV: article ALC 9000 part 1, ELVjournal 6/2003 (German)"
+url = "https://media.elv.com/file/2003_06_15_alc9000.pdf"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+
+[[bezugsquellen]]
+titel = "ELV: Artikel ALC 9000 Teil 2, ELVjournal 1/2004"
+titel_en = "ELV: article ALC 9000 part 2, ELVjournal 1/2004 (German)"
+url = "https://media.elv.com/file/2004_01_13_alc9000.pdf"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+
+[[bezugsquellen]]
+titel = "ELV: Artikel ALC 9000 Teil 3, ELVjournal 2/2004"
+titel_en = "ELV: article ALC 9000 part 3, ELVjournal 2/2004 (German)"
+url = "https://media.elv.com/file/2004_02_10_alc9000.pdf"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+
+[[bezugsquellen]]
+titel = "ELV: Artikel ALC 9000 Teil 4, ELVjournal 3/2004"
+titel_en = "ELV: article ALC 9000 part 4, ELVjournal 3/2004 (German)"
+url = "https://media.elv.com/file/2004_03_13_alc9000.pdf"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+
+[[bezugsquellen]]
+titel = "ELV: Artikel ALC 9000 Teil 5, ELVjournal 4/2004"
+titel_en = "ELV: article ALC 9000 part 5, ELVjournal 4/2004 (German)"
+url = "https://media.elv.com/file/2004_04_10_alc9000.pdf"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+
+[[bezugsquellen]]
+titel = "ELV: Artikel ALC 9000 Teil 6, ELVjournal 5/2004"
+titel_en = "ELV: article ALC 9000 part 6, ELVjournal 5/2004 (German)"
+url = "https://media.elv.com/file/2004_05_14_alc9000.pdf"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+
+[[bezugsquellen]]
+titel = "ELV: Artikel ALC 9000 Teil 7, ELVjournal 6/2004"
+titel_en = "ELV: article ALC 9000 part 7, ELVjournal 6/2004 (German)"
+url = "https://media.elv.com/file/2004_06_11_alc9000.pdf"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+# Firmware: in den Unterlagen kein Stand genannt (Entwurf: bekannt = [], abgedeckt „nicht belegt“) – daher
+# kein Abschnitt [firmware]. / firmware: no version named in the documents – hence no [firmware] section.

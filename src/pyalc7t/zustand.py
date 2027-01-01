@@ -487,6 +487,7 @@ def start_stopp(k, aktion):
       return False, T.t("erststart.api_nur_programm", "de")
    # Mac-App 0.9.2: nie ohne Akku starten (sonst wird die Messung nirgends gespeichert)
    # 0.9.2: never start without a battery (else the measurement is stored nowhere)
+   from . import programmnamen as _PN094     # Mac-App 0.9.4: neutrale Programmnamen / neutral program names
    hatte = bool(getattr(k, "akku_nr", ""))
    nr = k.akku_vor_start() if hasattr(k, "akku_vor_start") else getattr(k, "akku_nr", "x")
    if not nr:
@@ -497,7 +498,7 @@ def start_stopp(k, aktion):
       try:
          from . import akkudb
          akkudb.ereignis(nr, k.schluessel, "start", T.t("vm093e.gestartet_schnittstelle", "de") % (
-            dict_programme.get(k.Progr, T.t("detail.v_programm", "de")), nr))
+            _PN094.meldungsname(_PN094.kanal_geraet(k), k.Progr, T.t("detail.v_programm", "de")), nr))
       except Exception:
          _plog.exception("start_stopp: Logbucheintrag zum Start geht verloren")
-   return True, T.t("vm093k.da_007", "de") % dict_programme.get(k.Progr, "?")
+   return True, T.t("vm093k.da_007", "de") % _PN094.meldungsname(_PN094.kanal_geraet(k), k.Progr)

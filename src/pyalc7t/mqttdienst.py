@@ -10,6 +10,8 @@
 #   <p>/status                         online/offline (Last Will, retained) – Verfügbarkeit der App bzw. des Dienstes
 #   <p>/<g>/status                     online/offline je Gerät (retained)
 #   <p>/<g>/k<n>/spannung|strom|kapazitaet|temperatur|dauer|restzeit|statuscode|status|laeuft|fertig|fehler|akku
+#   <p>/<g>/k<n>/programm              Mac-App 0.9.4: herstellerneutraler Programmname („Kapazität messen“)
+#   <p>/<g>/k<n>/programm_schluessel   Mac-App 0.9.4: stabiler Schlüssel („test“) – für Automationen statt Anzeigetext
 #   <p>/<g>/k<n>/json                  alle Werte als JSON (für Home Assistant und JSON-Schlüssel)
 #   <p>/alle/laeuft|fertig|fehler      Sammelmeldungen über alle Kanäle (1/0)
 #   <p>/<g>/k<n>/set                   Befehl (nie retained; retained Befehle werden verworfen)
@@ -30,7 +32,7 @@ from . import texte as T, zustand as Z
 from .alccore import MAC_VERSION, APP_NAME
 
 FELDER = ("spannung", "strom", "kapazitaet", "temperatur", "dauer", "restzeit", "statuscode", "status", "laeuft",
-          "fertig", "fehler", "akku")
+          "fertig", "fehler", "akku", "programm", "programm_schluessel")   # Mac-App 0.9.4: Programm / program
 
 
 # ------------------------------------------------------------------------------ MQTT-Paketebene / packet level
@@ -329,6 +331,24 @@ def kanal_werte(k, milli=False):
    }
 
 
+def programm_felder(g, k):
+   """Mac-App 0.9.4: Programmfelder eines Kanals für MQTT – „programm“ ist der herstellerneutrale Name (Deutsch, wie
+   die übrigen MQTT-Texte), dazu programm_schluessel (stabil, für Automationen), programm_neutral, programm_geraet,
+   programm_anzeige, programm_beschreibung, programm_endwert. Die HTTP-Schnittstelle /api/v1 bleibt unberührt (dort
+   behält „programm“ den bisherigen Wert). Unbekanntes Programm: Wert wie bisher, Schlüssel leer.
+   0.9.4: program fields of a channel for MQTT – "programm" is the manufacturer-neutral name (German, like the other
+   MQTT texts), plus programm_schluessel (stable, for automations) and the other program fields. The HTTP interface
+   /api/v1 is not touched (there "programm" keeps its previous value). Unknown program: value as before, key empty."""
+   from . import programmnamen as _PN
+   alt = k.get("programm") or ""
+   s = _PN.schluessel(alt) if alt else None
+   if not s:
+      return dict(programm=alt, programm_schluessel="")
+   f = _PN.api_felder(g.get("treiber"), s, "de")
+   f["programm"] = f.get("programm_neutral") or alt
+   return f
+
+
 def topics_aus_bild(bild, praefix, milli=False):
    """Liefert {topic: nutzlast} aller Status-Topics (retained) samt Sammelmeldungen.
    returns all status topics including the summary topics."""
@@ -339,9 +359,12 @@ def topics_aus_bild(bild, praefix, milli=False):
       t["%s/%s/status" % (praefix, gid)] = "online" if g["verbunden"] else "offline"
       for k in g["kanaele"]:
          basis = "%s/%s/k%d" % (praefix, gid, k["nr"])
+         pf = programm_felder(g, k)                     # Mac-App 0.9.4 / 0.9.4
          for f, w in kanal_werte(k, milli).items():
             t["%s/%s" % (basis, f)] = w
-         t[basis + "/json"] = json.dumps(dict(k, einheiten="mV/mA" if milli else "V/A"), ensure_ascii=False)
+         t[basis + "/programm"] = pf["programm"]
+         t[basis + "/programm_schluessel"] = pf["programm_schluessel"]
+         t[basis + "/json"] = json.dumps(dict(k, einheiten="mV/mA" if milli else "V/A", **pf), ensure_ascii=False)
          for f in alle:
             alle[f] = alle[f] or bool(k[f])
    for f, w in alle.items():
@@ -361,7 +384,9 @@ def ha_discovery(bild, praefix, ha_praefix="homeassistant", steuern=False, milli
                ("restzeit", T.t("c_mqttdienst.restzeit", "de"), "duration", "s", None),
                ("dauer", T.t("w_ausw.dauer", "de"), "duration", "s", None),
                ("statuscode", T.t("c_mqttdienst.statuscode", "de"), None, None, None),
-               ("status", T.t("c_mqttdienst.status", "de"), None, None, None)]
+               ("status", T.t("c_mqttdienst.status", "de"), None, None, None),
+               # Mac-App 0.9.4: herstellerneutraler Programmname / 0.9.4: manufacturer-neutral program name
+               ("programm", T.t("c_kachel.programm", "de"), None, None, None)]
    binaer = [("laeuft", T.t("einfach.ampel_laeuft", "de"), "running"), ("fertig", T.t("w_einr.r_fertig", "de"), None),
              ("fehler", T.t("zustand.s6", "de"), "problem")]
    for g in bild["geraete"]:
@@ -421,7 +446,7 @@ class Bruecke(object):
       self._gesendet = {}
       self._disc_gesendet = {}
       self.verworfen = 0
-      # Mac-App 0.8.0: weitere Abos (z. B. Temperaturfühler) als (topic, fn(nutzlast)) / extra subscriptions
+      # Mac-App 0.8.0: weitere Abos (z. B. Temperaturfühler) als (topic, fn, mit_retain) / extra subscriptions
       self.zusatz_abos = []
       cid = cfg.get("client_id") or "akkuwerkzeug_%s" % __import__("secrets").token_hex(3)
       self.client = Client(cfg["host"], cfg.get("port", 1883), cid, cfg.get("benutzer", ""), cfg.get("passwort", ""),
@@ -457,17 +482,19 @@ class Bruecke(object):
       self._disc_gesendet = {}
       self.client.senden("%s/status" % self.praefix, "online", True)
       self.client.abonnieren("%s/+/+/set" % self.praefix)
-      for t, _fn in list(self.zusatz_abos):
+      for t, _fn, _r in list(self.zusatz_abos):
          try:
             self.client.abonnieren(t)
          except OSError:
             pass
       self._aktualisiert(self.zustand.bild())
 
-   def abo_dazu(self, topic, fn):
-      """Mac-App 0.8.0: zusätzliches Abo; fn bekommt die Nutzlast als Bytes.
-      extra subscription; fn gets the payload as bytes."""
-      self.zusatz_abos.append((topic, fn))
+   def abo_dazu(self, topic, fn, mit_retain=False):
+      """Mac-App 0.8.0: zusätzliches Abo; fn bekommt die Nutzlast als Bytes. Mac-App 0.9.4: mit mit_retain=True
+      bekommt fn zusätzlich das retain-Kennzeichen (fn(nutzlast, retain)); ohne bleibt es bei fn(nutzlast).
+      extra subscription; fn gets the payload as bytes. 0.9.4: with mit_retain=True fn also gets the retain flag
+      (fn(nutzlast, retain)); without it stays fn(nutzlast)."""
+      self.zusatz_abos.append((topic, fn, bool(mit_retain)))
       if self.client.verbunden:
          try:
             self.client.abonnieren(topic)
@@ -494,10 +521,15 @@ class Bruecke(object):
    def _nachricht(self, topic, nutzlast, retain):
       """Ankommende Nachricht: Zusatz-Abo oder Start/Stopp-Befehl für einen Kanal (nur mit Freigabe).
       incoming message: extra subscription or start/stop command for a channel (only if allowed)."""
-      for t, fn in list(self.zusatz_abos):
+      for t, fn, mit_retain in list(self.zusatz_abos):
          if t == topic:
             try:
-               fn(nutzlast)
+               # Mac-App 0.9.4: retain weiterreichen, wenn gewünscht (gespeicherter Altwert ≠ aktueller Wert)
+               # 0.9.4: pass on retain if wanted (stored old value ≠ current value)
+               if mit_retain:
+                  fn(nutzlast, bool(retain))
+               else:
+                  fn(nutzlast)
             except Exception:
                pass
             return

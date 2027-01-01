@@ -133,6 +133,24 @@ def paare(text, art=str):
    return erg
 
 
+def fuehler_text(liste, sprache=None):
+   """Mac-App 0.9.4 (Mac-Bedientest): zuletzt gelesene Fühlerwerte für den Reiter Temperaturfühler, mit dem
+   Dezimalzeichen der Sprache (Deutsch Komma, Englisch Punkt); leer → „–“.
+   0.9.4 (Mac operating test): last read sensor values for the temperature sensor tab, with the decimal mark of the
+   language (German comma, English point); empty → "–"."""
+   s = sprache or T.sprache()
+   return "; ".join(_fuehler_eintrag(x, s) for x in liste) or "–"
+
+
+def _fuehler_eintrag(x, s):
+   """Mac-App 0.9.4: ein Fühler für „Zuletzt gelesen“; veraltet (fehlt) → „fehlt seit …“ statt eines Werts.
+   one sensor for "Last read"; stale (fehlt) → "missing since …" instead of a value."""
+   if x.get("fehlt") or x.get("temperatur_c") is None:
+      seit = str(x.get("zeit") or "–").replace("T", " ")[:16]
+      return "%s %s" % (x["id"], T.t("c_fuehler.fehlt_seit", s, zeit=seit))
+   return "%s %s °C" % (x["id"], T.Zahl(x["temperatur_c"], 1).text(s))
+
+
 class SchnittstellenDialog(QtWidgets.QDialog):
    """Einstellungsdialog für alle Schnittstellen (Einwilligung, HTTP, MQTT, AGFEO, Meldungen, Fühler).
       Settings dialog for all interfaces (consent, HTTP, MQTT, AGFEO, notifications, sensors)."""
@@ -146,7 +164,6 @@ class SchnittstellenDialog(QtWidgets.QDialog):
       c = self.cfg
       lay = QtWidgets.QVBoxLayout(self)
       tabs = QtWidgets.QTabWidget()
-      lay.addWidget(tabs)
 
       # --- Einwilligung / consent
       w = QtWidgets.QWidget(); v = QtWidgets.QVBoxLayout(w)
@@ -317,13 +334,19 @@ class SchnittstellenDialog(QtWidgets.QDialog):
       tabs.addTab(w, T.t("w_ausw.fuehler"))
       try:
          from . import fuehler
-         self.fu_werte.setText("; ".join("%s %.1f °C" % (x["id"], x["temperatur_c"]) for x in fuehler.liste()) or "–")
+         self.fu_werte.setText(fuehler_text(fuehler.liste()))
       except Exception:
          _plog.debug("SchnittstellenDialog.__init__: Fühleranzeige", exc_info=True)
 
+      # Mac-App 0.9.4 (Mac-Bedientest): Reiter rollbar, Knöpfe darunter – auf kleinen Schirmen ragte der Dialog
+      # (~870 × 952) unten hinaus und Speichern/Schließen waren unerreichbar.
+      # 0.9.4: tabs scrollable, buttons below – on small screens the dialog stuck out and the buttons were unreachable.
+      from . import fenster as FE
+      lay.addWidget(FE.rollbar(tabs), 1)
       kn = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Save | QtWidgets.QDialogButtonBox.Close)
       kn.accepted.connect(self.speichern); kn.rejected.connect(self.reject)
       lay.addWidget(kn)
+      FE.startgroesse(self)          # so groß wie der Inhalt, höchstens 90 % des Schirms / content size, ≤ 90 % of screen
       self._status()
 
    def _status(self):
@@ -973,6 +996,8 @@ class GekoppelteHandys(QtWidgets.QDialog):
       self.laden()
 
    def _anbindung(self):
+      """Sucht in den Eltern das Hauptobjekt und liefert dessen Schnittstellen (oder None).
+      searches the parents for the main object and returns its interfaces (or None)."""
       p = self.parent()
       while p is not None and getattr(p, "alc", None) is None:
          p = p.parent()

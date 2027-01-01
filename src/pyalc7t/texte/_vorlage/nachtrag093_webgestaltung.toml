@@ -58,9 +58,9 @@ gesperrt = "locked"
 nav_einrichtung = "Setup"
 # DE: Einrichtung im Programm
 desktop_titel = "Setup in the program"
-# DE: Ladegeräte, Drucker und Schnittstellen richten Sie im Programm auf dem Rechner ein: Ladegeräte unter „Einstellungen …“ (Mac: im Programm-Menü „Mathias Akku-Werkzeug“, Windows und Linux: Menü „Datei“), Etiketten und Etikettendrucker unter „Akkus“ → „Akku-Etiketten drucken …“ (die Drucker selbst richtet das Betriebssystem ein), Schnittstellen, Webseite, HTTPS und Benutzer unter „Datei“ → „Schnittstellen (HTTP, MQTT, Home Assistant, AGFEO) …“.
+# DE: Ladegeräte, Drucker und Schnittstellen werden im Programm auf dem Rechner eingerichtet: Ladegeräte unter „Einstellungen …“ (Mac: im Programm-Menü „Mathias Akku-Werkzeug“, Windows und Linux: Menü „Datei“), Etiketten und Etikettendrucker unter „Akkus“ → „Akku-Etiketten drucken …“ (die Drucker selbst richtet das Betriebssystem ein), Schnittstellen, Webseite, HTTPS und Benutzer unter „Datei“ → „Schnittstellen (HTTP, MQTT, Home Assistant, AGFEO) …“.
 desktop_hinweis = "Chargers, printers and interfaces are set up in the program on the computer: chargers under “Einstellungen …” (settings; Mac: in the program menu “Mathias Akku-Werkzeug”, Windows and Linux: menu “Datei”), labels and label printers under “Akkus” (batteries) → “Akku-Etiketten drucken …” (print battery labels; the printers themselves are set up in the operating system), interfaces, web page, HTTPS and users under “Datei” → “Schnittstellen (HTTP, MQTT, Home Assistant, AGFEO) …”."
 # DE: Wo richte ich Ladegeräte, Drucker und Schnittstellen ein?
 desktop_tt = "Where do I set up chargers, printers and interfaces?"
-# DE: Mit Ihren Rechten ist hier nur die Aktualisierung möglich. Ladegeräte, Drucker, Netzwerk und Schnittstellen brauchen das Recht „Einstellungen“.
+# DE: Mit Deinen Rechten ist hier nur die Aktualisierung möglich. Ladegeräte, Drucker, Netzwerk und Schnittstellen brauchen das Recht „Einstellungen“.
 nur_aktualisieren = "With your rights only updating is possible here. Chargers, printers, network and interfaces need the permission “Settings”."

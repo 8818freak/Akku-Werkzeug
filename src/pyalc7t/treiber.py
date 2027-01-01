@@ -217,10 +217,10 @@ class Alc7000Treiber(cls_rs232):
                IMax = min(IMax, treiberdatei.kanal_hoechststrom(g, kanal.UNenn, True) + 0.0004)
             if kanal.ILad > IMax:
                kanal.ILad = IMax
-               meldungen += _T.t("vm093j.fe_079", "de") % ("%4.2f" % IMax) + "\n"
+               meldungen += _T.t("vm093j.fe_079", "de") % _T.Zahl(IMax, 2).text("de") + "\n"
             if kanal.IEntl > IMax:
                kanal.IEntl = IMax
-               meldungen += _T.t("vm093j.fe_040", "de") % ("%4.2f" % IMax) + "\n"
+               meldungen += _T.t("vm093j.fe_040", "de") % _T.Zahl(IMax, 2).text("de") + "\n"
       if nr in (KANAL3, KANAL4):
          andere = kanal.alc7t.kanaele[KANAL4 if nr == KANAL3 else KANAL3]
          if kanal.ILad + andere.ILad > 1.004:

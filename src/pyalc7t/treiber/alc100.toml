@@ -1,0 +1,102 @@
+# =============================================================================================
+#  Gerätebeschreibung OHNE Protokoll (ab 0.9.4) / device description WITHOUT protocol – ELV ALC 100 (Lademodul ohne Gehäuse)
+#  Quelle: Bau- und Bedienungsanleitung ALC 100 V 2.0 2005-02. Aus der Anleitung, nicht am Gerät geprüft. Seiten = PDF-Seiten.
+#  ELVjournal 3/2004 soll 3,5 A nennen; hier gilt der kleinere Wert der Anleitung (S. 2).
+#  0.9.4: device description WITHOUT protocol – draft from the manual/article, not checked on the device;
+#  manual entry only. Adopted unchanged except where marked „Mac-App 0.9.4“.
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "alc100"
+reihenfolge = 264   # Mac-App 0.9.4: Entwurf 244, +20 (240 = XTAR VC8)
+name = "ALC 100"
+hersteller = "ELV"
+protokoll = "keine"
+getestet = false
+quelle = "Bau- und Bedienungsanleitung ALC 100 V 2.0 2005-02"
+hinweis = "Nur Handeingabe. Lade- und Entladestrom bis 3 A, bis 14 Zellen je nach Versorgungsspannung. Geladene und entnommene Kapazität ruft die Pfeiltaste nach rechts ab (3. und 4. Druck)."
+hinweis_en = "Manual entry only. Charge and discharge current up to 3 A, up to 14 cells depending on the supply voltage. The right arrow key shows charged and discharged capacity (3rd and 4th press)."
+
+[kanaele]
+anzahl = 1
+grenzen = [
+  { kanal = 1, i_laden = 3.0, i_entladen = 3.0 },
+]
+
+[[akkutypen]]
+name = "NC"
+app = "nicd"
+[[akkutypen]]
+name = "NH"
+app = "nimh"
+
+[[programme]]
+app = "laden"
+name = "Laden"
+geraetename = "Laden"
+beschreibung = "Lädt, danach Impuls-Erhaltungsladung (Anzeige VOLL). Die geladene Menge läuft in der Anzeige mit."
+beschreibung_en = "Charges, then pulse trickle charge (VOLL on display). The charged capacity is counted on the display."
+endwert = "geladen"
+quelle = "Bau- und Bedienungsanleitung ALC 100 V 2.0 2005-02, S. 3"
+
+[[programme]]
+app = "entladen"
+name = "Entladen"
+geraetename = "Entladen"
+beschreibung = "Entlädt bis 1 V je Zelle, dann steht die entnommene Kapazität in der Anzeige."
+beschreibung_en = "Discharges to 1 V per cell, then shows the discharged capacity."
+endwert = "entladen"
+quelle = "Bau- und Bedienungsanleitung ALC 100 V 2.0 2005-02, S. 3–4"
+
+# Bei den folgenden Programmen ist offen, welche Menge am Ende zuerst angezeigt wird; beide sind abrufbar (S. 4).
+[[programme]]
+app = "entladen_laden"
+name = "Entladen/Laden"
+geraetename = "Entladen/Laden"
+beschreibung = "Entlädt bis 1 V je Zelle, lädt dann voll."
+beschreibung_en = "Discharges to 1 V per cell, then charges."
+quelle = "Bau- und Bedienungsanleitung ALC 100 V 2.0 2005-02, S. 4"
+
+[[programme]]
+app = "test"
+name = "Test"
+geraetename = "Test"
+beschreibung = "Lädt voll, entlädt mit Messung, lädt wieder voll. Entnommene Kapazität mit der Pfeiltaste abrufen."
+beschreibung_en = "Charges, discharges while measuring, charges again. Read the discharged capacity with the arrow key."
+quelle = "Bau- und Bedienungsanleitung ALC 100 V 2.0 2005-02, S. 4"
+
+[[programme]]
+app = "auffrischen"
+name = "Auffrischen"
+geraetename = "Auffrischen"
+beschreibung = "Entlädt, gibt bei leerem Akku Stromimpulse, danach zwei Zyklen: der erste mit 0,1 C, der zweite mit dem eingestellten Strom."
+beschreibung_en = "Discharges, applies current pulses to an empty battery, then two cycles: the first at 0.1 C, the second at the set current."
+quelle = "Bau- und Bedienungsanleitung ALC 100 V 2.0 2005-02, S. 4"
+
+[[programme]]
+app = "zyklisch"
+name = "Zyklen"
+geraetename = "Zyklen"
+beschreibung = "Höchstens 10 Zyklen, bis die Kapazität nicht mehr steigt. Am Ende steht die größte Kapazität in der Anzeige."
+beschreibung_en = "At most 10 cycles until the capacity no longer rises. The maximum capacity is shown at the end."
+quelle = "Bau- und Bedienungsanleitung ALC 100 V 2.0 2005-02, S. 4"
+
+[[funktionen]]
+schluessel = "kapazitaet_anzeigen"
+geraetename = "Eingeladene und entnommene Kapazität"
+ergebnisse = ["mah"]   # bei „Zyklen“ bis zu 10 gespeicherte Wertepaare
+quelle = "Bau- und Bedienungsanleitung ALC 100 V 2.0 2005-02, S. 4"
+tasten = [
+  { taste = "pfeil_rechts", anzahl = 3, anzeige = "eingeladene Kapazität" },
+  { taste = "pfeil_rechts", anzahl = 1, anzeige = "entnommene Kapazität (nach Ende)" },
+]
+
+[merkmale]
+# Mac-App 0.9.4: „unbekannt“ statt „nein“ – die technischen Daten nennen keine Schnittstelle, verneinen sie aber nicht.
+# 0.9.4: "unknown" instead of "no" – the technical data name no interface but do not deny one.
+pc_schnittstelle = { wert = "unbekannt", quelle = "Bau- und Bedienungsanleitung ALC 100 V 2.0 2005-02, S. 2: technische Daten ohne Schnittstelle (nicht ausdrücklich verneint)" }
+anbindung = "keine"
+# In der Anleitung keine Aussage gefunden:
+verpolschutz = "unbekannt"
+temperaturfuehler = "unbekannt"

@@ -41,7 +41,7 @@ img { max-width: 100%; height: auto; }
 <p class="kopf"><img src="../gemeinsam/kopf.png" alt="" style="height:22mm;width:auto"></p>
 <h1>Mathias Akku-Werkzeug</h1>
 <p style="margin-top:-8px;color:#555">(Mathias' battery tool) · Manual “Setup and Administration” · for macOS, Windows, Linux, Raspberry Pi and Android</p>
-<p>Version <span class="fassung">0.9.3.1</span> · as of 29.12.2026<br>
+<p>Version <span class="fassung">0.9.4</span> · as of <span class="stand">31 Dec 2026</span><br>
 Licence: GNU General Public License, version 2 or later (GPL v2+), like the original. The program grew out of pyALC7T by Joachim Siebold, which is based on ALC7t by Frank Steinberg (<a href="#dank">Thanks and origin</a>). There is no warranty.</p>
 <p class="download" style="font-size:12pt;margin:6pt 0;padding:4pt 8pt;background:#eef5ec;border-left:4px solid #3a8a3a"><b>Download:</b> <a href="https://github.com/8818freak/Akku-Werkzeug/releases">github.com/8818freak/Akku-Werkzeug/releases</a></p>
 
@@ -72,6 +72,7 @@ Licence: GNU General Public License, version 2 or later (GPL v2+), like the orig
   <li><a href="#pi-assistent">Setup assistant in the browser</a></li>
   <li><a href="#pi-netzdienste">Network services that are switched off</a></li>
   <li><a href="#pi-schalter">Switches: protect the SD card, network storage, hotspot, printer, UPS</a></li>
+  <li><a href="#pi-versorgung">Power supply and USB drives</a></li>
   </ol></li>
 <li><a href="#android">Android app</a></li>
 <li><a href="#anschluss">Connecting chargers and device search</a>
@@ -209,7 +210,7 @@ as described in the manual “Interfaces and drivers” (<a href="../schnittstel
 </ul>
 
 <h3 id="pruefstand">1.4 What has been tested on real hardware</h3>
-<p>Version <span class="fassung">0.9.3.1</span> is a beta. Many parts have only been tested in simulation (emulator, dummies, VM). Honestly listed (the test status per charger is in the <a href="../bedienung/bedienung.en.html#pruefstand">user manual</a> and in detail in <a href="../schnittstellen/schnittstellen.en.html#geraete">Interfaces and drivers</a>):</p>
+<p>Version <span class="fassung">0.9.4</span> is a beta. Many parts have only been tested in simulation (emulator, dummies, VM). Honestly listed (the test status per charger is in the <a href="../bedienung/bedienung.en.html#pruefstand">user manual</a> and in detail in <a href="../schnittstellen/schnittstellen.en.html#geraete">Interfaces and drivers</a>):</p>
 <table class="t">
 <tr><th>Part</th><th>Status</th></tr>
 <tr><td>Program on the Mac with ALC 7000 Expert</td><td>in everyday use</td></tr>
@@ -419,6 +420,13 @@ sudo systemctl enable --now apt-daily.timer apt-daily-upgrade.timer</code></pre>
 <p>The service's error log follows the data: with USB storage onto the drive (<code>/var/lib/akkuwerkzeug/ablage/protokoll</code>), with SD protection, RAM buffer or network storage into RAM (<code>/run/akkuwerkzeug/protokoll</code>; with SMB/NFS it is copied to the share during synchronisation, otherwise it is gone after a restart; if the service works directly on the SMB/NFS share without RAM buffer, it lies there under <code>protokoll</code>). <code>akkuwerkzeug-dienst --orte</code> shows the location.</p>
 <p><b>Power failure:</b> the chargers keep running on their own. Without a UPS and with the RAM buffer, at most the last write interval is lost (default 5 minutes). After the restart the service resumes running recordings. Recommended for continuous operation: data on network storage or USB SSD, protect the SD card, UPS HAT.</p>
 <div class="ungeprueft"><b>Untested:</b> these switches have only been syntax-checked, not tested on real hardware.</div>
+
+<h3 id="pi-versorgung">3.6 Power supply and USB drives (since 0.9.4)</h3>
+<p><b>Power supply:</b> on the Raspberry Pi the start page of the web page shows a tile “Raspberry Pi: power supply” (in the desktop program on the Pi on the right of the status bar): SoC temperature and the reports of the Pi firmware (<code>vcgencmd get_throttled</code>, alternatively <code>/sys/devices/platform/soc/soc:firmware/get_throttled</code> or the hwmon sensor <code>rpi_volt</code>) – under-voltage, frequency capped, throttled, temperature limit, each <i>now</i> and <i>since boot</i>. It is read at most every 30 seconds. With under-voltage a red note appears: “Power supply/PoE too weak – USB devices and the charger connection may fail.” Remedy: a stronger power supply or a PoE adapter with enough power, a USB hub with its own power supply. Every change (under-voltage appears or disappears, throttling changes) is written once to the program log; under-voltage additionally arrives as a notification of kind “system” (always also sent to administrators). On Mac, Windows and Linux without a Pi there is neither tile nor indicator.</p>
+<p><b>Safely ejecting USB drives:</b> with the “settings” permission the start page shows the card “USB drives” below (in the desktop program on the Pi: <i>File → “Safely eject USB drives …”</i>). Only USB or removable drives are listed; the SD card and any drive the Pi boots from (<code>/</code>, <code>/boot</code>, <code>/boot/firmware</code>, also with “protect the SD card”) never appear. If the program's data folder is on the drive (e.g. <code>akkuwerkzeug-netzablage usb</code>), the button is replaced by “The data folder is on this drive – move it first.” – first move it back with <code>sudo akkuwerkzeug-netzablage sd</code>. “Safely eject” asks first, flushes everything (<code>sync</code>), unmounts every partition and powers the drive off (<code>udisksctl unmount</code> and <code>power-off</code>). Then: “… can be unplugged now.” If a file on it is still open, “the drive is in use” appears and it stays mounted.</p>
+<p>This needs the package <code>udisks2</code> on the Pi (not included in Raspberry Pi OS Lite): <code>sudo apt install udisks2</code>. The supplied polkit rule (<code>/usr/share/polkit-1/rules.d/50-akkuwerkzeug.rules</code>) allows only the service user <code>akkuwerkzeug</code> exactly three actions – unmounting file systems mounted by others and powering off removable drives – and only for drives udisks2 reports as removable; system drives stay locked. Without <code>udisks2</code> the program tries <code>umount</code>; in the service this usually fails (message “not authorised”).</p>
+<p>Interface: <code>GET /api/v1/system/pi</code> (state, anyone with the read permission), <code>GET /api/v1/system/laufwerke</code> and <code>POST /api/v1/system/auswerfen</code> with <code>{"geraet": "/dev/sda"}</code> (only with the “settings” permission, never by token). On other systems <code>system/pi</code> only returns <code>{"pi": false}</code>.</p>
+<div class="ungeprueft"><b>Untested:</b> only checked with mock-ups on the Mac, not yet on real Pi hardware.</div>
 
 <!-- ================================================================== -->
 <h2 id="android">4. Android app</h2>
@@ -680,6 +688,8 @@ takes in finished translations.</p>
 <p>The program prints battery labels with a DataMatrix code (or QR code). How labels are designed and printed is described in the manual “Operation” (<a href="../bedienung/bedienung.en.html#etiketten">labels</a>). This chapter is about setting up the printers.</p>
 <div class="hinweis"><b>Tested by Mathias is only the Dymo LabelWriter 320 with roll 11353 (25 × 13 mm).</b> All other printers and labels are untested: print a test label first. Printing only happens on an explicit button press.</div>
 
+<p><b>Several label printers</b> (from 0.9.4): every printer is set up here individually, also several identical ones (e.g. one LabelWriter 320 per label type). Which roll is loaded in which printer is set in the label settings – in the program under <i>Label settings …</i>, in the service on the setup page in the step <i>Printer</i> (<a href="../bedienung/bedienung.en.html#etikettenwahl">Label choice, printers and rolls</a>).</p>
+
 <h3 id="drucker-arten">9.1 Supported printers</h3>
 <table class="t">
 <tr><th>Printer</th><th>Labels</th><th>Notes</th></tr>
@@ -753,6 +763,7 @@ sudo akkuwerkzeug-drucker status</code></pre>
 <tr><td><code>akkuwerkzeug/g1/k1/dauer</code>, <code>…/restzeit</code></td><td>seconds (duration, remaining time)</td></tr>
 <tr><td><code>akkuwerkzeug/g1/k1/statuscode</code></td><td>0 no connection, 1 ready, 2 charging, 3 discharging, 4 trickle/pause, 5 finished, 6 error</td></tr>
 <tr><td><code>akkuwerkzeug/g1/k1/laeuft</code>, <code>…/fertig</code>, <code>…/fehler</code></td><td>1 / 0 (running, finished, error)</td></tr>
+<tr><td><code>akkuwerkzeug/g1/k1/programm</code>, <code>…/programm_schluessel</code></td><td>program: manufacturer-neutral name in German (“Kapazität messen”, measure capacity) or stable key (<code>test</code>) – use the key for automations</td></tr>
 <tr><td><code>akkuwerkzeug/alle/laeuft</code>, <code>…/fertig</code>, <code>…/fehler</code></td><td>summary over all channels</td></tr>
 <tr><td><code>akkuwerkzeug/g1/k1/set</code></td><td>command: 1/ON/START = start, 0/OFF/STOP = stop (only with “allow start/stop via MQTT”)</td></tr>
 <tr><td><code>akkuwerkzeug/meldungen/&lt;art&gt;</code></td><td>notification as JSON (when delivery is on, <a href="#meldungen-ziele">section 10.6</a>)</td></tr>
@@ -764,7 +775,7 @@ sudo akkuwerkzeug-drucker status</code></pre>
 <ol>
 <li>Set up the MQTT integration and a broker in Home Assistant (e.g. the Mosquitto add-on).</li>
 <li>Enter the broker in the Akku-Werkzeug and tick <b>“Send Home Assistant discovery”</b> (prefix <code>homeassistant/</code>).</li>
-<li>Home Assistant creates the sensors itself: per channel voltage, current, capacity, temperature, remaining time, duration, status code, status and the binary sensors running/finished/error, grouped per charger.</li>
+<li>Home Assistant creates the sensors itself: per channel voltage, current, capacity, temperature, remaining time, duration, status code, status, program and the binary sensors running/finished/error, grouped per charger.</li>
 <li>A “Start/Stop” switch only exists if control via MQTT is allowed and the driver is approved. If control is turned off, the program removes the switch again.</li>
 </ol>
 <pre><code>automation:
@@ -839,7 +850,7 @@ sudo akkuwerkzeug-drucker status</code></pre>
 <li><b>USB TEMPer</b>: only read with the known read command. <b>Untested for lack of a device.</b></li>
 <li><b>MQTT topic(s)</b>, e.g. a Zigbee sensor via zigbee2mqtt (<code>zigbee2mqtt/workshop_temp</code>, several separated by commas). A number or JSON with <code>temperature</code>, <code>temp</code> or <code>value</code> is accepted. MQTT must be turned on for this.</li>
 </ul>
-<p>Polling takes place every 30 seconds. <b>“Warn above”</b> (default 45 °C): if a sensor is above it, a “warning” notification is sent; a new one only after it has fallen 2 K below the limit in between. “Last read” shows the current values and the sensor IDs.</p>
+<p>Polling takes place every 30 seconds. <b>“Warn above”</b> (default 45 °C): if a sensor is above it, a “warning” notification is sent; a new one only after it has fallen 2 K below the limit in between. “Last read” shows the current values and the sensor IDs. <b>Since 0.9.4:</b> if a sensor delivers no value for two polling cycles (MQTT: 5 minutes), “Last read” shows “missing since …”, one “warning” notification is sent, and no sensor temperature goes into the measurement file any more, instead of keeping the last value.</p>
 <p><b>Assignment to a channel:</b> under “Assignment to channels” as <code>sensor ID=device/channel</code>, e.g. <code>ds18b20:28-0123=g1/k2</code>. The assignment appears in the notification and in the API. <b>Since 0.9.0</b> program and service also write the value of the assigned sensor into the measurement file (at most every 30 seconds, line “Temperatur … Fühler …”), so that it appears in the analysis.</p>
 <p>The built-in sensor of the ALC 8500/8500-2 (KTY81-121 at the jack socket, channel 1 only) is independent of this and is read via the driver.</p>
 
@@ -1004,6 +1015,6 @@ learns about a new version via the Mac. The service does not check by itself; th
 </table>
 <p>Useful logs: program in <code>~/Library/Logs</code> or the folders from <a href="#datenorte">section 12.1</a>; Windows error messages with <code>Akku-Werkzeug-Konsole.exe</code>; service under Linux with <code>journalctl -u akkuwerkzeug -n 100 --no-pager</code>; Pi first start in <code>/var/log/akkuwerkzeug-erststart.log</code>. Device communication is shown by the data monitor (<i>Batteries → Data monitor (device communication) …</i>).</p>
 
-<p style="margin-top:24pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Setup and Administration · version <span class="fassung">0.9.3.1</span> · December 2026 · GPL v2 or later</p>
+<p style="margin-top:24pt;color:#555;font-size:9.5pt">Mathias Akku-Werkzeug · Setup and Administration · version <span class="fassung">0.9.4</span> · December 2026 · GPL v2 or later</p>
 </body>
 </html>

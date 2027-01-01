@@ -69,6 +69,93 @@ def _u(text):
    return T.uebersetzen(text)
 
 
+# Mac-App 0.9.4: Rolle mit „Neutraler Name (am Gerät: …)“ für die aufgeklappte Programmliste der Kachel
+# 0.9.4: role holding "neutral name (on the device: …)" for the opened program list of the tile
+ROLLE_PROGRAMM_ANZEIGE = QtCore.Qt.UserRole + 94
+
+
+class _ProgrammDelegat(QtWidgets.QStyledItemDelegate):
+   """Mac-App 0.9.4: Die aufgeklappte Liste zeigt „Neutraler Name (am Gerät: …)“, das geschlossene Feld bleibt kurz
+   (nur der neutrale Name), damit die Kachel nicht breiter wird.
+   0.9.4: the opened list shows "neutral name (on the device: …)", the closed box stays short (neutral name only)."""
+
+   def initStyleOption(self, option, index):
+      """Zeigt in der Liste den langen Anzeigetext statt des kurzen Namens.
+      shows the long display text in the list instead of the short name."""
+      super().initStyleOption(option, index)
+      t = index.data(ROLLE_PROGRAMM_ANZEIGE)
+      if t:
+         option.text = t
+
+
+class _KurzLabel(QtWidgets.QLabel):
+   """Mac-App 0.9.4 (nach der Testfassung): Wertfeld, das nie breiter wird als seine Mindestbreite und zu lange Texte
+   am ENDE mit „…“ kürzt (der volle Text steht im Tooltip). Vorher drückte „Entladen und laden“ das Raster in die
+   schmale Anordnung (Knöpfe unter dem Fensterrand) bzw. wurde vorn abgeschnitten („aden und laden“).
+   0.9.4 (after the test build): value field that never grows beyond its minimum width and elides too long texts at the
+   END (full text in the tooltip). Before, long names pushed the grid into the narrow layout or were cut at the start."""
+
+   def __init__(self, text=""):
+      """Merkt den vollen Text und den Tooltip-Text. / remembers the full text and the tooltip text."""
+      super().__init__(text)
+      self._voll = text
+      self._lang = ""
+
+   def setText(self, text, lang=""):
+      """text = angezeigter (kurzer) Text, lang = voller Name für den Tooltip. / shown text, full name for tooltip."""
+      self._voll = text or ""
+      self._lang = lang or ""
+      super().setText(self._voll)
+      self._tipp()
+      self.update()
+
+   def _tipp(self):
+      """Tooltip: langer Name, sonst der volle Text, falls gekürzt.
+      tooltip: the long name, else the full text if it is cut."""
+      gekuerzt = self.fontMetrics().horizontalAdvance(self._voll) > self.contentsRect().width()
+      lang = self._lang if self._lang and self._lang != self._voll else ""
+      self.setToolTip(lang or (self._voll if gekuerzt else ""))
+
+   def minimumSizeHint(self):
+      s = super().minimumSizeHint()
+      return QtCore.QSize(self.minimumWidth(), s.height())
+
+   def sizeHint(self):
+      s = super().sizeHint()
+      return QtCore.QSize(self.minimumWidth(), s.height())
+
+   def paintEvent(self, ev):
+      """Zeichnet den Text, am Ende mit „…“ gekürzt. / draws the text, cut at the end with "…"."""
+      p = QtGui.QPainter(self)
+      r = self.contentsRect()
+      p.setPen(self.palette().color(self.foregroundRole()))
+      p.setFont(self.font())
+      p.drawText(r, int(self.alignment()), self.fontMetrics().elidedText(self._voll, QtCore.Qt.ElideRight, r.width()))
+
+   def resizeEvent(self, ev):
+      super().resizeEvent(ev)
+      self._tipp()
+
+
+def _pn094_kurz(p):
+   """Mac-App 0.9.4: kurzer Programmname für Kanalfeld und Auswahl der Kachel. / short program name for the tile."""
+   from . import programmnamen as _PN094
+   return _PN094.kurzname(p) if p in dict_programme and p != PROG_UNKNOWN else "?"
+
+
+def _pn094_neutral(p):
+   """Mac-App 0.9.4: herstellerneutraler Programmname in der Programmsprache („?“ unbekannt). / neutral name."""
+   from . import programmnamen as _PN094
+   return _PN094.neutral(p) if p in dict_programme and p != PROG_UNKNOWN else "?"
+
+
+def _PN094_meldung(kanal, p, ersatz="?"):
+   """Mac-App 0.9.4: Programmname für Logbuch und Meldungen (neutral, mit Gerätebezeichnung, Deutsch).
+   0.9.4: program name for the log and messages (neutral, with the device's name, German)."""
+   from . import programmnamen as _PN094
+   return _PN094.meldungsname(_PN094.kanal_geraet(kanal), p, ersatz)
+
+
 def _kt(schluessel):
    """Mac-App 0.9.3.1: Katalogtext [c_kachel] in der Programmsprache. / catalogue text [c_kachel] in the program
    language."""
@@ -199,11 +286,15 @@ class MiniKurve(QtWidgets.QWidget):
             skalen[idx] = (lo, hi)
 
       def stellen(idx):
+         """Nachkommastellen der Skalenbeschriftung je nach Spanne.
+         decimals of the scale labels depending on the range."""
          lo, hi = skalen[idx]
          n = 2 if hi - lo < 1 or idx == 2 else 1
          return 3 if idx == 1 and hi - lo < 0.1 else n
 
       def beschriftung(idx, einheit):
+         """Drei Beschriftungen (unten, Mitte, oben) einer Skala mit Einheit.
+         three labels (bottom, middle, top) of a scale with unit."""
          if idx not in skalen:
             return []
          lo, hi = skalen[idx]
@@ -323,6 +414,8 @@ class _HinweisZeile(QtWidgets.QLabel):
    changes. So the tile does not jump when a number in the text sometimes needs one more line and sometimes not."""
 
    def __init__(self, text="", nur_wachsen=False):
+      """nur_wachsen: Höhe sinkt nicht bei jedem neuen Text, nur bei Artwechsel.
+      nur_wachsen: the height does not drop with every new text, only when the kind changes."""
       super().__init__(text)
       self._nur_wachsen = nur_wachsen
       self._art = None
@@ -349,6 +442,8 @@ class _HinweisZeile(QtWidgets.QLabel):
          self.setFixedHeight(h)
 
    def setText(self, text, art=None):
+      """Text setzen; art kennzeichnet die Art der Anzeige (Wechsel erlaubt Schrumpfen).
+      set the text; art marks the kind of display (a change allows shrinking)."""
       super().setText(text)
       neue_art = art is not None and art != self._art
       if art is not None:
@@ -356,6 +451,7 @@ class _HinweisZeile(QtWidgets.QLabel):
       self._anpassen(schrumpfen=neue_art or not self._nur_wachsen)
 
    def resizeEvent(self, ev):
+      """Bei geänderter Breite die Höhe neu anpassen. / adjust the height again when the width changes."""
       super().resizeEvent(ev)
       if ev.oldSize().width() != ev.size().width():
          self._anpassen()
@@ -464,8 +560,12 @@ class Kachel(QtWidgets.QFrame):
       self._nl = []; self._nr = []
       fm = QtGui.QFontMetrics(fk)
       # Breite nach dem längsten möglichen Wert, damit nichts abgeschnitten wird
-      breit_l = max(fm.horizontalAdvance(t) for t in (_kt("prog_entl_laden_kurz"), _kt("prog_auffrischen"), "NiCd/NiMH",
-                                                                "99,999 Ah", "88,8 V")) + 6
+      # Mac-App 0.9.4 (nach der Testfassung): Programmspalte nach den KURZnamen (programmnamen.kurzname); längere Texte
+      # kürzt das Wertfeld mit „…“ (_KurzLabel), die Spalten werden dadurch nie untereinander gestapelt.
+      # 0.9.4: program column from the SHORT names; longer texts are elided by the value field, columns never stack.
+      from . import programmnamen as _PN094k
+      breit_l = max(fm.horizontalAdvance(t) for t in tuple(_PN094k.kurzname(s) for s in _PN094k.REIHENFOLGE) + (
+         _kt("prog_auffrischen"), "NiCd/NiMH", "99,999 Ah", "88,8 V")) + 6
       breit_r = max(fm.horizontalAdvance(t) for t in ("↓ 8,888 A", "88,888 V", "88,888 Ah")) + 6
       for z in range(7):
          for spalte, namen, ziel, nziel in ((0, links, self.wl, self._nl), (2, rechts, self.wr, self._nr)):
@@ -474,7 +574,8 @@ class Kachel(QtWidgets.QFrame):
             # EN: 0.9.2: no fixed minimum width from the German word – the label follows its (translated) text.
             n = QtWidgets.QLabel(namen[z]); n.setFont(fk); n.setStyleSheet("color: gray")
             n.setSizePolicy(QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Fixed)
-            w = QtWidgets.QLabel("–"); w.setFont(fk); w.setAlignment(QtCore.Qt.AlignRight)
+            w = (_KurzLabel("–") if spalte == 0 else QtWidgets.QLabel("–")); w.setFont(fk)
+            w.setAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
             w.setMinimumWidth(breit_l if spalte == 0 else breit_r)
             ziel.append(w); nziel.append(n)
       v.addLayout(raster)
@@ -485,10 +586,15 @@ class Kachel(QtWidgets.QFrame):
       self._zeile1 = zeile1
       self.programm = QtWidgets.QComboBox()
       self.programm.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToContents)
-      for p, n in ((PROG_LADEN, "prog_laden"), (PROG_ENTLADEN_LADEN, "prog_entladen_laden"),
-                   (PROG_ENTLADEN, "prog_entladen"), (PROG_TEST, "prog_test"), (PROG_REFRESH, "prog_auffrischen"),
-                   (PROG_ZYKLISCH, "prog_zyklisch")):
-         self.programm.addItem(_kt(n), p)
+      # Mac-App 0.9.4: herstellerneutrale Namen; Bezeichnung am Gerät in der Liste und im Tooltip
+      # 0.9.4: manufacturer-neutral names; the device's name in the list and in the tooltip
+      from . import programmnamen as _PN094
+      for p in (PROG_LADEN, PROG_ENTLADEN_LADEN, PROG_ENTLADEN, PROG_TEST, PROG_REFRESH, PROG_ZYKLISCH):
+         self.programm.addItem(_PN094.kurzname(p), p)      # 0.9.4: geschlossen kurz / closed box short
+      self.programm.setItemDelegate(_ProgrammDelegat(self.programm))
+      self.programm.currentIndexChanged.connect(
+         lambda i: self.programm.setToolTip(self.programm.itemData(i, QtCore.Qt.ToolTipRole) or ""))
+      self._prog_geraet = False    # Treiber, für den die Gerätenamen gesetzt sind (False = noch keiner) / driver set for
       # Mac-App 0.5.1: Auswahl des Nutzers ist ein Bearbeitungszustand, den die Abfrage nie überschreibt
       # the user's choice is an edit state that polling never overwrites
       self._wahl = None            # gewähltes, noch nicht gestartetes Programm / chosen, not yet started
@@ -641,7 +747,7 @@ class Kachel(QtWidgets.QFrame):
          self.wahl_hinweis.hide(); self.verwerfen.hide(); self.programm.setStyleSheet("")
          return
       self.wahl_hinweis.setText(_kt("wahl_geaendert") % (
-         _u(dict_programme.get(self._wahl, "?")), _u(dict_programme.get(self.kanal.Progr, "?"))))
+         _pn094_neutral(self._wahl), _pn094_neutral(self.kanal.Progr)))
       self.wahl_hinweis.setStyleSheet("color:#9a6700; font-weight:bold")
       self.programm.setStyleSheet("QComboBox{background:#fff3b0; color:#000; border:2px solid #d4a000; border-radius:4px}")
       self.wahl_hinweis.show(); self.verwerfen.show()
@@ -676,13 +782,39 @@ class Kachel(QtWidgets.QFrame):
          if it is not None:
             it.setEnabled(erl is None or self.programm.itemData(i) in erl)
 
+   def _programmnamen_setzen(self):
+      """Mac-App 0.9.4: Bezeichnung am Gerät und Beschreibung aus dem Treiber an die Einträge der Programmliste
+      hängen (Liste: „Neutral (am Gerät: …)“, Tooltip: Beschreibung). Nur bei einem anderen Treiber neu.
+      0.9.4: attach the device's name and description from the driver to the program list entries."""
+      b = getattr(getattr(getattr(self.kanal, "alc7t", None), "commobject", None), "b", None)
+      if b is self._prog_geraet:
+         return
+      self._prog_geraet = b
+      from . import programmnamen as _PN094
+      for i in range(self.programm.count()):
+         p = self.programm.itemData(i)
+         self.programm.setItemText(i, _PN094.kurzname(p))
+         self.programm.setItemData(i, _PN094.anzeige(b, p), ROLLE_PROGRAMM_ANZEIGE)
+         self.programm.setItemData(i, _PN094.tipp(b, p), QtCore.Qt.ToolTipRole)
+      try:
+         fm = self.programm.fontMetrics()
+         breit = max([fm.horizontalAdvance(self.programm.itemData(i, ROLLE_PROGRAMM_ANZEIGE) or "")
+                      for i in range(self.programm.count())] or [0])
+         self.programm.view().setMinimumWidth(breit + 40)
+      except Exception:
+         _plog.debug("Kachel._programmnamen_setzen: Listenbreite", exc_info=True)
+      i = self.programm.currentIndex()
+      self.programm.setToolTip(self.programm.itemData(i, QtCore.Qt.ToolTipRole) or "" if i >= 0 else "")
+
    def _programm_zeigen(self, p):
       """Programm des Geräts in der Auswahl zeigen; am Gerät gewählte Sonderprogramme werden ergänzt.
       shows the device's program in the box; special programs chosen on the device are added."""
       i = self.programm.findData(p)
       if i < 0 and p in dict_programme and p != PROG_UNKNOWN:
-         self.programm.addItem(dict_programme[p], p)       # z. B. Formieren/Wartung am Gerät eingestellt
+         from . import programmnamen as _PN094
+         self.programm.addItem(_PN094.kurzname(p), p)      # z. B. Formieren/Wartung am Gerät eingestellt
          i = self.programm.findData(p)
+         self._prog_geraet = False                          # Gerätenamen neu setzen / set device names again
       if i >= 0 and self.programm.currentIndex() != i:
          self.programm.setCurrentIndex(i)
 
@@ -771,10 +903,12 @@ class Kachel(QtWidgets.QFrame):
                   from . import akkudb
                   T = _T()
                   akkudb.ereignis(nr, k.schluessel, "start", T.t("c_kachel.kachel_gestartet", "de") % (
-                     dict_programme.get(prog, T.t("c_kachel.programm", "de")), nr))
+                     _PN094_meldung(k, prog, T.t("c_kachel.programm", "de")), nr))
                except Exception:
                   _plog.exception("Kachel.do_start.fertig: Logbucheintrag zum Kachelstart geht verloren")
       def los(ok=True):
+         """Starten (auch als Rückruf nach dem Partner-Stopp; ok=False → nichts); ggf. erst Programm einstellen.
+         start (also as callback after the partner stop; ok=False → nothing); set the program first if needed."""
          if not ok:
             return
          if prog != k.Progr:
@@ -1110,7 +1244,10 @@ class Kachel(QtWidgets.QFrame):
          self.balken.setze(None, 0, None, "#888"); self.fuelltext.setText("")
 
       if verbunden and k.Progr != PROG_UNKNOWN:
-         werte_l = (_u(dict_programme.get(k.Progr, "?").replace("í", "i")), _u(dict_akku_typ.get(k.AKTyp, "?")), str(k.AnzZellen),
+         from . import programmnamen as _PN094
+         self._programmnamen_setzen()
+         # 0.9.4 (nach der Testfassung): Kurzname im Feld, voller neutraler Name im Tooltip / short name, full in tooltip
+         werte_l = (_pn094_kurz(k.Progr) if k.Progr in dict_programme else "?", _u(dict_akku_typ.get(k.AKTyp, "?")), str(k.AnzZellen),
                     zahl(k.UNenn, 1) + " V", zahl(k.CNenn) + " Ah", zahl(k.ILad) + " A", zahl(k.IEntl) + " A")
          akku_da = ak != AKSTAT_KEIN_AKKU or aktiv
          werte_r = (zahl(k.UMess) + " V" if akku_da else "–", zahl(k.UMax) + " V" if k.UMax else "–",
@@ -1118,6 +1255,8 @@ class Kachel(QtWidgets.QFrame):
                     ({STRR_LADEN: "↑ ", STRR_ENTLADEN: "↓ "}.get(k.IRichtg, "") + zahl(k.IMess) + " A") if akku_da else "–",
                     zahl(k.CLad) + " Ah", zahl(k.CEntl) + " Ah")
          for w, t in zip(self.wl, werte_l): w.setText(t)
+         if k.Progr in dict_programme:
+            self.wl[0].setText(werte_l[0], _PN094.neutral(k.Progr))
          for w, t in zip(self.wr, werte_r): w.setText(t)
          # Mac-App 0.5.1: offene Auswahl nie überschreiben; ändert sich das Programm am Gerät, deutlicher Hinweis
          # never overwrite an open choice; if the device program changes, show a clear hint
@@ -1125,7 +1264,7 @@ class Kachel(QtWidgets.QFrame):
             if aktiv or (k.Progr != self._wahl_basis and k.Progr != PROG_UNKNOWN):
                alt = self._wahl
                self._wahl = self._wahl_basis = None
-               self._wahl_zeigen(_kt("programm_geaendert") % (_u(dict_programme.get(k.Progr, "?")), _u(dict_programme.get(alt, "?"))))
+               self._wahl_zeigen(_kt("programm_geaendert") % (_pn094_neutral(k.Progr), _pn094_neutral(alt)))
                self._programm_zeigen(k.Progr)
             else:
                self._programm_zeigen(self._wahl)
@@ -1221,7 +1360,7 @@ class Kachel(QtWidgets.QFrame):
       k.Beschreibung = (_T().t("c_lotse_quelle.akku_n", "de") % nr) if nr else ""
       if nr and nr != alt:
          T = _T()
-         prog = dict_programme.get(k.Progr, "?")
+         prog = _PN094_meldung(k, k.Progr)               # Mac-App 0.9.4: neutraler Name / neutral name
          if k.Aufz and k.TStart:
             text = T.t("c_kachel.zugeordnet_laufend_seit", "de") % (k.kanalnummer, k.TStart.strftime("%d.%m. %H:%M"),
                                                                       prog)

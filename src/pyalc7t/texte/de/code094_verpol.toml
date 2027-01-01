@@ -1,0 +1,16 @@
+# Mathias Akku-Werkzeug – 0.9.4: Warnung vor Verpolung je Gerät (merkmale.verpol_hinweis) – Deutsch
+# Mathias Akku-Werkzeug – 0.9.4: reverse-polarity warning per device (merkmale.verpol_hinweis) – German
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml:
+#   [bereich]  schluessel = "Text"      → Schlüssel „bereich.schluessel“ / key "bereich.schluessel"
+#   Platzhalter in geschweiften Klammern ({quelle}), gleich in allen Sprachen.
+# Stufen / levels: mild = Verpolschutz belegt, hart = belegt ohne Schutz, unbelegt = nicht belegt,
+#   ohne Gerät gilt weiter c_akkudb.polung / without a device c_akkudb.polung still applies.
+# Ein Schlüssel darf nur in EINER Datei stehen. / A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[c_verpol]
+mild = "Akku richtig gepolt anschließen (+ an +). Das Gerät hat laut Unterlagen einen Verpolschutz ({quelle}) – trotzdem vor dem Start prüfen."
+hart = "⚠︎ Akku immer richtig gepolt anschließen (+ an +)! Dieses Gerät hat keinen Verpolschutz – ein verpolter Akku zerstört den Kanal sofort."
+unbelegt = "⚠︎ Akku immer richtig gepolt anschließen (+ an +)! Ein Verpolschutz ist für dieses Gerät nicht belegt – ein verpolter Akku kann den Kanal sofort zerstören."

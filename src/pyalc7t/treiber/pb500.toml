@@ -1,0 +1,109 @@
+# =============================================================================================
+#  Gerätebeschreibung OHNE Protokoll für „Mathias Akku-Werkzeug“ (ab 0.9.4) / device description WITHOUT protocol
+#  ELV Power-Brick PB 500
+#  Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings (pb500*.toml, Stand 2026-12-31), nicht am Gerät
+#  geprüft. Nur Handeingabe, nichts wird gesendet. Übernommen bis auf Stellen mit „Mac-App 0.9.4“.
+#  Sitzt fest am 12-V-Bleiakku, zeigt dessen Zustand in Prozent und wirkt als Aktivator.
+#  0.9.4 (device drafts round 2): twin's draft, not checked on the device; manual entry only, nothing is sent.
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "pb500"
+reihenfolge = 251
+name = "PB 500"
+hersteller = "ELV"
+protokoll = "keine"
+getestet = false
+quelle = "Bau- und Bedienungsanleitung PB 500 V 2.1 2005-11"
+hinweis = "Nur Handeingabe. Zeigt den Zustand eines 12-V-Bleiakkus in Prozent, lädt nicht. 100 % ist der niedrigste bisher gemessene Innenwiderstand, kein Neuzustand. Der Taster liegt versenkt und wird mit einem Stift gedrückt. Der eingebaute Fühler mißt die Umgebung, nicht den Akku."
+hinweis_en = "Manual entry only. Shows the condition of a 12 V lead-acid battery in percent, does not charge. 100 % is the lowest internal resistance measured so far, not the condition when new. The button is recessed and is pressed with a pen. The built-in sensor measures the ambient temperature, not the battery."
+
+[kanaele]
+anzahl = 1
+grenzen = [
+  { kanal = 1, i_laden = 0.0, i_entladen = 0.0 },   # nur kurze Entladeimpulse bis 100 A, 100 µs alle 20 s (S. 2)
+]
+
+[[funktionen]]
+schluessel = "zustand_anzeigen"   # Mac-App 0.9.4: ins Vokabular aufgenommen (Meßfunktion) / added to the vocabulary
+geraetename = "Akku-Qualität"
+nur_am_geraet = true
+chemien = ["blei"]
+# Richtwerte S. 3: 80 bis 100 % gut, 55 bis 75 % brauchbar, 30 bis 50 % schwach, darunter nicht mehr brauchbar.
+ergebnisse = ["prozent", "spannung_unbelastet"]
+quelle = "Bau- und Bedienungsanleitung PB 500 V 2.1 2005-11, S. 2–4"
+
+[[funktionen]]
+schluessel = "aktivator"
+geraetename = "Aktivator"
+nur_am_geraet = true   # arbeitet selbsttätig
+chemien = ["blei"]
+quelle = "Bau- und Bedienungsanleitung PB 500 V 2.1 2005-11, S. 2"
+
+[merkmale]
+# In den gelesenen Unterlagen ist keine Schnittstelle erwähnt.
+pc_schnittstelle = "unbekannt"
+anbindung = "keine"
+# Mac-App 0.9.4 (Runde 2): „ja“ jetzt mit Quelle belegt (Diode D 5, ELVjournal 5/2005 S. 6).
+# 0.9.4 (round 2): "ja" now documented with a source (diode D 5).
+verpolschutz = { wert = "ja", quelle = "ELVjournal 4/2005, Technische Daten: „eingebauter Verpolungsschutz“ (Diode D 5: ELVjournal 5/2005 S. 6)", seite = "18" }
+# Mac-App 0.9.4 (Runde 2): Der eingebaute Fühler SAX 1 mißt die Umgebung, nicht den Akku – einen Akku-Temperatur-
+# fühler gibt es nicht, daher belegt „fehlt“ (zugleich der vorsichtige Wert).
+# 0.9.4 (round 2): the built-in sensor SAX 1 measures the ambient temperature, not the battery – documented "fehlt".
+temperaturfuehler = { wert = "fehlt", quelle = "ELVjournal 4/2005: Fühler SAX 1 mißt die Umgebungstemperatur, nicht den Akku", seite = "21" }
+
+# ---------------------------------------------------------------------------------- Frontplatte und Anzeige
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings pb500_frontplatte (Stand 2026-12-31, Format Nr. 169;
+# zweite Fassung: Taster 1 mm verschoben, rote Leuchte D 4 neu). Nicht Teil der Treiber-Prüfsumme. Hinweise des
+# Entwurfs:
+# ELV PB 500: Ansicht und Anzeigefelder. Format nach Mac Nr. 169.
+# Aus dem Foto, Genauigkeit etwa 3 mm. Auf dem Foto sind zwei Punkte neben der Anzeige zu sehen: Taster und Leuchte.
+# Links Taster TA 1, rechts Leuchte D 4 (rot, Belastungsimpuls): belegt durch die Platinenfotos ELVjournal 5/2005.
+# Der Taster liegt versenkt und wird mit einem Stift gedrückt.
+# Einheit % ist am Foto belegt, V und Ah nur im Segmentplan der Anleitung.
+# Mac-App 0.9.4: Zahlenfelder um 0,02 nach oben (y 0,42 → 0,40), sonst ragten sie über den unteren Rand der Anzeige (y
+# + h = 1,02).
+# 0.9.4 (device drafts round 2): twin's draft of the front panel and display fields (second version: button moved by
+# 1 mm, red LED D 4 added; the y fix 0.42 → 0.40 above is kept); not part of the driver checksum.
+[frontplatte]
+quelle = "eigene Nachzeichnung nach dem Artikelfoto ELVjournal 2005; Maße: Bedienungsanleitung V 2.1"
+lizenz = "CC0"
+gehaeuse = { breite = 91, hoehe = 47 }
+display = { pos = [37, 12, 18, 12] }
+tasten = [
+  { kennung = "taster", aufdruck = "", form = "kreis", pos = [20.2, 16.2, 3.6, 3.6] },
+]
+leuchten = [
+  { kennung = "led_impuls", aufdruck = "", farbe = "rot", form = "kreis", pos = [69.4, 16.2, 3.6, 3.6] },
+]
+
+[anzeige]
+art = "lcd_segment"
+blasse_segmente = false
+quelle = "Foto; Bild 3 der Bedienungsanleitung V 2.1 S. 4"
+felder = [
+  { kennung = "zustand", bedeutung = "text", schrift = "7segment", stellen = 3, einheiten = ["%"], pos = [0.02, 0.4, 0.8, 0.6], einheit_pos = [0.8, 0.3, 0.2, 0.68] },
+  { kennung = "spannung", bedeutung = "spannung", schrift = "7segment", stellen = 3, einheiten = ["V"], pos = [0.02, 0.4, 0.8, 0.6], einheit_pos = [0.8, 0.3, 0.2, 0.68] },
+  { kennung = "nennkapazitaet", bedeutung = "kapazitaet", schrift = "7segment", stellen = 3, einheiten = ["Ah"], pos = [0.02, 0.4, 0.8, 0.6], einheit_pos = [0.8, 0.3, 0.2, 0.68] },
+]
+marken = [
+  { kennung = "m_batterie", aufdruck = "Batteriesymbol", bedeutung = "text", wert = "stufen_20_prozent", pos = [0.0, 0.13, 0.56, 0.25] },
+  { kennung = "m_impuls", aufdruck = "Impulszeichen", bedeutung = "text", wert = "impuls", pos = [0.76, 0.0, 0.23, 0.3] },
+]
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen, Bezugsquellen
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings pb500_namen_fw (Stand 2026-12-31). Bezugsquellen am
+# 31.12.2026 vom Zwilling ganz geladen und geprüft (PDF geöffnet, ZIP fehlerfrei, Inhalt gegen den Titel; dateityp).
+# Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4 (device drafts round 2): twin's draft of sales names and sources (fully downloaded and checked on
+# 2026-12-31). Not part of the driver checksum.
+[[vertriebsnamen]]
+name = "Power-Brick PB 500"
+hersteller = "ELV"
+bestellnr = "62616"
+quelle = "Bau- und Bedienungsanleitung V 2.1 2005-11"
+
+# Heute keine direkt erreichbare Bezugsquelle bekannt. / no directly reachable source known today.
+# Firmware: in den Unterlagen kein Stand genannt (Entwurf: bekannt = [], abgedeckt „nicht belegt“) – daher
+# kein Abschnitt [firmware]. / firmware: no version named in the documents – hence no [firmware] section.

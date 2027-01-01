@@ -52,6 +52,121 @@ PROTOKOLLE = {
    # Mac-App 0.5.0: SkyRC MC3000 über USB-HID oder Bluetooth LE (Doku/Protokoll_SkyRC_MC3000.md)
    "skyrc-mc3000": _de("prot_skyrc"),
 }
+# Mac-App 0.9.4 (Handeingabe): Gerätebeschreibung OHNE Protokoll – kein Programmcode, keine Befehle; das Programm
+# kann das Gerät weder lesen noch steuern. Solche Dateien erscheinen NICHT in alle() (Geräteauswahl, Verbindung,
+# Treibertest bleiben unverändert), sondern in handgeraete() bzw. alle_geraete() (Handeingabe, Ladelotse „am Gerät
+# einstellen“). Merkmal „anbindung“ = „keine“.
+# 0.9.4 (manual entry): device description WITHOUT a protocol – no program code, no commands. Such files do NOT appear
+# in alle() (device selection, connection, driver test unchanged) but in handgeraete() / alle_geraete().
+OHNE_PROTOKOLL = "keine"
+
+# Mac-App 0.9.4 (Geräteentwürfe): höchste Kanalzahl einer Treiberdatei (bis 0.9.3: 8; ALC 2000 Expert hat 10 Schächte,
+# ISDT N16/N24 hätten 16 bzw. 24). / highest channel count of a driver file (up to 0.9.3: 8).
+KANAELE_MAX = 32
+
+# Mac-App 0.9.4: Bauformen für Grenzen je Schacht (kanaele.grenzen mit „bauform“): neutraler Schlüssel → Vergleichsformen
+# der gespeicherten Akkutyp-Bauform (akkudb vorlagen.bauform, nur Kleinbuchstaben und Ziffern). Erweiterbar.
+# 0.9.4: form factors for per-slot limits: neutral key → comparison forms of the stored form factor. Extensible.
+BAUFORMEN = {
+   "9v_block": ("9vblock", "9v", "6f22", "6lr61", "eblock"),
+   "aaaa": ("aaaa",),
+   "aaa": ("aaa", "aaamicro", "micro"),
+   "aa": ("aa", "aamignon", "mignon"),
+   "c": ("c", "cbaby", "baby"),
+   "d": ("d", "dmono", "mono"),
+   "sub_c": ("subc",),
+   "18650": ("18650",),
+   "21700": ("21700",),
+   "26650": ("26650",),
+}
+
+
+def bauform_schluessel(text):
+   """Neutraler Bauform-Schlüssel (BAUFORMEN) zu einer gespeicherten Bauform („9V-Block“ → „9v_block“) oder "".
+   neutral form-factor key for a stored form factor, or ""."""
+   if not text:
+      return ""
+   if text in BAUFORMEN:
+      return text
+   k = re.sub(r"[^a-z0-9]", "", str(text).lower())
+   return next((s for s, formen in BAUFORMEN.items() if k in formen), "")
+
+
+# Mac-App 0.9.4: Chemie-Schlüssel, die für Grenzen je Chemie (kanaele.grenzen mit „chemie“) mehrere Chemien meinen
+# 0.9.4: chemistry keys standing for several chemistries in per-chemistry limits
+CHEMIE_MEHRERE = {"nicd_nimh": ("nicd", "nimh"), "eneloop": ("nimh",)}
+
+
+def chemie_menge(chemie):
+   """Menge der Einzelchemien zu einem App-Akkutyp-Schlüssel oder einer Liste davon („nicd_nimh“ → nicd, nimh).
+   set of single chemistries for an app type key or a list of them."""
+   if not chemie or not isinstance(chemie, (str, list, tuple, set)):
+      return set()
+   werte = [chemie] if isinstance(chemie, str) else list(chemie)
+   erg = set()
+   for c in werte:
+      erg.update(CHEMIE_MEHRERE.get(str(c), (str(c),)))
+   return erg
+
+
+def kanal_grenze(b, kanal, bauform="", vorsichtig=True, chemie=""):
+   """Mac-App 0.9.4: wie _kanal_grenze_bauform, dazu Grenzen je Chemie („chemie“ im grenzen-Eintrag).
+   Regeln: Ein Eintrag mit „chemie“ gilt nur für Akkus dieser Chemie(n) im Schacht und ersetzt dort die allgemeine
+   Grenze (eine Bauform-Grenze bleibt, es gilt der kleinere Wert). Paßt die Chemie des Akkus nicht, gilt die
+   allgemeine Grenze. Chemie unbekannt (oder nur teilweise passend, z. B. NiCd/NiMH gegen nur NiMH): immer der
+   kleinere Wert aus allgemeiner und Chemie-Grenze. Ein Schacht wird durch „chemie“ nie ausgeschlossen.
+   0.9.4: plus per-chemistry limits. An entry with "chemie" applies only to batteries of that chemistry in the slot and
+   replaces the general limit there (a form-factor limit stays, the smaller value applies). Other chemistry → general
+   limit. Unknown (or only partly matching) chemistry → always the smaller value. "chemie" never excludes a slot."""
+   g = _kanal_grenze_bauform(b, kanal, bauform, vorsichtig)
+   spez = getattr(b, "grenzen_chemie", {}).get(int(kanal), [])
+   if g is None or not spez:
+      return g
+   akku = chemie_menge(chemie)
+   passend = [e for e in spez if akku and akku <= chemie_menge(e["chemie"])]
+   if akku and passend:
+      # nur die allgemeine Grenze wird ersetzt; ein Bauform-Wert (auch der vorsichtige Mischwert) bleibt
+      # only the general limit is replaced; a form-factor value (also the cautious mixed value) stays
+      werte = passend + ([g] if g and g is not b.grenzen.get(int(kanal)) else [])
+   elif akku and all(not (akku & chemie_menge(e["chemie"])) for e in spez):
+      return g
+   else:
+      werte = spez + ([g] if g else [])
+   return dict(kanal=int(kanal), i_laden=min(float(x["i_laden"]) for x in werte),
+               i_entladen=min(float(x["i_entladen"]) for x in werte))
+
+
+def _kanal_grenze_bauform(b, kanal, bauform="", vorsichtig=True):
+   """Mac-App 0.9.4: Stromgrenzen eines Schachts für einen Akku dieser Bauform.
+   Liefert None (der Schacht nimmt diese Bauform nicht), {} (keine Grenze bekannt) oder dict(i_laden, i_entladen …).
+   Regeln: Ein grenzen-Eintrag mit „bauform“ gilt nur für diese Bauform im Schacht. Nennt das Gerät eine Bauform
+   irgendwo, paßt sie nur in die Schächte, die sie nennen. Ein Schacht nur mit Bauform-Einträgen nimmt nur diese
+   Bauformen. Bauform unbekannt: vorsichtig=True → der kleinere Wert aus allgemeiner und Bauform-Grenze (Schacht nur
+   für eine Bauform: deren kleinste Grenze); vorsichtig=False → die allgemeine Grenze, ein Schacht nur für eine Bauform
+   zählt dann nicht (None).
+   0.9.4: current limits of a slot for a battery of this form factor. None = slot does not take it, {} = no limit
+   known. An entry with "bauform" applies to that form factor only; a form factor named anywhere fits only the slots
+   naming it; a slot with only form-factor entries takes only those. Unknown form factor: cautious → smaller value;
+   not cautious → general limit, form-factor-only slots do not count."""
+   bf = bauform_schluessel(bauform)
+   spez = getattr(b, "grenzen_bauform", {}).get(int(kanal), {})
+   allg = b.grenzen.get(int(kanal))
+   if bf:
+      if bf in spez:
+         return spez[bf]
+      if any(bf in x for x in getattr(b, "grenzen_bauform", {}).values()):
+         return None
+      if allg is None and spez:
+         return None
+      return allg or {}
+   if not spez:
+      return allg or {}
+   if not vorsichtig:
+      return allg if allg is not None else None
+   werte = list(spez.values()) + ([allg] if allg is not None else [])
+   return dict(kanal=int(kanal), i_laden=min(float(g["i_laden"]) for g in werte),
+               i_entladen=min(float(g["i_entladen"]) for g in werte))
+
 # Mac-App 3.7: Stromvorgaben der ALM-Familie (Befehl I) / current modes of the ALM family
 STROMMODI = {"C/20": "IC20", "C/10": "IC10", "C/5": "IC5", "C/1": "IC1", "super": "IS", "manuell": "IM"}
 
@@ -161,6 +276,23 @@ class Feld(object):
       self.hinweis = d.get("hinweis", "")
       self.schreibbar = bool(d.get("schreibbar", True))
       self.experte = bool(d.get("experte", False))
+      # Mac-App 0.9.4: Sicherheitssperre – das Feld darf nur geändert werden, wenn der VOM GERÄT GELESENE Rohwert in
+      # [von, bis] liegt (z. B. LowBat-Grenze ALC 3000/5000: 100–122). Sonst bleibt er unverändert (Teiler unsicher).
+      # 0.9.4: safety lock – the field may only be changed if the raw value READ FROM THE DEVICE lies in [von, bis];
+      # otherwise it is written back unchanged (e.g. when the divisor might be wrong).
+      self.schreibbar_wenn_roh = d.get("schreibbar_wenn_roh")
+
+   def roh_freigegeben(self, roh):
+      """Mac-App 0.9.4: Darf das Feld bei diesem (gelesenen) Rohwert geändert werden? Ohne schreibbar_wenn_roh
+      immer; sonst nur bei einer Zahl im Bereich – None (nichts gelesen) gilt als gesperrt.
+      EN: may the field be changed at this (read) raw value? Always without schreibbar_wenn_roh; otherwise only for
+      a number within the range – None (nothing read) counts as locked."""
+      if self.schreibbar_wenn_roh is None:
+         return True
+      if isinstance(roh, bool) or not isinstance(roh, (int, float)):
+         return False
+      von, bis = self.schreibbar_wenn_roh
+      return von <= roh <= bis
 
    def roh_lesen(self, b, i):
       """Rohwert ab Byte i lesen: Zahlen big-endian ohne Vorzeichen, Text latin-1; null_ist ersetzt eine 0.
@@ -302,7 +434,17 @@ class Beschreibung(object):
       # Mac-App 0.8.8 (G36): "nummer" = aufgedruckte Nummer im Rahmen (ALC 8000: Index 1–3)
       # 0.8.8 (G36): "nummer" = printed number in the frame (ALC 8000: index 1–3)
       self.kanal_im_rahmen = k.get("im_rahmen", "nummer-1")     # "nummer-1" | "null" | "nummer" | "vorwahl"
-      self.grenzen = {int(g["kanal"]): g for g in k.get("grenzen", [])}
+      # Mac-App 0.9.4: Einträge mit „bauform“ getrennt (kanal_grenze); grenzen bleibt die allgemeine Grenze je Kanal.
+      # 0.9.4: entries with "bauform" kept apart (kanal_grenze); grenzen stays the general limit per channel.
+      # Mac-App 0.9.4: Einträge mit „chemie“ ebenso getrennt (grenzen_chemie) / entries with "chemie" kept apart too
+      self.grenzen = {int(g["kanal"]): g for g in k.get("grenzen", []) if not g.get("bauform") and not g.get("chemie")}
+      self.grenzen_bauform = {}
+      self.grenzen_chemie = {}
+      for g in k.get("grenzen", []):
+         if g.get("chemie"):
+            self.grenzen_chemie.setdefault(int(g["kanal"]), []).append(g)
+         elif g.get("bauform"):
+            self.grenzen_bauform.setdefault(int(g["kanal"]), {})[bauform_schluessel(g["bauform"])] = g
       self.geteilt = {int(g["kanal"]): (int(g["mit"]), float(g.get("strom", 1.0))) for g in k.get("geteilt", [])}
       self.endstufen = {}
       for a, b in k.get("endstufen_paare", []):
@@ -329,8 +471,20 @@ class Beschreibung(object):
       # Mac-App 0.9.2: Firmware-Hinweis (Stände, Links; nicht in der Treiber-Prüfsumme) – Auswertung in firmware.py
       # 0.9.2: firmware notice (versions, links; not part of the driver checksum) – evaluated in firmware.py
       self.firmware = dict(d.get("firmware") or {})
+      # Mac-App 0.9.4: Merkmalskatalog – Abschnitt [merkmale] geprüft und vereinheitlicht; Fehler sperren den Treiber
+      # nicht (unbekannt → vorsichtiger Fall), sie stehen in merkmal_hinweise. Abfrage: merkmale.merkmal(b, …).
+      # 0.9.4: feature catalogue – [merkmale] checked and normalised; errors do not block the driver (unknown →
+      # cautious case), they are listed in merkmal_hinweise. Query: merkmale.merkmal(b, …).
+      from . import merkmale as _MK
+      self.merkmale, self.merkmal_hinweise = _MK.auswerten(d.get("merkmale"))
+      self.merkmal_hinweise += _MK.kanaele_pruefen(self.merkmale, self.kanaele)
 
    # ------------------------------------------------------------------ Abfragen / queries
+   @property
+   def ohne_protokoll(self):
+      """Mac-App 0.9.4: Gerätebeschreibung ohne Protokoll (nur Handeingabe)? / description without a protocol?"""
+      return self.protokoll == OHNE_PROTOKOLL
+
    def kann(self, faehigkeit):
       return faehigkeit in self.faehigkeiten
 
@@ -354,24 +508,30 @@ class Beschreibung(object):
    def typ_nach_code(self, code):
       """Akkutyp zum Gerätecode oder None. / the battery type for a device code or None."""
       for t in self.akkutypen:
-         if int(t["code"]) == code:
+         if "code" in t and int(t["code"]) == code:
             return t
       return None
 
-   def typ_nach_app(self, app_typ, chemie=""):
-      """Gerätecode für einen App-Akkutyp. / device code for an app battery type."""
+   def typ_eintrag(self, app_typ, chemie=""):
+      """Akkutyp-Eintrag der Beschreibung für einen App-Akkutyp oder None (auch ohne Gerätecode, Mac-App 0.9.4).
+      the battery type entry for an app battery type or None (also without a device code, 0.9.4)."""
       if app_typ == AKKU_TYP_NICD_NIMH:
          app_typ = AKKU_TYP_NICD if "nicd" in (chemie or "").lower() else AKKU_TYP_NIMH
       for t in self.akkutypen:
          if AKKUTYP_APP.get(t["app"]) == app_typ:
-            return int(t["code"])
+            return t
       for t in self.akkutypen:
          if t["app"] == "nicd_nimh" and app_typ in AKKU_TYPEN_NI:
-            return int(t["code"])
+            return t
       # Mac-App 0.5.0: Eneloop an Geräten ohne eigenen Typ als NiMH / Eneloop as NiMH on devices without the type
       if app_typ == AKKU_TYP_ENELOOP:
-         return self.typ_nach_app(AKKU_TYP_NIMH)
+         return self.typ_eintrag(AKKU_TYP_NIMH)
       return None
+
+   def typ_nach_app(self, app_typ, chemie=""):
+      """Gerätecode für einen App-Akkutyp (None ohne Eintrag oder ohne Code). / device code for an app battery type."""
+      t = self.typ_eintrag(app_typ, chemie)
+      return int(t["code"]) if t is not None and "code" in t else None
 
    def app_typen(self):
       """Akkutypen der App, die das Gerät kann (ohne Doppelte). / the app's battery types this device supports."""
@@ -399,7 +559,7 @@ class Beschreibung(object):
    def prog_nach_code(self, code):
       """Geräteprogramm zum Gerätecode oder None. / the device program for a device code or None."""
       for p in self.programme:
-         if int(p["code"]) == code:
+         if "code" in p and int(p["code"]) == code:
             return p
       return None
 
@@ -408,6 +568,13 @@ class Beschreibung(object):
 
    def erlaubte_programme(self, app_typ, chemie=""):
       """App-Programme, die das Gerät für diesen Akkutyp erlaubt. / programs allowed for this type."""
+      if self.ohne_protokoll:
+         # Mac-App 0.9.4: Beschreibung ohne Protokoll – Typ nicht aufgeführt → nichts erlaubt (sofern Typen genannt)
+         # 0.9.4: description without protocol – type not listed → nothing allowed (if types are listed)
+         t = self.typ_eintrag(app_typ, chemie)
+         if t is None:
+            return [] if self.akkutypen else self.app_programme()
+         return [PROGRAMM_APP[x] for x in t.get("programme", [p["app"] for p in self.programme]) if x in PROGRAMM_APP]
       code = self.typ_nach_app(app_typ, chemie)
       t = self.typ_nach_code(code) if code is not None else None
       if not t or "programme" not in t:
@@ -437,6 +604,114 @@ def _fw_tupel(text):
       return (0, 0)
 
 
+# Mac-App 0.9.4 (nach der Testfassung): Arten der Bezugsquellen und Muster für Datum/Version
+# 0.9.4 (after the test build): kinds of sources and patterns for date/version
+BEZUGSARTEN = ("anleitung", "software", "firmware", "treiber", "datenblatt", "sonstiges")
+# Mac-App 0.9.4 (Hinweis des Zwillings Nr. 233): erwarteter Inhalt einer Bezugsquelle – geprüft wird nach Dateianfang
+# bzw. Inhaltstyp, nie nur nach HTTP-Status (manche Server liefern 200 mit einer Fehlerseite);
+# werkzeuge/bezugsquellen_pruefen.py. / expected content of a source – checked by file start/content type, never by
+# HTTP status alone (some servers answer 200 with an error page).
+DATEITYPEN = ("pdf", "zip", "exe", "html")
+_DATUM = re.compile(r"\d{4}(-\d{2}(-\d{2})?)?")
+_VERSION = re.compile(r"\d+\.\d+")
+
+
+def _fmt(k, **w):
+   return _T.t("c_fmt094." + k, "de", **w)
+
+
+def _text_ok(x, pflicht=False):
+   """Text (str) – bei pflicht nicht leer. / text (str), non-empty if required."""
+   return isinstance(x, str) and (bool(x.strip()) or not pflicht)
+
+
+def _info_pruefen(d):
+   """Mac-App 0.9.4: vertriebsnamen, ausfuehrungen, bezugsquellen und firmware.bekannt/abgedeckt/geprueft prüfen.
+   Fehlerliste (deutsch). / check sales names, versions, sources and firmware known/covered/checked; error list."""
+   f = []
+   vn = d.get("vertriebsnamen")
+   if vn is not None:
+      if not isinstance(vn, list):
+         f.append(_fmt("p_liste", teil="vertriebsnamen"))
+      else:
+         for i, e in enumerate(vn):
+            if not isinstance(e, dict) or not _text_ok(e.get("name"), True) or not all(
+                  _text_ok(e[k]) for k in ("hersteller", "bestellnr", "quelle") if k in e):
+               f.append(_fmt("p_vertriebsname", nr=i + 1))
+   au = d.get("ausfuehrungen")
+   if au is not None:
+      from . import merkmale as _MK
+      erlaubt = _MK.KATALOG["anbindung"].werte()
+      if not isinstance(au, list):
+         f.append(_fmt("p_liste", teil="ausfuehrungen"))
+      else:
+         gesehen = set()
+         for i, e in enumerate(au):
+            if not isinstance(e, dict) or not _text_ok(e.get("name"), True) or not all(
+                  _text_ok(e[k]) for k in ("name_en", "bestellnr", "hinweis", "hinweis_en") if k in e):
+               f.append(_fmt("p_ausfuehrung", nr=i + 1)); continue
+            if "anbindung" in e and e["anbindung"] not in erlaubt:
+               f.append(_fmt("p_ausfuehrung_anbindung", name=e["name"], wert=e["anbindung"],
+                             erlaubt=", ".join(erlaubt)))
+            if e.get("anbindung") == _MK.ANB_KEINE and not _text_ok(e.get("bestellnr"), True):
+               f.append(_fmt("p_ausfuehrung_bestellnr", name=e["name"]))
+            k = ausfuehrung_kennung(e)
+            if k in gesehen:
+               f.append(_fmt("p_kennung_doppelt", teil="ausfuehrungen", kennung=k))
+            gesehen.add(k)
+   bq = d.get("bezugsquellen")
+   if bq is not None:
+      if not isinstance(bq, list):
+         f.append(_fmt("p_liste", teil="bezugsquellen"))
+      else:
+         for i, e in enumerate(bq):
+            if not isinstance(e, dict) or not _text_ok(e.get("titel"), True):
+               f.append(_fmt("p_bezug", nr=i + 1)); continue
+            if not str(e.get("url") or "").startswith("https://"):
+               f.append(_fmt("p_bezug_url", titel=e["titel"]))
+            if e.get("art") not in BEZUGSARTEN:
+               f.append(_fmt("p_bezug_art", titel=e["titel"], wert=e.get("art", "–"), erlaubt=", ".join(BEZUGSARTEN)))
+            if e.get("dateityp") is not None and e.get("dateityp") not in DATEITYPEN:
+               f.append(_fmt("p_bezug_dateityp", titel=e["titel"], wert=e["dateityp"], erlaubt=", ".join(DATEITYPEN)))
+            g = e.get("geprueft", False)
+            if not (g is False or (isinstance(g, str) and _DATUM.fullmatch(g))):
+               f.append(_fmt("p_bezug_geprueft", titel=e["titel"]))
+   fw = d.get("firmware")
+   if isinstance(fw, dict):
+      bk = fw.get("bekannt")
+      if bk is not None:
+         if not isinstance(bk, list):
+            f.append(_fmt("p_liste", teil="firmware.bekannt"))
+         else:
+            for i, e in enumerate(bk):
+               if not isinstance(e, dict) or not _VERSION.search(str(e.get("version") or "")) or \
+                     not _text_ok(e.get("quelle"), True) or not all(_text_ok(e[k]) for k in ("neu", "neu_en", "eignung", "eignung_en") if k in e):
+                  f.append(_fmt("p_fw_bekannt", nr=i + 1)); continue
+               if "datum" in e and not (isinstance(e["datum"], str) and _DATUM.fullmatch(e["datum"])):
+                  f.append(_fmt("p_fw_datum", version=e["version"]))
+      ab = fw.get("abgedeckt")
+      if ab is not None:
+         texte_ = [ab] if isinstance(ab, str) else ab
+         if not isinstance(texte_, list) or not texte_ or not all(isinstance(x, str) for x in texte_) or \
+               not any(_VERSION.search(x) for x in texte_):
+            f.append(_fmt("p_fw_abgedeckt"))
+      # Mac-App 0.9.4 (Zwilling Nr. 234): eignung = Freitext (für welches Gerät/welche Ausführung ein Stand taugt), auch
+      # je bekanntem Stand / free text on suitability, also per known version
+      if not all(_text_ok(fw[k]) for k in ("eignung", "eignung_en") if k in fw):
+         f.append(_fmt("p_fw_eignung"))
+      gp = fw.get("geprueft")
+      if gp is not None and not (isinstance(gp, list) and all(isinstance(x, str) and _VERSION.search(x) for x in gp)):
+         f.append(_fmt("p_fw_geprueft"))
+   return f
+
+
+def ausfuehrung_kennung(a):
+   """Mac-App 0.9.4: Kennung einer Ausführung aus Bestellnummer (sonst Name): ASCII klein mit „-“, z. B. „422-51“.
+   identifier of a version from the order number (else the name)."""
+   s = str((a or {}).get("bestellnr") or (a or {}).get("name") or "").split("/")[0].strip().lower()
+   return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+
+
 def pruefen(d, datei=""):
    """Prüft eine Treiberdatei; liefert eine Liste von Fehlermeldungen (leer = in Ordnung).
    EN: checks a driver file; returns a list of errors (empty = fine)."""
@@ -448,21 +723,58 @@ def pruefen(d, datei=""):
    for k in ("schluessel", "name", "protokoll"):
       if not isinstance(d.get(k), str) or not d.get(k):
          f.append(_de("p_pflicht") % k)
-   if d.get("protokoll") and d["protokoll"] not in PROTOKOLLE:
+   ohne = d.get("protokoll") == OHNE_PROTOKOLL      # Mac-App 0.9.4: Gerätebeschreibung ohne Protokoll / no protocol
+   if d.get("protokoll") and d["protokoll"] not in PROTOKOLLE and not ohne:
       f.append(_de("p_protokoll") % (d["protokoll"], ", ".join(PROTOKOLLE)))
+   if ohne:
+      # Ohne Protokoll gibt es nichts zu senden: Befehlssätze, Parameter und Varianten sind Fehler (sonst könnte eine
+      # solche Datei als Treiber mißverstanden werden). / without a protocol nothing is sent: command sets are errors.
+      for k in ("saetze", "parameter", "varianten", "emulator", "pruefung"):
+         if d.get(k):
+            from . import texte as _TT
+            f.append(_TT.t("c_hand094.p_ohne_protokoll", "de", feld=k))
+   # Mac-App 0.9.4: [[funktionen]] und [frontplatte] (funktionen.py); unbekannte Funktionsschlüssel sind kein Fehler
+   # 0.9.4: [[funktionen]] and [frontplatte]; unknown function keys are no error
+   if d.get("funktionen") is not None or d.get("frontplatte") is not None or d.get("anzeige") is not None:
+      from . import funktionen as _FN
+      f.extend(_FN.pruefen(d))
+   # Mac-App 0.9.4 (nach der Testfassung): Vertriebsnamen, Ausführungen, Bezugsquellen, Firmware bekannt/abgedeckt/
+   # geprüft – außerhalb der Prüfsumme. / 0.9.4: sales names, versions, sources, firmware – outside the checksum.
+   f.extend(_info_pruefen(d))
    k = d.get("kanaele", {})
    try:
       n = int(k.get("anzahl", 0))
-      if not 1 <= n <= 8:
+      if not 1 <= n <= KANAELE_MAX:          # Mac-App 0.9.4: bis 32 (vorher 8) / up to 32 (before: 8)
          f.append(_de("p_anzahl"))
    except (TypeError, ValueError):
       f.append(_de("p_anzahl_zahl")); n = 0
+   gesehen = set()
    for g in k.get("grenzen", []):
       if not 1 <= int(g.get("kanal", 0)) <= max(n, 1):
          f.append(_de("p_grenzen_kanal") % g.get("kanal"))
       for x in ("i_laden", "i_entladen"):
-         if not isinstance(g.get(x), (int, float)) or g[x] <= 0:
+         # Mac-App 0.9.4: ohne Protokoll darf ein Wert 0 sein = „kann das nicht“ (reines Entlade- oder Meßgerät)
+         # 0.9.4: without a protocol a value may be 0 = "cannot do this" (discharge-only or measuring device)
+         if not isinstance(g.get(x), (int, float)) or isinstance(g.get(x), bool) or g[x] < 0 or (g[x] == 0 and not ohne):
             f.append(_de("p_grenzen_wert") % (g.get("kanal"), x))
+      # Mac-App 0.9.4: Grenze nur für eine Bauform im Schacht (z. B. 9-V-Block) / limit for one form factor only
+      if "bauform" in g:
+         if bauform_schluessel(g["bauform"]) != g["bauform"]:
+            f.append(_T.t("c_hand094.p_bauform", "de", kanal=g.get("kanal"), wert=g["bauform"],
+                          erlaubt=", ".join(BAUFORMEN)))
+      # Mac-App 0.9.4: Grenze nur für eine Chemie (App-Akkutyp-Schlüssel, Text oder Liste), nicht zusammen mit bauform
+      # 0.9.4: limit for one chemistry only (app type key, text or list), not together with bauform
+      if "chemie" in g:
+         ch = g["chemie"]
+         liste = [ch] if isinstance(ch, str) else ch
+         if not isinstance(liste, list) or not liste or not all(isinstance(x, str) and x in AKKUTYP_APP for x in liste):
+            f.append(_T.t("c_hand094.p_chemie", "de", kanal=g.get("kanal"), wert=ch, erlaubt=", ".join(AKKUTYP_APP)))
+         if "bauform" in g:
+            f.append(_T.t("c_hand094.p_chemie_bauform", "de", kanal=g.get("kanal")))
+      schl = (g.get("kanal"), g.get("bauform") or "", ",".join(sorted(chemie_menge(g.get("chemie")))))
+      if schl in gesehen:
+         f.append(_T.t("c_hand094.p_grenzen_doppelt", "de", kanal=g.get("kanal")))
+      gesehen.add(schl)
    for g in k.get("grenzen", []):
       st = g.get("i_stufen")
       if st is not None:
@@ -532,7 +844,8 @@ def pruefen(d, datei=""):
       if t.get("app") not in AKKUTYP_APP:
          f.append(_de("p_typ_app") % (t.get("name"), t.get("app"), ", ".join(AKKUTYP_APP)))
       if "code" not in t:
-         f.append(_de("p_typ_code") % t.get("name"))
+         if not ohne:
+            f.append(_de("p_typ_code") % t.get("name"))
       elif t["code"] in codes:
          f.append(_de("p_typ_doppelt") % t["code"])
       codes.add(t.get("code"))
@@ -542,14 +855,16 @@ def pruefen(d, datei=""):
       for p in t.get("programme", []):
          if p not in PROGRAMM_APP:
             f.append(_de("p_typ_programm") % (t.get("name"), p))
-   if not d.get("akkutypen"):
+   if not d.get("akkutypen") and not ohne:      # 0.9.4: ohne Protokoll dürfen Akkutypen unbelegt sein / may be empty
       f.append(_de("p_keine_typen"))
    for p in d.get("programme", []):
       if p.get("app") not in PROGRAMM_APP:
          f.append(_de("p_prog_app") % (p.get("name"), p.get("app"), ", ".join(PROGRAMM_APP)))
-      if "code" not in p:
+      if "code" not in p and not ohne:
          f.append(_de("p_prog_code") % p.get("name"))
-   if not d.get("programme"):
+   # Mac-App 0.9.4: ein reines Meßgerät ohne Protokoll (z. B. RIM 1000) braucht kein Programm, wenn [[funktionen]] da
+   # sind. / 0.9.4: a pure measuring device without a protocol needs no program if [[funktionen]] exist.
+   if not d.get("programme") and not (ohne and d.get("funktionen")):
       f.append(_de("p_keine_programme"))
    for x in d.get("faehigkeiten", []):
       if x not in FAEHIGKEITEN:
@@ -575,6 +890,23 @@ def pruefen(d, datei=""):
             f.append(_de("p_feld_text") % (wo, nm))
          if fd.get("teiler", 1) in (0, 0.0):
             f.append(_de("p_feld_teiler") % (wo, nm))
+         # Mac-App 0.9.4: schreibbar_wenn_roh = [von, bis] – nur bei Zahlen, ganze Rohwerte im Bytebereich, von ≤ bis,
+         # min/max (Anzeige-Einheit) müssen darin liegen, sonst ließe der Dialog Werte zu, die nie geschrieben werden.
+         # 0.9.4: schreibbar_wenn_roh = [from, to] – numbers only, whole raw values within the byte range, from ≤ to,
+         # min/max must lie inside, otherwise the dialog would accept values that are never written.
+         if "schreibbar_wenn_roh" in fd:
+            sw = fd["schreibbar_wenn_roh"]
+            hoechst = (1 << (8 * b)) - 1 if b in (1, 2, 4) else 0
+            ok = (art == "zahl" and isinstance(sw, list) and len(sw) == 2
+                  and all(isinstance(x, int) and not isinstance(x, bool) for x in sw)
+                  and 0 <= sw[0] <= sw[1] <= hoechst)
+            if ok and fd.get("teiler", 1) not in (0, 0.0):
+               t = float(fd.get("teiler", 1))
+               for g in ("min", "max"):
+                  if isinstance(fd.get(g), (int, float)) and not sw[0] <= int(round(fd[g] * t)) <= sw[1]:
+                     ok = False
+            if not ok:
+               f.append(_de("p_feld_rohsperre") % (wo, nm))
    for name, s in d.get("saetze", {}).items():
       felder_pruefen("saetze.%s" % name, s.get("felder", []))
    for name, s in d.get("parameter", {}).items():
@@ -678,7 +1010,16 @@ def zusammenfuehren(basis, kind):
    inheritance: tables are merged key by key, everything else (incl. arrays of tables) is replaced."""
    erg = dict(basis)
    for k, v in kind.items():
-      if isinstance(v, dict) and isinstance(erg.get(k), dict):
+      if k in ("frontplatte", "anzeige"):
+         # Mac-App 0.9.4 (nach der Testfassung): Frontplatte und Anzeige werden geerbt; eine eigene Angabe ersetzt die
+         # geerbte als Ganzes (Lage, Aufdruck und Felder nie aus zwei Geräten gemischt).
+         # 0.9.4: front panel and display are inherited; an own entry replaces the inherited one as a whole.
+         erg[k] = v
+      elif k == "merkmale" and isinstance(v, dict) and isinstance(erg.get(k), dict):
+         # Mac-App 0.9.4: je Merkmal ersetzt das Kind den ganzen Eintrag (wert/quelle/seite nie gemischt)
+         # 0.9.4: per feature the child replaces the whole entry (value/source/page never mixed)
+         erg[k] = dict(erg[k], **v)
+      elif isinstance(v, dict) and isinstance(erg.get(k), dict):
          erg[k] = zusammenfuehren(erg[k], v)
       elif k == "akkutypen" and kind.get("akkutypen_ergaenzen") and isinstance(erg.get(k), list) and isinstance(v, list):
          # Mac-App 3.7: akkutypen_ergaenzen = true – Akkutypen der Basis behalten, gleiche code ersetzen,
@@ -687,10 +1028,51 @@ def zusammenfuehren(basis, kind):
          neu = {t.get("code"): t for t in v}
          liste = [neu.pop(t.get("code")) if t.get("code") in neu else t for t in erg[k]]
          erg[k] = liste + [t for t in v if t.get("code") in neu]
+      elif k == "programme" and kind.get("programme_ergaenzen") and isinstance(erg.get(k), list) \
+            and isinstance(v, list):
+         # Mac-App 0.9.4: programme_ergaenzen = true – Programme der Basis behalten (Reihenfolge bleibt), ein Eintrag
+         # mit gleichem „app“ ändert den der Basis: angegebene Felder ersetzen die der Basis; sobald der Eintrag ein
+         # Anzeigefeld nennt (geraetename, beschreibung …), werden ALLE Anzeigefelder der Basis verworfen, damit Quelle
+         # und Endwert nie aus zwei Anleitungen gemischt werden. Neue „app“ werden angehängt. Nur Anzeigefelder →
+         # Prüfsumme gleich (eigene Gerätenamen eines Kind-Geräts, z. B. ALM 7004).
+         # 0.9.4: keep the base's programs (order stays); an entry with the same "app" changes the base's: given fields
+         # replace the base's; once it names a display field, ALL display fields of the base are dropped (source and
+         # end value never mixed from two manuals). New "app" values are appended. Display fields only → same checksum.
+         from .programmnamen import ANZEIGEFELDER
+         neu = {p.get("app"): p for p in v if isinstance(p, dict)}
+         liste = []
+         for p in erg[k]:
+            q = neu.pop(p.get("app"), None) if isinstance(p, dict) else None
+            if q is None:
+               liste.append(p)
+               continue
+            if any(f in q for f in ANZEIGEFELDER):
+               p = {f: w for f, w in p.items() if f not in ANZEIGEFELDER}
+            liste.append(dict(p, **q))
+         erg[k] = liste + [p for p in v if isinstance(p, dict) and p.get("app") in neu]
       else:
          erg[k] = v
+   # Mac-App 0.9.4 (nach der Testfassung): ändert das Kind die Kanalzahl, paßt die geerbte Frontplatte (Buchsen, Leuchten
+   # je Kanal) nicht mehr – ohne eigene Angabe entfallen [frontplatte] und [anzeige] (lieber keine Zeichnung als eine
+   # falsche). / 0.9.4: if the child changes the channel count, the inherited front panel no longer fits – without an
+   # own entry [frontplatte] and [anzeige] are dropped (better no drawing than a wrong one).
+   try:
+      anders = int((kind.get("kanaele") or {}).get("anzahl", 0) or 0) not in (0, int((basis.get("kanaele") or {})
+                                                                                    .get("anzahl", 0) or 0))
+   except (TypeError, ValueError, AttributeError):
+      anders = True
+   # Mac-App 0.9.4 (Runde 2, Zwilling Nr. 239): frontplatte_erben = false – das Kind übernimmt Zeichnung und Anzeige der
+   # Basis nicht, obwohl die Kanalzahl gleich ist (z. B. MH-C9000PRO: Front nicht belegt). Ohne eigene Angabe entfallen
+   # [frontplatte] und [anzeige]. / 0.9.4 (round 2): frontplatte_erben = false – the child does not take over the base's
+   # drawing and display although the channel count is equal; without an own entry both are dropped.
+   if anders or kind.get("frontplatte_erben") is False:
+      for k in ("frontplatte", "anzeige"):
+         if k not in kind:
+            erg.pop(k, None)
+   erg.pop("frontplatte_erben", None)
    erg.pop("basiert_auf", None)
    erg.pop("akkutypen_ergaenzen", None)
+   erg.pop("programme_ergaenzen", None)
    if "nur_vorlage" not in kind:
       erg.pop("nur_vorlage", None)      # Vorlage-Eigenschaft wird nicht vererbt / not inherited
    return erg
@@ -722,7 +1104,12 @@ def laden(datei, eigen=False, roh=None, herkunft=None):
    fehler = pruefen(d, datei)
    if fehler:
       raise TreiberdateiFehler(datei, fehler)
-   return Beschreibung(d, datei, eigen, herkunft)
+   b = Beschreibung(d, datei, eigen, herkunft)
+   # Mac-App 0.9.4: Hinweise zum Abschnitt [merkmale] ins Programmprotokoll (der Treiber bleibt nutzbar)
+   # 0.9.4: notes on the [merkmale] section go to the program log (the driver stays usable)
+   for h in b.merkmal_hinweise:
+      _plog.warning("%s: %s", os.path.basename(datei), h)
+   return b
 
 
 ENDUNG = ".ladetreiber"                 # Mac-App 3.4: eigene Endung (Inhalt TOML) / own extension (content TOML)
@@ -770,7 +1157,7 @@ def eigener_ordner():
    return os.path.join(plattform.daten_ordner(), "Treiber")
 
 
-_CACHE = [None, []]
+_CACHE = [None, [], []]          # Treiber, Fehler, Gerätebeschreibungen ohne Protokoll (0.9.4)
 
 
 def alle(neu_laden=False):
@@ -792,14 +1179,71 @@ def alle(neu_laden=False):
       erg[b.schluessel] = b
    alt = list(reihe)
    reihe.sort(key=lambda k: (int(erg[k].daten.get("reihenfolge", 100)), alt.index(k)))
-   _CACHE[0] = [erg[k] for k in reihe]
+   # Mac-App 0.9.4: Gerätebeschreibungen ohne Protokoll getrennt halten (siehe OHNE_PROTOKOLL)
+   # 0.9.4: keep descriptions without a protocol apart (see OHNE_PROTOKOLL)
+   _CACHE[0] = [erg[k] for k in reihe if not erg[k].ohne_protokoll]
+   _CACHE[2] = [erg[k] for k in reihe if erg[k].ohne_protokoll]
+   # Mac-App 0.9.4 (nach der Testfassung): Ausführungen ohne Anbindung (z. B. ALC 7000 Expert 422-51 ohne RS-232) als
+   # eigene Gerätebeschreibung ohne Protokoll – wählbar bei den eigenen Geräten der Handeingabe.
+   # 0.9.4: versions without a connection (e.g. ALC 7000 Expert 422-51 without RS-232) as an own description without a
+   # protocol – selectable among the own devices of manual entry.
+   schon = {b.schluessel for b in _CACHE[0] + _CACHE[2]}
+   for b in list(_CACHE[0]):
+      for a in b.daten.get("ausfuehrungen") or []:
+         nb = _ausfuehrung_ohne_anbindung(b, a)
+         if nb is not None and nb.schluessel not in schon:
+            _CACHE[2].append(nb)
+            schon.add(nb.schluessel)
    _CACHE[1] = fehler
    return _CACHE[0], fehler
 
 
+# Felder, die eine Ausführung ohne Anbindung NICHT vom Treiber übernimmt (nichts zu senden, keine Erkennung)
+# fields a version without a connection does NOT take from the driver (nothing to send, no detection)
+_OHNE_ANBINDUNG_WEG = ("saetze", "parameter", "varianten", "emulator", "pruefung", "pruefpunkte", "erkennung",
+                       "schnittstelle", "faehigkeiten", "zusatzbefehle_gegenprueft", "gegenprueft", "basis",
+                       "ausfuehrungen", "status")
+
+
+def _ausfuehrung_ohne_anbindung(b, a):
+   """Mac-App 0.9.4: Gerätebeschreibung ohne Protokoll für eine Ausführung mit anbindung = "keine" (sonst None).
+   Schlüssel „<treiber>-<bestellnr>“, Merkmale anbindung = keine, pc_schnittstelle = nein; Daten des Treibers ohne
+   Befehle. / description without a protocol for a version with anbindung = "keine" (else None)."""
+   from . import merkmale as _MK
+   if not isinstance(a, dict) or a.get("anbindung") != _MK.ANB_KEINE or not ausfuehrung_kennung(a):
+      return None
+   d = {k: w for k, w in b.daten.items() if k not in _OHNE_ANBINDUNG_WEG}
+   d.update(schluessel="%s-%s" % (b.schluessel, ausfuehrung_kennung(a)), protokoll=OHNE_PROTOKOLL,
+            reihenfolge=300 + int(b.daten.get("reihenfolge", 100)), ausfuehrung_von=b.schluessel,
+            ausfuehrung=dict(a), hinweis=a.get("hinweis") or b.hinweis,
+            hinweis_en=a.get("hinweis_en") or b.daten.get("hinweis_en", ""))
+   d["merkmale"] = dict(b.daten.get("merkmale") or {}, anbindung=_MK.ANB_KEINE, pc_schnittstelle=_MK.NEIN)
+   fehler = pruefen(d, b.datei)
+   if fehler:
+      _plog.warning("%s: %s", os.path.basename(b.datei), "; ".join(fehler))
+      return None
+   return Beschreibung(d, b.datei, b.eigen, b.herkunft)
+
+
+def handgeraete(neu_laden=False):
+   """Mac-App 0.9.4: Gerätebeschreibungen ohne Protokoll (nur Handeingabe), in Anzeigereihenfolge.
+   0.9.4: device descriptions without a protocol (manual entry only), in display order."""
+   alle(neu_laden)
+   return list(_CACHE[2])
+
+
+def alle_geraete(neu_laden=False):
+   """Mac-App 0.9.4: alle Geräte für Handeingabe und Ladelotse „am Gerät einstellen“: erst die Treiber (ohne reine
+   Vorlagen), dann die Gerätebeschreibungen ohne Protokoll. / all devices for manual entry: drivers (without templates)
+   first, then the descriptions without a protocol."""
+   t = [b for b in alle(neu_laden)[0] if not b.nur_vorlage]
+   return t + handgeraete()
+
+
 def beschreibung(schluessel):
-   """Geladene Beschreibung zum Schlüssel oder None. / the loaded description for a key or None."""
-   for b in alle()[0]:
+   """Geladene Beschreibung zum Schlüssel oder None (Mac-App 0.9.4: auch Gerätebeschreibungen ohne Protokoll).
+   the loaded description for a key or None (0.9.4: also descriptions without a protocol)."""
+   for b in alle()[0] + list(_CACHE[2]):
       if b.schluessel == schluessel:
          return b
    return None

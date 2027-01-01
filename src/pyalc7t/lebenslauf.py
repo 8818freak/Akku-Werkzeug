@@ -148,6 +148,16 @@ def vorschlag(nummer, jetzt=None):
    r = ri_anstieg(nummer)
    if r and r[2] > st["ri"]:
       gruende.append(KText("alterung.ri_gestiegen", prozent=int(round(r[2])), schwelle=int(st["ri"])))
+   # Mac-App 0.9.4: Ri von Hand (Vierleiter) getrennt bewertet – gleicher Ladezustand, eigener Grund
+   # 0.9.4: manual Ri (four-wire) rated separately – same state of charge, own reason
+   try:
+      from . import handeingabe as _H
+      rh = _H.ri_anstieg(nummer)
+   except Exception:
+      _plog.debug("vorschlag: Ri von Hand", exc_info=True)
+      rh = None
+   if rh and rh[2] > st["ri"]:
+      gruende.append(KText("c_hand094.alterung_ri_hand", prozent=int(round(rh[2])), schwelle=int(st["ri"])))
    j = alter_jahre(a, jetzt)
    gr = gruppe(a)
    grenze = st["alter"].get(gr)

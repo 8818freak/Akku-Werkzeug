@@ -49,7 +49,7 @@ a { color: #1f4f8f; }
 <p class="kopf"><img src="../gemeinsam/kopf.png" alt="" style="height:22mm;width:auto"></p>
 <h1 id="anfang">Schnittstellen und Treiber</h1>
 <p class="untertitel">HTTP/JSON-Schnittstelle, MQTT, Webhook, Hausautomation, Ladetreiber, Akkuvorlagen und Geräteübersicht</p>
-<p class="kopfzeile">Mathias Akku-Werkzeug · Fassung <span class="fassung">0.9.3.1</span> · Stand 29.12.2026</p>
+<p class="kopfzeile">Mathias Akku-Werkzeug · Fassung <span class="fassung">0.9.4</span> · Stand <span class="stand">31.12.2026</span></p>
 <p class="download" style="font-size:12pt;margin:6pt 0;padding:4pt 8pt;background:#eef5ec;border-left:4px solid #3a8a3a"><b>Herunterladen:</b> <a href="https://github.com/8818freak/Akku-Werkzeug/releases">github.com/8818freak/Akku-Werkzeug/releases</a></p>
 <p>Dieses Handbuch ist das dritte von dreien. Es richtet sich an alle, die „Mathias Akku-Werkzeug“ an andere
 Programme anbinden (Handy-App, Hausautomation, eigene Skripte) oder eigene <b>Ladetreiber</b> und <b>Akkuvorlagen</b>
@@ -120,6 +120,7 @@ Marken ihrer Inhaber.</p>
 <li><a href="#ep-aktualisierung">Über und Aktualisierungen</a></li>
 <li><a href="#ep-zugaenge">Zugänge</a></li>
 <li><a href="#ep-einfach">Rolle „Einfach“: einfache Oberfläche</a></li>
+<li><a href="#ep-hand">Handeingabe: Vorgang und Innenwiderstand von Hand</a></li>
 </ol></li>
 <li><a href="#web">Eingebaute Webseite und Scannen</a>
 </li>
@@ -146,6 +147,7 @@ Marken ihrer Inhaber.</p>
 <ol class="h3">
 <li><a href="#wege">Zwei Wege zum eigenen Treiber</a></li>
 <li><a href="#getestet-status">Zwei verschiedene Kennzeichen: <code>getestet</code> und <code>status</code></a></li>
+<li><a href="#ohne-protokoll">Gerätebeschreibung ohne Protokoll (<code>protokoll = "keine"</code>)</a></li>
 </ol></li>
 <li><a href="#ablage">Ablage, Dateiendung und Ladereihenfolge</a>
 <ol class="h3">
@@ -176,6 +178,7 @@ Marken ihrer Inhaber.</p>
 <li><a href="#f-pruefung"><code>[pruefung]</code> – Prüfassistent „Genauigkeit prüfen“ (wahlweise)</a></li>
 <li><a href="#f-alm">Familie <code>elv-alm</code>: ALM 7004, 7006, 7010, 9010 M</a></li>
 <li><a href="#f-mc3000">Familie <code>skyrc-mc3000</code>: SkyRC MC3000</a></li>
+<li><a href="#f-firmware"><code>[firmware]</code> – Firmware-Hinweis (wahlweise)</a></li>
 </ol></li>
 <li><a href="#fehlermeldungen">Prüfung und Fehlermeldungen</a>
 </li>
@@ -506,7 +509,7 @@ Dienst auf dem Raspberry Pi).</td></tr>
 </table>
 <h3 id="api-beispiele">4.4 Beispiele mit curl</h3>
 <p>Alle Beispiele benutzen die Beispieladresse <code>192.0.2.10</code> (Dokumentationsbereich, gibt es nicht wirklich) und den
-Beispiel-Zugangsschlüssel <code>BEISPIEL-TOKEN-0123456789</code>. Setzen Sie Ihre eigenen Werte ein.</p>
+Beispiel-Zugangsschlüssel <code>BEISPIEL-TOKEN-0123456789</code>. Dafür die eigenen Werte einsetzen.</p>
 <pre><code>TOKEN=BEISPIEL-TOKEN-0123456789
 A=http://192.0.2.10:8657/api/v1
 
@@ -657,7 +660,10 @@ Anmeldung. Wo zusätzlich ein Schalter nötig ist, steht er in Klammern. Die Ein
 <tr><td>POST</td><td class="lang">/api/v1/auswertung/beschneiden · zuruecksetzen</td><td>akkus</td><td class="lang">Lauf beschneiden</td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/drucker</td><td>drucken (Schalter drucken)</td><td class="lang"><a href="#ep-etikett">Drucker</a></td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/etikett</td><td>drucken (Schalter drucken)</td><td class="lang">Etiketten drucken</td></tr>
-<tr><td>GET, POST</td><td class="lang">/api/v1/etikett/warteschlange · …/drucken · …/leeren</td><td>drucken (Schalter drucken)</td><td class="lang">Etikett-Warteschlange</td></tr>
+<tr><td>GET, POST</td><td class="lang">/api/v1/etikett/warteschlange · …/drucken · …/leeren · …/hinweise_leeren</td><td>drucken (Schalter drucken)</td><td class="lang">Etikett-Warteschlange</td></tr>
+<tr><td>GET, POST</td><td class="lang">/api/v1/etikett/einstellungen</td><td>drucken; POST zusätzlich einstellungen (Schalter drucken)</td><td class="lang"><a href="#ep-etikett">Etiketten-Einstellungen</a> (ab 0.9.4)</td></tr>
+<tr><td>GET</td><td class="lang">/api/v1/etikett/hinweise</td><td>drucken (Schalter drucken; auch Rolle Einfach)</td><td class="lang"><a href="#ep-etikett-hinweise">Etiketten-Hinweise</a> (ab 0.9.4)</td></tr>
+<tr><td>POST</td><td class="lang">/api/v1/etikett/hinweis_antwort · hinweise_bestaetigen</td><td>drucken (Schalter drucken; auch Rolle Einfach)</td><td class="lang">Rückfrage beantworten, Hinweise bestätigen (ab 0.9.4)</td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/meldungen</td><td>lesen</td><td class="lang"><a href="#ep-meldungen">Meldungseingang, Long-Poll</a></td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/ich · ich/sprache · ich/sitzungen · ich/geraete</td><td>Benutzer</td><td class="lang"><a href="#ep-ich">eigenes Konto</a></td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/ich/sprache · profil · geraet · geraet_entfernen · passwort · widerrufen · kopplung · abmelden_alle</td><td>Benutzer</td><td class="lang">eigenes Konto ändern</td></tr>
@@ -674,14 +680,17 @@ Anmeldung. Wo zusätzlich ein Schalter nötig ist, steht er in Klammern. Die Ein
 <tr><td>POST</td><td class="lang">/api/v1/einrichtung/geraete · schnittstellen · drucker · netz · netz/bestaetigen · widerrufen · fertig</td><td>einstellungen</td><td class="lang">Einrichtung ändern (Dienst)</td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/einrichtung/aktualisierung</td><td>aktualisieren</td><td class="lang">Aktualisierung hochladen (Dienst)</td></tr>
 <tr><td>GET, POST</td><td class="lang">/api/v1/einrichtung/aktualisierung/stand · einspielen · verwerfen · zurueck · suche · suchen · laden</td><td>aktualisieren</td><td class="lang"><a href="#ep-einrichtung">Aktualisierung einspielen, Rückweg, Updatesuche</a> (Pi, seit 0.9.3)</td></tr>
+<tr><td>GET, POST</td><td class="lang">/api/v1/system/pi · system/laufwerke · system/auswerfen</td><td>lesen bzw. einstellungen (nie per Token)</td><td class="lang">Pi-Stromversorgung, USB-Laufwerke sicher auswerfen (seit 0.9.4, Einzelheiten in „Einrichtung und Verwaltung“, 3.6)</td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/ueber</td><td>lesen</td><td class="lang"><a href="#ep-aktualisierung">Über-Inhalt: Dank und Ursprung, Beta, Prüfstand</a></td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/aktualisierung?app=&lt;fassung&gt;</td><td>lesen</td><td class="lang">Stand der Updateprüfung (nie eigene Netzanfrage)</td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/aktualisierung/app.apk</td><td>lesen</td><td class="lang">am Mac geladene App-Fassung</td></tr>
 <tr><td>POST</td><td class="lang">/api/v1/geraete/&lt;g&gt;/name</td><td>steuern</td><td class="lang">eigener Name, Aufstellort, Kanalnamen setzen (seit 0.9.2; je höchstens 40 Zeichen, "" löscht)</td></tr>
 <tr><td>GET</td><td class="lang">/api/v1/kurve/&lt;g&gt;/&lt;k&gt;?achse=1</td><td>lesen</td><td class="lang">kleine Live-Kurve mit Achse ohne Leerlauf: {punkte, achse} (seit 0.9.2; ohne achse=1 wie bisher)</td></tr>
 <tr><td colspan="2" class="lang">Zusatzfelder seit 0.9.2</td><td>–</td><td class="lang">Geräte/Status: anzeigename, ort, kanalnamen, anzeige, anzeige_zeile1/2, hersteller, firmware, firmware_hinweis; Kanal: kanalname, kanal_anzeige; Ladelotse: am_geraet, am_geraet_aktion, am_geraet_text, geraet_anzeige</td></tr>
+<tr><td colspan="2" class="lang">Zusatzfelder seit 0.9.4</td><td>–</td><td class="lang">Status je Kanal: programm_schluessel (z. B. <code>test</code>), programm_neutral („Kapazität messen“), programm_geraet („Refresh“), programm_anzeige („Kapazität messen (am Gerät: Refresh)“), programm_beschreibung, programm_endwert (<code>geladen</code>|<code>entladen</code>|<code>keiner</code>|leer) – in der Sprache des Aufrufers; Akku-Vorgänge: programm_schluessel, programm_neutral; Ladelotse: programm_anzeige. <code>programm</code> bleibt unverändert; Status je Gerät zusätzlich <code>merkmale</code> = [{schluessel, name, wert, wert_text, wirksam, sicherheitsrelevant, quelle, seite, art}] in der Sprache des Aufrufers</td></tr>
 <tr><td>GET, POST</td><td class="lang">/ca.crt · /api/v1/zertifikat · zertifikat/einstellungen · zertifikat/neu</td><td>— bzw. lesen, einstellungen</td><td class="lang"><a href="#ep-https">HTTPS</a> (seit 0.9.3)</td></tr>
 <tr><td>GET, POST</td><td class="lang">/api/v1/ereignisse · ereignisse/arten</td><td>lesen</td><td class="lang"><a href="#ep-https">Mitteilungen im Browser</a> (seit 0.9.3)</td></tr>
+<tr><td>GET, POST</td><td class="lang">/api/v1/hand/geraete · vorgaenge · ri · lotse · offen · vorgang · ri_loeschen · offen_anlegen · offen_beenden</td><td>lesen, akkus</td><td class="lang"><a href="#ep-hand">Handeingabe</a> (seit 0.9.4)</td></tr>
 <tr><td>GET</td><td class="lang">/hilfe · /hilfe/… · /lizenz · /texte.json · /stil.css · /favicon.png · /favicon.ico · /symbol.png</td><td>—</td><td class="lang"><a href="#ep-frei">ohne Anmeldung</a></td></tr>
 <tr><td>GET</td><td class="lang">/ · /index.html · /akkus · /akku · /akku-neu · /lotse · /auswertung · /meldungen · /konto · /zugaenge · /einfach · /kiosk · /einrichtung</td><td>— (Seite fragt nach dem Schlüssel)</td><td class="lang"><a href="#web">Webseiten</a></td></tr>
 </table>
@@ -717,7 +726,10 @@ Formierung, Kapazitätstest, Selbstentladungsprüfung, Alterung (Ausmusterungs-V
 <code>lager:12</code>), <code>art</code>, <code>nummer</code>, <code>bezeichnung</code>, <code>faellig</code>, <code>zustand</code>
 (faellig/bald/laeuft), <code>text</code>. <code>bald=0</code> nur fällige.</td></tr>
 <tr><td class="lang">GET /api/v1/fuehler</td><td class="lang"><code>{an, takt_s, fuehler: [{id, name, quelle, temperatur_c, zeit,
-kanal}]}</code> – TEMPer-USB-Fühler, DS18B20 (Raspberry Pi) und Fühlerwerte per MQTT. Einrichten:
+kanal, fehlt, zuletzt_c}]}</code> – TEMPer-USB-Fühler, DS18B20 (Raspberry Pi) und Fühlerwerte per MQTT. <b>Seit 0.9.4:</b>
+<code>fehlt</code> ist <code>true</code>, wenn der letzte Wert veraltet ist (älter als zwei Abfragetakte, bei MQTT älter als
+<code>mqtt_veraltet_s</code>, Vorgabe 300 s); dann ist <code>temperatur_c</code> <code>null</code>, der letzte Wert steht in
+<code>zuletzt_c</code>, <code>zeit</code> ist der Zeitpunkt des letzten Werts. Einrichten:
 <a href="../einrichtung/einrichtung.de.html#fuehler">Handbuch „Einrichtung und Verwaltung“, Fühler</a>.</td></tr>
 </table>
 <table class="t"><tr><th style="width:18%">Statuscode</th><th>Bedeutung</th></tr>
@@ -754,7 +766,9 @@ Ansicht des Benutzers (beim Zugangsschlüssel: des Schlüssels), <code>merken=1<
 <code>akkutyp_name, chemie, zellen, cnenn_ah, kapazitaet_gemessen_ah, zustand_prozent, ri_mohm, zyklen, alter_jahre, gast,
 besitzer, ausgemustert, angelegt, letzte_nutzung, letztes_programm, einsatzort, einsatzgeraet, im_geraet, faellig,
 gesundheit: {stufe, wort, farbe}</code>; seit 0.9.3 <code>flachkopf</code> (wirksam), <code>flachkopf_akku</code>
-(<code>null</code> = wie Akkutyp, 0, 1) und <code>flachkopf_typ</code>.</td></tr>
+(<code>null</code> = wie Akkutyp, 0, 1) und <code>flachkopf_typ</code>; seit 0.9.4 <code>letztes_programm_schluessel</code>
+(z. B. <code>test</code>) und <code>letztes_programm_neutral</code> (herstellerneutraler Name in der Sprache des Aufrufers);
+<code>letztes_programm</code> bleibt unverändert.</td></tr>
 <tr><td class="lang">GET · POST /api/v1/akkus/ansicht</td><td class="lang">gemerkte Ansicht <code>{sort, richtung, filter}</code> lesen bzw.
 setzen; Antwort beim Setzen <code>{ok, ansicht}</code>.</td></tr>
 <tr><td class="lang">GET /api/v1/akkus/&lt;nr&gt;</td><td class="lang">Detail: <code>{stamm, zustand: {…, gesundheit: {befunde, empfehlung,
@@ -946,7 +960,10 @@ Kopie wird gelöscht. → <code>{ok, vorgang, datei, start}</code>; nicht beschn
 das Recht <code>drucken</code>. Gedruckt wird über CUPS (<code>lp</code>) bzw. unter Windows über den Systemdruck; das PDF entsteht
 ohne Qt.</p>
 <table class="t"><tr><th style="width:32%">Aufruf</th><th>Ergebnis</th></tr>
-<tr><td class="lang">GET /api/v1/drucker</td><td class="lang"><code>{"drucker": [{"name", "standard", "dymo"}]}</code></td></tr>
+<tr><td class="lang">GET /api/v1/drucker</td><td class="lang"><code>{"drucker": [{"name", "standard", "dymo"}]}</code>. Ab 0.9.4
+zusätzlich je Drucker <code>"rollen"</code> (eingelegte Etiketten, z. B. <code>["dymo11353"]</code>: eingestellt bzw. gemerkt,
+sonst die Vorgabe der Warteschlange) und <code>"rollen_namen"</code>, oben <code>"automatisch": true|false</code> (Druck
+„automatisch je Etikettenart“ möglich).</td></tr>
 <tr><td class="lang">POST /api/v1/etikett</td><td class="lang"><code>{"akkus": ["12", "13"], "drucker": "DYMO_LabelWriter_320", "vorlage":
 "dymo11353", "kopien": 1, "start": 0, "ungerade": "doppelt"|"sammeln"|"leer"}</code> (statt <code>akkus</code> auch
 <code>"akku": "12"</code>; höchstens 200). <code>vorlage</code> ist frei: ohne Angabe nimmt der Dienst bei einem Dymo die
@@ -955,12 +972,67 @@ passende Rolle je Bauform, sonst die Grundeinstellung; statt eines Namens geht e
 verwendet, solange <code>vorlage</code> keines ausdrücklich nennt. <code>start</code> gilt nur für A4-Bögen.
 <code>ungerade</code> regelt bei Rollen mit zwei Etiketten je Seite (Dymo 11353) die freie Hälfte: zweites Etikett derselben
 Nummer, in die Warteschlange, oder leer; ohne Angabe die Einstellung im Programm. → <code>{ok, meldung, seiten, auftrag,
-gesammelt, warteschlange}</code>; Fehler → 400.</td></tr>
-<tr><td class="lang">GET /api/v1/etikett/warteschlange</td><td class="lang"><code>{"anzahl", "regel", "eintraege": [{nummer, medium, zeit}]}</code></td></tr>
+gesammelt, warteschlange}</code>; Fehler → 400.<br>
+<b>Ab 0.9.4 (zusätzlich, bestehende Felder unverändert):</b> <code>"drucker": "auto"</code> (oder leer) druckt
+automatisch je Etikettenart auf den Drucker mit der passenden Rolle und teilt gemischte Aufträge auf; ein genannter Drucker
+bekommt wie bisher alles. Ohne <code>vorlage</code> gilt die Etikettenwahl und Tabelle je Bauform der Etiketten-Einstellungen.
+Paßt die eingelegte Rolle nicht: mit <code>"rueckfrage": true</code> → <b>409</b> <code>{ok: false, code: "rolle_wechseln",
+meldung, rueckfragen: [{drucker, soll, ist, soll_name, ist_name, akkus, text}]}</code>, nichts wird gedruckt; danach erneut
+senden mit <code>"wechsel": {"&lt;drucker&gt;|&lt;soll&gt;": "gewechselt"|"ignorieren"|"abbrechen"}</code> (oder als Liste
+<code>[{drucker, soll, entscheidung}]</code>). <i>gewechselt</i> merkt die Rolle, <i>ignorieren</i> druckt passend auf die
+eingelegte Rolle, <i>abbrechen</i> läßt diese Akkus weg. Ohne <code>rueckfrage</code> (Druck ohne Bediener, ältere Clients)
+wird ohne Frage passend auf die eingelegte Rolle gedruckt und ein Hinweis gemerkt. Antwort zusätzlich
+<code>"drucker_auftraege": [{drucker, gedruckt, medien}]</code>, <code>"abgebrochen"</code>, <code>"hinweise"</code>.
+Dasselbe gilt für <code>"etikett": true</code> bei <code>POST /api/v1/akkus/neu</code> (dort ebenfalls <code>rueckfrage</code>,
+<code>wechsel</code>).</td></tr>
+<tr><td class="lang">GET /api/v1/etikett/warteschlange</td><td class="lang"><code>{"anzahl", "regel", "eintraege": [{nummer, medium, zeit}]}</code>;
+ab 0.9.4 zusätzlich <code>"hinweise": [{zeit, text}]</code> aus dem Druck ohne Bediener (Wegräumen:
+<code>POST /api/v1/etikett/warteschlange/hinweise_leeren</code>).</td></tr>
 <tr><td class="lang">POST /api/v1/etikett/warteschlange/drucken</td><td class="lang"><code>{"drucker"}</code> druckt alles (ungerader Rest mit
 zweitem Etikett); bei einem Fehler bleibt die Warteschlange erhalten (400).</td></tr>
 <tr><td class="lang">POST /api/v1/etikett/warteschlange/leeren</td><td class="lang">leert die Warteschlange</td></tr>
+<tr><td class="lang">GET /api/v1/etikett/einstellungen</td><td class="lang">(ab 0.9.4) <code>{modus: "eine"|"zwei"|"bauform", arten,
+nummer_immer, drucker: {"&lt;Name&gt;": {rollen, faecher}}, alle, bauformen: {"AA": {medium, art, felder, felder_wirksam, code,
+inhalt, eigen, soll, name}, …}, aktiv, gespeichert, modi, medien, felder_namen, anbringungen, eingerichtete_drucker: [{name,
+rollen, cups_vorgabe}], darf_aendern}</code></td></tr>
+<tr><td class="lang">POST /api/v1/etikett/einstellungen</td><td class="lang">(ab 0.9.4, Recht <code>einstellungen</code> – der
+Maschinenzugang per Token darf das nicht) nur die genannten Teile ändern: <code>{modus, arten, nummer_immer, drucker:
+{"&lt;Name&gt;": {rollen: [..], faecher: [..]}}, bauformen: {"AA": {medium, art, felder, code, inhalt} | {vorgabe: true}}}</code>.
+Werte gleich der Vorgabe werden nicht gespeichert. → wie GET plus <code>ok, meldung</code>.</td></tr>
 </table>
+<h4 id="ep-etikett-hinweise">Etiketten-Hinweise (ab 0.9.4)</h4>
+<p>Zentrale Liste aller Hinweise und Rückfragen aus dem Etikettendruck (Desktop, Webseite, API, ohne Bediener, CUPS-Status).
+Rechte wie beim Etikettendruck: Recht <code>drucken</code> und Schalter „drucken“ der Schnittstelle; die Rolle „Einfach“ darf
+lesen, antworten und bestätigen. Bestehende Pfade und Felder sind unverändert, auch die 409-Antwort <code>rolle_wechseln</code>.</p>
+<table>
+<tr><th>Aufruf</th><th>Inhalt</th></tr>
+<tr><td class="lang">GET /api/v1/etikett/hinweise[?alle=1&amp;grenze=100]</td><td class="lang">offene Hinweise, neueste zuerst
+(<code>alle=1</code>: auch erledigte): <code>{offen, rueckfragen, fehler, hinweise: [{id, zeit, art: "info"|"rueckfrage"|"fehler",
+zustand: "offen"|"laeuft"|"erledigt", text, schluessel, werte, akkus, drucker, rolle, rolle_name, quelle:
+"desktop"|"schnittstelle"|"automatisch"|"cups", wer, anzahl, antworten, rueckfragen?: [{frage: "Drucker|Rolle", drucker, soll,
+ist, soll_name, ist_name, akkus, entscheidung, text}], antwort?, erledigt_zeit?, erledigt_von?, ergebnis?, folge?}]}</code>.
+<code>text</code> in der Sprache der Anfrage; <code>schluessel</code>/<code>werte</code> = Katalogschlüssel und Werte für
+eigene Übersetzungen.</td></tr>
+<tr><td class="lang">POST /api/v1/etikett/hinweis_antwort</td><td class="lang"><code>{"id", "antwort", "frage"?}</code> – Info/Fehler:
+<code>"ok"</code> = bestätigt. Rückfrage: <code>"gewechselt"|"ignorieren"|"abbrechen"</code> für <code>frage</code> (sonst für alle
+offenen Fragen des Eintrags); sind alle entschieden, läuft der wartende Druck sofort mit diesen Entscheidungen
+(<code>"druck"</code> = Antwort wie bei <code>POST /api/v1/etikett</code>), lauter <i>abbrechen</i> verwirft ihn. → <code>{ok,
+meldung, code?, hinweis, druck?, offen, rueckfragen, fehler}</code>; <code>code: "weitere_fragen"</code> (200, noch Fragen offen),
+404 <code>"unbekannt"</code>, 409 <code>"erledigt"</code> (schon beantwortet – nie ein zweiter Druck) bzw. <code>"frage"</code>, 400
+<code>"antwort"</code>.</td></tr>
+<tr><td class="lang">POST /api/v1/etikett/hinweise_bestaetigen</td><td class="lang"><code>{"ids": [..]}</code> oder <code>{"alle": true}</code> –
+Info- und Fehler-Hinweise bestätigen (Rückfragen brauchen eine Antwort). → <code>{ok, bestaetigt, meldung, offen, rueckfragen,
+fehler}</code></td></tr>
+<tr><td class="lang">POST /api/v1/etikett (Ergänzung)</td><td class="lang">409 <code>rolle_wechseln</code> zusätzlich mit
+<code>"hinweis_id"</code>: die Rückfrage steht mit dem wartenden Druck in der Liste. Wer selbst fragt und mit <code>"wechsel"</code>
+neu sendet, gibt <code>"hinweis_id"</code> mit (oder dieselben Akkus und Entscheidungen) – dann wird der Eintrag geschlossen.
+Neue Hinweise des Drucks (Rolle ignoriert, Anordnung, Fehler) als <code>"hinweis_ids"</code>. Gleiches bei
+<code>POST /api/v1/akkus/neu</code> mit <code>"etikett": true</code>.</td></tr>
+<tr><td class="lang">GET /api/v1/info</td><td class="lang">zusätzlich <code>"etikett_hinweise": true</code></td></tr>
+</table>
+<p>Neue Rückfragen und Fehler gehen außerdem über den Meldungsweg (<code>GET /api/v1/meldungen</code>, Browser-Mitteilungen,
+MQTT/Webhook nach Einstellung) als Art <code>warnung</code> bzw. <code>fehler</code> mit der Vorsilbe „Etiketten: “. Für Handys
+genügt also der vorhandene Long-Poll; die Liste selbst holt man mit <code>GET /api/v1/etikett/hinweise</code>.</p>
 
 <h3 id="ep-meldungen">6.11 Meldungen</h3>
 <p><code>GET /api/v1/meldungen?seit=&lt;id&gt;[&amp;geraet=&lt;Handy-ID&gt;][&amp;warten=&lt;s&gt;]</code> – Meldungseingang für Handys und
@@ -1159,6 +1231,28 @@ liegen im Ordner <code>Zertifikate/</code> des Datenordners (0700, Schlüssel 06
 CA-Zertifikats, base64url. Ältere Apps lesen den Teil vor dem Semikolon wie bisher. Die Android-App merkt sich den Pin und prüft ihn
 bei jeder Verbindung.</p>
 
+<h3 id="ep-hand">6.20 Handeingabe: Vorgang und Innenwiderstand von Hand</h3>
+<p>Seit 0.9.4, nur neue Pfade (bestehende Felder bleiben unverändert). Lesen mit dem Recht <code>lesen</code>, Schreiben mit
+dem Recht <code>akkus</code> (Maschinenzugang nur mit eingeschaltetem Schalter „akkus“). Prüffehler → 400 mit
+<code>meldung</code>; Plausibilitätshinweise stehen in <code>warnungen</code> und sperren nicht. Mit
+<code>"nur_pruefen": true</code> wird nur geprüft, nichts gespeichert. Zeiten als <code>JJJJ-MM-TT HH:MM</code>, Mengen in mAh.
+Die Rolle „Einfach“ hat keinen Zugriff.</p>
+<table class="t"><tr><th style="width:38%">Aufruf</th><th>Ergebnis</th></tr>
+<tr><td class="lang">GET /api/v1/hand/geraete</td><td class="lang">Geräte (Treiber und Gerätebeschreibungen ohne Protokoll) mit <code>angebunden</code>, Kanälen, Programmen (<code>schluessel</code>, <code>anzeige</code>, <code>geraetename</code>, <code>endwert</code> geladen|entladen|keiner, <code>aus_voll_vorgabe</code>) und <code>verpol_ri {text, deutlich}</code>; dazu <code>ladezustaende</code></td></tr>
+<tr><td class="lang">GET /api/v1/hand/vorgaenge?akku=&lt;Nr&gt;[&amp;nur_hand=1]</td><td class="lang">Vorgänge mit <code>herkunft</code> (<code>geraet</code>|<code>hand</code>), <code>kapazitaet_zaehlt</code>, <code>kennzeichen</code>, Handfeldern</td></tr>
+<tr><td class="lang">POST /api/v1/hand/vorgang</td><td class="lang"><code>{akku, treiber, programm, ende, start?, kanal?, geladen_mah?, entladen_mah?, aus_voll?, spannung_v?, strom_a?, bemerkung?, nur_pruefen?}</code> – <code>programm</code> neutral (<code>test</code>) oder Name am Gerät; Antwort <code>{ok, vorgang, gespeichert, warnungen}</code></td></tr>
+<tr><td class="lang">GET /api/v1/hand/ri?akku=&lt;Nr&gt;</td><td class="lang">Innenwiderstand von Hand (Vierleiter) und <code>anstieg</code> (gleicher Ladezustand, je Zelle) – getrennt von den Schätzwerten</td></tr>
+<tr><td class="lang">POST /api/v1/hand/ri</td><td class="lang"><code>{akku, mohm, treiber?, strom_a?, ladezustand (voll|halb|leer|unbekannt), temp_c?, zeit?, bemerkung?, nur_pruefen?}</code> – mΩ auf eine Nachkommastelle; Antwort mit <code>verpol_ri</code>. <code>POST hand/ri_loeschen {id}</code> löscht eine Messung.</td></tr>
+<tr><td class="lang">GET /api/v1/hand/lotse?akku=&amp;treiber=&amp;zweck=[&amp;kanal=]</td><td class="lang">Ladelotse ohne Steuerung: <code>{ok, programm, anzeige, geraetename, ilad, ientl, dauer_s, dauer_text, endwert, einstellen, hinweise}</code></td></tr>
+<tr><td class="lang">GET /api/v1/hand/eigene · POST hand/eigene</td><td class="lang">eigene Geräte: <code>{handgeraete, steuerbare}</code>; POST <code>{treiber, eigen}</code> hakt ein Gerät ohne Schnittstelle an bzw. ab. Der Lotse plant nur mit eigenen Geräten.</td></tr>
+<tr><td class="lang">GET /api/v1/hand/funktion?schluessel=&amp;chemie=</td><td class="lang">eigene Geräte, die eine Funktion bieten (Programm oder z. B. <code>ri_messen</code>), steuerbare zuerst, mit Verpolschutz der Ri-Buchsen und Temperaturgrenze</td></tr>
+<tr><td class="lang">GET /api/v1/hand/offen[?akku=]</td><td class="lang">am Gerät gestartete, noch nicht eingetragene Vorgänge</td></tr>
+<tr><td class="lang">POST /api/v1/hand/offen_anlegen</td><td class="lang"><code>{akku, treiber, programm, kanal?, start?, dauer_min?, erinnern?, strom_a?, bemerkung?}</code> → <code>{ok, offen}</code></td></tr>
+<tr><td class="lang">POST /api/v1/hand/offen_beenden</td><td class="lang"><code>{id, ende?, geladen_mah?, entladen_mah?, aus_voll?, spannung_v?, verwerfen?}</code> → <code>{ok, vorgang, warnungen}</code></td></tr>
+</table>
+<p><code>POST /api/v1/lotse/erstaufnahme</code> mit <code>ri_mohm</code> legt zusätzlich eine Ri-Messung an; neues Antwortfeld
+<code>ri_vorgang</code>.</p>
+
 <h2 id="web">7. Eingebaute Webseite und Scannen</h2>
 <p><code>http://127.0.0.1:8657/</code> zeigt je Kanal Spannung, Strom, Ladung, Dauer, Restzeit, Temperatur und die Kurve; sie
 fragt alle 5 s neu. Die Seiten selbst enthalten keine Daten; sie fragen den Schlüssel bzw. Benutzer und Paßwort einmal ab und
@@ -1220,7 +1314,9 @@ Präfix <code>akkuwerkzeug</code>.</p>
 <tr><td>akkuwerkzeug/g1/k1/status</td><td class="lang">Text (nicht für AGFEO)</td></tr>
 <tr><td>akkuwerkzeug/g1/k1/laeuft, …/fertig, …/fehler</td><td class="lang">1 / 0</td></tr>
 <tr><td>akkuwerkzeug/g1/k1/akku</td><td class="lang">eigene Akkunummer</td></tr>
-<tr><td>akkuwerkzeug/g1/k1/json</td><td class="lang">alle Werte als JSON (Zahlen als Zahlen)</td></tr>
+<tr><td>akkuwerkzeug/g1/k1/programm</td><td class="lang">(seit 0.9.4) herstellerneutraler Programmname, z. B. „Kapazität messen“ (Text, nicht für AGFEO)</td></tr>
+<tr><td>akkuwerkzeug/g1/k1/programm_schluessel</td><td class="lang">(seit 0.9.4) stabiler Schlüssel des Programms: <code>laden</code>, <code>entladen</code>, <code>entladen_laden</code>, <code>test</code>, <code>auffrischen</code>, <code>zyklisch</code>, <code>wartung</code>, <code>formieren</code>, <code>lagern</code>; leer, wenn unbekannt. <b>Für Automationen diesen Wert nehmen</b>, nicht den Anzeigetext</td></tr>
+<tr><td>akkuwerkzeug/g1/k1/json</td><td class="lang">alle Werte als JSON (Zahlen als Zahlen); seit 0.9.4 ist <code>programm</code> darin der herstellerneutrale Name (vorher der gespeicherte Name wie „Entl./Laden“), dazu <code>programm_schluessel</code>, <code>programm_neutral</code>, <code>programm_geraet</code>, <code>programm_anzeige</code>, <code>programm_beschreibung</code>, <code>programm_endwert</code> wie bei <a href="#ep-status">GET /api/v1/status</a></td></tr>
 <tr><td>akkuwerkzeug/alle/laeuft, …/fertig, …/fehler</td><td class="lang">Sammelmeldung über alle Kanäle (1 / 0)</td></tr>
 <tr><td>akkuwerkzeug/g1/k1/set</td><td class="lang">Befehl (nur wenn <code>steuern = true</code>)</td></tr>
 <tr><td>akkuwerkzeug/g1/k1/meldung</td><td class="lang">Antwort auf den letzten Befehl (Text, nicht retained)</td></tr>
@@ -1248,6 +1344,10 @@ location, name, unit</code> werden überlesen). Gespeicherte (retained) Befehle 
 abonniert. Die Nutzlast ist eine Zahl in °C (auch mit Komma) oder JSON mit <code>temperature</code>, <code>temperatur</code>,
 <code>temp</code> oder <code>value</code>. Der Fühler heißt dann <code>mqtt:&lt;topic&gt;</code> und kann in
 <code>[fuehler.zuordnung]</code> einem Kanal zugeordnet werden; über <code>grenze_c</code> kommt eine Meldung „warnung“.
+Kommt länger als <code>mqtt_veraltet_s</code> Sekunden (Vorgabe 300) kein Wert, gilt der Fühler als fehlend (Meldung „warnung“,
+keine Temperatur mehr in der Meßdatei); für die Sicherheit den Fühler auf einen festen Berichtstakt (z. B. 60 s) stellen und
+den Wert senken. Gespeicherte (retained) Werte, die der Broker nach jedem Verbinden erneut schickt, gelten nicht als aktuell:
+sie erscheinen höchstens als <code>zuletzt_c</code>, heben „fehlt“ nicht auf und kommen nicht in die Meßdatei.
 Einrichten: <a href="../einrichtung/einrichtung.de.html#fuehler">Handbuch „Einrichtung und Verwaltung“, Fühler</a>.</p>
 <h3 id="mqtt-konfig">8.4 Abschnitte in Schnittstellen.toml</h3>
 <pre><code>[mqtt]
@@ -1282,6 +1382,7 @@ temper = false
 ds18b20 = false
 mqtt_topic = ""
 grenze_c = 45.0
+mqtt_veraltet_s = 300
 [fuehler.zuordnung]
 "ds18b20:28-…" = "g1/k2"</code></pre>
 
@@ -1313,11 +1414,11 @@ Content-Type: application/json
 Zustellprotokoll, es gibt keine Wiederholung.</li>
 <li>Der Webhook bekommt alle Meldungen (global). Die Filter einzelner Benutzer und Handys gelten nur für den Eingang
 <a href="#ep-meldungen"><code>/api/v1/meldungen</code></a> und die Nebenstellen-Topics.</li>
-<li>Kein Internet: Tragen Sie nur Adressen im eigenen Netz ein. Das Programm ruft nichts anderes auf.</li>
+<li>Kein Internet: Nur Adressen im eigenen Netz eintragen. Das Programm ruft nichts anderes auf.</li>
 </ul>
 
 <h2 id="ha">10. Home Assistant</h2>
-<p>Mit „Home-Assistant-Discovery“ legt Home Assistant die Sensoren selbst an (Präfix <code>homeassistant/</code>): je Kanal Spannung, Strom, Kapazität, Temperatur, Restzeit, Dauer, Statuscode, Status und die Binärsensoren Läuft/Fertig/Fehler, zusammengefaßt je Ladegerät. Einen Schalter „Start/Stopp“ gibt es nur, wenn Steuern über MQTT erlaubt und der Treiber freigegeben ist; wird Steuern ausgeschaltet, entfernt das Programm den Schalter wieder. Verfügbarkeit: Programm und Gerät müssen online sein.</p>
+<p>Mit „Home-Assistant-Discovery“ legt Home Assistant die Sensoren selbst an (Präfix <code>homeassistant/</code>): je Kanal Spannung, Strom, Kapazität, Temperatur, Restzeit, Dauer, Statuscode, Status, Programm (seit 0.9.4, herstellerneutraler Name) und die Binärsensoren Läuft/Fertig/Fehler, zusammengefaßt je Ladegerät. Einen Schalter „Start/Stopp“ gibt es nur, wenn Steuern über MQTT erlaubt und der Treiber freigegeben ist; wird Steuern ausgeschaltet, entfernt das Programm den Schalter wieder. Verfügbarkeit: Programm und Gerät müssen online sein.</p>
 <p>Voraussetzung: die MQTT-Integration in Home Assistant und ein Broker (z. B. das Mosquitto-Add-on). Beispiel einer Automatisierung:</p>
 <pre><code>automation:
   - alias: "Akku fertig melden"
@@ -1421,7 +1522,7 @@ gegen den Emulator. Siehe <a href="#assistent">Kapitel 21</a>.</li>
 die Kapitel <a href="#treiberdatei">16</a> bis <a href="#beispiele">20</a> gedacht.</li>
 </ol>
 <p>Einen Protokoll-Designer „von Null“ gibt es bewußt nicht: Ein falsch beschriebenes Byte-Layout kann falsche Ströme an das
-Gerät schicken. Lesen Sie deshalb vor dem ersten Einsatz die <a href="#sicherheit">Sicherheitsregeln</a>.</p>
+Gerät schicken. Deshalb vor dem ersten Einsatz die <a href="#sicherheit">Sicherheitsregeln</a> lesen.</p>
 
 <h3 id="getestet-status">14.2 Zwei verschiedene Kennzeichen: <code>getestet</code> und <code>status</code></h3>
 <table class="t">
@@ -1430,12 +1531,209 @@ Gerät schicken. Lesen Sie deshalb vor dem ersten Einsatz die <a href="#sicherhe
 <tr><td><code>status</code></td><td class="lang">Sicherheitssperre: <code>"ungeprüft"</code> bedeutet, daß Schreib- und Startbefehle erst nach einer Freigabe je Gerät erlaubt sind. Siehe <a href="#status">Kapitel 25</a>.</td></tr>
 </table>
 
+<h3 id="ohne-protokoll">14.3 Gerätebeschreibung ohne Protokoll (<code>protokoll = "keine"</code>)</h3>
+<p>Seit 0.9.4. Für Ladegeräte ohne (nutzbare) PC-Schnittstelle gibt es Beschreibungen im selben Dateiformat, aber mit
+<code>protokoll = "keine"</code>. Sie dienen der Handeingabe und dem Ladelotsen ohne Steuerung; das Programm sendet nie
+etwas an ein solches Gerät, und es erscheint nicht unter den verbundenen Ladegeräten. Eingebaut sind ALC 9000, LiitoKala
+Lii-500, Vapcell S4 Plus, Powerex MH-C9000 und MH-C9000PRO (mit <code>basiert_auf</code>), XTAR VC8 und Opus BT-C3100, seit den Geräteaufnahmen auch ELV ALC 100, ALC 1000/1010/2000 Expert, ALM 7000/7002/7003, PML 9000, Akku-Kapazitäts-Meßgerät und RIM 1000, in Runde 2 ELV ALC 9000, GZM 500, PB 500 und Dlyfull T5 (ELV ML10000).</p>
+<ul>
+<li><b>Erlaubt:</b> <code>schluessel</code>, <code>name</code>, <code>hersteller</code>, <code>reihenfolge</code>,
+<code>hinweis</code>, <code>[kanaele]</code> mit <code>anzahl</code> und <code>grenzen</code>,
+<code>[[akkutypen]]</code> (ohne <code>code</code>; fehlt die Liste, gilt jeder Typ), <code>[[programme]]</code> mit
+<code>app</code> und <code>name</code> (ohne <code>code</code>), <code>[merkmale]</code>, <code>basiert_auf</code>.</li>
+<li><b>Verboten</b> (Prüffehler): <code>saetze</code>, <code>parameter</code>, <code>varianten</code>, <code>emulator</code>,
+<code>pruefung</code> – es gibt nichts zu senden.</li>
+<li>Je Programm wichtig: <code>geraetename</code> (Name am Display), <code>endwert</code> (<code>geladen</code>,
+<code>entladen</code> oder <code>keiner</code> – was das Gerät am Ende als Menge zeigt) und <code>quelle</code> (Anleitung,
+Seite). Fehlt <code>endwert</code>, ordnet der Benutzer den Wert selbst zu.</li>
+</ul>
+<pre>format = "akku-werkzeug-treiber"
+formatversion = 1
+schluessel = "beispiel-ohne"
+name = "Beispiel 4"
+hersteller = "Beispiel"
+protokoll = "keine"
+hinweis = "Strom in Stufen 0,25/0,5/1 A; startet 5 s nach dem Einlegen."
+
+[kanaele]
+anzahl = 4
+grenzen = [ { kanal = 1, i_laden = 1.0, i_entladen = 0.5 } ]
+
+[[akkutypen]]
+name = "NiMH"
+app = "nimh"
+
+[[programme]]
+app = "test"
+name = "Test"
+geraetename = "TEST"
+endwert = "entladen"
+quelle = "Anleitung S. 6"
+
+[merkmale]
+pc_schnittstelle = "nein"
+anbindung = "keine"
+temperaturfuehler = "unbekannt"
+verpolschutz = { wert = "ja", quelle = "Anleitung", seite = "3" }</pre>
+<p><b>Funktionen und Frontplatte</b> (seit 0.9.4, für alle Treiber): <code>[[funktionen]]</code> beschreibt jede Funktion
+des Geräts, nicht nur Programme – <code>schluessel</code> aus dem gemeinsamen Vokabular (Programmschlüssel wie
+<code>test</code> oder Meßfunktionen <code>ri_messen</code>, <code>spannung_messen</code>, <code>zellspannung</code>,
+<code>temperatur_messen</code>, <code>lasttest</code>, <code>kapazitaet_anzeigen</code>), <code>geraetename</code>,
+<code>parameter</code> (je Name <code>{art, min, max, raster, einheit}</code> oder <code>{art, werte = [...]}</code>; Arten
+strom, spannung, schlussspannung, kapazitaet, zellen, chemie, zeit, temperatur, auswahl), <code>chemien</code>,
+<code>kanaele</code>, <code>endwert</code>, <code>ergebnisse</code>, <code>quelle</code> und optional Bedienschritte
+<code>tasten = [{taste, anzahl, anzeige}]</code>. Ein Eintrag mit dem Schlüssel eines Programms ergänzt dieses. Unbekannter
+Schlüssel: kein Fehler, die Funktion ist nur von Hand wählbar, der Lotse nutzt sie nie.
+<code>[frontplatte]</code> (Maße in mm, nur Daten, gezeichnet wird später): <code>quelle</code> und <code>lizenz</code>
+Pflicht (eigene, nachgezeichnete Zeichnungen); <code>gehaeuse = {breite, hoehe, umriss?}</code> mit <code>umriss</code> als
+SVG-Pfad für nicht rechteckige Gehäuse; <code>display = {pos = [x, y, b, h]}</code> oder <code>{pfad}</code>;
+<code>[[frontplatte.tasten]]</code> mit <code>kennung</code>, <code>aufdruck</code>, <code>form</code>
+(rechteck|kreis|pfad), <code>pos</code> bzw. <code>pfad</code> und <code>drehung</code> – oder <code>svg</code> mit eigener
+Datei und <code>svg_tasten</code>. Tasten in Bedienschritten müssen in der Frontplatte stehen.
+Die Namen der Funktionsparameter sind frei und benennen, was am Gerät einstellbar ist (z. B. <code>impulsstrom</code>,
+<code>stromvorgabe</code>, <code>formierstrom</code>, <code>zyklen_max</code>, <code>lagerspannung_liion</code>,
+<code>lagerspannung_lipo</code>, <code>lagerspannung_li435</code>, <code>lagerspannung_lifepo4</code>,
+<code>lagerspannung_nizn</code>). Diese Namen sind <b>nur Daten</b>: geprüft wird die Form (Art, Bereich, Raster bzw.
+Werteliste), gesendet wird nichts davon.</p>
+<pre>[[funktionen]]
+schluessel = "ri_messen"
+geraetename = "mR"
+kanaele = [1, 2, 3, 4]
+ergebnisse = ["mohm"]
+quelle = "Anleitung S. 4"
+tasten = [{ taste = "schacht", anzahl = 4, anzeige = "mR" }]
+
+[frontplatte]
+quelle = "eigene Nachzeichnung nach Anleitung S. 2"
+lizenz = "CC0"
+gehaeuse = { breite = 120, hoehe = 90, umriss = "M 10 0 L 110 0 Q 120 45 110 90 L 10 90 Q 0 45 10 0 Z" }
+display = { pos = [20, 10, 80, 30] }
+tasten = [ { kennung = "schacht", aufdruck = "1", form = "kreis", pos = [30, 60, 12, 12] } ]</pre>
+<p><b>Frontplatte, Anzeige, Namen und Firmware</b> (seit 0.9.4, nach der Testfassung; für alle Treiber, außerhalb der
+Prüfsumme). Kennungen von Tasten, Leuchten, Buchsen, Anzeigefeldern, Marken und Ansichten sind ASCII-Kleinbuchstaben,
+Ziffern und <code>_</code> (<code>ok_menu</code>, <code>pfeil_hoch</code>, <code>kanal_1</code>); der echte Aufdruck
+(auch ↑, ←, Umlaute) steht frei in <code>aufdruck</code>. Bedienschritte nennen die Kennungen.</p>
+<ul>
+<li><code>[frontplatte]</code> zusätzlich <code>leuchten = [{kennung, aufdruck, farbe, form, pos}]</code> und
+<code>buchsen = [{kennung, kanal, pol, farbe, form, pos}]</code>; <code>pol</code> = plus | minus | sensor_plus |
+sensor_minus | temperatur | balancer, <code>kanal</code> 1 … anzahl, <code>farbe</code> als ASCII-Schlüssel (gruen, rot,
+schwarz …). Für Rundzellenlader statt Buchsen <code>schaechte = [{kennung, kanal, form, pos, laenge, breite}]</code>:
+<code>form</code> = rund_aaaa | rund_aaa | rund_aa | rund_c | rund_d | rund_sub_c | rund_18650 | rund_21700 | rund_26650
+| 9v_block | flach | universal, <code>pos</code> = <code>[x, y, b, h]</code> in mm (Rechteck des Schachts),
+<code>laenge</code>/<code>breite</code> wahlweise in mm (größte Zelle); ein Kanal darf mehrere Schächte haben (z. B.
+Rundzelle und 9-V-Block).</li>
+<li><code>[anzeige]</code> (wahlweise <code>art</code>, <code>blasse_segmente</code>, <code>quelle</code>):
+<code>felder = [{kennung, bedeutung, schrift, stellen, einheiten, groesse, pos, einheit_pos, gilt_wenn}]</code>,
+<code>marken = [{kennung, aufdruck, bedeutung, wert, pos, gilt_wenn}]</code> und für Geräte mit mehreren Bildschirmen
+<code>ansichten = [{kennung, erkennung, erkennung_kopf, gilt_wenn, felder, marken, zeilen}]</code>.
+<code>erkennung_kopf</code> = Text im Kopf der Anzeige, an dem der Leser Ansicht bzw. Anzeige erkennt (zählt als
+Erkennungsmerkmal). <code>kanal = n</code> an einem Feld oder einer Marke: Übersicht mehrerer Kanäle zugleich (SkyRC
+MC3000, ALC 9000); Marken mit <code>bedeutung = "kanal"</code> dürfen als <code>wert</code> die Kanalnummer tragen.
+<code>zeilen = [{beschriftung, bedeutung, einheiten, hinweis}]</code>: Werte, die beim Blättern wandern, findet der
+Leser über die Beschriftung statt über eine feste Lage. <code>pos</code> ist <code>[x, y, b, h]</code>
+als Anteil 0 bis 1 der sichtbaren Anzeige (paßt zu jedem entzerrten Foto). <code>schrift</code> = 7segment | punktraster
+| text; <code>bedeutung</code> aus dem festen Satz spannung, strom, kapazitaet, energie, leistung, zeit, temperatur, ri,
+programm, kanal, zellenzahl, akkutyp, zyklus, zustand, richtung, zusatz, text. <code>gilt_wenn = { leuchte = "&lt;kennung&gt;",
+an = true }</code> verweist auf eine Leuchte der Frontplatte (ALM-Reihe: welche Größe die eine Zahlenanzeige zeigt, sagt
+nur die Leuchte); gleiche Feldkennungen sind dann mit verschiedenem <code>gilt_wenn</code> erlaubt. Prüfbilder (Fotos
+mit Sollwerten) gehören nicht in die Treiberdatei.</li>
+<li>Vererbung über <code>basiert_auf</code>: <code>[frontplatte]</code> und <code>[anzeige]</code> werden geerbt; eine
+eigene Angabe ersetzt die geerbte als Ganzes. Ändert das Kind die Kanalzahl, entfallen beide ohne eigene Angabe;
+ebenso mit <code>frontplatte_erben = false</code> (Front des Kinds nicht belegt, z. B. MH-C9000PRO).</li>
+<li>Geräteeinstellungen (Klasse „Geräteeinstellung“) in <code>[[funktionen]]</code>: <code>abgleich</code>,
+<code>anzeigekanal_waehlen</code>, <code>einstellungen_anzeigen</code>, <code>lagerspannung_einstellen</code> – gehören
+zum Vokabular, der Lotse verwendet sie nie. Jede Funktion wahlweise mit <code>ab_firmware = "2.08"</code>: nur
+verfügbar, wenn das Gerät eine Firmware ab dieser Fassung tatsächlich gemeldet hat; unbekannt oder nicht eindeutig
+vergleichbar gilt als nicht verfügbar (der Lotse bietet sie dann nicht an).</li>
+<li><code>vertriebsnamen = [{name, hersteller, bestellnr, quelle}]</code> – alle bekannten Namen mit Bestellnummer
+(auch Ableger wie Voltcraft, robbe).</li>
+<li><code>ausfuehrungen = [{name, name_en, bestellnr, anbindung, hinweis, hinweis_en}]</code>; <code>anbindung</code> wie
+das Merkmal (keine | nur_lesen | steuern). Eine Ausführung mit <code>anbindung = "keine"</code> (Bestellnummer Pflicht)
+erscheint zusätzlich als Gerätebeschreibung ohne Protokoll mit dem Schlüssel <code>&lt;treiber&gt;-&lt;bestellnr&gt;</code>
+(z. B. <code>alc7000-422-51</code>, ALC 7000 Expert ohne RS-232): wählbar bei den eigenen Geräten der Handeingabe, nie
+als verbundenes Gerät.</li>
+<li><code>[firmware]</code> zusätzlich <code>bekannt = [{version, datum, neu, neu_en, quelle}]</code> (alle bekannten
+Stände mit Beleg), <code>abgedeckt</code> (Text mit Versionsnummern, „A bis B“ oder „A–B“ als Bereich;
+<code>abgedeckt_en</code> wahlweise) und <code>geprueft = ["…"]</code> (am echten Gerät geprüft). Meldet ein Gerät eine
+Firmware außerhalb von <code>abgedeckt</code>, zeigen Gerätekopf, Webseite und Schnittstelle einen Warnhinweis – das
+Programm sperrt nichts. Wahlweise <code>eignung</code>/<code>eignung_en</code> (Freitext, auch je bekanntem Stand)
+und <code>oem_annahme = true</code> bei OEM-Geräten: Hinweis „vom Hersteller für dieses OEM-Gerät nicht ausdrücklich
+freigegeben – Gleichheit angenommen“, keine Update-Empfehlung.</li>
+<li><code>bezugsquellen = [{titel, titel_en, url, art, geprueft}]</code> – nur Hersteller-/Händler-Adressen, unter
+denen Anwender die Dateien heute finden (https), <code>art</code> = anleitung | software | firmware | treiber |
+datenblatt | sonstiges, <code>geprueft</code> = Datum JJJJ-MM-TT oder <code>false</code> (nicht geprüft). Das Programm
+fragt dafür nie das Netz ab. Wahlweise <code>dateityp</code> = pdf | zip | exe | html. Geprüft wird nach Inhalt
+(Dateianfang bzw. Inhaltstyp), nie nur nach HTTP-Status – manche Server liefern 200 mit ihrer Fehlerseite
+(Entwicklerwerkzeug <code>werkzeuge/bezugsquellen_pruefen.py --netz</code>).</li>
+</ul>
+<p>Anzeige: Fenster „Unterlagen und Artikel“ (Programm) und der Kasten „Unterlagen“ der Webseite zeigen Vertriebsnamen,
+Ausführungen, Firmware (bekannt, abgedeckt, geprüft) und Bezugsquellen. Schnittstelle (nur ergänzt):
+<code>GET /api/v1/unterlagen?treiber=…</code> → <code>geraeteinfo</code>, <code>geraeteinfo_titel</code>;
+<code>GET /api/v1/status</code> und <code>GET /api/v1/geraete</code> → je Gerät <code>firmware_abdeckung</code>
+(<code>{art, gemeldet, abgedeckt, text}</code> oder <code>null</code>).</p>
+<pre>[[vertriebsnamen]]
+name = "Beispiel 4, Fertiggerät ohne Schnittstelle"
+hersteller = "Beispiel"
+bestellnr = "12-34"
+quelle = "Katalog 2001 S. 9"
+
+[[ausfuehrungen]]
+name = "Fertiggerät ohne Schnittstelle"
+bestellnr = "12-34"
+anbindung = "keine"
+
+[[bezugsquellen]]
+titel = "Hersteller: Anleitung"
+url = "https://example.invalid/anleitung.pdf"
+art = "anleitung"
+geprueft = "2026-12-31"
+
+[anzeige]
+felder = [ { kennung = "strom", bedeutung = "strom", schrift = "7segment", stellen = 4, einheiten = ["mA", "A"],
+             pos = [0.05, 0.1, 0.5, 0.3], gilt_wenn = { leuchte = "led_strom", an = true } } ]</pre>
+<p><b>Merkmale seit 0.9.4</b> (für alle Treiber, außerhalb der Prüfsumme): <code>pc_schnittstelle</code> (ja/nein),
+<code>anbindung</code> (Auswahl <code>keine</code>|<code>nur_lesen</code>|<code>steuern</code>; ohne Angabe gilt ein Treiber
+mit Protokoll als <code>steuern</code>, sonst <code>keine</code>), <code>temperaturfuehler</code> (Auswahl
+<code>vorhanden</code>|<code>fehlt</code>, je Kanal möglich; ohne belegten Fühler gilt eine Übertemperatur-Grenze des Geräts
+als nicht wirksam) und <code>verpolschutz_ri</code> (Ri-Meßbuchsen; unbekannt gilt als ungeschützt, Quelle Pflicht). Neu ist
+dafür der Merkmaltyp <code>auswahl</code> (feste Werteliste plus <code>unbekannt</code>).</p>
+<p>Aufbau von <code>[merkmale]</code>: je Merkmal <code>wert</code>, <code>quelle</code>, <code>seite</code>, wahlweise <code>kanaele</code> (Wert je Kanal). Fehlende Merkmale gelten als <code>unbekannt</code>. Ein Kind-Treiber erbt sie und ersetzt je Merkmal den ganzen Eintrag. Unbekannte Merkmale, ungültige Werte und ein sicherheitsrelevantes „ja“ ohne Quelle meldet die Prüfung; sie gelten dann als <code>unbekannt</code>, und der Treiber bleibt nutzbar. <code>verpolschutz</code>: <code>unbekannt</code> wirkt wie <code>nein</code>. Belegt ohne Schutz sind ALC 7000 Expert und SkyRC MC3000. Die ELV-Geräte ALC 3000/5000/8000/8500 bleiben „unbekannt“, weil ihr „Verpolungsschutz“ nur aus einer Sicherung besteht. <code>gemeinsame_endstufe</code> wird aus der Gerätebeschreibung abgeleitet (nur Anzeige).</p>
+<p><b>Erweiterungen aus den Geräteaufnahmen</b> (0.9.4):</p>
+<ul>
+<li><code>nur_am_geraet = true</code> je Funktion: Die Funktion geht nur am Gerät. Der Lotse bietet dafür ausschließlich
+die Handeingabe an – auch bei einem steuerbaren Gerät – und benutzt sie nie über die Schnittstelle (z. B. die Ri-Messung
+der ALC-8500-Familie und des ALC 5000, „Maintain“ des ALC 8500-2, „Batt IR“ des MC3000: kein Befehl löst sie aus, lesbar
+ist nur der Ri-Wert vom Programmstart). Das Feld schränkt nur ein, es gibt nie etwas frei.</li>
+<li>Weitere Funktionsschlüssel: <code>aktivator</code> (Bleiakku-Aktivator), <code>tiefentladene_wecken</code>
+(tiefentladene Akkus anheben), <code>schonladung</code>; Anzeigenamen im Textkatalog <code>[c_fn094]</code>. Neue
+Parameterarten <code>anzahl</code> (z. B. Zyklen) und <code>prozent</code>; die Art <code>auswahl</code> verlangt jetzt
+eine Werteliste.</li>
+<li><code>kanaele.anzahl</code> bis 32 (vorher 8).</li>
+<li>Grenzen je Schacht und Bauform: Ein <code>grenzen</code>-Eintrag mit <code>bauform</code> (neutraler Schlüssel,
+z. B. <code>9v_block</code>, <code>aa</code>, <code>aaa</code>, <code>c</code>, <code>d</code>, <code>sub_c</code>,
+<code>18650</code>) gilt nur für Akkus dieser Bauform in diesem Schacht. Nennt ein Gerät eine Bauform, paßt sie nur in die
+Schächte, die sie nennen; ein Schacht nur mit Bauform-Einträgen nimmt nur diese Bauform. Lotse und Handeingabe beachten
+das; ist die Bauform des Akkus unbekannt, gilt im gewählten Schacht der kleinere Wert.
+<code>{ kanal = 3, bauform = "9v_block", i_laden = 0.02, i_entladen = 0.06 }</code></li>
+<li>Grenzen je Chemie: Ein <code>grenzen</code>-Eintrag mit <code>chemie</code> (App-Akkutyp-Schlüssel wie
+<code>nimh</code>, <code>liion</code>, als Text oder Liste) gilt nur für Akkus dieser Chemie in diesem Schacht und ersetzt
+dort die allgemeine Grenze; ein Schacht wird dadurch nie ausgeschlossen. <code>chemie</code> und <code>bauform</code>
+stehen nie im selben Eintrag. Lotse und Handeingabe beachten das; ist die Chemie des Akkus unbekannt (oder paßt nur
+teilweise, z. B. „NiCd/NiMH“ gegen nur <code>nimh</code>), gilt der kleinere Wert.
+<code>{ kanal = 1, chemie = ["nicd", "nimh"], i_laden = 2.0, i_entladen = 0.7 }</code></li>
+<li>Ohne Protokoll darf <code>i_laden</code> bzw. <code>i_entladen</code> 0 sein (= das Gerät kann es nicht, z. B. ein
+reines Entlade-Meßgerät), und ein reines Meßgerät braucht keine <code>[[programme]]</code>, wenn
+<code>[[funktionen]]</code> da sind (RIM 1000).</li>
+<li><code>[[funktionen]]</code> und <code>[frontplatte]</code> zählen wie <code>[merkmale]</code> nicht zur
+Treiber-Prüfsumme: Sie enthalten keine Befehle.</li>
+</ul>
+
 <h2 id="ablage">15. Ablage, Dateiendung und Ladereihenfolge</h2>
 
 <h3 id="endung">15.1 Dateiendung</h3>
 <p>Ladetreiber haben die Endung <code>.ladetreiber</code>, Akkuvorlagen die Endung <code>.akkuvorlage</code>;
 der Inhalt ist in beiden Fällen TOML-Text. Ältere Dateien mit der Endung <code>.toml</code> werden weiter gelesen.
-Eine Datei öffnen Sie per <b>Doppelklick im Finder</b> oder durch <b>Hineinziehen ins Programmfenster</b>: Es erscheint eine
+Geöffnet wird eine Datei per <b>Doppelklick im Finder</b> oder durch <b>Hineinziehen ins Programmfenster</b>: Es erscheint eine
 Vorschau mit Prüfergebnis (Name, Schlüssel, Hersteller, Kanäle, Protokoll, Quelle, ggf. „Basiert auf“ und ob ein
 vorhandener Treiber ersetzt wird). <span class="knopf">Übernehmen</span> kopiert die Datei als <code>.ladetreiber</code> in
 den eigenen Ordner; eine fehlerhafte Datei läßt sich nicht übernehmen.</p>
@@ -1546,19 +1844,20 @@ Liste <code>[[akkutypen]]</code> angeben. Dasselbe gilt für Listen innerhalb vo
 <code>kanaele.strom_min</code>, <code>faehigkeiten</code> oder eine Feldliste <code>felder = [...]</code> werden immer als
 Ganzes ersetzt – also alle Kanäle bzw. alle Felder angeben.</li>
 <li> <b>Ausnahme</b> mit <code>akkutypen_ergaenzen = true</code> in der erbenden Datei: Die Akkutypen der Basis bleiben, ein Eintrag mit gleichem <code>code</code> ersetzt den der Basis, neue werden angehängt (Beispiel: <code>alm7010</code> ergänzt Li-Ion und Blei zur Basis <code>alm-basis</code>).</li>
+<li> <b>Ausnahme</b> (seit 0.9.4) mit <code>programme_ergaenzen = true</code> in der erbenden Datei: Die Programme der Basis bleiben samt Reihenfolge; ein Eintrag <code>[[programme]]</code> mit gleichem <code>app</code> ändert nur die angegebenen Felder. Nennt er ein Anzeigefeld (<code>geraetename</code>, <code>beschreibung</code>, <code>beschreibung_en</code>, <code>endwert</code>, <code>quelle</code>), gelten von der Basis keine Anzeigefelder mehr – Quelle und Endwert werden nie aus zwei Anleitungen gemischt. Neue <code>app</code> werden angehängt. Werden nur Anzeigefelder geändert, bleibt die Prüfsumme gleich (Beispiel: <code>alm7004</code> mit den Bezeichnungen seiner eigenen Anleitung).</li>
 <li> <code>nur_vorlage = true</code> kennzeichnet eine reine Basisdatei (z. B. <code>alm-basis</code>): Sie erscheint nicht in der Geräteauswahl. Diese Angabe wird nicht vererbt.</li>
 <li>Die Basis kann eine eingebaute, eine heruntergeladene oder eine eigene Datei sein; auch mehrstufig (A erbt von B, B von C).</li>
 <li>Pflicht in der erbenden Datei sind nur <code>format</code>, <code>schluessel</code> und <code>basiert_auf</code>; geprüft wird
 das <b>zusammengeführte</b> Ergebnis, Fehlermeldungen nennen die erbende Datei.</li>
-<li>Auch <code>getestet</code> und <code>status</code> werden geerbt, wenn sie fehlen – geben Sie sie in einer Abwandlung
-deshalb immer ausdrücklich an.</li>
+<li>Auch <code>getestet</code> und <code>status</code> werden geerbt, wenn sie fehlen – in einer Abwandlung
+deshalb immer ausdrücklich angeben.</li>
 <li><b>Angezeigter Name (seit 0.9.3):</b> Ein abgeleiteter Treiber zeigt nach dem Verbinden seinen eigenen Namen (ohne
 Klammerzusatz), wenn der Kennbuchstabe des Geräts zu ihm paßt – z. B. „Voltcraft ALC 8500 Expert“ statt „ALC 8500-2 Expert“.
 Meldet sich ein anderes Gerät, erscheint dessen Name mit dem Hinweis, das passende Modell zu wählen.</li>
 <li>Fehler: „basiert_auf „x“: keine Treiberdatei mit diesem Schlüssel gefunden“, „basiert_auf „x“: Kreis in der Vererbung (…)“.</li>
 <li>Ändert sich die Basis (z. B. durch ein Programm-Update), gilt die Änderung für die erbende Datei automatisch mit. Eine Freigabe eines ungeprüften Treibers muß dann neu bestätigt werden (Kapitel „Status geprüft/ungeprüft“).</li>
 </ul>
-<div class="tip">Beim <a href="#export">Exportieren</a> können Sie wählen: <i>basiert_auf erhalten</i> (kleine Datei, der Empfänger
+<div class="tip">Beim <a href="#export">Exportieren</a> gibt es die Wahl: <i>basiert_auf erhalten</i> (kleine Datei, der Empfänger
 braucht den Basistreiber) oder <i>basiert_auf auflösen</i> (eigenständige, vollständige Datei).</div>
 
 <h2 id="felder">18. Alle Felder (Referenz)</h2>
@@ -1577,6 +1876,7 @@ geprüft (fehlt es, kommt es erst beim Verbinden zu einem Fehler); leer = freiwi
 <tr><td><code>[[pruefpunkte]]</code></td><td></td><td> offene Widersprüche als Fragen für den Treibertest: <code>id</code> und <code>frage</code> (Pflicht), <code>quellen</code>, <code>app</code> (Wert, den die App bis zur Klärung nimmt), <code>lesen</code> (Kennung eines Leseschritts, z. B. <code>param.j</code>, <code>K2.mess</code>, <code>uhr</code>). Wird wie alle Tabellenlisten vererbt bzw. ersetzt. Fehler: „pruefpunkte[n]: id und frage sind Pflicht“, „pruefpunkte: id „x“ doppelt“</td></tr>
 <tr><td><code>zusatzbefehle_gegenprueft</code></td><td></td><td> Tabelle Fähigkeit → Gegenprüfung der Zusatzbefehle, z. B. <code>{ echtzeituhr = "quellen-2" }</code>. Steht dort nicht <code>quellen-2</code> oder <code>quellen-3</code>, schreibt die App diesen Befehl (Uhr stellen, Transponder anlernen, aktiven Akku setzen) erst nach einer eigenen Freigabe je Gerät. Fehler: „zusatzbefehle_gegenprueft: Fähigkeit „x“ unbekannt“, „… = „x“ unbekannt“</td></tr>
 <tr><td><code>akkutypen_ergaenzen</code></td><td></td><td> <code>true</code>: <code>[[akkutypen]]</code> ergänzt die Liste der Basis statt sie zu ersetzen (<a href="#vererbung-regeln">Regeln</a>)</td></tr>
+<tr><td><code>programme_ergaenzen</code></td><td></td><td> (seit 0.9.4) <code>true</code>: <code>[[programme]]</code> ändert die Einträge der Basis mit gleichem <code>app</code> statt die Liste zu ersetzen (<a href="#vererbung-regeln">Regeln</a>)</td></tr>
 <tr><td><code>basiert_auf</code></td><td></td><td>Schlüssel des Treibers, von dem diese Datei erbt (<a href="#vererbung">Kapitel 17</a>)</td></tr>
 <tr><td><code>reihenfolge</code></td><td></td><td>Platz in der Modellauswahl (Zahl, Vorgabe 100)</td></tr>
 <tr><td><code>hersteller</code></td><td></td><td>Text</td></tr>
@@ -1614,9 +1914,9 @@ geprüft (fehlt es, kommt es erst beim Verbinden zu einem Fehler); leer = freiwi
 <h3 id="f-kanaele">18.4 <code>[kanaele]</code></h3>
 <table class="t">
 <tr><th style="width:18%">Schlüssel</th><th style="width:9%">Pflicht</th><th>Bedeutung</th></tr>
-<tr><td><code>anzahl</code></td><td>P</td><td>Kanalzahl 1 bis 8</td></tr>
+<tr><td><code>anzahl</code></td><td>P</td><td>Kanalzahl 1 bis 32 (bis 0.9.3: 8)</td></tr>
 <tr><td><code>im_rahmen</code></td><td></td><td>(elv-stx) <code>"nummer-1"</code> (Vorgabe): Kanalbyte im Rahmen = aufgedruckte Nummer − 1; <code>"null"</code>: immer 0 (ALC 3000 PC); <code>"nummer"</code>: Kanalbyte = aufgedruckte Nummer (ALC 8000); (elv-alm) <code>"vorwahl"</code>: Kanal wird vorher mit <code>K n</code> gewählt</td></tr>
-<tr><td><code>grenzen</code></td><td>P je Eintrag</td><td>Liste <code>{ kanal, i_laden, i_entladen, w_laden, w_entladen }</code>. <code>kanal</code> muß es geben (1 … anzahl); <code>i_laden</code> und <code>i_entladen</code> (A) müssen positive Zahlen sein; <code>w_laden</code>/<code>w_entladen</code> (W) sind freiwillig. Erlaubter Strom = min(i, w ÷ Nennspannung). Zusätzlich wahlweise <code>i_stufen = [[bis V, höchstens A], …]</code> (nach Spannung aufsteigend): Stromstufen nach Nennspannung, es gilt der kleinste Wert (ALC 7000: bis 7,2 V 3,5 A, bis 12 V 2,4 A, darüber 1,2 A). <b>Nie über Datenblatt bzw. Gerät</b> (<a href="#sicherheit">Kapitel 23</a>)</td></tr>
+<tr><td><code>grenzen</code></td><td>P je Eintrag</td><td>Liste <code>{ kanal, i_laden, i_entladen, w_laden, w_entladen }</code>. <code>kanal</code> muß es geben (1 … anzahl); <code>i_laden</code> und <code>i_entladen</code> (A) müssen positive Zahlen sein (ohne Protokoll auch 0 = kann das nicht); wahlweise <code>bauform</code> (Grenze nur für diese Bauform) oder <code>chemie</code> (Grenze nur für diese Chemie, beides <a href="#ohne-protokoll">14.3</a>); <code>w_laden</code>/<code>w_entladen</code> (W) sind freiwillig. Erlaubter Strom = min(i, w ÷ Nennspannung). Zusätzlich wahlweise <code>i_stufen = [[bis V, höchstens A], …]</code> (nach Spannung aufsteigend): Stromstufen nach Nennspannung, es gilt der kleinste Wert (ALC 7000: bis 7,2 V 3,5 A, bis 12 V 2,4 A, darüber 1,2 A). <b>Nie über Datenblatt bzw. Gerät</b> (<a href="#sicherheit">Kapitel 23</a>)</td></tr>
 <tr><td><code>geteilt</code></td><td></td><td>Liste <code>{ kanal, mit, strom }</code>: Kanal teilt sich mit Kanal <code>mit</code> insgesamt <code>strom</code> A (ALC 7000/8500: Kanal 3 und 4 zusammen 1 A)</td></tr>
 <tr><td><code>leistung_gemeinsam</code></td><td></td><td> Liste <code>{ kanaele = [a, b, …], va = … }</code>: diese Kanäle teilen sich beim Laden zusammen <code>va</code> VA (ALC 8500/8500-2: <code>[1, 2]</code> 40 VA, <code>[3, 4]</code> 15 VA). Jeder Kanal allein darf seine volle Grenze nutzen; lädt der Nachbar, rechnet die Laufzeitschätzung mit dem Rest. Mindestens zwei Kanäle, die es gibt; <code>va</code> &gt; 0</td></tr>
 <tr><td><code>endstufen_paare</code></td><td></td><td>Liste von Paaren <code>[a, b]</code>: Kanäle mit gemeinsamer Leistungsendstufe, die nacheinander bedient werden (ALC 7000: <code>[ [1, 2] ]</code>)</td></tr>
@@ -1684,10 +1984,19 @@ es gibt noch keine Vorlagen und keine Plausibilitätsprüfung der Spannungen</td
 <tr><th style="width:18%">Schlüssel</th><th style="width:7%">Pflicht</th><th>Bedeutung</th></tr>
 <tr><td><code>code</code></td><td>P</td><td>Programmnummer im Gerät (elv-stx: im <code>p</code>/<code>P</code>-Rahmen)</td></tr>
 <tr><td><code>app</code></td><td>P</td><td>Programm des Programms (Liste <code>PROGRAMM_APP</code>): <code>laden</code>, <code>entladen</code>, <code>entladen_laden</code>, <code>test</code>, <code>zyklisch</code>, <code>auffrischen</code>, <code>wartung</code>, <code>formieren</code>, <code>lagern</code> (Storage, Li-Typen des MC3000)</td></tr>
-<tr><td><code>name</code></td><td></td><td>Anzeigename</td></tr>
+<tr><td><code>name</code></td><td></td><td>Name im Treiber (Meldungen; Rückfall, wenn <code>geraetename</code> fehlt)</td></tr>
 <tr><td><code>start</code></td><td></td><td>(elv-stx, nur mit <code>startcodes</code>) Code im Startbefehl <code>A</code></td></tr>
+<tr><td><code>geraetename</code></td><td></td><td>(seit 0.9.4) Bezeichnung am Gerät bzw. in seiner Anleitung, z. B. <code>"Refresh"</code>; das Programm zeigt „Kapazität messen (am Gerät: Refresh)“</td></tr>
+<tr><td><code>beschreibung</code>, <code>beschreibung_en</code></td><td></td><td>(seit 0.9.4) ein, zwei Sätze, was <i>dieses</i> Gerät in dem Programm tut (Deutsch, Englisch; fehlt Englisch, gilt Deutsch)</td></tr>
+<tr><td><code>endwert</code></td><td></td><td>(seit 0.9.4) was der am Ende angezeigte Kapazitätswert bedeutet: <code>geladen</code> (eingeladene Menge), <code>entladen</code> (entnommene Menge – nur aus vollem Akku eine Kapazität) oder <code>keiner</code>. Nur mit Beleg eintragen, sonst weglassen</td></tr>
+<tr><td><code>quelle</code></td><td></td><td>(seit 0.9.4) Fundstelle für <code>geraetename</code> und <code>endwert</code> (Anleitung, Kapitel)</td></tr>
 </table>
-<p>Die Reihenfolge der Einträge ist die Reihenfolge in der Programmauswahl.</p>
+<p>Die Reihenfolge der Einträge ist die Reihenfolge in der Programmauswahl. Der Name, den das Programm zeigt, kommt nicht
+aus dem Treiber, sondern ist herstellerneutral und für alle Geräte gleich (<code>app</code> → Laden, Entladen, Entladen und
+laden, Kapazität messen, Auffrischen, Zyklen, Wartung, Formieren, Einlagern); der Treiber liefert nur die Bezeichnung am
+Gerät und die Beschreibung dazu. Die Felder <code>geraetename</code>, <code>beschreibung</code>, <code>beschreibung_en</code>,
+<code>endwert</code> und <code>quelle</code> sind reine Anzeige und zählen nicht zur Treiber-Prüfsumme – Freigaben bleiben
+gültig. Ein ungültiger <code>endwert</code> sperrt den Treiber nicht, er wird nur gemeldet.</p>
 
 <h3 id="f-faehig">18.8 <code>faehigkeiten</code></h3>
 <p>Bekannte Fähigkeiten (Liste <code>FAEHIGKEITEN</code>); eine unbekannte führt zu „Fähigkeit … unbekannt“:</p>
@@ -1739,6 +2048,7 @@ Befehlsbuchstaben. Zahlen sind big-endian. Das Programm erwartet diese Satz- und
 <tr><td><code>werte</code></td><td>–</td><td>(<code>art = "auswahl"</code>) Namen der Rohwerte als Tabelle, z. B. <code>werte = { "0" = "aus", "1" = "an" }</code> (Schlüssel als Text). Achtung: bei <code>bits</code> ist <code>werte</code> dagegen eine Liste (siehe oben)</td></tr>
 <tr><td><code>hinweis</code></td><td><code>""</code></td><td>Erläuterung (Tooltip bzw. graue Zeile)</td></tr>
 <tr><td><code>schreibbar</code></td><td><code>true</code></td><td><code>false</code>: Feld wird im Dialog nicht angezeigt und unverändert zurückgeschrieben (z. B. unbekannte Bytes)</td></tr>
+<tr><td><code>schreibbar_wenn_roh</code></td><td>–</td><td>(0.9.4, nur Zahlen) <code>[von, bis]</code> in Rohwerten, z. B. <code>[100, 122]</code>: Das Feld ist nur änderbar, wenn der <b>vom Gerät gelesene</b> Rohwert darin liegt; sonst gesperrt mit Hinweis und unverändert zurückgeschrieben. Sicherheitssperre für Werte mit unsicherem <code>teiler</code> (LowBat-Grenze ALC 3000/5000). <code>min</code>/<code>max</code> müssen innerhalb liegen. Zählt zur Treiber-Prüfsumme</td></tr>
 <tr><td><code>experte</code></td><td><code>false</code></td><td>Expertenwert („nicht ändern“), im Dialog grau beschriftet</td></tr>
 </table>
 
@@ -1753,7 +2063,7 @@ Befehlsbuchstaben. Zahlen sind big-endian. Das Programm erwartet diese Satz- und
 <tr><td><code>nur_fw2</code></td><td></td><td>Gruppe nur ab Firmware 2.00</td></tr>
 <tr><td><code>ab_firmware</code></td><td></td><td>Gruppe nur ab dieser Fassung, z. B. <code>"2.08"</code> (sonst nicht angezeigt, nicht gesichert)</td></tr>
 <tr><td><code>nur_lesen</code></td><td></td><td><code>true</code>: Schreiben gesperrt (Felder ausgegraut; die Gerätesicherung stellt die Gruppe nicht wieder her) – z. B. <code>z</code>, bis am Gerät geprüft</td></tr>
-<tr><td><code>freischaltung</code></td><td></td><td>(nur mit <code>nur_lesen</code>) Name einer Freischaltung, z. B. <code>"lagerspannung"</code>. Das Programm bietet dann im Gerät-Menü „… prüfen und freischalten“ an: Sie ändern einen Wert am Gerät, das Programm erkennt, welches Feld sich bewegt hat, und schaltet nur bestätigte Felder für dieses Gerät (Seriennummer) zum Schreiben frei – mit Grenzprüfung, Vorschau und Sicherung vorher. Gespeichert in <code>&lt;Datenordner&gt;/Freischaltungen.json</code></td></tr>
+<tr><td><code>freischaltung</code></td><td></td><td>(nur mit <code>nur_lesen</code>) Name einer Freischaltung, z. B. <code>"lagerspannung"</code>. Das Programm bietet dann im Gerät-Menü „… prüfen und freischalten“ an: Du änderst einen Wert am Gerät, das Programm erkennt, welches Feld sich bewegt hat, und schaltet nur bestätigte Felder für dieses Gerät (Seriennummer) zum Schreiben frei – mit Grenzprüfung, Vorschau und Sicherung vorher. Gespeichert in <code>&lt;Datenordner&gt;/Freischaltungen.json</code></td></tr>
 <tr><td><code>nur_kennung</code></td><td></td><td>Liste von Kennbuchstaben: Gruppe nur bei diesen Varianten</td></tr>
 <tr><td><code>felder</code></td><td></td><td>Feldliste wie bei den Sätzen (<a href="#f-saetze">18.9</a>); die Summe der <code>bytes</code> muß der Satzlänge des Geräts entsprechen</td></tr>
 </table>
@@ -1800,7 +2110,8 @@ nach der <a href="#status">Freigabe</a>. Die ALM melden keine Seriennummer, die 
 <tr><td><code>[schnittstelle] paritaet</code>, <code>dtr</code></td><td><code>"O"</code> (ungerade) und <code>false</code>; die Familie übernimmt beides aus der Datei</td></tr>
 <tr><td><code>[strom] modi</code></td><td>Pflicht: erlaubte Stromvorgaben aus <code>C/20</code>, <code>C/10</code>, <code>C/5</code>, <code>C/1</code>, <code>super</code>, <code>manuell</code>. Paßt der Strom genau zu C/n, sendet das Programm <code>IC&lt;n&gt;</code>, sonst <code>IM&lt;mA&gt;</code>. „super“ wählt es nie von sich aus</td></tr>
 <tr><td><code>[strom] getrennt</code></td><td><code>true</code>: Lade- und Entladestrom getrennt (<code>IL</code>/<code>IE</code>, ALM 9010); sonst ein gemeinsamer Wert (beim reinen Entladen der Entladestrom)</td></tr>
-<tr><td><code>[strom] manuell_max</code> bzw. <code>manuell_max_laden</code>/<code>_entladen</code></td><td>Höchstwert des manuellen Stroms in A</td></tr>
+<tr><td><code>[strom] manuell_max</code> bzw. <code>manuell_max_laden</code>/<code>manuell_max_entladen</code></td><td>Höchstwert des manuellen Stroms in A (getrennt für Laden und Entladen beim ALM 9010 M: 5 A bzw. 20 A); die Startprüfung meldet höhere Ströme</td></tr>
+<tr><td><code>[kanaele] entladeleistung_max_w</code></td><td>wahlweise: höchste Entladeleistung in W (ALM 9010 M: 150). Die Startprüfung warnt, wenn Akkuspannung × Entladestrom darüber liegt, und nennt den größten passenden Strom</td></tr>
 <tr><td><code>akkutypen.code</code>, <code>programme.code</code></td><td>ASCII-Wert des Befehlsbuchstabens (78 = „N“, 76 = „L“); <code>zeichen</code> nennt den Buchstaben und wird geprüft</td></tr>
 <tr><td><code>akkutypen.u_nenn</code>, <code>stufe_v</code></td><td>Pflicht: Nennspannung je Zelle (mV) und Stufe des P-Befehls (1,2 V; Blei 2,0 V). Gesendet wird <code>P &lt;Kapazität in 10 mAh&gt;,&lt;Zellen × u_nenn ÷ stufe_v&gt;</code></td></tr>
 </table>
@@ -1831,20 +2142,72 @@ die App nie von selbst.</p>
 <tr><td><code>akkutypen[].zellen_max</code></td><td>muß 1 sein; Code 0–8 (9 = Na-Ion ist nicht freigegeben)</td></tr>
 <tr><td><code>[ble]</code></td><td><code>dienst</code>, <code>merkmal</code>, <code>programm_pause_ms</code> (50), <code>stopp_vor_programm_ms</code> (500), <code>selbststart_nach_programm</code> (immer <code>false</code>), <code>system_ab_fw</code> („1.14“)</td></tr>
 <tr><td><code>erkennung.ble_namen</code></td><td>Werbenamen für „<code>ble:auto</code>“</td></tr>
+<tr><td><code>erkennung.produkttext</code></td><td>erwarteter USB-HID-Produkttext (<code>"STM32 Custm HID"</code>); weicht er ab, erscheint nur ein Hinweis, gesperrt wird nichts</td></tr>
 <tr><td><code>kanaele.entladeleistung_gemeinsam_w</code></td><td>Entladeleistung aller Schächte zusammen (15 W)</td></tr>
 <tr><td><code>kanaele.trickle_max_ma</code>, <code>temp_abschaltung_vorgabe</code></td><td>Erhaltungsladung höchstens 50 mA; Abschalttemperatur-Vorgabe 45 °C</td></tr>
+<tr><td><code>kanaele.temp_abschaltung</code></td><td><code>[min, max]</code> in °C: erlaubter Bereich der Abschalttemperatur (CUT TEMP, 20 bis 70). Liegt <code>temp_abschaltung_vorgabe</code> außerhalb, schreibt das Programm kein Programm; gesendet wird in der Temperatureinheit des Geräts (°F abgerundet)</td></tr>
+<tr><td><code>kanaele.spannung_min</code></td><td>nur Daten: kleinste Akkuspannung je Schacht in V laut Handbuch (darunter meldet das Gerät „Check Voltage“); das Programm wertet sie nicht aus</td></tr>
 <tr><td><code>[zustaende]</code></td><td>Zustandscode → Text; „<code>fehler:…</code>“ wird als Fehler angezeigt (138 = Kurzschluß/Überlast, 140 = unbekannter Fehler)</td></tr>
+<tr><td><code>[zyklusarten]</code></td><td>nur Daten: Code der Zyklusart → Text (<code>"0" = "C&gt;D"</code>, <code>"1" = "C&gt;D&gt;C"</code>, <code>"2" = "D&gt;C"</code>, <code>"3" = "D&gt;C&gt;D"</code>) als Beleg; welche Zyklusart gesendet wird, legt das Programm fest</td></tr>
+<tr><td><code>schnittstelle.report_bytes</code>, <code>schnittstelle.abstand_ms</code>, <code>ble.abstand_ms</code></td><td>nur Daten: Rahmenlänge über USB (64 Byte) und belegte Mindestabstände zwischen zwei Anfragen (USB 160 ms, Bluetooth 250 ms); Rahmenlänge und Abfragetakt stehen fest im Programm (<code>abfrage_min_s</code> wirkt)</td></tr>
 </table>
 <p>Linux/Raspberry Pi brauchen für USB eine udev-Regel, z. B. <code>/etc/udev/rules.d/70-skyrc-mc3000.rules</code>:<br>
 <code>SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0000", ATTRS{idProduct}=="0001", MODE="0660", TAG+="uaccess"</code>.</p>
 
+<h3 id="f-firmware">18.15 <code>[firmware]</code> – Firmware-Hinweis (wahlweise)</h3>
+<p>Seit 0.9.2, für alle Treiber; der Abschnitt zählt nicht zur Treiber-Prüfsumme und ändert nichts an dem, was an das
+Gerät geht. Meldet ein Gerät eine ältere Firmware als <code>neueste</code>, zeigen Gerätekopf, Webseite, App und
+Geräteinfo einen Hinweis. Das Programm spielt nie selbst eine Firmware ein und fragt dafür nie das Netz ab. Jeden Text
+gibt es wahlweise mit <code>_en</code> für die englische Oberfläche (fehlt er, gilt der deutsche). Aus diesen Angaben
+entsteht auch die Übersicht in <a href="#firmware-staende">37.12</a>. Die Felder seit 0.9.4 (<code>bekannt</code>,
+<code>abgedeckt</code>, <code>geprueft</code>, <code>eignung</code>, <code>oem_annahme</code>) stehen in
+<a href="#ohne-protokoll">14.3</a>.</p>
+<table class="t">
+<tr><th style="width:26%">Schlüssel</th><th style="width:14%">Typ</th><th>Bedeutung</th></tr>
+<tr><td><code>neueste</code></td><td>Text</td><td>neueste bekannte Fassung, z. B. <code>"2.08"</code>; <code>""</code> = unbekannt (dann kein Hinweis auf eine ältere Firmware)</td></tr>
+<tr><td><code>update_moeglich</code></td><td>wahr/falsch, Vorgabe <code>true</code></td><td><code>false</code>: kein Update möglich (z. B. ab Werk programmierte Prozessoren) – der Hinweis nennt dann keine Bezugsquelle, kein Werkzeug und keine Anleitung, sondern „kein Firmware-Update möglich“ mit <code>grund</code></td></tr>
+<tr><td><code>grund</code>, <code>grund_en</code></td><td>Text</td><td>warum kein Update möglich ist</td></tr>
+<tr><td><code>empfehlung</code>, <code>empfehlung_en</code></td><td>Text</td><td>nur belegte Aussage zur neuesten Fassung, sonst weglassen</td></tr>
+<tr><td><code>treiber_geprueft</code></td><td>Liste von Fassungen</td><td>Fassungen, mit denen der Treiber am echten Gerät geprüft ist (zusammen mit <code>geprueft</code>); ergibt die Zeile „Treiber“ des Hinweises</td></tr>
+<tr><td><code>treiber_unterlagen</code></td><td>Liste von Fassungen</td><td>Fassungen, zu denen der Treiber nach Unterlagen geschrieben, aber nicht am Gerät geprüft ist</td></tr>
+<tr><td><code>warnungen</code>, <code>warnungen_en</code></td><td>Liste von Texten</td><td>Warnhinweise des Herstellers zum Update (Update-Modus, Dauer, Fallstricke)</td></tr>
+<tr><td><code>rat</code>, <code>rat_en</code></td><td>Text</td><td>eigener Rat, deutlich als solcher gekennzeichnet („Eigener Rat (keine Herstellerangabe): …“)</td></tr>
+<tr><td><code>[firmware.bezug]</code>, <code>[firmware.werkzeug]</code>, <code>[firmware.anleitung]</code></td><td>Tabelle</td><td>Firmware-Datei, Update-Werkzeug und Anleitung, je mit <code>name</code>/<code>name_en</code>, <code>url</code> (Adresse des Herstellers) und <code>archiv</code> (Archivkopie), beide mit <code>https://</code>; <code>quelle_art</code> = <code>archiv</code> | <code>hersteller</code> | <code>haendler</code> | <code>keine</code> (Vorgabe: <code>archiv</code>, wenn eine Archivkopie da ist, sonst <code>hersteller</code>; <code>keine</code> = nur in einer privaten Sammlung: kein Link, Hinweis „öffentlich nicht mehr erhältlich“); <code>erreichbar</code> (Vorgabe <code>true</code>; <code>false</code> ergibt den Hinweis „nicht mehr erhältlich“); <code>geprueft</code> (Datum der Link-Prüfung). Angezeigt wird zuerst die Archivkopie</td></tr>
+<tr><td><code>[[firmware.fassungen]]</code></td><td>Tabellenliste</td><td>je Stand <code>fassung</code> (Pflicht), <code>auch</code> (weitere Schreibweisen, die ein Gerät melden kann, z. B. <code>["1.5"]</code> für <code>"1.05"</code>), <code>datum</code>, <code>quelle</code>, <code>aenderungen</code>/<code>aenderungen_en</code> (fehlt es: „Änderungen unbekannt“)</td></tr>
+<tr><td><code>[[firmware.varianten]]</code></td><td>Tabellenliste</td><td><code>kennbuchstaben = ["i"]</code> und alle Felder, die für diese Ausführung abweichen (z. B. <code>neueste = ""</code>, <code>fassungen = []</code>, <code>empfehlung</code>); gilt, wenn das Gerät diesen Kennbuchstaben meldet</td></tr>
+</table>
+<p>Fehlermeldungen: „firmware muß eine Tabelle sein ([firmware])“, „firmware.fassungen[n]: „fassung“ ist Pflicht“,
+„firmware.bezug muß eine Tabelle sein“, „firmware.bezug.url muß mit https:// beginnen“, „firmware.bezug.quelle_art muß
+archiv, hersteller, haendler oder keine sein“ (ebenso für <code>werkzeug</code> und <code>anleitung</code>).</p>
+<pre>[firmware]
+neueste = "1.05"
+update_moeglich = true
+treiber_geprueft = []
+treiber_unterlagen = []
+warnungen = ["Update-Modus: beide Pfeiltasten beim Einschalten gedrückt halten."]
+rat = "Eigener Rat (keine Herstellerangabe): vorher alle Ladevorgänge beenden."
+
+[firmware.bezug]
+name = "Hersteller: Firmware 1.05"
+url = "https://example.invalid/firmware.zip"
+archiv = "https://web.archive.org/web/2026/https://example.invalid/firmware.zip"
+quelle_art = "archiv"
+erreichbar = true
+geprueft = "2026-12-26"
+
+[[firmware.fassungen]]
+fassung = "1.05"
+auch = ["1.5"]
+quelle = "Versionshistorie des Herstellers"
+aenderungen = "Entladestrom für Blei bis 1 C"</pre>
+
 <h2 id="fehlermeldungen">19. Prüfung und Fehlermeldungen</h2>
-<p>Beim Laden prüft das Programm jede Datei. Eine fehlerhafte Datei wird <b>nicht</b> geladen (beachten Sie den
+<p>Beim Laden prüft das Programm jede Datei. Eine fehlerhafte Datei wird <b>nicht</b> geladen (siehe den
 <a href="#reihenfolge">Hinweis zur Ladereihenfolge</a>); die Fehler stehen unter Einstellungen →
 <span class="knopf">Treiberdateien …</span> und in der Vorschau beim Öffnen, in der Form</p>
 <pre><code>Treiberdatei „mein-alc5000.ladetreiber“:
 – Protokoll „xyz“ unbekannt (bekannt: alc7000, elv-stx) – dafür ist ein App-Update nötig
-– kanaele.anzahl muß 1 bis 8 sein</code></pre>
+– kanaele.anzahl muß 1 bis 32 sein</code></pre>
 <table class="t">
 <tr><th style="width:50%">Meldung</th><th>Ursache</th></tr>
 <tr><td class="lang"><code>Schreibfehler in der Datei: …</code></td><td>TOML-Syntax, z. B. Inline-Tabelle über mehrere Zeilen, fehlendes Anführungszeichen, Komma statt Punkt</td></tr>
@@ -1853,7 +2216,7 @@ die App nie von selbst.</p>
 <tr><td class="lang"><code>Formatversion &lt;n&gt; ist neuer als diese App (1) …</code></td><td>Datei für eine neuere Programmfassung</td></tr>
 <tr><td class="lang"><code>Pflichtangabe „schluessel“ / „name“ / „protokoll“ fehlt</code></td><td>fehlt, ist leer oder kein Text</td></tr>
 <tr><td class="lang"><code>Protokoll „&lt;p&gt;“ unbekannt … – dafür ist ein App-Update nötig</code></td><td>neue Protokollfamilie</td></tr>
-<tr><td class="lang"><code>kanaele.anzahl muß 1 bis 8 sein</code> / <code>… ist keine Zahl</code></td><td></td></tr>
+<tr><td class="lang"><code>kanaele.anzahl muß 1 bis 32 sein</code> / <code>… ist keine Zahl</code></td><td></td></tr>
 <tr><td class="lang"><code>kanaele.grenzen: Kanal &lt;k&gt; gibt es nicht</code></td><td>Kanalnummer außerhalb 1 … anzahl</td></tr>
 <tr><td class="lang"><code>kanaele.grenzen Kanal &lt;k&gt;: „i_laden“ fehlt oder ist nicht positiv</code> (ebenso <code>i_entladen</code>)</td><td></td></tr>
 <tr><td class="lang"><code>Akkutyp „&lt;name&gt;“: app = „&lt;x&gt;“ unbekannt (bekannt: …)</code></td><td>Wert nicht in der Liste aus <a href="#f-akkutypen">18.6</a></td></tr>
@@ -2188,8 +2551,8 @@ dem des Basistreibers, meldet die Prüfung einen Hinweis – erlaubt ist das nur
 <code>hersteller</code> und nur die geänderten Teile (<code>[kanaele]</code>, ggf. <code>[[akkutypen]]</code> und
 <code>[pruefung]</code>). Ein Beispiel zeigt <a href="#bsp-abwandlung">20.1</a>.</p>
 <div class="hinweis">Der Assistent ist <b>kein Protokoll-Designer von Null</b>. Er kann nur Treiber der vorhandenen
-Protokollfamilien abwandeln. Für ein Gerät mit neuem Protokoll ist ein Programm-Update nötig; reichen Sie dafür bitte eine
-Protokollbeschreibung ein (<a href="#einreichen">Kapitel 28</a>).</div>
+Protokollfamilien abwandeln. Für ein Gerät mit neuem Protokoll ist ein Programm-Update nötig; dafür bitte eine
+Protokollbeschreibung einreichen (<a href="#einreichen">Kapitel 28</a>).</div>
 
 <h2 id="emulator">22. Test mit dem Emulator</h2>
 <h3 id="emu-assistent">22.1 Im Treiber-Assistenten</h3>
@@ -2224,7 +2587,7 @@ Parametergruppen der Datei; beenden mit ctrl-C.</p>
 
 <h2 id="sicherheit">23. Sicherheitsregeln</h2>
 <div class="warnung"><b>Ein Ladetreiber bestimmt, welche Ströme, Programme und Einstellungen an das Ladegerät gehen.</b> Ein
-Fehler kann Akkus überladen, überhitzen oder zerstören. Bitte halten Sie sich an diese Regeln:</div>
+Fehler kann Akkus überladen, überhitzen oder zerstören. Bitte diese Regeln einhalten:</div>
 <ol>
 <li><b>Stromgrenzen nie über Datenblatt bzw. Gerät.</b> <code>i_laden</code>, <code>i_entladen</code>, <code>w_laden</code>,
 <code>w_entladen</code>, <code>lade_c_max</code>, <code>entlade_c_max</code> und <code>zellen_max</code> dürfen höchstens den Werten
@@ -2236,7 +2599,7 @@ Kanalparameter und Parametergruppen lesen, Werte mit der Geräteanzeige vergleic
 <b>Gerätesicherung</b> anlegen (Gerät-Menü, Fähigkeit <code>sicherung</code>).</li>
 <li>Gruppen, deren Bedeutung unsicher ist, mit <code>nur_lesen = true</code> sperren.</li>
 <li><b>Ungeprüfte Treiber</b> (eigene, mit dem Assistenten erstellte und neu heruntergeladene) dürfen zunächst nur lesen.
-Heben Sie die Sperre nicht leichtfertig auf.</li>
+Die Sperre nicht leichtfertig aufheben.</li>
 <li>Erst wenn alles am echten Gerät stimmt, <code>getestet = true</code> setzen.</li>
 <li><b>Keine Datenblätter oder Anleitungen hochladen</b> (Urheberrecht). In <code>quelle</code> und beim Einreichen nur die Werte,
 die Fundstelle und einen Link angeben. Nur veröffentlichte Unterlagen oder eigene Beobachtungen verwenden.</li>
@@ -2296,6 +2659,7 @@ Akkunamen in der Gerätedatenbank nur mit dem Zeichensatz des Geräts (Umlaute u
 Satzlängen der 1. Generation werden beim Verbinden geprüft.</li>
 <li><b>ALC 3000 / ALC 5000:</b> USB-Kennungen <code>18EF:E00E</code> bzw. <code>18EF:E003</code> zusätzlich (macOS braucht
 dafür unter Umständen den FTDI-VCP-Treiber).</li>
+<li><b>ALC 3000 / ALC 5000, LowBat-Grenze (seit 0.9.4):</b> nur änderbar, wenn das Gerät einen Rohwert von 100 bis 122 (10,0–12,2 V) meldet; sonst bleibt das Feld gesperrt, ein Hinweis nennt den Rohwert, und der Wert wird unverändert zurückgeschrieben, auch beim Wiederherstellen einer Gerätesicherung. Die Prüfsummen dieser beiden Treiber ändern sich dadurch; Freigaben neu bestätigen.</li>
 <li><b>ALC 7000:</b> <code>lade_c_max = 1</code> – Start über 1 C wird abgelehnt.</li>
 </ul>
 
@@ -2392,8 +2756,8 @@ erreichbar (<code>datenmonitor.py</code>: <code>LESEBEFEHLE</code>, <code>GESPER
 ALC 7000; die fünf nur aus Unterlagen bekannten ELV-/Voltcraft-Treiber tragen den Eintrag). In der Übersicht
 <span class="knopf">Treiberdateien …</span> steht bei gesperrten Treibern „<b>ungeprüft</b>“.</p>
 <p>Mit einem ungeprüften Treiber darf das Programm <b>nur lesen</b> (Meßwerte, Einstellungen). <b>Schreib- und Startbefehle</b>
-(Einstellungen ändern, Programme starten, Gerätedatenbank schreiben) sind gesperrt, bis Sie den Treiber für das jeweilige Gerät
-freigeben:</p>
+(Einstellungen ändern, Programme starten, Gerätedatenbank schreiben) sind gesperrt, bis der Treiber für das jeweilige Gerät
+freigegeben ist:</p>
 <ol>
 <li>Gerät verbinden, Meßwerte, Akkutypen und Programme mit dem Gerät vergleichen.</li>
 <li>Menü <b>Gerät → „Ungeprüften Treiber freigeben …“</b>. Der Dialog nennt Treiber, Datei, Gerät und Seriennummer und fragt, ob
@@ -2419,7 +2783,7 @@ ist der empfohlene Weg, einen Treiber auf <code>getestet = true</code> bzw. <cod
 <h3 id="treibertest-ablauf">26.1 Ablauf</h3>
 <ol>
 <li><b>Lesetest:</b> Das Programm schickt alle Lesebefehle des Treibers und zeigt je Befehl die Rohdaten (Hex/ASCII) und die
-Deutung. Sie vergleichen mit der Geräteanzeige und urteilen je Feld „stimmt“, „falsch“ oder „weiß nicht“. Der Knopf „Alle
+Deutung. Du vergleichst mit der Geräteanzeige und urteilst je Feld „stimmt“, „falsch“ oder „weiß nicht“. Der Knopf „Alle
 angezeigten Werte stimmen mit dem Display überein“ urteilt je Kanal auf einmal; „falsch“ bleibt stehen, einzelne Felder bleiben
 änderbar. Oben steht groß das angeschlossene Gerät (Treibername, nach dem Lesetest Kennung und Firmware, Anschluß).</li>
 <li><b>Schreibtest</b> (nur mit Freigabe): Ein harmloser Wert wird geändert, gegengelesen, sofort zurückgestellt und das
@@ -2432,10 +2796,10 @@ z. B. <code>kanalindex</code> (ALC 8000), <code>ble-schreiben</code> und <code>t
 <li><b>Praxistest</b> (seit 0.9.2, geräteunabhängig nach den Programmen des Treibers): geführte Schritte, jeder mit der Zeile
 „✋ Am Ladegerät: …“ und überspringbar. Je Programm (Laden, Entladen, Entladen/Laden, Test, Auffrischen) startet das Programm
 nach Rückfrage einen kurzen Vorgang mit kleinem Strom (höchstens 50 mA bzw. C/10), prüft die Rückmeldung des Geräts (Status
-aktiv, Programm, Strom) und beendet ihn wieder; dann folgen „Abbruch am Gerät“ (Sie stoppen am Gerät, das Programm muß es
+aktiv, Programm, Strom) und beendet ihn wieder; dann folgen „Abbruch am Gerät“ (Du stoppst am Gerät, das Programm muß es
 erkennen) und auf Wunsch „Akku abziehen“ (Fehlerfall, nur beobachtet). Vor jedem Start gilt die Startprüfung (höchstens 1 C,
-Kanalgrenze, Zellen, Akkutyp, Akkuspannung). Ist Schreiben für den Treiber gesperrt, beobachtet der Praxistest nur: Sie starten
-und beenden am Gerät, das Programm prüft die Erkennung und schreibt nichts. Das Ergebnis steht im Bericht (Abschnitt
+Kanalgrenze, Zellen, Akkutyp, Akkuspannung). Ist Schreiben für den Treiber gesperrt, beobachtet der Praxistest nur: Gestartet
+und beendet wird am Gerät, das Programm prüft die Erkennung und schreibt nichts. Das Ergebnis steht im Bericht (Abschnitt
 <code>[praxistest]</code>) und in „Als Text kopieren“.</li>
 </ol>
 <h3 id="treibertest-bericht">26.2 Bericht (.treibertest)</h3>
@@ -2463,10 +2827,10 @@ stehen in der <a href="#geraete">Geräteübersicht</a>.</p>
 <tr><th style="width:32%">Menüpunkt</th><th>Wirkung</th></tr>
 <tr><td><i>Als Datei (.ladetreiber) …</i></td><td class="lang">Speichern an einem beliebigen Ort</td></tr>
 <tr><td><i>Teilen (AirDrop, Mail …) …</i></td><td class="lang">macOS-Teilen-Menü (Mail mit Anhang, AirDrop, Nachrichten …); auf anderen Systemen wird die Datei im Dateimanager gezeigt</td></tr>
-<tr><td><i>Per Mail senden …</i></td><td class="lang">Mail-Entwurf mit angehängter Datei (macOS: Mail), ohne Empfänger – gesendet wird nur von Ihnen. Ohne Mail-Programm: Entwurf ohne Anhang, die Datei wird im Dateimanager gezeigt</td></tr>
+<tr><td><i>Per Mail senden …</i></td><td class="lang">Mail-Entwurf mit angehängter Datei (macOS: Mail), ohne Empfänger – gesendet wird nur von Dir selbst. Ohne Mail-Programm: Entwurf ohne Anhang, die Datei wird im Dateimanager gezeigt</td></tr>
 <tr><td><i>Zur Prüfung einreichen …</i></td><td class="lang">siehe <a href="#einreichen">Kapitel 28</a></td></tr>
 </table>
-<p>Im folgenden Dialog wählen Sie den Treiber und – bei Treibern mit <code>basiert_auf</code> – eine von zwei Formen:</p>
+<p>Im folgenden Dialog werden der Treiber und – bei Treibern mit <code>basiert_auf</code> – eine von zwei Formen gewählt:</p>
 <ul>
 <li><b>basiert_auf erhalten</b> (Vorgabe): kleine Datei, genau wie sie vorliegt; der Empfänger braucht den Basistreiber.</li>
 <li><b>basiert_auf auflösen</b>: eigenständige, vollständige Datei (Basis eingearbeitet; Kommentare der Basis entfallen).</li>
@@ -2495,7 +2859,7 @@ einfügen oder die Datei anhängen.</li>
 <li>Im Browser alle Felder prüfen, Auswahllisten (z. B. „Am echten Gerät erprobt?“) dort wählen und das Formular selbst
 abschicken (GitHub-Konto nötig).</li>
 </ol>
-<div class="tip"><b>Das Programm lädt nichts hoch.</b> Es öffnet nur – nach Ihrer Zustimmung – den Browser. Bitte nirgends eine
+<div class="tip"><b>Das Programm lädt nichts hoch.</b> Es öffnet nur – nach Zustimmung – den Browser. Bitte nirgends eine
 Mailadresse eintragen, weder in Dateien noch im Formular.</div>
 
 <h3 id="einreichen-hand">28.2 Von Hand, per Datei oder Mail</h3>
@@ -2523,7 +2887,7 @@ einreichen, mit Protokollbeschreibung.</li>
 <p>Menü <b>Akkus → „Sammlungen aktualisieren …“</b> holt Akkuvorlagen und Ladetreiber aus dem Archiv.</p>
 <ul>
 <li><b>Ab Werk aus.</b> Das Programm geht erst nach <b>ausdrücklicher Einwilligung</b> ins Internet, nur auf Knopfdruck, nie
-automatisch, ohne Prüfung im Hintergrund; es sendet keine Daten von Ihnen.</li>
+automatisch, ohne Prüfung im Hintergrund; es sendet keine eigenen Daten.</li>
 <li>Einwilligung widerrufen und <b>Quelle</b> einstellen: Einstellungen, Gruppe <b>„Sammlungen (Akkuvorlagen und
 Ladetreiber)“</b>. Quelle kann das GitHub-Archiv (ZIP-Adresse, Vorgabe), ein lokaler Ordner, eine <code>file://</code>-Adresse
 oder eine ZIP-Datei mit <code>index.toml</code> sein. Lokale Quellen brauchen keine Einwilligung.</li>
@@ -2763,7 +3127,7 @@ eine <code>namensnennung</code>.</p>
 
 <h2 id="geraete">36. Geräteübersicht und Prüfstand</h2>
 <p>Diese Übersicht sagt ehrlich, was bei welchem Gerät <b>am echten Gerät geprüft</b> ist und was nur aus Unterlagen oder gegen den
-<b>Emulator</b> (Nachbau im Programm) getestet wurde. Stand 27.12.2026, Fassung <span class="fassung">0.9.3.1</span> (<b>Beta</b>). Abschnitt 36.1 ist gleich lautend mit der Übersicht in der
+<b>Emulator</b> (Nachbau im Programm) getestet wurde. Stand 27.12.2026, Fassung <span class="fassung">0.9.4</span> (<b>Beta</b>). Abschnitt 36.1 ist gleich lautend mit der Übersicht in der
 Bedienungsanleitung und im Über-Fenster; 36.2 und 36.3 zeigen die Einzelheiten je Funktion. Wie die Treiber abgesichert
 wurden, steht in <a href="#absicherung">Kapitel 37</a>.</p>
 <table class="t"><tr><th style="width:22%">Stufe</th><th>Bedeutung</th></tr>
@@ -2852,7 +3216,7 @@ gegeneinander geprüft und aus jedem Widerspruch eine Vorsichtsmaßnahme gemacht
 <li><b>Firmware:</b> Wo die Firmware unverschlüsselt vorliegt, haben wir sie statisch analysiert (ein Gerät, zwei Firmwarestände). Wo sie verschlüsselt ist, haben wir nur Aufbau und Verhalten ausgewertet (ein Gerät in fünf Ständen, ein weiteres mit denselben Dateien). Geflasht oder verändert wurde keine Firmware.</li>
 </ul>
 <h3 id="absicherung-abgleich">37.2 Gegenprüfung und was daraus folgte</h3>
-<p>Alle Ergebnisse haben wir je Gerät gegeneinander abgeglichen – insgesamt 161 Einzelbefunde. 121 davon stimmen mit dem Treiber überein oder sind bewußt mit dem vorsichtigeren Wert berücksichtigt; 40 waren abweichend oder offen und wurden nachgearbeitet, nachrecherchiert oder als Prüfpunkt in den Treibertest übernommen. Bei Widersprüchen gilt immer der vorsichtigere Wert, bis ein Gerätetest ihn bestätigt. Daraus folgen eine Schreibsperre für alle nicht am echten Gerät geprüften Treiber (zwölf von dreizehn Modellen), mindestens zwölf gesonderte Sperren oder Rückfragen für heikle Befehle und 44 Prüfpunkte im Treibertest.</p>
+<p>Alle Ergebnisse haben wir je Gerät gegeneinander abgeglichen – insgesamt 161 Einzelbefunde (Stand der Erstveröffentlichung 0.9.2). 121 davon stimmen mit dem Treiber überein oder sind bewußt mit dem vorsichtigeren Wert berücksichtigt; 40 waren abweichend oder offen und wurden nachgearbeitet, nachrecherchiert oder als Prüfpunkt in den Treibertest übernommen. Bei Widersprüchen gilt immer der vorsichtigere Wert, bis ein Gerätetest ihn bestätigt. Daraus folgen eine Schreibsperre für alle nicht am echten Gerät geprüften Treiber (zwölf von dreizehn Modellen), mindestens zwölf gesonderte Sperren oder Rückfragen für heikle Befehle und 44 Prüfpunkte im Treibertest.</p>
 <ul>
 <li><b>Vorsichtige Werte:</b> Wo Quellen sich widersprechen, steht im Treiber der kleinere bzw. vorsichtigere Wert
 (<a href="#vorsicht087">23.1</a>, <a href="#vorsicht088">23.2</a>).</li>
@@ -2992,8 +3356,8 @@ Ursprung</a>); wie das Original GPL v2 oder später. Der Lizenztext steht im Pro
 Namensnennung: „Mathias Akku-Werkzeug“ – Akku-Werkzeug-Sammlungen, bei eingereichten Dateien zusätzlich die in der Datei
 genannte <code>namensnennung</code>. Die mitgelieferte Sammlung <code>isi-tum.toml</code> nennt ihre eigenen Urheber
 (<a href="#av-ueberblick">Akkuvorlagen</a>).</li>
-<li>Mit dem Häkchen beim Einreichen stellen Sie Ihre Datei unter CC BY 4.0 zur Verfügung. Reichen Sie nur ein, was Sie selbst
-erarbeitet haben oder aus veröffentlichten Unterlagen ableiten dürfen.</li>
+<li>Mit dem Häkchen beim Einreichen stellst Du Deine Datei unter CC BY 4.0 zur Verfügung. Reiche nur ein, was Du selbst
+erarbeitet hast oder aus veröffentlichten Unterlagen ableiten darfst.</li>
 <li><b>Skripte</b> des Archivs (<code>werkzeuge/*.py</code>): GPL-2.0-or-later, wie das Programm.</li>
 <li>Gerätenamen sind Marken ihrer Inhaber und dienen nur der Bezeichnung der Geräte.</li>
 </ul>

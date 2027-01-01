@@ -1,6 +1,393 @@
-# Mathias Akku-Werkzeug – Änderungen · Ver. 0.9.3.1 · Stand 29.12.2026
+# Mathias Akku-Werkzeug – Änderungen · Ver. 0.9.4 · Stand 31.12.2026
 
 [English](CHANGELOG.en.md)
+
+## 0.9.4 – 01.01.2027
+
+### Handeingabe: Vorgang und Innenwiderstand von Hand
+
+- **Vorgang von Hand eintragen** (Akkuliste → „Von Hand …“, Schnittstelle `/api/v1/hand/vorgang`): für Ladegeräte
+  ohne nutzbare Schnittstelle. Akku, Gerät, Schacht (optional), Programm (neutraler Name plus Name am Gerät),
+  Start/Ende, geladene bzw. entladene Menge in mAh mit der Bedeutung des Endwerts laut Anleitung, Spannung/Strom
+  (optional), Bemerkung. Herkunft „von Hand“, im Verlauf deutlich gekennzeichnet; Plausibilitätshinweise vor dem
+  Speichern. Als Kapazität für Alterung, Gesundheit und Paarung zählt nur eine Entladung aus vollem Akku.
+- **Innenwiderstand von Hand (Vierleiter)** (Akkuliste → „Ri messen …“, `/api/v1/hand/ri`): mΩ mit einer
+  Nachkommastelle, Impulsstrom, Ladezustand (voll/halb/leer/unbekannt), Temperatur, Bemerkung; beliebig viele je Akku.
+  Streng getrennt von den Schätzwerten aus Stromsprüngen: eigene Reihe im Verlauf, eigener Grund in Alterung und
+  Ausmusterung, in der Paarung als wählbare Quelle; Anstieg nur beim selben Ladezustand verglichen. Deutliche Warnung,
+  solange für das Meßgerät kein Verpolschutz der Ri-Meßbuchsen belegt ist. Das Ri-Feld der Erstaufnahme legt jetzt eine
+  solche Messung an (eine Nachkommastelle); alte Werte bleiben lesbar.
+- **Gerätebeschreibungen ohne Protokoll** (`protokoll = "keine"`): ALC 9000, LiitoKala Lii-500, Vapcell S4 Plus,
+  Powerex MH-C9000 und MH-C9000PRO, XTAR VC8, Opus BT-C3100 – mit Programmen, Namen am Gerät, Endwert-Bedeutung und
+  Quellen. Sie dienen nur der Handeingabe und dem Lotsen; Befehlssätze sind darin verboten.
+- **Neue Merkmale**: `pc_schnittstelle`, `anbindung` (neuer Merkmaltyp „auswahl“: keine/nur lesen/steuern),
+  `temperaturfuehler` (je Kanal) und `verpolschutz_ri` – für ALC 5000, ALC 8500, ALC 8500-2 und die Ableger von robbe
+  und Voltcraft „nein“ laut Anleitung („Systembedingt … kein Verpolungsschutz“). Merkmale zählen weiter nicht zur
+  Treiber-Prüfsumme; die Prüfsummen der 14 Treiber sind unverändert.
+- **Ladelotse für Geräte ohne Steuerung** („Gerät ohne Steuerung …“, `/api/v1/hand/lotse`): „Am Gerät einstellen: …“
+  mit Strömen innerhalb der Gerätegrenzen und voraussichtlicher Dauer; „Vorgang am Gerät gestartet“ merkt den Vorgang
+  vor, auf Wunsch mit Erinnerung zum erwarteten Ende; „Ergebnis eintragen“ öffnet die Handeingabe vorbelegt.
+- **Funktionen und Frontplatte im Treiberformat** (nur Daten): `[[funktionen]]` beschreibt jede Gerätefunktion
+  (Programme und Meßfunktionen wie Ri, Spannung, Temperatur, Lasttest) mit Gerätename, Parametern (Bereich/Raster/
+  Werte), Chemien, Schächten, Endwert und Bedienschritten (Taste, Anzahl, Anzeige); unbekannte Schlüssel sind nur von
+  Hand wählbar, der Lotse ignoriert sie. `[frontplatte]` mit Gehäuse (auch als SVG-Umriß), Display und Tasten
+  (Rechteck/Kreis/Pfad, Drehung), Quelle und Lizenz Pflicht. Zeichnen folgt später.
+- Der Ladelotse ohne Steuerung plant nur mit eigenen Geräten („Meine Geräte ohne Schnittstelle …“,
+  `/api/v1/hand/eigene`), sucht Funktionen geräteübergreifend (`/api/v1/hand/funktion`) und weist auf ein eigenes
+  steuerbares Gerät hin, das dasselbe kann.
+- Ohne belegten Temperaturfühler steht bei den Merkmalen: Übertemperatur-Grenze am Gerät nicht wirksam.
+- Datenbank: neue Tabellen `ri_messungen` und `hand_offen`, neue Spalten in `vorgaenge` (Herkunft, Treiber,
+  Geräteprogramm, Endwert, aus vollem Akku, Endspannung, Strom, Bemerkung). Umbau mit Sicherung in einer Transaktion;
+  vorhandene Vorgänge bleiben unverändert (Herkunft „Gerät“). Gastakkus, Umnummerieren, Löschen und der Import
+  „Ergänzen“ nehmen die Ri-Messungen mit.
+- Schnittstelle: nur neue Pfade unter `/api/v1/hand/…`; `lotse/erstaufnahme` liefert zusätzlich `ri_vorgang`.
+- **Weboberfläche der Handeingabe** (Akku-Seite, Karte „Von Hand“, nur mit Recht „Akkus bearbeiten“, nicht für die
+  Rolle „Einfach“): „Von Hand eintragen“ (erst prüfen, Hinweise im Kasten bestätigen, dann speichern), „Ri messen“ mit
+  deutlich roter Warnung ohne belegten Verpolschutz, Liste der Ri-Messungen mit Löschen (Rückfrage), offene Handvorgänge
+  mit „Ergebnis eintragen“/„Verwerfen“ und der Ladelotse ohne Steuerung („Am Gerät einstellen: …“). Handytauglich,
+  Hell/Dunkel wie die übrigen Seiten. Die Ladelotse-Seite verweist nach dem Scannen darauf, wenn eigene Geräte ohne
+  Schnittstelle eingetragen sind.
+
+### Geräteaufnahme: Funktionen der Treiber, zehn neue Geräte ohne Schnittstelle
+
+- **Gerätefunktionen in den Treibern** (`[[funktionen]]`): ALC 3000, 5000, 7000, 8000, 8500, 8500-2, robbe ALC 8500-2,
+  Voltcraft ALC 8500, ALM 7004, ALM 7010, ALM 9010 M und SkyRC MC3000 nennen jetzt ihre Funktionen über die Programme hinaus
+  (Formieren und Zyklus mit Einstellbereichen, Ri-Messung, gespeicherte Kapazitäten, Bleiakku-Aktivator, Einlagern ab
+  Firmware 2.08) mit Fundstelle und Bedienschritten. Die Prüfsummen der Treiber bleiben gleich: `[[funktionen]]` und
+  `[frontplatte]` zählen wie `[merkmale]` nicht mit, sie enthalten keine Befehle.
+- **„Nur am Gerät“** (`nur_am_geraet = true`): Für solche Funktionen bietet der Lotse ausschließlich die Handeingabe an,
+  auch bei steuerbaren Geräten. Gesetzt bei der Ri-Messung der ALC-8500-Familie und des ALC 5000, bei „Maintain“ des
+  ALC 8500-2/Voltcraft und bei „Batt IR“ des MC3000 (kein Schnittstellenbefehl löst sie aus; lesbar ist nur der
+  Ri-Wert vom Programmstart), ebenso bei den gespeicherten Entladekapazitäten von ALM 7004, 7010 und 9010 M (Abruf über
+  die Schnittstelle nicht belegt).
+- **Neue Funktionsschlüssel** `aktivator`, `tiefentladene_wecken`, `schonladung` mit neutralen Namen (DE/EN), neue
+  Parameterarten `anzahl` und `prozent`; `auswahl` verlangt eine Werteliste.
+- **Bis 32 Kanäle** je Treiberdatei (vorher 8).
+- **Grenzen je Schacht und Bauform** (`bauform` im `grenzen`-Eintrag, z. B. 9-V-Block mit 20 mA laden/60 mA entladen
+  im mittleren Schacht von ALC 1000/1010 Expert, Schacht 3 und 8 beim ALC 2000 Expert). Lotse und Handeingabe beachten
+  sie; bei unbekannter Bauform gilt der kleinere Wert.
+- **Grenzen je Chemie** (`chemie` im `grenzen`-Eintrag, z. B. Opus BT-C3100: NiCd/NiMH nur bis 0,7 A entladen). Lotse
+  und Handeingabe beachten sie; bei unbekannter Chemie gilt der kleinere Wert.
+- **Reine Meß- und Entladegeräte** ohne Protokoll: Strom 0 = „kann das nicht“, ohne Programme zulässig, wenn
+  Funktionen beschrieben sind.
+- **Zehn neue Gerätebeschreibungen ohne Schnittstelle** (nur Handeingabe, aus Anleitungen und ELVjournal, nicht am Gerät
+  geprüft): ELV ALC 100, ALC 1000 Expert, ALC 1010 Expert, ALC 2000 Expert (10 Schächte), ALM 7000, ALM 7002, ALM 7003,
+  PML 9000, Akku-Kapazitäts-Meßgerät, RIM 1000.
+- **Korrekturen nach Belegen:** Opus BT-C3100 nach Anleitung V2.2 vollständig (Akkutypen, Grenzen je Schacht,
+  Discharge, Test, Quick Test als Ri-Messung nur am Gerät); „Refresh“ ist Auffrischen (3 × entladen und laden), Endwert
+  bei Refresh und Test offen, weil die Quellen sich widersprechen; ALC 100, ALC 1000/1010/2000 Expert und ALM 7003:
+  PC-Schnittstelle „unbekannt“ statt „nein“ (nicht ausdrücklich verneint); Vapcell S4 Plus hat je Schacht einen Temperaturfühler; XTAR VC8 zeigt den Innenwiderstand (IR);
+  Powerex MH-C9000 „Cycle“: Endwert offen, weil deutsche und englische Anleitung sich widersprechen (erst nach
+  Gerätetest).
+
+### Merkmalskatalog (Grundlage für Verpolschutz je Gerät und eigene Programmnamen)
+
+- Neue zentrale Liste aller Gerätemerkmale (`src/pyalc7t/merkmale.py`): je Merkmal Typ und erlaubte Werte
+  (ja/nein/unbekannt), Anzeigetext deutsch und englisch, Kennzeichen „sicherheitsrelevant“ und der vorsichtige Wert,
+  nach dem das Programm bei „unbekannt“ handelt. Neues Merkmal = Katalogeintrag + Texte + Werte im Treiber.
+- Jede Treiberdatei hat einen Abschnitt `[merkmale]` (je Merkmal `wert`, `quelle`, `seite`, optional je Kanal
+  `kanaele`); fehlende Merkmale gelten als „unbekannt“, Kind-Treiber (`basiert_auf`) erben die Merkmale und ersetzen
+  je Merkmal den ganzen Eintrag.
+- Der Prüfer meldet unbekannte Merkmale, ungültige Werte, unbekannte Felder, falsche Kanäle und ein
+  sicherheitsrelevantes „ja“ ohne Quelle. Solche Angaben gelten als „unbekannt“, der Treiber bleibt nutzbar
+  (Meldung im Programmprotokoll).
+- Erstes Merkmal: **Verpolschutz** – je Gerät aus den Anleitungen belegt (siehe unten); „unbekannt“
+  wirkt wie „nein“. Dazu „Gemeinsame Endstufe“, abgeleitet aus der bestehenden Gerätebeschreibung
+  (ohne Verhaltensänderung).
+- Der Abschnitt `[merkmale]` zählt nicht zur Treiber-Prüfsumme: Freigaben ungeprüfter Treiber bleiben gültig.
+- Schnittstelle: `GET /api/v1/status` liefert je Gerät zusätzlich `merkmale` (Name und Wert in der Sprache des
+  Aufrufers); bestehende Felder unverändert.
+- Lückenliste je Gerät: `werkzeuge/merkmale_pruefen.py`.
+
+### Verpolschutz je Gerät belegt, Warnung geräteabhängig
+
+- Die Anleitungen aller Geräte wurden auf einen Verpolschutz durchgesehen und die Fundstellen (Unterlage und Seite)
+  in die Treiber eingetragen. Belegt ohne Schutz: ALC 7000 Expert (Kanal 1 und 2; ein verpolter Akku zerstört den
+  Kanal sofort) und SkyRC MC3000. Die ELV-Geräte ALC 3000, 5000, 8000 und 8500 (auch robbe und Voltcraft) nennen
+  zwar einen „Verpolungsschutz“, der besteht aber nur aus einer Sicherung, die „in der Regel“ auslöst und getauscht
+  werden muß; nach ELV-FAQ kann dabei sogar der Shunt zerstört werden. Sie bleiben deshalb vorsichtig „unbekannt“.
+  Die Ri-Messung der ALC 5000/8500 ist laut Anleitung nie gegen Verpolung geschützt. ALM-Geräte: keine Angabe.
+- Der Polungshinweis im Schnellstart richtet sich jetzt nach Gerät und Kanal: deutliche rote Warnung bei „nein“ und
+  „unbekannt“, ein milderer grauer Hinweis (mit Quelle) nur bei einem belegten Verpolschutz. Ohne Gerät bleibt die
+  bisherige Warnung.
+- Treiber-Prüfsummen unverändert.
+
+### Eigene, herstellerneutrale Programmnamen mit der Bezeichnung am Gerät
+
+- Das Programm nennt die Programme der Ladegeräte einheitlich: Laden, Entladen, Entladen und laden, Kapazität messen,
+  Auffrischen, Zyklen, Wartung, Formieren, Einlagern. Dazu steht, wie das Programm am Gerät heißt, z. B.
+  „Kapazität messen (am Gerät: Refresh)“ beim SkyRC MC3000 oder „Auffrischen (am Gerät: Refresh)“ beim ALC 8500 –
+  gleiche Gerätenamen bedeuten je Hersteller Verschiedenes. In der englischen Oberfläche steht der Zusatz nur, wo der
+  Gerätename etwas anderes bedeutet; bloße deutsche Wörter für dasselbe Programm („Laden“, „Zyklus“) entfallen dort.
+- Alle Treiber beschreiben je Programm die Bezeichnung am Gerät, kurz auf Deutsch und Englisch, was dieses Gerät tut,
+  und – nur wo die Anleitung es belegt – was der am Ende angezeigte Wert bedeutet (`endwert`: eingeladen, entnommen
+  oder keine Kapazität; z. B. zeigen die ALC-8xxx-Geräte nach „Test“ die eingeladene Menge). Fundstellen stehen im
+  Treiber (`quelle`).
+- Diese Angaben zählen nicht zur Treiber-Prüfsumme; die Prüfsummen aller vierzehn Treiber sind unverändert,
+  Freigaben bleiben gültig.
+- Anzeige: Programmauswahl der Kachel (kurzer Name, aufgeklappt mit Gerätebezeichnung, Beschreibung als Tooltip),
+  Schnellstart, Ladelotse (auch „am Gerät einstellen“), Verlauf und Bericht, Geräteinfo der ALC-8xxx-Geräte, Webseite.
+- Gespeichert wird weiter der bisherige Name; alte Einträge (auch „Entl./Laden“ und englische Namen) werden zugeordnet
+  und mit dem neuen Namen angezeigt.
+- Schnittstelle nur ergänzt: je Kanal `programm_schluessel`, `programm_neutral`, `programm_geraet`,
+  `programm_anzeige`, `programm_beschreibung`, `programm_endwert`; bei Akku-Vorgängen `programm_schluessel` und
+  `programm_neutral`; im Ladelotsen `programm_anzeige`. `programm` bleibt unverändert.
+- Bedienungsanleitung (Abschnitt „Programmnamen“), „Schnittstellen und Treiber“ und Ladelexikon nachgezogen.
+- ALM 7004: eigene Bezeichnungen aus seiner Anleitung („Testen“, „Warten“, „Regenerieren (Zyklen)“) und eigene
+  Beschreibungen (z. B. „Warten“ entlädt wöchentlich ganz, nicht 20 % wie beim ALM 7010). ALM 7006 und ALM 9010 M
+  heißen wie das ALM 7010 (Test, Wartung, Zyklen) und erben weiter. Dafür neu in Treiberdateien:
+  `programme_ergaenzen = true` – ein Kind-Treiber ändert einzelne `[[programme]]`-Einträge der Basis (gleiches `app`)
+  statt die ganze Liste zu ersetzen; Anzeigefelder werden dabei nie aus zwei Anleitungen gemischt. Prüfsummen
+  unverändert.
+- ALC 7000 Expert: Begründung im Treiber, warum bei „Test“ und „Zyklus“ der Endwert offen bleibt (Anleitung nennt die
+  entnommene Kapazität nur beim Entladen).
+- Meldungen und Logbuch nennen das Programm herstellerneutral mit der Bezeichnung am Gerät (z. B. „Kapazität messen
+  (am Gerät: Refresh)“); in der englischen Oberfläche werden solche gespeicherten Einträge übersetzt. Die Kopfzeile
+  der Meßdatei behält den bisherigen Namen.
+- Akkuliste (Webseite): beim letzten Vorgang steht der neutrale Name. `GET /api/v1/akkus` liefert dazu
+  `letztes_programm_schluessel` und `letztes_programm_neutral`; `letztes_programm` bleibt unverändert.
+- MQTT vereinheitlicht: Im JSON je Kanal ist `programm` jetzt der herstellerneutrale Name (vorher der gespeicherte Name
+  wie „Entl./Laden“), dazu dieselben Programmfelder wie bei `/api/v1/status`. Neue Topics `…/programm` (neutraler Name)
+  und `…/programm_schluessel` (stabiler Schlüssel wie `test` – für Automationen gedacht); Home Assistant bekommt einen
+  Sensor „Programm“. Die HTTP-Schnittstelle `/api/v1` bleibt unverändert.
+
+### Etiketten: Drucker je Etikettenart, Wechselaufforderung, Tabelle je Bauform
+
+- Neue Etiketten-Einstellungen (Knopf *Etiketten-Einstellungen …* im Etikettendialog, bisher „Vorhandene Etiketten“):
+  Etikettenwahl *Alles auf eine Etikettenart* / *Zwei Etikettenarten (klein und groß)* / *Passend je Bauform
+  (Tabelle)*, dazu je Drucker die eingelegten Rollen (Rolle 1, Rolle 2 für Twin-Drucker). Mehrere gleiche Drucker,
+  z. B. je ein LabelWriter 320 pro Etikettenart, erscheinen als eigene Zeilen. Leer = Vorgabe der Druckwarteschlange.
+- Druckdialog: *Automatisch je Etikettenart* – jedes Etikett geht an den Drucker mit der passenden Rolle, gemischte
+  Aufträge werden je Drucker aufgeteilt; *Rollen …* ändert die eingelegten Rollen kurz.
+- Paßt die eingelegte Rolle nicht: „Bitte Rolle X in Drucker Y einlegen (vermutlich eingelegt: Z)“ mit *Gewechselt*
+  (Rolle wird gemerkt), *Ignorieren* (passend auf die eingelegte Rolle drucken) und *Abbrechen*. Unbekannte Rolle →
+  keine Frage. Startwert der eingelegten Rolle: Vorgabe der CUPS-Warteschlange.
+- Druck ohne Bediener (Dienst/Pi, ältere Apps): keine Rückfrage, Druck passend auf die eingelegte Rolle, Hinweis bei
+  der Etikett-Warteschlange der Ladelotse-Seite.
+- Tabelle je Bauform (*Anpassen …*): Etikett, Anbringung, Felder mit Häkchen und Reihenfolge, Code ja/nein, mit
+  Vorschau in echter Größe. Felder, die nicht passen, erscheinen grau (auch im Etikettendialog), statt still
+  wegzufallen.
+- Ab Werk tragen kleine Etiketten (Dymo 11353 u. ä.) nur Code und Akkunummer: Code oben (etwa 8 mm), Nummer darunter
+  (etwa 4 mm). Seite und Plätze der 11353 unverändert. Große Etiketten wie bisher.
+- Bei der Rolle 11353 (für AAA/AAAA gedacht) erscheint der Hinweis „Code breiter als der halbe Durchmesser“ nicht mehr –
+  Code und Nummer sind dort Absicht. Andere Rollen unverändert.
+- Neuer Schalter *Akkunummer immer in Klarschrift drucken* (ab Werk an): die Nummer hat Vorrang vor allen anderen
+  Feldern; der Code wird dafür verkleinert und nur weggelassen, wenn er sonst unlesbar wäre.
+- Bestehende Einstellungen gelten weiter: „Immer diese verwenden“ wird zu „Alles auf eine Etikettenart“, eigene
+  Felder bzw. QR-Code werden Vorgabe für alle Bauformen; ohne Einstellung bleibt es bei der eingelegten Rolle.
+- Webseite: Druckerwahl mit *Automatisch je Etikettenart* und den eingelegten Rollen, dieselbe Rollenfrage wie im
+  Programm; im Dienst auf der Einrichtungsseite (Schritt Drucker) die Etiketten-Einstellungen.
+- Schnittstelle (zusätzlich, bestehende Felder und Pfade unverändert): `POST /api/v1/etikett` mit `"drucker": "auto"`,
+  `"rueckfrage"` (409 `code: "rolle_wechseln"`, `rueckfragen`) und `"wechsel"`, Antwort mit `drucker_auftraege`,
+  `abgebrochen`, `hinweise`; `GET /api/v1/drucker` mit `rollen`, `rollen_namen`, `automatisch`;
+  `GET /api/v1/etikett/warteschlange` mit `hinweise`, neu `POST …/hinweise_leeren`; neu
+  `GET/POST /api/v1/etikett/einstellungen` (ändern nur mit Recht „Einstellungen“).
+- Twin-Drucker: das Fach (`InputSlot`) ist vorgesehen, aber noch ungeprüft.
+
+### Etiketten-Hinweise erreichen den Bediener
+
+- Zentrale Hinweisliste „Etiketten“: jeder Hinweis und jede Rückfrage aus dem Etikettendruck – Rolle wechseln, auf der
+  eingelegten Rolle gedruckt, Hinweise der Anordnung („Reicht nicht ganz herum“ …), Druckfehler, Drucker nicht
+  erreichbar, Auftrag hängt bzw. Drucker gestoppt laut CUPS – landet dort, egal ob am Rechner, auf der Webseite, über
+  App/API oder ohne Bediener gedruckt wurde. Er bleibt sichtbar, bis er bestätigt bzw. die Rückfrage beantwortet ist;
+  gespeichert im Datenordner (`etiketten_hinweise.json`), übersteht also einen Neustart. Gleiche offene Hinweise
+  werden zusammengefaßt („2×“).
+- Rückfragen können von jeder Oberfläche beantwortet werden (*Gewechselt* / *Ignorieren* / *Abbrechen*); danach läuft
+  der wartende Druck weiter bzw. wird verworfen. Ein Druck läuft dabei nie doppelt.
+- Programm: Knopf „Etiketten: N offen“ in der Statuszeile (rot bei Rückfragen und Fehlern) und *Akkus →
+  Etiketten-Hinweise …*; kommt eine Rückfrage oder ein Fehler von außen, öffnet sich die Liste von selbst. Am Rechner
+  gestellte Rollenfragen und Druckfehler stehen zusätzlich (erledigt) in der Liste.
+- Webseite: Banner „Etiketten: N offen“ auf jeder Seite und neue, handytaugliche Seite `/etiketten` mit Liste und
+  Knöpfen (auch für die Rolle „Einfach“). Neue Hinweise gehen zusätzlich über den Meldungsweg (Handy, Browser-Mitteilung).
+- CUPS-Status nach dem Druck: ist ein Auftrag nach 90 s noch nicht fertig oder meldet der Drucker „angehalten“, gibt
+  es den Hinweis „Drucker meldet …“ bzw. „möglicher Papierstau“.
+- Schnittstelle (nur neue Pfade/Felder): `GET /api/v1/etikett/hinweise`, `POST /api/v1/etikett/hinweis_antwort`,
+  `POST /api/v1/etikett/hinweise_bestaetigen`; `POST /api/v1/etikett` antwortet zusätzlich mit `hinweis_id` (409)
+  bzw. `hinweis_ids` und nimmt `hinweis_id` an; `GET /api/v1/info` mit `etikett_hinweise`. Die Android-App zeigt die
+  Liste mit der nächsten Fassung.
+
+### Raspberry Pi: Stromversorgung und USB-Laufwerke sicher auswerfen
+
+- **Stromversorgung**: Kachel „Raspberry Pi: Stromversorgung“ auf der Startseite der Webseite (im Desktop-Programm auf
+  dem Pi in der Statuszeile) mit SoC-Temperatur und den Firmware-Meldungen aus `vcgencmd get_throttled` (ersatzweise
+  sysfs bzw. hwmon `rpi_volt`): Unterspannung, Takt gedeckelt, gedrosselt, Temperaturgrenze – jetzt und seit Start.
+  Höchstens alle 30 s gelesen. Bei Unterspannung deutlicher Hinweis „Netzteil/PoE-Versorgung zu schwach – USB-Geräte
+  und Ladegeräte-Verbindung können ausfallen“; jeder Wechsel einmal im Programmprotokoll, Unterspannung zusätzlich als
+  Mitteilung der Art „System“. Auf anderen Systemen erscheint nichts.
+- **USB-Laufwerke sicher auswerfen** (Webseite mit Recht „Einstellungen“, Desktop-Programm auf dem Pi: Datei-Menü):
+  nur USB-/Wechseldatenträger, nie das Systemlaufwerk; liegt der Datenordner darauf, „Datenordner liegt hier – erst
+  umziehen“. Mit Rückfrage: `sync`, `udisksctl unmount` je Partition, `udisksctl power-off`; Ergebnis „kann jetzt
+  abgezogen werden“ bzw. Fehler mit Grund („wird benutzt“, „keine Berechtigung“). Befehle ohne Shell, nur Geräte aus
+  der selbst ermittelten Liste.
+- **Neue Schnittstellenpfade** (bestehende unverändert): `GET /api/v1/system/pi`, `GET /api/v1/system/laufwerke`,
+  `POST /api/v1/system/auswerfen`.
+- **Pi-Paket**: polkit-Regel um drei udisks2-Aktionen für den Dienstbenutzer ergänzt (nur abziehbare Laufwerke);
+  `udisks2` als vorgeschlagenes Paket.
+
+### Handbuch-PDFs: Querverweise funktionieren beim Anwender
+
+- Verweise zwischen den Handbüchern (Bedienungsanleitung, Einrichtung und Verwaltung, Schnittstellen und Treiber,
+  Ladelexikon) zeigten im PDF als `file:///…` auf den Bau-Rechner – beim Anwender gingen sie ins Leere, und Benutzer-
+  und Ordnername standen in der Datei. Jetzt springen sie relativ in das andere Handbuch-PDF derselben Sprache (wie im
+  Programmpaket unter `Manual/` abgelegt), direkt zur Überschrift; Verweise innerhalb eines Handbuchs bleiben
+  PDF-interne Sprünge, Webverweise bleiben Webverweise.
+- Jede Überschrift ist im PDF als benanntes Ziel angelegt, damit auch Sprünge von außen ihr Ziel finden.
+- Der PDF-Bau prüft jede Handbuch-PDF und die Kurzbeschreibung und scheitert bei `file://`-Verweisen, absoluten
+  Pfaden (`/Users/…`, `C:\…`) oder fehlenden Sprungzielen (`werkzeuge/pdf_verweise.py`, braucht `qpdf`).
+- Weitergabe-Kopien (Archiv/Webserver und GitHub-Release, je ein flacher Ordner) entstehen jetzt per Skript
+  (`werkzeuge/pdf_weitergabe.sh`, `pdf_verweise.py --weitergabe`); darin zeigen Verweise in ein anderes Handbuch auf
+  den Downloadbereich `https://www.telefonanleitungen.de/downloads/Verschiedenes/Mathias%20Akku-Werkzeug` statt ins
+  Leere. Die Prüfung verlangt dort: kein relativer Sprung, kein `file://`, kein absoluter Pfad.
+
+### Treiberformat: Frontplatte und Anzeige, Vertriebsnamen, Ausführungen, Firmware-Abdeckung, Bezugsquellen
+
+- **Frontplatte mit Leuchten und Buchsen**: `leuchten` (Kennung, Aufdruck, Farbe, Form, Lage) und `buchsen` (Kennung,
+  Kanal, Pol, Farbe, Lage) – damit kann der Lotse später auf die richtige Buchse und Polung zeigen. Kennungen nur
+  ASCII-Kleinbuchstaben mit Ziffern und „_“, der echte Aufdruck frei in `aufdruck`; Bedienschritte nennen die Kennungen.
+- **Schächte für Rundzellenlader** (`schaechte`: Kennung, Kanal, Schachtform wie rund_aa, 9v_block, flach,
+  universal, Lage in mm, wahlweise Länge/Breite) statt Buchsen.
+- **Neuer Abschnitt `[anzeige]`** zur Vorbereitung der Bildauswertung: Felder (Bedeutung aus festem Schlüsselsatz,
+  Schrift 7-Segment/Punktraster/Text, Stellen, Einheiten, Lage als Anteil 0–1 der Anzeige), Marken (Kapseln und Symbole
+  für Programm, Akkutyp …), Ansichten mit Erkennungsmerkmal und `gilt_wenn` mit Verweis auf eine Leuchte. Prüfbilder
+  bleiben außerhalb der Treiberdateien.
+- Ableger erben Frontplatte und Anzeige über `basiert_auf`; eine eigene Angabe ersetzt die geerbte als Ganzes, bei
+  anderer Kanalzahl entfallen beide.
+- **Klasse „Geräteeinstellung“**: Abgleich, Kanalwahl der Anzeige, Anzeige der Einstellungen und Einstellen der
+  Lagerspannung gehören zum Vokabular, werden vom Lotsen aber nie verwendet.
+- **Vertriebsnamen** (Name, Hersteller, Bestellnummer, Quelle), **Ausführungen** (mit Anbindung) und **Bezugsquellen**
+  (nur heute erreichbare Hersteller-/Händler-Adressen mit Prüfdatum); in `[firmware]` dazu bekannte Stände mit Beleg,
+  der vom Treiber abgedeckte Bereich und die am Gerät geprüften Stände. Anzeige im Fenster „Unterlagen und Artikel“ und
+  auf der Webseite; Schnittstelle nur ergänzt (`geraeteinfo` bei `/api/v1/unterlagen`).
+- **Warnhinweis bei nicht abgedeckter Firmware** im Gerätekopf, auf der Webseite und in der Schnittstelle
+  (`firmware_abdeckung`) – nur ein Hinweis, gesperrt wird nichts.
+- Funktionen wahlweise mit `ab_firmware`: nur verfügbar, wenn das Gerät eine passende Firmware gemeldet hat (sonst
+  bietet der Lotse sie nicht an); Maintain und Lagerspannung beim ALC 8500-2, Voltcraft und robbe ab 2.08. `[firmware]`
+  mit `eignung` (Freitext) und `oem_annahme` (robbe: ELV-Firmware 2.08 vermutlich passend, Gleichheit angenommen –
+  Hinweis, keine Update-Empfehlung). Bezugsquellen mit `dateityp`; neues Entwicklerwerkzeug
+  `werkzeuge/bezugsquellen_pruefen.py` prüft nach Inhalt statt nur nach HTTP-Status.
+- **ALC 7000 Expert 422-51 ohne RS-232**: eigene Gerätebeschreibung ohne Protokoll (`alc7000-422-51`), bei den eigenen
+  Geräten der Handeingabe wählbar.
+- Daten übernommen: Frontplatte, Anzeige, Vertriebsnamen und Firmware für ALC 7000 und ALC 8500-2 (Voltcraft und robbe
+  erben Frontplatte, Anzeige und Firmware; Gehäuse gleich), Bedienschritte mit ASCII-Kennungen, Bezugsquellen für
+  ALC 8500-2 und Voltcraft. Alle neuen Abschnitte zählen nicht zur Treiber-Prüfsumme; die Prüfsummen der 14 Treiber
+  sind unverändert.
+
+### Korrekturen aus den Belegen (nach der Testfassung)
+
+- ALC 1000/1010/2000 Expert: Der 9-V-Block hat eigene Kontakte und ist Kanal 5 (beim ALC 2000 auch Kanal 10); Kanal 3
+  und 8 sind normale Rundzellenschächte. Beim ALC 1000 Expert ist die Anordnung jetzt durch ein Farbfoto belegt.
+- Powerex MH-C9000 „Cycle“: Endwert „entladen“ (entnommene Kapazität des letzten Zyklus laut Maha-Anleitung, Maha-FAQ
+  und Testbericht; die deutsche Anleitung ist hier sehr wahrscheinlich falsch übersetzt).
+- ALC 8500-2 und Voltcraft: „Maintain“ ist über die Schnittstelle startbar (nicht mehr „nur am Gerät“); nur das
+  Einstellen der Lagerspannung geht offiziell nur am Gerät und bleibt gesperrt. „Resume?“-Werte nur am Gerät.
+- Opus BT-C3100: Gerätename „Discharge Refresh“; Endwert von „Charge Test“ bleibt offen.
+- ALM 7004: Anzeige „Zyklen (am Gerät: Regenerieren)“ statt doppelter Bezeichnung.
+- Hauptfenster: Lange neutrale Programmnamen („Entladen und laden“) schoben die Spalten „Eingestellt“/„Gemessen“
+  untereinander (Knöpfe unter dem Fensterrand) und wurden vorn abgeschnitten. Das Kanalfeld zeigt jetzt einen Kurznamen
+  („Entl./Laden“), den vollen Namen im Tooltip; zu lange Texte werden am Ende mit „…“ gekürzt, die Breite bleibt wie in
+  0.9.3.1.
+
+### Geräteaufnahme, zweite Runde
+
+- **Neue Geräte ohne Schnittstelle** (nur Handeingabe): ELV GZM 500 (Akku-Monitor), ELV PB 500 (Zustand eines
+  Bleiakkus in Prozent, neue Meßfunktion „Zustand anzeigen“) und Dlyfull T5, auch verkauft als ELV ML10000 (144246) und
+  bei Conrad (2250367) – mit Hinweis, daß der angezeigte Innenwiderstand unbrauchbar ist und die Kapazität vom Schacht
+  abhängt. Das ALC 9000 ist vollständig neu beschrieben, mit Gesamtübersicht und Kanalfenster; der Endwert von
+  „Entladen & Laden“ und „Kapazitäts-Test“ bleibt offen, weil das Heft ihn nicht nennt.
+- **Frontplatte und Anzeige** für fast alle Geräte: ALC 1000/1010/2000 Expert, ALC 3000, 5000, 8000, 8500, 9000,
+  ALM 7004/7006/7010/9010, RIM 1000, Lii-500, S4 Plus, Opus BT-C3100, SkyRC MC3000 und Powerex MH-C9000. Voltcraft und
+  robbe erben die Zeichnung des ALC 8500-2, der MH-C9000PRO nicht (seine Front ist nicht belegt).
+- **Vertriebsnamen und Bezugsquellen** für alle diese Geräte; die Bezugsquellen sind neu geprüft (jede Datei ganz
+  geladen und angesehen) und ersetzen die Liste vom 26.12. Firmware-Stand 2.04 des ALC 8500-2 aus einem Nutzerbericht
+  ergänzt; beim robbe-Gerät ist 2.08 als „vermutlich passend“ vermerkt (Gleichheit angenommen, keine Empfehlung).
+- **Rückfragen geklärt:** Verpolschutz jetzt mit Quelle belegt bei Dlyfull T5 und PB 500. PB 500: rote Leuchte in der
+  Zeichnung, Hinweis auf den versenkten Taster (mit einem Stift drücken); der eingebaute Fühler mißt nur die Umgebung,
+  daher „Temperaturfühler fehlt“. ALC 9000: Fühlerbuchsen je Kanal belegt, der Fühler selbst ist Zubehör – das Merkmal
+  bleibt vorsichtig „unbekannt“, jetzt mit Quelle; Buchsenfarben belegt. Lii-500: Ri und Spannung mit einem Druck auf
+  die Schachttaste (alle Werte stehen zugleich in der Anzeige). XTAR VC8: Grenzen für Schacht 5–8 ergänzt (nur laden).
+  MH-C9000: Anzeigefeld CYL als Zyklenzahl.
+- ALC 7000: Die Ausführung 443-95 hat RS-232; nur 422-51 ist ohne.
+- „Abgleich“ als Geräteeinstellung auch bei Voltcraft ALC 8500 und robbe ALC 8500-2 (robbe: Gleichheit angenommen).
+- Treiberformat: `kanal` an Anzeigefeldern, `zeilen` und `erkennung_kopf` in Ansichten, Kanalnummer als Wert einer
+  Marke, `frontplatte_erben = false`. Tastennamen in allen Bedienschritten als ASCII-Kennung der Zeichnung. Die
+  Prüfsummen der 14 Treiber mit Protokoll sind unverändert.
+
+### Sicherheitssperre für die LowBat-Grenze (ALC 3000 und ALC 5000)
+
+- Die LowBat-Grenze (Mindest-Eingangsspannung der speisenden Kfz-Batterie) ist nur noch änderbar, wenn das Gerät einen
+  Rohwert von 100 bis 122 meldet (10,0–12,2 V). Ein fremder Mitschnitt eines ALC 8500-2 zeigte dort 11000; wäre der
+  Teiler falsch, hätte „12,0 V“ den Batterieschutz abgeschaltet. Meldet das Gerät etwas anderes oder ist noch nichts
+  gelesen, bleibt das Feld gesperrt, ein Hinweis nennt den Rohwert, und der Wert wird unverändert zurückgeschrieben –
+  im Parameterdialog, bei der Wiederherstellung einer Gerätesicherung und in jedem anderen Schreibweg.
+- Treiberformat: neues Feldattribut `schreibbar_wenn_roh = [von, bis]`; die Treiberprüfung lehnt unsinnige Angaben ab.
+  Die Treiber-Prüfsummen von ALC 3000 und ALC 5000 ändern sich dadurch (Freigaben dieser Treiber neu bestätigen).
+
+### Sicherheitsfehler: abgefallene Temperaturfühler
+
+- Fiel ein externer Temperaturfühler ab (DS18B20 abgezogen, Lesefehler, TEMPer weg, MQTT-Fühler verstummt), blieb sein
+  letzter Wert für immer stehen: Anzeige, `GET /api/v1/fuehler` und die Meßdatei („Temperatur … Fühler …“) zeigten eine
+  falsche Temperatur, ohne Meldung. Jetzt gilt ein Wert als veraltet, wenn er älter als zwei Abfragetakte ist
+  (60 Sekunden), bei MQTT-Fühlern älter als 5 Minuten (sie senden meist nur bei Änderung; einstellbar als
+  `[fuehler] mqtt_veraltet_s`). Ein veralteter Fühler liefert keine Temperatur mehr in die Meßdatei, „Zuletzt
+  gelesen“ und die Auswertung-Webseite zeigen „fehlt seit …“, und es kommt einmal eine Meldung „Warnung“ (mit
+  zugeordnetem Kanal); liefert er wieder Werte, folgt eine Entwarnung, ebenfalls als Meldung „Warnung“ (erreicht
+  dieselben Empfänger). Gemeldet werden alle bisher gesehenen Fühler, auch nicht zugeordnete. Die Prüfung läuft auch
+  bei reiner MQTT-Einrichtung.
+- MQTT-Fühler: Gespeicherte (retained) Werte, die der Broker nach jedem Verbinden und beim Programmstart erneut
+  schickt, gelten nicht als aktuell. Sie erscheinen höchstens als `zuletzt_c`, heben „fehlt“ nicht auf und kommen
+  nicht in die Meßdatei; erst ein laufend gesendeter Wert zählt. Sonst wäre ein toter Fühler mit retain nach jeder
+  Neuverbindung wieder für 5 Minuten „frisch“ gewesen.
+- Browser-Mitteilungen: Meldungen werden nur noch zusammengefaßt, wenn sie gleich lauten oder derselbe
+  Kanal-Übergang doppelt gemeldet wird (etwa „fertig“ mit und ohne mAh); Warnungen mit anderem Text nie. Bisher
+  galten alle Fühlermeldungen eines Geräts binnen 20 Sekunden als eine: Zwei gleichzeitig ausfallende Fühler ergaben
+  nur eine Mitteilung, und eine Übertemperatur-Warnung oder Entwarnung kurz nach einem Fühlerausfall am selben Gerät
+  erschien nicht. MQTT, Webhook und AGFEO waren nicht betroffen.
+- Schnittstelle: `GET /api/v1/fuehler` nennt je Fühler zusätzlich `fehlt` (true/false) und `zuletzt_c` (letzter
+  gelesener Wert); bei `fehlt = true` ist `temperatur_c` null, so daß ältere Auswertungen keinen veralteten Wert für
+  aktuell halten.
+
+### Korrekturen aus dem Bedientest am Mac
+
+- Schnellstart und Akkuverwaltung zeigen Zahlen mit dem Dezimalzeichen der Sprache („2,600 Ah“ statt „2.600 Ah“) und
+  „1 Zelle“ / „4 Zellen“ statt „Zelle(n)“.
+- Handeingabe: der mehrzeilige Erklärtext unter Gerät und Programm wächst mit (war oben und unten abgeschnitten); das
+  Feld „Schacht/Kanal“ ist breit genug für zweistellige Kanäle (bis 32); die Geräteauswahl ist alphabetisch
+  („anderes Meßgerät“ bleibt oben, ebenso in der Webseite/Schnittstelle) und nennt den Hersteller nicht mehr doppelt
+  („Voltcraft ALC 8500 Expert (Conrad 200850)“, „robbe ALC 8500-2 Expert“).
+- Fenster, die über den Bildschirmrand ragen, werden beim Öffnen hineingeschoben; der Schnittstellen-Dialog rollt
+  seinen Inhalt, Speichern und Schließen bleiben erreichbar.
+- Treibertest: Titel ohne doppelten Namen, „1 Kanal“ / „4 Kanäle“, Spalte „Rohdaten“ begrenzt (voller Inhalt im
+  Tooltip), Spalte „Quellen“ breiter und umbrochen, der Mitschnitt füllt sich nach jedem Lesebefehl und erklärt sich,
+  solange er leer ist; die Rückfrage „Bericht speichern?“ erscheint am Treibertest statt losgelöst.
+- Treibertest: Nach dem Schließen blieben Datenmonitor und Rohdaten-Log (`ALC7000-rohdaten.log`) beim ALC 7000 leer
+  („[tx  | rx ]“), auch schon während des Tests. Der Mitschnitt des Treibertests reicht die Rohdaten jetzt an die
+  Schnittstelle durch und wird beim Schließen entfernt; er wächst nicht mehr unbegrenzt (höchstens 20 000 Einträge).
+- Handbücher und Hilfe: das Stand-Datum wird beim Bau zusammen mit der Fassung gesetzt.
+- Etiketten-Hinweise: „Alle Hinweise bestätigen“ ist nur aktiv, wenn es offene Hinweise gibt; die Liste folgt
+  Bestätigungen von Webseite oder Handy.
+- Innenwiderstand von Hand (Programm und Webseite): als Meßgerät stehen nur noch Geräte zur Wahl, deren Treiber eine
+  Ri-Messung hat, dazu „anderes Meßgerät“; der Dlyfull T5 / ELV ML10000 fällt damit heraus (Ri-Anzeige laut Test
+  unbrauchbar).
+- Ansprache: Programm, Webseite, App und Handbücher siezen nicht mehr; die Texte sind neutral formuliert oder sagen
+  „Du“ (z. B. Spalte „Deine Antwort“ im Treibertest).
+- Temperaturen und weitere Zahlen mit dem Dezimalzeichen der Sprache: Fühlerwerte im Schnittstellen-Dialog
+  („21,5 °C“), Pi-Temperatur in Kachel und Statuszeile, Ströme im Treiberassistenten und in den Meldungen zur
+  Strombegrenzung, Kapazität im Akkutyp-Menü des Kanals, Paketgröße beim Pi-Update auf der Webseite. Meßdateien, Exporte
+  und Schnittstellen behalten den Punkt.
+
+### Dokumentation
+
+- Handbücher, Kurzbeschreibung und README auf Stand 0.9.4: Die Bedienungsanleitung beschreibt die alphabetische
+  Geräteauswahl der Handeingabe, die Ri-Meßgeräteauswahl, Funktionen „nur am Gerät“ bzw. „ab Firmware“, Kurznamen der
+  Programme im Kanalfeld, die Firmware-Abdeckung im Fenster „Unterlagen und Artikel“ und das Dezimalzeichen der
+  Sprache; „Schnittstellen und Treiber“ den Aufbau von `[merkmale]`, `merkmale` in `GET /api/v1/status`, die Pfade
+  `system/pi`, `system/laufwerke`, `system/auswerfen` und die LowBat-Sperre bei den Sicherheitsregeln.
+- Treiberbeschreibung vollständig: jedes Feld der mitgelieferten Treiberdateien steht in „Schnittstellen und Treiber“,
+  darunter der neue Abschnitt 18.15 `[firmware]` (Firmware-Hinweis) und die bisher fehlenden Felder der Familien
+  `elv-alm` und `skyrc-mc3000`; Felder ohne Programmwirkung sind als „nur Daten“ gekennzeichnet.
+- Die Kurzbeschreibung trägt Fassung und Stand jetzt wie die Handbücher in `<span class="fassung">`/`<span
+  class="stand">`; `werkzeuge/handbuch_fassung.py` setzt und prüft sie mit, `werkzeuge/kurzbeschreibung_pdf.sh` setzt
+  sie beim Bau.
 
 ## 0.9.3.1 – 29.12.2026 – Aufräumversion
 

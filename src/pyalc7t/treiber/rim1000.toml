@@ -1,0 +1,110 @@
+# =============================================================================================
+#  Gerätebeschreibung OHNE Protokoll (ab 0.9.4) / device description WITHOUT protocol – ELV RIM 1000
+#  Quelle: Bau- und Bedienungsanleitung RIM 1000 V 4.0 2004-04. Aus der Anleitung, nicht am Gerät geprüft. Seiten = PDF-Seiten.
+#  Kein Programm im Sinne der Datei: Das Gerät mißt nur den Innenwiderstand. i_entladen = höchster Meßimpuls.
+#  0.9.4: device description WITHOUT protocol – draft from the manual/article, not checked on the device;
+#  manual entry only. Adopted unchanged except where marked „Mac-App 0.9.4“.
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "rim1000"
+reihenfolge = 269   # Mac-App 0.9.4: Entwurf 249, +20 (240 = XTAR VC8)
+name = "RIM 1000"
+hersteller = "ELV"
+protokoll = "keine"
+getestet = false
+quelle = "Bau- und Bedienungsanleitung RIM 1000 V 4.0 2004-04"
+hinweis = "Nur Handeingabe. Meßgerät für den Innenwiderstand, lädt nicht. Meßspitzen bis zum Anschlag andrücken und nur Akkus mit gleichem Ladezustand vergleichen."
+hinweis_en = "Manual entry only. Internal resistance meter, does not charge. Press the probes fully down and only compare batteries at the same state of charge."
+
+[kanaele]
+anzahl = 1
+grenzen = [
+  { kanal = 1, i_laden = 0.0, i_entladen = 10.0 },
+]
+
+[[funktionen]]
+schluessel = "ri_messen"
+geraetename = "Ri-Anzeige"
+nur_am_geraet = true
+# Stromvorgabe in Prozent: 100 % = etwa 10 A (S. 4). Untergrenze 10 % aus „1 A - 10 A“ (S. 1) abgeleitet, nicht wörtlich genannt.
+# Mac-App 0.9.4: Art „prozent“ statt „auswahl“ (Zahlenbereich, keine Werteliste) / kind "prozent" (number range)
+parameter = { stromvorgabe = { art = "prozent", min = 10, max = 100, raster = 5, einheit = "%" } }
+ergebnisse = ["mohm", "spannung_unbelastet", "spannung_belastet", "impulsstrom"]
+quelle = "Bau- und Bedienungsanleitung RIM 1000 V 4.0 2004-04, S. 1, 3–4"
+tasten = [
+  { taste = "i_vorgabe", anzeige = "Prozentwert blinkt" },
+  { taste = "plus", anzeige = "gewünschter Prozentwert, mit − zurück" },
+  { taste = "ri_anzeige", anzeige = "alle 5 s ein Meßwert, höchstens 20" },
+]
+
+[merkmale]
+# In der gelesenen Unterlage ist keine Schnittstelle erwähnt; ausdrücklich verneint wird sie nicht.
+pc_schnittstelle = "unbekannt"
+anbindung = "keine"
+verpolschutz = "unbekannt"
+temperaturfuehler = "unbekannt"
+
+# ---------------------------------------------------------------------------------- Frontplatte und Anzeige
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings rim1000_frontplatte (Stand 2026-12-31, Format Nr.
+# 169). Nicht Teil der Treiber-Prüfsumme. Hinweise des Entwurfs:
+# ELV RIM 1000: Frontplatte und Anzeigefelder. Format nach Mac Nr. 169. Folientasten.
+# Aus einem schrägen Foto entzerrt, Genauigkeit etwa 5 mm. Eine Zahl für alle Größen, die Einheit unterscheidet sie.
+# Einheit als „Ohm“ mit kleinem „m“ darüber (mΩ), das „m“ ist leicht zu übersehen. Die Spannung wechselt alle 5 s
+# zwischen Leerlauf und Last; unter Last steht das Impulszeichen da (Lage nur aus dem Segmentplan).
+# 0.9.4 (device drafts round 2): twin's draft of the front panel and display fields; not part of the driver checksum.
+[frontplatte]
+quelle = "eigene Nachzeichnung nach dem Artikelfoto ELVjournal 5/2002; Maße: Bedienungsanleitung V 4.0"
+lizenz = "CC0"
+gehaeuse = { breite = 71, hoehe = 172 }
+display = { pos = [5.4, 11.3, 54.9, 31.2] }
+tasten = [
+  { kennung = "ri_anzeige", aufdruck = "Ri-Anzeige", form = "kreis", pos = [34.3, 70.2, 10, 10] },
+  { kennung = "u_anzeige", aufdruck = "U-Anzeige", form = "kreis", pos = [13.7, 81.7, 10, 10] },
+  { kennung = "i_anzeige", aufdruck = "I-Anzeige", form = "kreis", pos = [34.9, 93.7, 10, 10] },
+  { kennung = "i_vorgabe", aufdruck = "I-Vorgabe", form = "kreis", pos = [14.8, 104.4, 10, 10] },
+  { kennung = "plus", aufdruck = "+", form = "kreis", pos = [35.9, 115.9, 10, 10] },
+  { kennung = "minus", aufdruck = "−", form = "kreis", pos = [16.0, 126.3, 10, 10] },
+  { kennung = "ein", aufdruck = "Ein", form = "kreis", pos = [36.6, 137.3, 10, 10] },
+  { kennung = "aus", aufdruck = "Aus", form = "kreis", pos = [17.3, 147.3, 10, 10] },
+]
+buchsen = [
+  { kennung = "akku_minus", kanal = 1, pol = "minus", farbe = "schwarz", form = "kreis", pos = [21, 164, 7, 7] },
+  { kennung = "akku_plus", kanal = 1, pol = "plus", farbe = "rot", form = "kreis", pos = [37, 164, 7, 7] },
+]
+
+[anzeige]
+art = "lcd_segment"
+blasse_segmente = false
+quelle = "Artikelfoto ELVjournal 5/2002; Segmentplan Anleitung V 4.0 S. 3"
+felder = [
+  { kennung = "ri", bedeutung = "ri", schrift = "7segment", stellen = 4, einheiten = ["mOhm", "Ohm"], pos = [0.1, 0.2, 0.67, 0.62], einheit_pos = [0.765, 0.42, 0.225, 0.4] },
+  { kennung = "spannung", bedeutung = "spannung", schrift = "7segment", stellen = 4, einheiten = ["V"], pos = [0.1, 0.2, 0.67, 0.62], einheit_pos = [0.765, 0.42, 0.225, 0.4] },
+  { kennung = "strom", bedeutung = "strom", schrift = "7segment", stellen = 4, einheiten = ["A"], pos = [0.1, 0.2, 0.67, 0.62], einheit_pos = [0.765, 0.42, 0.225, 0.4] },
+  { kennung = "stromvorgabe", bedeutung = "text", schrift = "7segment", stellen = 4, einheiten = ["%"], pos = [0.1, 0.2, 0.67, 0.62], einheit_pos = [0.765, 0.42, 0.225, 0.4] },
+]
+marken = [
+  { kennung = "m_impuls", aufdruck = "Impulszeichen", bedeutung = "text", wert = "unter_last", pos = [0.82, 0.82, 0.17, 0.15] },
+]
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen, Bezugsquellen
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings rim1000_namen_fw (Stand 2026-12-31). Bezugsquellen am
+# 31.12.2026 vom Zwilling ganz geladen und geprüft (PDF geöffnet, ZIP fehlerfrei, Inhalt gegen den Titel; dateityp).
+# Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4 (device drafts round 2): twin's draft of sales names and sources (fully downloaded and checked on
+# 2026-12-31). Not part of the driver checksum.
+[[vertriebsnamen]]
+name = "RIM 1000"
+hersteller = "ELV"
+quelle = "Bau- und Bedienungsanleitung V 4.0 2004-04"
+
+[[bezugsquellen]]
+titel = "ELV: Bau- und Bedienungsanleitung"
+titel_en = "ELV: assembly and operating instructions (German)"
+url = "https://media.elv.com/file/52338_rim1000_um.pdf"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+# Firmware: in den Unterlagen kein Stand genannt (Entwurf: bekannt = [], abgedeckt „nicht belegt“) – daher
+# kein Abschnitt [firmware]. / firmware: no version named in the documents – hence no [firmware] section.

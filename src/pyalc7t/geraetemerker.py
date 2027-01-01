@@ -476,6 +476,8 @@ def _aufloesen(x, eintraege=None):
    """(Eintrag oder None, Grunddaten) zu Merk-ID, Geräte-ID (g1), Kennung oder einem dict (Eintrag, Zustandsbild,
    API-Zeile). / (entry or None, base data) for a merk id, device id, identity string or a dict."""
    def such(mid):
+      """Eintrag zur Merk-ID, aus eintraege falls übergeben, sonst aus dem Speicher.
+      entry for the merk id, from eintraege if given, else from storage."""
       if not mid:
          return None
       if eintraege is not None:
@@ -618,17 +620,20 @@ def anzeige_felder(kennung_oder_eintrag, sprache_=None, eintraege=None):
    p = _teile(kennung_oder_eintrag, eintraege)
    if p is None:
       return dict(anzeigename="", ort="", kanalnamen={}, anzeige="", anzeige_zeile1="", anzeige_zeile2="",
-                  hersteller="", firmware="", firmware_hinweis=None)
+                  hersteller="", firmware="", firmware_hinweis=None, firmware_abdeckung=None)
    z1, z2 = anzeige_zeilen(kennung_oder_eintrag, sprache_, eintraege)
    # Mac-App 0.9.2: firmware_hinweis (dict oder None) – nur zusätzlich, nie eingespielt / only additional
-   fh = None
+   fh = fa = None
    if p.get("treiber") and p["fw"]:
       try:
          from . import firmware
          fh = firmware.hinweis_fuer(p["treiber"], p["fw"], sprache_ or "de")
+         # Mac-App 0.9.4: Firmware außerhalb „abgedeckt“ (nur Hinweis) / firmware not covered (notice only)
+         fa = firmware.abdeckung_fuer(p["treiber"], p["fw"], sprache_ or "de")
       except Exception:
          _plog.debug("anzeige_felder: Firmware-Hinweis", exc_info=True)
-         fh = None
+         fh = fa = None
    return dict(anzeigename=p["eigen"], ort=p["ort"], kanalnamen=p["kanalnamen"],
                anzeige=anzeige(kennung_oder_eintrag, True, sprache_, eintraege), anzeige_zeile1=z1,
-               anzeige_zeile2=z2, hersteller=p["hersteller"], firmware=p["fw"], firmware_hinweis=fh)
+               anzeige_zeile2=z2, hersteller=p["hersteller"], firmware=p["fw"], firmware_hinweis=fh,
+               firmware_abdeckung=fa)

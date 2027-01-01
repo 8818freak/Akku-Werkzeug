@@ -1,0 +1,110 @@
+# =============================================================================================
+#  Gerätebeschreibung OHNE Protokoll (ab 0.9.4) / device description WITHOUT protocol – XTAR VC8
+#  Aufbau siehe alc9000.toml. Quelle: XTAR VC8 Bedienungsanleitung EN 2020-03; Geräteblatt des Zwillings
+#  2026-12-30, nicht am Gerät geprüft. Schacht 5–8 kann nur laden (dort Entladen 0 A).
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "xtar-vc8"
+reihenfolge = 240
+name = "VC8"
+hersteller = "XTAR"
+protokoll = "keine"
+getestet = false
+quelle = "XTAR VC8 Bedienungsanleitung EN 2020-03"
+hinweis = "Nur Handeingabe. Schacht 5–8 kann nur laden; „Grad.“ und „Store“ nur in Schacht 1–4. Gesamtstrom begrenzt: 3 A nur in einem Schacht zugleich, sonst 2 A × 2, 1 A × 4, 0,5 A × 8. Anzeige umschalten: CUR/CAP/IR."
+hinweis_en = "Manual entry only. Slots 5–8 can only charge; “Grad.” and “Store” only in slots 1–4. Total current limited: 3 A in one slot at a time only, otherwise 2 A × 2, 1 A × 4, 0.5 A × 8. Switch the display: CUR/CAP/IR."
+
+[kanaele]
+anzahl = 8
+# Laden bis 3 A (Summe begrenzt, S. 1), Entladestrom im Test 300 mA (S. 3) – nur Schacht 1–4 entladen.
+# Mac-App 0.9.4 (Runde 2): Schacht 5–8 ergänzt – Lademodus 3/2/1/0,5/0,25 A wie Schacht 1–4, Test und Lagern nur in
+# Schacht 1–4, daher Entladen 0 A. 3 A gilt nur für EINEN Schacht zugleich; die Summengrenze (3 A × 1, 2 A × 2,
+# 1 A × 4, 0,5 A × 8) läßt sich je Kanal nicht ausdrücken und steht im Hinweis.
+# 0.9.4 (round 2): slots 5–8 added – charging like slots 1–4, test and storage only in slots 1–4, so discharge 0 A.
+# 3 A applies to ONE slot at a time; the total limit cannot be expressed per channel and is given in the note.
+grenzen = [
+  { kanal = 1, i_laden = 3.0, i_entladen = 0.3 },
+  { kanal = 2, i_laden = 3.0, i_entladen = 0.3 },
+  { kanal = 3, i_laden = 3.0, i_entladen = 0.3 },
+  { kanal = 4, i_laden = 3.0, i_entladen = 0.3 },
+  { kanal = 5, i_laden = 3.0, i_entladen = 0.0 },
+  { kanal = 6, i_laden = 3.0, i_entladen = 0.0 },
+  { kanal = 7, i_laden = 3.0, i_entladen = 0.0 },
+  { kanal = 8, i_laden = 3.0, i_entladen = 0.0 },
+]
+
+[[akkutypen]]
+name = "Li-Ion"
+app = "liion"
+[[akkutypen]]
+name = "NiMH"
+app = "nimh"
+[[akkutypen]]
+name = "NiCd"
+app = "nicd"
+
+[[programme]]
+app = "laden"
+name = "Laden"
+geraetename = "Laden"
+beschreibung = "Lädt bis 4,20 V bzw. 1,45 V (Endstrom höchstens 120 mA); die mAh sind keine Kapazität."
+beschreibung_en = "Charges up to 4.20 V or 1.45 V (end current at most 120 mA); the mAh are not a capacity."
+endwert = "geladen"
+quelle = "XTAR VC8 Bedienungsanleitung EN 2020-03, S. 1"
+[[programme]]
+app = "test"
+name = "Grad."
+geraetename = "Grad."
+beschreibung = "Nur Schacht 1–4: lädt, entlädt mit 300 mA, lädt; angezeigt werden die entladenen mAh (Kapazität)."
+beschreibung_en = "Slots 1–4 only: charges, discharges at 300 mA, charges; shows the discharged mAh (capacity)."
+endwert = "entladen"
+quelle = "XTAR VC8 Bedienungsanleitung EN 2020-03, S. 2–3"
+[[programme]]
+app = "lagern"
+name = "Store"
+geraetename = "Store"
+beschreibung = "Nur Schacht 1–4: auf 3,7 V bzw. 1,2 V."
+beschreibung_en = "Slots 1–4 only: to 3.7 V or 1.2 V."
+endwert = "keiner"
+quelle = "XTAR VC8 Bedienungsanleitung EN 2020-03, S. 3"
+
+# Mac-App 0.9.4: IR-Anzeige – „Mode/Disp.“ schaltet zwischen CUR, CAP und IR; steht IR, zeigt das Gerät nach dem Laden
+# abwechselnd „FULL“ und den Innenwiderstand. Bei vollem Akku und unter 700 mA Eingangsstrom mißt es nicht.
+# 0.9.4: IR display – "Mode/Disp." switches CUR/CAP/IR; after charging the device alternates "FULL" and the internal
+# resistance. Not measured with a full battery and below 700 mA input current.
+[[funktionen]]
+schluessel = "ri_messen"
+geraetename = "IR"
+ergebnisse = ["mohm"]
+quelle = "XTAR VC8 Bedienungsanleitung EN 2020-03, S. 2 (Abschnitt IV)"
+tasten = [{ taste = "mode_disp", anzeige = "IR" }]
+
+[merkmale]
+pc_schnittstelle = { wert = "nein", quelle = "XTAR VC8 Bedienungsanleitung EN 2020-03" }
+anbindung = "keine"
+# in dieser Anleitung nicht erwähnt → unbekannt / not mentioned → unknown
+verpolschutz = "unbekannt"
+temperaturfuehler = "unbekannt"
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen, Bezugsquellen
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings xtar-vc8_namen_fw (Stand 2026-12-31). Bezugsquellen am
+# 31.12.2026 vom Zwilling ganz geladen und geprüft (PDF geöffnet, ZIP fehlerfrei, Inhalt gegen den Titel; dateityp).
+# Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4 (device drafts round 2): twin's draft of sales names and sources (fully downloaded and checked on
+# 2026-12-31). Not part of the driver checksum.
+[[vertriebsnamen]]
+name = "VC8"
+hersteller = "XTAR"
+quelle = "Bedienungsanleitung 2020-03"
+
+[[bezugsquellen]]
+titel = "Anleitung englisch (Shop-Ablage, Betreiber nicht geprüft)"
+titel_en = "Manual in English (shop storage, operator not checked)"
+url = "https://cdn.shopify.com/s/files/1/0322/0783/1175/files/XTAR_VC8_Manual.pdf"
+art = "anleitung"
+dateityp = "pdf"
+geprueft = "2026-12-31"
+# Firmware: in den Unterlagen kein Stand genannt (Entwurf: bekannt = [], abgedeckt „nicht belegt“) – daher
+# kein Abschnitt [firmware]. / firmware: no version named in the documents – hence no [firmware] section.

@@ -162,7 +162,7 @@ class Alc7000(unittest.TestCase):
       m = t.start_pruefen(self.k7(kanalnummer=3, AnzZellen=11, UMess=13.0, UNenn=13.2, ILad=0.2, IEntl=0.2))
       self.assertIn("Höchstens 10 Zellen", m)
       m = t.start_pruefen(self.k7(kanalnummer=1, AnzZellen=8, UMess=9.6, UNenn=9.6, ILad=3.0, IEntl=1.0))
-      self.assertIn("Ladestrom größer 2.40 A", m)
+      self.assertIn("Ladestrom größer 2,40 A", m)   # 0.9.4: Dezimalkomma / decimal comma
       self.assertIn("Mindeststrom", t.start_pruefen(self.k7(ILad=0.005)))
       self.assertIn("Nennkapazität", t.start_pruefen(self.k7(CNenn=120.0, ILad=1.0)))
       # Unveränderte Fälle bleiben ohne Meldung / unchanged cases stay silent

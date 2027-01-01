@@ -155,6 +155,12 @@ def zeilen(bild=None, jetzt=None, mit_gesundheit=True):
                ausgemustert=bool(r["ausgemustert"]), angelegt=r["datum"] or "", kaufdatum=r["kaufdatum"] or "",
                letzte_nutzung=r["ende"] or "", letztes_programm=r["prog"] or "", einsatzort=r["einsatzort"] or "",
                herkunft=r["herkunft"] or "", notiz=r["notiz"] or "")
+      # Mac-App 0.9.4: letztes Programm zusätzlich herstellerneutral und als stabiler Schlüssel; letztes_programm
+      # bleibt der gespeicherte Name (Schnittstelle unverändert). / 0.9.4: last program also neutral and as a stable
+      # key; letztes_programm stays the stored name (interface unchanged).
+      from . import programmnamen as _PN094
+      x.update(letztes_programm_schluessel=_PN094.schluessel(x["letztes_programm"]) or "",
+               letztes_programm_neutral=_PN094.gespeichert_anzeige(x["letztes_programm"], "de"))
       # Mac-App 0.9.3: Merkmal Flachkopf (wirksam, eigener Wert, Wert des Typs) / flat-top attribute
       x.update(FK.api_felder(r))
       d = _zeit(r["kaufdatum"]) or _zeit(r["datum"])
@@ -445,6 +451,12 @@ def detail(nummer, bild=None, sprache="de"):
                      start=r["start"] or "", ende=r["ende"] or "", geladen_ah=r["geladen"], entladen_ah=r["entladen"],
                      umax_v=r["umax"], umin_v=r["umin"], energie_wh=r["energie_wh"], ergebnis=tr(r["ergebnis"] or ""),
                      kurve=bool(r["messdatei"] and os.path.exists(r["messdatei"]))) for r in vrows]
+   # Mac-App 0.9.4: herstellerneutraler Programmname (nur ERGÄNZT; „programm“ bleibt der gespeicherte Name, alte
+   # Bezeichnungen werden zugeordnet). / 0.9.4: neutral program name (ADDED only; old names are mapped).
+   from . import programmnamen as _PN094
+   for v, r in zip(vorgaenge, vrows):
+      v["programm_schluessel"] = _PN094.schluessel(r["programm"]) or ""
+      v["programm_neutral"] = _PN094.gespeichert_anzeige(r["programm"], "en" if en else "de")
    # Mac-App 0.9.1: Umax/Umin nur aus Punkten unter Last (ohne Leerlauf-/Abklemmspitzen), aus der Meßdatei;
    # die Datenbank bleibt unverändert. / Umax/Umin from load points only (from the file); DB unchanged.
    from . import kurvenachse as KA

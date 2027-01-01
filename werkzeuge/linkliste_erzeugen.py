@@ -506,6 +506,8 @@ def linkliste_schreiben(liste, ergebnisse, fassung, herkunft=None, artikel=None)
         "| Original nicht erreichbar (HEAD) | %d |" % zahl["tot"], ""]
 
    def zeile(datei, feld, u):
+      """Eine Markdown-Tabellenzeile: Datei, Feld, Adresse, erreichbar, Archivkopie, Art.
+      one Markdown table row: file, field, address, reachable, archive copy, kind."""
       e = je.get(u) or {}
       if zugang_unklar(u):
          return "| %s | %s | %s | – | bewußt nicht verlinkt (Zugang unklar) | %s |" % (

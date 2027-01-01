@@ -47,8 +47,11 @@ def _z(x, sprache_=None):
 
 def programmname(p, sprache_=None):
    """Programmname in der Sprache (über die vorhandenen Programmnamen). / program name in the language."""
-   n = dict_programme.get(p, str(p))
-   return T.Wort(n).text(sprache_ or T.sprache())
+   # Mac-App 0.9.4: herstellerneutraler Name / manufacturer-neutral name
+   from . import programmnamen as _PN094
+   if _PN094.schluessel(p) is None:
+      return T.Wort(dict_programme.get(p, str(p))).text(sprache_ or T.sprache())
+   return _PN094.neutral(p, sprache_ or T.sprache())
 
 
 def darf_schreiben(co, sn=""):
@@ -193,6 +196,8 @@ class Lauf(object):
       self.zeilen.append(T.t("praxistest." + schluessel, self.sp, **w))
 
    def _ende(self, ergebnis):
+      """Ergebnis merken und die Phase auf „fertig“ setzen; liefert True.
+      store the result and set the phase to "fertig"; returns True."""
       self.ergebnis = ergebnis
       self.phase = "fertig"
       return True

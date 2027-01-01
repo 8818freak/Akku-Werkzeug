@@ -164,45 +164,90 @@ entlade_c_max = 20
 vollfaktor_max = 120
 # ---------------------------------------------------------------------------------- Programme
 # code = Programmnummer im p/P-Rahmen; start = Code im A-Befehl (nur bei startcodes = true)
+# Mac-App 0.9.4: geraetename/beschreibung/beschreibung_en/endwert/quelle = reine Anzeige (herstellerneutrale
+# Programmnamen, programmnamen.py); nicht in der Treiber-Prüfsumme. endwert = was der am Ende angezeigte
+# Kapazitätswert bedeutet (geladen|entladen|keiner), nur mit Beleg in der Anleitung.
+# 0.9.4: display-only fields (neutral program names); not part of the checksum. endwert = meaning of the capacity
+# shown at the end (charged|discharged|none), only when documented in the manual.
 [[programme]]
 code = 1
 app = "laden"
 name = "Laden"
+geraetename = "Charge"
+beschreibung = "Lädt ohne Vorentladung auf die tatsächliche Kapazität, danach Erhaltungsladung."
+beschreibung_en = "Charges without pre-discharge to the actual capacity, then trickle charge."
+endwert = "geladen"
+quelle = "ALC 3000 PC Bedienungsanleitung (2008-09), Kap. 10.1–10.9"
 start = 0
 [[programme]]
 code = 2
 app = "entladen"
 name = "Entladen"
+geraetename = "Discharge"
+beschreibung = "Entlädt bis zur Entladeschlußspannung; die entnommene Kapazität steht danach im Display."
+beschreibung_en = "Discharges down to the end-of-discharge voltage; the capacity taken out is then shown on the display."
+endwert = "entladen"
+quelle = "ALC 3000 PC Bedienungsanleitung (2008-09), Kap. 10.1–10.9"
 start = 2
 [[programme]]
 code = 3
 app = "entladen_laden"
 name = "Entladen/Laden"
+geraetename = "Discharge/Charge"
+beschreibung = "Entlädt bis zur Entladeschlußspannung, lädt dann selbst mit dem eingestellten Strom, danach Erhaltungsladung."
+beschreibung_en = "Discharges down to the end-of-discharge voltage, then charges by itself with the set current, then trickle charge."
+endwert = "geladen"
+quelle = "ALC 3000 PC Bedienungsanleitung (2008-09), Kap. 10.1–10.9"
 start = 4
 [[programme]]
 code = 4
 app = "test"
 name = "Test"
+geraetename = "Test"
+beschreibung = "Lädt voll, entlädt unter Nennbedingungen bis zur Entladeschlußspannung (Kapazitätsmessung) und lädt wieder. Das Display zeigt am Ende die eingeladene Menge, die entnommene erst nach Stopp und „Resume?“."
+beschreibung_en = "Charges fully, discharges under nominal conditions down to the end-of-discharge voltage (capacity measurement) and charges again. At the end the display shows the amount charged; the amount taken out only after stop and “Resume?”."
+endwert = "geladen"
+quelle = "ALC 3000 PC Bedienungsanleitung (2008-09), Kap. 10.1–10.9"
 start = 6
 [[programme]]
 code = 5
 app = "wartung"
 name = "Wartung"
+geraetename = "Maintain"
+beschreibung = "Für gelagerte Akkus: lädt voll, hält mit Erhaltungsladung und entlädt NiCd/NiMH wöchentlich bis zur Entladeschlußspannung (Blei: 10 % der Nennkapazität) mit anschließender Ladung."
+beschreibung_en = "For stored batteries: charges fully, holds on trickle charge and discharges NiCd/NiMH weekly down to the end-of-discharge voltage (lead: 10 % of the rated capacity) followed by a charge."
+endwert = "geladen"
+quelle = "ALC 3000 PC Bedienungsanleitung (2008-09), Kap. 10.1–10.9"
 start = 8
 [[programme]]
 code = 6
 app = "formieren"
 name = "Formieren"
+geraetename = "Forming"
+beschreibung = "Für neue Nickel-Akkus: mehrere Lade-Entlade-Zyklen, bis zur zweiten Ladung mit dem gewählten Formierstrom (C/10 bis C/2), danach mit den eingestellten Strömen, höchstens 1 C."
+beschreibung_en = "For new nickel batteries: several charge/discharge cycles, up to the second charge with the selected forming current (C/10 to C/2), then with the set currents, at most 1 C."
+endwert = "geladen"
+quelle = "ALC 3000 PC Bedienungsanleitung (2008-09), Kap. 10.1–10.9"
 start = 10
 [[programme]]
 code = 7
 app = "zyklisch"
 name = "Zyklisch"
+geraetename = "Cycle"
+beschreibung = "Regenerieren: lädt und entlädt mit den eingestellten Strömen, bis die Kapazität nicht mehr steigt; die Entladekapazitäten des ersten, zweiten und letzten Zyklus sind am Gerät abrufbar."
+beschreibung_en = "Regenerate: charges and discharges with the set currents until the capacity no longer rises; the discharge capacities of the first, second and last cycle can be recalled on the device."
+endwert = "geladen"
+quelle = "ALC 3000 PC Bedienungsanleitung (2008-09), Kap. 10.1–10.9"
 start = 12
 [[programme]]
 code = 8
 app = "auffrischen"
 name = "Auffrischen"
+geraetename = "Refresh"
+beschreibung = "Für schadhafte, tiefentladene oder überlagerte Akkus, auch mit Zellenschluß: entlädt, gibt starke Stromimpulse, dann drei Zyklen – der erste mit 0,1 C ohne −ΔU (Nennkapazität muß stimmen), die beiden folgenden mit 0,5 C."
+beschreibung_en = "For damaged, deeply discharged or over-stored batteries, also with a shorted cell: discharges, applies strong current pulses, then three cycles – the first at 0.1 C without −ΔV (the rated capacity must be right), the next two at 0.5 C."
+endwert = "geladen"
+quelle = "ALC 3000 PC Bedienungsanleitung (2008-09), Kap. 10.1–10.9"
 start = 14
 
 # ---------------------------------------------------------------------------------- Sätze
@@ -310,7 +355,10 @@ felder = [
   { name = "uh_pb", bytes = 2, titel = "Erhaltespannung Blei", einheit = "V/Zelle", teiler = 1000, min = 2.2, max = 2.28, vorgabe = 2.26 },
   # Bytes 20–21: LowBat-Grenze des Speiseakkus = Mindest-Eingangsspannung in 0,1 V (ELVjournal 3/2009;
   #   Anleitung: 10,0–12,2 V in 100-mV-Schritten; ChargeProfessional-Vorgabe 120). / LowBat limit in 0.1 V.
-  { name = "u_eingang_min", bytes = 2, titel = "LowBat-Grenze (Mindest-Eingangsspannung)", einheit = "V", teiler = 10, min = 10.0, max = 12.2, vorgabe = 12.0, experte = true },
+  # Mac-App 0.9.4: nur änderbar, wenn das Gerät einen Rohwert 100–122 meldet. Ein fremder Mitschnitt (ALC 8500-2)
+  #   zeigte dort 11000 – wäre der Teiler falsch, schriebe 12,0 V den Rohwert 120 = 0,12 V (Batterieschutz aus).
+  # 0.9.4: only changeable if the device reports a raw value 100–122 (a foreign ALC 8500-2 capture showed 11000).
+  { name = "u_eingang_min", bytes = 2, titel = "LowBat-Grenze (Mindest-Eingangsspannung)", einheit = "V", teiler = 10, min = 10.0, max = 12.2, vorgabe = 12.0, experte = true, schreibbar_wenn_roh = [100, 122] },
 ]
 
 [parameter.j]
@@ -380,6 +428,13 @@ app = "entlade_c_max wie 8500-2, Gerät begrenzt zusätzlich"
 # „updateALC3000_V2_1.enc“ im Hinweistext ist nur ein Beispiel). Nicht Teil der Treiber-Prüfsumme.
 # 0.9.2: firmware versions ALC 3000 PC; further versions are not documented. Not part of the checksum.
 [firmware]
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): bekannte Stände laut Entwurf des Zwillings alc3000_namen_fw; an keinem
+# echten Gerät geprüft. / known versions according to the twin's draft; not checked on a real device.
+bekannt = [
+  { version = "2.04", quelle = "Softwarepaket ChargeEasy v1.13, Nr. 083568" },
+]
+abgedeckt = "2.04 nach Unterlagen; andere nicht belegt"
+geprueft = []
 neueste = "2.04"
 update_moeglich = true
 treiber_geprueft = []
@@ -428,3 +483,123 @@ quelle = "Treiber-Emulator / Unterlagen ChargeEasy (Kennung g2.01)"
 fassung = "2.04"
 datum = "2009-02-25"
 quelle = "updateALC3000PC_V2_04.enc (Dateidatum)"
+
+# ---------------------------------------------------------------------------------- Merkmale
+# Mac-App 0.9.4: Merkmalskatalog (src/pyalc7t/merkmale.py). Je Merkmal eine Zeile:
+#   name = { wert = "ja" | "nein" | "unbekannt", quelle = "Unterlage, Kapitel", seite = "12" }
+#   optional je Kanal: kanaele = { 3 = "nein" }. Fehlt ein Merkmal, gilt „unbekannt“ (Programm verfährt vorsichtig).
+#   Sicherheitsrelevantes „ja“ nur mit Quelle. Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4: feature catalogue. One line per feature; missing = "unknown" (cautious). Safety-relevant "ja" only with a
+#   source. Not part of the driver checksum.
+[merkmale]
+# Belegt 2026-12-30 (Mac-App 0.9.4, Durchsicht der Anleitungen). / documented 2026-12-30 (review of the manuals).
+# Die Anleitung nennt einen „Verpolungsschutz“: Endstufen-Sicherung spricht „in der Regel“ an und muß getauscht
+# werden, sonst Dauer-Alarmton. Kein Schutz, der den Kanal sicher heil läßt → vorsichtig „unbekannt“ (wirkt wie
+# „nein“, harte Warnung). Mit Quelle eingetragen, damit die Fundstelle sichtbar ist.
+# The manual names a "reverse-polarity protection": the output-stage fuse "usually" blows and must be replaced,
+# otherwise a continuous alarm. Not a protection that reliably keeps the channel intact → cautious "unknown".
+verpolschutz = { wert = "unbekannt", quelle = "ALC 3000 PC Bedienungsanleitung 2008-09.pdf, Abschn. 16.1", seite = "16" }
+# Mac-App 0.9.4 (Handeingabe): Anbindung an das Programm – dieser Treiber liest und steuert das Gerät.
+# 0.9.4 (manual entry): connection to the program – this driver reads and controls the device.
+pc_schnittstelle = "ja"
+anbindung = "steuern"
+
+# =============================================================================================
+# Mac-App 0.9.4: Gerätefunktionen [[funktionen]] (funktionen.py) – Entwurf des Zwillings aus der Anleitung,
+# nicht am Gerät geprüft; Seiten = PDF-Seiten. Zählt nicht zur Prüfsumme. nur_am_geraet = true: geht nur am
+# Gerät, der Lotse bietet dafür nur die Handeingabe an.
+# 0.9.4: device functions – draft from the manual, not checked on the device; not part of the checksum.
+# nur_am_geraet = true: on the device only, the pilot offers manual entry only.
+# Quelle: Bedienungsanleitung ALC 3000 PC 2008-09
+# =============================================================================================
+# Keine Ri-Messung in der Anleitung. Zyklenzahl NUR über die PC-Software einstellbar (Kap. 12).
+# „Cycle“ NC steht auf S. 15 als „2–0“, Druckfehler; NiMH 2–20.
+# Endwert: am Ende steht außer bei „Discharge“ immer die GELADENE Menge (S. 13), auch bei „Test“.
+
+[[funktionen]]
+schluessel = "formieren"
+geraetename = "Forming"
+parameter = { formierstrom = { art = "auswahl", werte = ["C/10", "C/5", "C/3", "C/2"] }, zyklen_max = { art = "anzahl", min = 2, max = 20, raster = 1 } }
+quelle = "Bedienungsanleitung ALC 3000 PC 2008-09, S. 13, 15"
+
+[[funktionen]]
+schluessel = "zyklisch"
+geraetename = "Cycle"
+parameter = { zyklen_max = { art = "anzahl", min = 2, max = 20, raster = 1 } }
+quelle = "Bedienungsanleitung ALC 3000 PC 2008-09, S. 13, 15"
+
+# ---------------------------------------------------------------------------------- Frontplatte und Anzeige
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings alc3000_frontplatte (Stand 2026-12-31, Format Nr.
+# 169). Nicht Teil der Treiber-Prüfsumme. Hinweise des Entwurfs:
+# ELV ALC 3000 PC: Frontplatte, Leuchten, Buchsen und Anzeigefelder. Format nach Mac Nr. 169.
+# Maße aus dem Frontfoto, auf 150 mm Breite bezogen; Genauigkeit einige mm.
+# Die Lage der Zahlenfelder ist an zwei Fotos geprüft. Die Marken sind vom ALC 8500-2 übertragen (gleicher Aufbau des
+# Segmentteils);
+# am ALC 3000 bestätigt sind „Charge“, „Li-Ion“, „Pb“ und der Pfeil in den Akku, die übrigen sind angenommen.
+# Unten stehen zwei Textzeilen: Zustand (z. B. „charging“) und Akkuname. „Li-Ion“ leuchtet auch bei LiFePO4.
+# 0.9.4 (device drafts round 2): twin's draft of the front panel and display fields; not part of the driver checksum.
+[frontplatte]
+quelle = "eigene Nachzeichnung nach dem Frontfoto ELVjournal 4/2008; Gehäusemaße: Bedienungsanleitung 2008-09"
+lizenz = "CC0"
+gehaeuse = { breite = 150, hoehe = 95 }
+display = { pos = [45.2, 25.2, 59.5, 37.0] }
+tasten = [
+  { kennung = "function", aufdruck = "Function", form = "kreis", pos = [51.2, 72.5, 7.8, 7.8] },
+  { kennung = "start_stop", aufdruck = "Start/Stop", form = "kreis", pos = [91.2, 72.3, 7.8, 7.8] },
+]
+leuchten = [
+  { kennung = "kanal_1", aufdruck = "", farbe = "gruen", form = "kreis", pos = [128.2, 21.5, 4.0, 4.0] },
+]
+buchsen = [
+  { kennung = "kanal_1_plus", kanal = 1, pol = "plus", farbe = "rot", form = "kreis", pos = [123.0, 30.7, 14.5, 14.5] },
+  { kennung = "kanal_1_minus", kanal = 1, pol = "minus", farbe = "schwarz", form = "kreis", pos = [123.0, 50.9, 14.5, 14.5] },
+]
+
+[anzeige]
+art = "segment_und_punktraster"
+blasse_segmente = true
+quelle = "Frontfoto ELVjournal 4/2008 und Gebrauchtfoto; Bedeutungen: Bedienungsanleitung 2008-09"
+felder = [
+  { kennung = "spannung", bedeutung = "spannung", schrift = "7segment", stellen = 4, einheiten = ["V"], pos = [0.072, 0.084, 0.246, 0.196], einheit_pos = [0.319, 0.205, 0.027, 0.068] },
+  { kennung = "strom", bedeutung = "strom", schrift = "7segment", stellen = 4, einheiten = ["mA", "A"], pos = [0.072, 0.337, 0.239, 0.19], einheit_pos = [0.316, 0.456, 0.068, 0.072] },
+  { kennung = "kapazitaet", bedeutung = "kapazitaet", schrift = "7segment", stellen = 4, einheiten = ["mAh", "Ah"], pos = [0.438, 0.334, 0.248, 0.195], einheit_pos = [0.685, 0.456, 0.087, 0.072] },
+  { kennung = "kanal", bedeutung = "kanal", schrift = "7segment", stellen = 1, pos = [0.72, 0.084, 0.07, 0.129] },
+  { kennung = "punktraster", bedeutung = "text", schrift = "punktraster", pos = [0.01, 0.545, 0.98, 0.44] },
+]
+marken = [
+  { kennung = "m_discharge", aufdruck = "Discharge", bedeutung = "programm", wert = "entladen", pos = [0.381, 0.037, 0.186, 0.058] },
+  { kennung = "m_test", aufdruck = "Test", bedeutung = "programm", wert = "test", pos = [0.597, 0.037, 0.093, 0.058] },
+  { kennung = "m_charge", aufdruck = "Charge", bedeutung = "programm", wert = "laden", pos = [0.38, 0.098, 0.143, 0.069] },
+  { kennung = "m_forming", aufdruck = "Forming", bedeutung = "programm", wert = "formieren", pos = [0.532, 0.104, 0.158, 0.066] },
+  { kennung = "m_refresh", aufdruck = "Refresh", bedeutung = "programm", wert = "auffrischen", pos = [0.381, 0.178, 0.143, 0.064] },
+  { kennung = "m_maintain", aufdruck = "Maintain", bedeutung = "programm", wert = "lagern", pos = [0.531, 0.178, 0.16, 0.064] },
+  { kennung = "m_cycle", aufdruck = "Cycle", bedeutung = "programm", wert = "zyklisch", pos = [0.381, 0.245, 0.109, 0.067] },
+  { kennung = "m_activator", aufdruck = "Activator", bedeutung = "zusatz", wert = "aktivator", pos = [0.518, 0.245, 0.173, 0.067] },
+  { kennung = "m_nc", aufdruck = "NC", bedeutung = "akkutyp", wert = "nicd", pos = [0.897, 0.137, 0.082, 0.053] },
+  { kennung = "m_nimh", aufdruck = "NiMH", bedeutung = "akkutyp", wert = "nimh", pos = [0.897, 0.194, 0.083, 0.058] },
+  { kennung = "m_pb", aufdruck = "Pb", bedeutung = "akkutyp", wert = "blei", pos = [0.897, 0.257, 0.082, 0.053] },
+  { kennung = "m_ram", aufdruck = "RAM", bedeutung = "akkutyp", wert = "ram", pos = [0.897, 0.315, 0.082, 0.053] },
+  { kennung = "m_liion", aufdruck = "Li-Ion", bedeutung = "akkutyp", wert = "liion", pos = [0.897, 0.372, 0.082, 0.055] },
+  { kennung = "m_pfeil_laden", aufdruck = "Pfeil in den Akku", bedeutung = "richtung", wert = "laden", pos = [0.77, 0.2, 0.117, 0.108] },
+  { kennung = "m_pfeil_entladen", aufdruck = "Pfeil aus dem Akku", bedeutung = "richtung", wert = "entladen", pos = [0.77, 0.302, 0.117, 0.105] },
+]
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen, Bezugsquellen
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings alc3000_namen_fw (Stand 2026-12-31). Bezugsquellen am
+# 31.12.2026 vom Zwilling ganz geladen und geprüft (PDF geöffnet, ZIP fehlerfrei, Inhalt gegen den Titel; dateityp).
+# Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4 (device drafts round 2): twin's draft of sales names and sources (fully downloaded and checked on
+# 2026-12-31). Not part of the driver checksum.
+[[vertriebsnamen]]
+name = "ALC 3000 PC"
+hersteller = "ELV"
+bestellnr = "76962"
+quelle = "Bau- und Bedienungsanleitung V 1.01 2009-01"
+
+[[bezugsquellen]]
+titel = "ELV: ChargeEasy v1.13 mit Firmware 2.04"
+titel_en = "ELV: ChargeEasy v1.13 with firmware 2.04"
+url = "https://media.elv.com/file/alc3000pc_charge_easy_v1_13.zip"
+art = "software"
+dateityp = "zip"
+geprueft = "2026-12-31"

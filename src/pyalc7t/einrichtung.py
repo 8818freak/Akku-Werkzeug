@@ -539,6 +539,8 @@ class Einrichtung(object):
          return None
 
    def _vormerkung_weg(self):
+      """Vormerkung löschen; True, wenn eine Datei entfernt wurde.
+      delete the queued install; True if a file was removed."""
       try:
          os.unlink(self._vormerkung_pfad())
          return True

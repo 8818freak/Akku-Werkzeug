@@ -29,6 +29,6 @@ gesperrt = "gesperrt"
 # Einrichtung: Hinweis im Desktop-Betrieb, Menüpunkt im Dienst / setup: hint in desktop mode, menu item in the service
 nav_einrichtung = "Einrichtung"
 desktop_titel = "Einrichtung im Programm"
-desktop_hinweis = "Ladegeräte, Drucker und Schnittstellen richten Sie im Programm auf dem Rechner ein: Ladegeräte unter „Einstellungen …“ (Mac: im Programm-Menü „Mathias Akku-Werkzeug“, Windows und Linux: Menü „Datei“), Etiketten und Etikettendrucker unter „Akkus“ → „Akku-Etiketten drucken …“ (die Drucker selbst richtet das Betriebssystem ein), Schnittstellen, Webseite, HTTPS und Benutzer unter „Datei“ → „Schnittstellen (HTTP, MQTT, Home Assistant, AGFEO) …“."
+desktop_hinweis = "Ladegeräte, Drucker und Schnittstellen werden im Programm auf dem Rechner eingerichtet: Ladegeräte unter „Einstellungen …“ (Mac: im Programm-Menü „Mathias Akku-Werkzeug“, Windows und Linux: Menü „Datei“), Etiketten und Etikettendrucker unter „Akkus“ → „Akku-Etiketten drucken …“ (die Drucker selbst richtet das Betriebssystem ein), Schnittstellen, Webseite, HTTPS und Benutzer unter „Datei“ → „Schnittstellen (HTTP, MQTT, Home Assistant, AGFEO) …“."
 desktop_tt = "Wo richte ich Ladegeräte, Drucker und Schnittstellen ein?"
-nur_aktualisieren = "Mit Ihren Rechten ist hier nur die Aktualisierung möglich. Ladegeräte, Drucker, Netzwerk und Schnittstellen brauchen das Recht „Einstellungen“."
+nur_aktualisieren = "Mit Deinen Rechten ist hier nur die Aktualisierung möglich. Ladegeräte, Drucker, Netzwerk und Schnittstellen brauchen das Recht „Einstellungen“."

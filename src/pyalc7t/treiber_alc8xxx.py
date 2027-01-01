@@ -828,6 +828,7 @@ class Alc8xxxTreiber(object):
       if g is None or not g.get("schreiben"):
          raise Rs232Error(_T.t("vm093j.fe_091", "de") % art)
       satz = self.b.parameter_saetze[art]
+      jetzt = None
       if g.get("nur_lesen"):
          # Mac-App 3.2: nur nach Freischaltung, nur bestätigte Felder, nur innerhalb der Grenzen
          # only after unlock, only confirmed fields, only within limits
@@ -843,6 +844,31 @@ class Alc8xxxTreiber(object):
                if t:
                   raise Rs232Error(t)
          werte = dict(jetzt, **{k: v for k, v in werte.items() if k in frei})
+      # Mac-App 0.9.4: Felder mit schreibbar_wenn_roh (LowBat-Grenze ALC 3000/5000) – maßgeblich ist der JETZT vom
+      # Gerät gelesene Rohwert, nicht der des Aufrufers (Dialog, Gerätesicherung, Treibertest). Liegt er außerhalb des
+      # Bereichs, wird er unverändert zurückgeschrieben; liegt er darin, muß auch der neue Wert darin liegen. Ohne
+      # Lesen wird nicht geschrieben (parameter_lesen wirft dann).
+      # 0.9.4: fields with schreibbar_wenn_roh – what counts is the raw value read from the device NOW, not the
+      # caller's. Outside the range it is written back unchanged; inside, the new value must be inside too. No
+      # read, no write (parameter_lesen raises).
+      sperre = [f for f in satz.felder if f.schreibbar_wenn_roh is not None and (self.neu or not f.nur_neu)]
+      if sperre:
+         if jetzt is None:
+            jetzt = self.parameter_lesen(art)
+         werte = dict(werte)
+         for f in sperre:
+            ist = jetzt.get(f.name)
+            if ist is None:
+               raise Rs232Error(_T.t("c_rohsperre.fe_ungelesen", "de") % f.titel)
+            if not f.roh_freigegeben(ist):
+               werte[f.name] = ist
+               continue
+            neu = werte.get(f.name)
+            if neu is None:
+               werte[f.name] = ist
+            elif not f.roh_freigegeben(neu):
+               raise Rs232Error(_T.t("c_rohsperre.fe_bereich", "de") % (f.titel, neu, f.schreibbar_wenn_roh[0],
+                                                                       f.schreibbar_wenn_roh[1]))
       # Mac-App 0.8.8 (L2/L3): Querprüfung über alle Gruppen – Entladeschluß < Erhaltung ≤ Ladespannung, Lager ≤
       # Erhaltung des Typs. Fehlende Gruppen werden (nur lesend) dazugeholt. / cross-check over all groups.
       alle = {}

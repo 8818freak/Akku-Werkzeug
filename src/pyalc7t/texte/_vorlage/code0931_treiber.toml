@@ -650,7 +650,7 @@ art_akkuvorlage = "Battery type"
 art_ladetreiber = "Charging driver"
 # DE: Zur Prüfung einreichen – {art}
 titel = "Submit for review – {art}"
-# DE: Das Programm lädt nichts hoch. Es füllt das Formular „{art} einreichen“ des Archivs <code>{archiv}</code> vor und öffnet es nach Rückfrage im Browser; dort schicken Sie es selbst ab (GitHub-Konto nötig). Bitte keine Mailadresse eintragen.
+# DE: Das Programm lädt nichts hoch. Es füllt das Formular „{art} einreichen“ des Archivs <code>{archiv}</code> vor und öffnet es nach Rückfrage im Browser; dort schickst Du es selbst ab (GitHub-Konto nötig). Bitte keine Mailadresse eintragen.
 info = "The program uploads nothing. It prefills the form “Submit {art}” of the archive <code>{archiv}</code> and opens it in the browser after asking; there you send it yourself (GitHub account needed). Please do not enter an e-mail address."
 # DE: Fehler – so nicht einreichbar:
 fehler_kopf = "Errors – cannot be submitted like this:"
@@ -1300,7 +1300,7 @@ sperrtext = "Charging driver “{name}” is unchecked (downloaded or self-made)
 aktualisieren_titel = "Update collections"
 # DE: Darf das Programm für diese Funktion ins Internet?
 internet_frage = "May the program access the internet for this function?"
-# DE: Nur wenn Sie „Sammlungen aktualisieren …“ wählen, lädt das Programm von\n{quelle}\ndie Übersicht (index.toml) und die Akkuvorlagen/Ladetreiber herunter. Es werden keine Daten von Ihnen gesendet, es gibt keine automatische Prüfung im Hintergrund.\n\nVor der Übernahme sehen Sie eine Liste mit allen Änderungen. Die Einwilligung können Sie in den Einstellungen jederzeit widerrufen.
+# DE: Nur wenn „Sammlungen aktualisieren …“ gewählt wird, lädt das Programm von\n{quelle}\ndie Übersicht (index.toml) und die Akkuvorlagen/Ladetreiber herunter. Es werden keine eigenen Daten gesendet, es gibt keine automatische Prüfung im Hintergrund.\n\nVor der Übernahme erscheint eine Liste mit allen Änderungen. Die Einwilligung läßt sich in den Einstellungen jederzeit widerrufen.
 internet_info = "Only when you choose “Update collections …” does the program download from\n{quelle}\nthe overview (index.toml) and the battery types/charging drivers. No data of yours is sent, and there is no automatic check in the background.\n\nBefore anything is applied you will see a list of all changes. You can withdraw your consent in the settings at any time."
 # DE: Ja, auf Knopfdruck erlauben
 ja_knopf = "Yes, allow on demand"
@@ -1616,7 +1616,7 @@ kanalzahl = "Number of channels 1 to {n}"
 schluessel_zeichen = "schluessel: only lower-case letters, digits, full stop, hyphen and underscore"
 # DE: schluessel „{kenn}“ gibt es schon ({name}) – bitte einen eigenen wählen
 schluessel_vorhanden = "schluessel “{kenn}” already exists ({name}) – please choose your own"
-# DE: ersetzt Ihren eigenen Treiber „{name}“
+# DE: ersetzt den eigenen Treiber „{name}“
 ersetzt_eigenen = "replaces your own driver “{name}”"
 # DE: Kanal {kanal}: Strom über dem Basistreiber ({laden}/{entladen} A statt {basis_laden}/{basis_entladen} A) – nur, wenn das Gerät das nachweislich kann
 strom_ueber_basis = "Channel {kanal}: current above the base driver ({laden}/{entladen} A instead of {basis_laden}/{basis_entladen} A) – only if the device can verifiably do so"
@@ -1774,8 +1774,8 @@ p_formatversion = "Format version %s is newer than this app (%d) – please upda
 p_pflicht = "Required entry “%s” missing"
 # DE: Protokoll „%s“ unbekannt (bekannt: %s) – dafür ist ein App-Update nötig
 p_protokoll = "Protocol “%s” unknown (known: %s) – an app update is needed for it"
-# DE: kanaele.anzahl muß 1 bis 8 sein
-p_anzahl = "kanaele.anzahl must be 1 to 8"
+# DE: kanaele.anzahl muß 1 bis 32 sein
+p_anzahl = "kanaele.anzahl must be 1 to 32"
 # DE: kanaele.anzahl ist keine Zahl
 p_anzahl_zahl = "kanaele.anzahl is not a number"
 # DE: kanaele.grenzen: Kanal %s gibt es nicht
@@ -2130,7 +2130,9 @@ w_falsch = "wrong"
 w_unklar = "don't know"
 # DE: Treibertest – {geraet} ({treiber})
 titel = "Driver test – {geraet} ({treiber})"
-# DE: Der Treibertest fragt alle Lesebefehle des Ladetreibers ab und zeigt Rohdaten und Deutung nebeneinander. Bitte jeden Wert mit der Anzeige am Gerät vergleichen. Geschrieben wird nur im Reiter „Schreibtest“ und nur mit Freigabe; Lade- oder Entladevorgänge startet der Test nur, wenn Sie den Kurztest ausdrücklich wählen. Während des Tests ruht die normale Meßwertabfrage.
+# DE: Treibertest – {geraet}
+titel_einfach = "Driver test – {geraet}"
+# DE: Der Treibertest fragt alle Lesebefehle des Ladetreibers ab und zeigt Rohdaten und Deutung nebeneinander. Bitte jeden Wert mit der Anzeige am Gerät vergleichen. Geschrieben wird nur im Reiter „Schreibtest“ und nur mit Freigabe; Lade- oder Entladevorgänge startet der Test nur, wenn der Kurztest ausdrücklich gewählt wird. Während des Tests ruht die normale Meßwertabfrage.
 kopf = "The driver test queries all read commands of the charging driver and shows raw data and interpretation side by side. Please compare each value with the display on the device. Writing only takes place in the “Write test” tab and only with approval; the test only starts charge or discharge processes if you explicitly choose the short test. Normal reading polling pauses during the test."
 # DE: Bisher {text}.
 bisher = "Previously {text}."
@@ -2160,7 +2162,7 @@ alle_stimmt = "Set all open ones to “correct”"
 kanal_n = "Channel {n}"
 # DE: Alle angezeigten Werte stimmen mit dem Display überein
 display_stimmt = "All displayed values match the display"
-# DE: Setzt alle Felder des gewählten Kanals auf „stimmt“ – außer denen, die Sie schon auf „falsch“ gestellt haben. Einzelne Felder bleiben danach änderbar.
+# DE: Setzt alle Felder des gewählten Kanals auf „stimmt“ – außer denen, die schon auf „falsch“ stehen. Einzelne Felder bleiben danach änderbar.
 display_tip = "Sets all fields of the selected channel to “correct” – except those you have already set to “wrong”. Individual fields can still be changed afterwards."
 # DE: Befehl
 s_befehl = "Command"
@@ -2264,12 +2266,16 @@ p_frage = "Question"
 p_quellen = "Sources"
 # DE: App
 p_app = "App"
-# DE: Ihre Antwort
+# DE: Deine Antwort
 p_antwort = "Your answer"
 # DE: 3. Prüfpunkte ({n})
 r_punkte = "3. Check points ({n})"
 # DE: 4. Mitschnitt
 r_mitschnitt = "4. Recording"
+# DE: Hier erscheint der Rohverkehr mit dem Gerät (gesendet → empfangen) mit Uhrzeit, sobald ein Lesetest, Schreibtest, Kurztest oder Praxistest Befehle an das Gerät geschickt hat. Er wird nach jedem Schritt und beim Öffnen dieses Reiters aufgefrischt.
+mitschnitt_leer = "The raw traffic with the device (sent → received) appears here with the time as soon as a read test, write test, short test or practical test has sent commands to the device. It is refreshed after every step and when this tab is opened."
+# DE: Für diese Anbindung ist kein Mitschnitt möglich – die Rohdaten stehen im Reiter „Lesetest“.
+mitschnitt_nicht_moeglich = "No recording is possible for this connection – the raw data are shown in the \"Read test\" tab."
 # DE: Bitte zuerst den Lesetest ausführen.
 erst_lesen = "Please run the read test first."
 # DE: Treibertest (*{endung})
@@ -2288,7 +2294,7 @@ zus_schreib = " · write test %s"
 zus_punkte = " · check points answered: %d"
 # DE: Treibertest: %s %s
 issue_titel = "Driver test: %s %s"
-# DE: Das Programm lädt nichts hoch. Es öffnet nach Rückfrage das vorausgefüllte Formular „Treibertest einreichen“ im Browser; abschicken müssen Sie es selbst (GitHub-Konto nötig).\n\nJetzt öffnen?
+# DE: Das Programm lädt nichts hoch. Es öffnet nach Rückfrage das vorausgefüllte Formular „Treibertest einreichen“ im Browser; abschicken mußt Du es selbst (GitHub-Konto nötig).\n\nJetzt öffnen?
 einreichen_frage = "The program uploads nothing. After confirmation it opens the prefilled form “Treibertest einreichen” (submit driver test) in the browser; you have to send it yourself (GitHub account needed).\n\nOpen now?"
 # DE: \n\nDer Bericht ist zu groß für die Adresse und liegt in der Zwischenablage – im Formular einfügen oder anhängen.
 zu_gross = "\n\nThe report is too large for the address and is on the clipboard – paste or attach it in the form."

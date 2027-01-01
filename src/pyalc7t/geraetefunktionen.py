@@ -119,6 +119,19 @@ def info_zeigen(geraet):
          z.append(_T.t("c_geraetefunktionen.temperaturen_verfuegbar"))
       z.append(_T.t("c_geraetefunktionen.innenwiderstandsmessung_kalibrie"))
       z.append(_T.t("c_geraetefunktionen.quelle_des_protokolls") % geraet.info.quelle)
+      # Mac-App 0.9.4: Programme des Geräts – neutraler Name, Bezeichnung am Gerät, Beschreibung (Treiber)
+      # 0.9.4: the device's programs – neutral name, name on the device, description (driver)
+      try:
+         import html as _html
+         from . import programmnamen as _PN094
+         zeilen = "".join("<tr><td>%s</td><td>%s</td><td>%s</td></tr>" % (
+            _html.escape(p["neutral"]), _html.escape(p["geraet"]), _html.escape(p["beschreibung"]))
+            for p in _PN094.geraete_liste(getattr(co, "b", None)))
+         if zeilen:
+            z.append("<b>%s</b><table>%s%s</table>" % (_T.t("c_prog094.geraeteinfo_titel"),
+                                                      _T.t("c_prog094.geraeteinfo_kopf"), zeilen))
+      except Exception:
+         _plog.debug("info_zeigen: Programmliste", exc_info=True)
       QtWidgets.QMessageBox.information(geraet.ui, geraet.name, "<br>".join(z))
    _job(geraet, _T.t("c_geraetefunktionen.lese_temperaturen", "de"), arbeit, fertig)
 
@@ -276,6 +289,9 @@ class ParameterDialog(QtWidgets.QDialog):
       w = QtWidgets.QLabel(_T.t("c_geraetefunktionen.fuer_fortgeschrittene_falsche_we"))
       w.setWordWrap(True); lay.addWidget(w)
       self.felder = {}          # (art, name) -> (Widget, Feld)
+      # Mac-App 0.9.4: Felder mit schreibbar_wenn_roh -> (Hinweiszeile, sonst frei?) – erst nach dem Lesen freigegeben
+      # 0.9.4: fields with schreibbar_wenn_roh -> (notice line, otherwise editable?) – enabled only after reading
+      self.rohsperre = {}
       self.bits = {}            # (art, name) -> [(maske, Widget)]
       tabs = QtWidgets.QTabWidget()
       self._gruppen = self.co.parameter_gruppen()
@@ -344,6 +360,13 @@ class ParameterDialog(QtWidgets.QDialog):
                label.setStyleSheet("color: gray")
             form.addRow(label, sp)
             self.felder[(art, f.name)] = (sp, f)
+            if f.schreibbar_wenn_roh is not None:
+               # Mac-App 0.9.4: gesperrt, bis ein Gerätewert im erlaubten Rohbereich gelesen ist
+               # 0.9.4: locked until a device value within the allowed raw range has been read
+               h = QtWidgets.QLabel(_T.t("c_rohsperre.ungelesen")); h.setWordWrap(True)
+               h.setStyleSheet("color: #b35900"); form.addRow(h)
+               self.rohsperre[(art, f.name)] = (h, sp.isEnabled())
+               sp.setEnabled(False)
          tabs.addTab(scroll, titel)
       lay.addWidget(tabs)
       kn = QtWidgets.QHBoxLayout()
@@ -377,6 +400,16 @@ class ParameterDialog(QtWidgets.QDialog):
       for (a, n), (sp, f) in self.felder.items():
          if a == art and n in werte:
             sp.setValue(f.anzeige(werte[n]) or 0)
+      # Mac-App 0.9.4: Sicherheitssperre nach dem gelesenen Rohwert setzen / set the safety lock from the read raw value
+      for (a, n), (h, grund) in self.rohsperre.items():
+         if a != art:
+            continue
+         sp, f = self.felder[(a, n)]
+         ok = f.roh_freigegeben(werte.get(n))
+         sp.setEnabled(grund and ok)
+         h.setVisible(not ok)
+         if not ok:
+            h.setText(_T.t("c_rohsperre.unerwartet") % werte.get(n) if n in werte else _T.t("c_rohsperre.ungelesen"))
       for (a, n), (liste, roh) in self.bits.items():
          if a == art and n in werte:
             c = werte[n]

@@ -56,11 +56,11 @@ archiv = "archived copy"
 menue = "Check for updates …"
 # DE: Aktualisierungen
 titel = "Updates"
-# DE: Das Programm kann bei GitHub nachsehen, ob es eine neuere Fassung gibt. Ab Werk ist das ausgeschaltet. Gefundenes wird nur gemeldet; geladen wird erst, wenn Sie es bestätigen, und installiert wird nie von selbst.
+# DE: Das Programm kann bei GitHub nachsehen, ob es eine neuere Fassung gibt. Ab Werk ist das ausgeschaltet. Gefundenes wird nur gemeldet; geladen wird erst nach Bestätigung, und installiert wird nie von selbst.
 erklaerung = "The program can look up on GitHub whether a newer version exists. This is switched off by default. Findings are only reported; downloading happens only after you confirm, and nothing is ever installed automatically."
 # DE: Einwilligung
 einwilligung_titel = "Consent"
-# DE: Für die Prüfung stellt das Programm eine einzige Anfrage an GitHub (api.github.com) und fragt nur die Liste der veröffentlichten Fassungen ab. Dabei werden keine Daten über Ihren Rechner, Ihre Akkus oder Ihre Ladegeräte gesendet; GitHub sieht wie bei jedem Webseitenaufruf Ihre IP-Adresse. Erlauben Sie das?
+# DE: Für die Prüfung stellt das Programm eine einzige Anfrage an GitHub (api.github.com) und fragt nur die Liste der veröffentlichten Fassungen ab. Dabei werden keine Daten über den Rechner, die Akkus oder die Ladegeräte gesendet; GitHub sieht wie bei jedem Webseitenaufruf die eigene IP-Adresse. Das erlauben?
 einwilligung_text = "For the check the program sends one single request to GitHub (api.github.com) and only asks for the list of published versions. No data about your computer, your batteries or your chargers is sent; as with any web page, GitHub sees your IP address. Do you allow this?"
 # DE: Ja, erlauben
 einwilligung_ja = "Yes, allow"
@@ -86,7 +86,7 @@ ordner_waehlen = "Choose a folder for the downloads"
 letzte = "Last checked: {zeit}"
 # DE: Noch nie geprüft.
 nie = "Never checked yet."
-# DE: Sie haben die neueste Fassung ({fassung}).
+# DE: Das ist die neueste Fassung ({fassung}).
 aktuell = "You have the newest version ({fassung})."
 # DE: Neue Fassung {fassung} verfügbar.
 neu = "New version {fassung} available."

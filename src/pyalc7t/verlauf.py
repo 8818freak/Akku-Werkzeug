@@ -28,6 +28,7 @@ STD_RI = 50                      # Std.-Schwelle: Ri-Anstieg über Y % / default
 FARBE_KAP = "#1f5fbf"
 FARBE_RI = "#c0392b"
 FARBE_SCHWELLE = "#d80"
+FARBE_RI_HAND = "#7d3c98"        # Mac-App 0.9.4: Ri von Hand (Vierleiter) / manual Ri (four-wire)
 
 
 # --------------------------------------------------------------------------- Einstellungen / settings
@@ -103,7 +104,16 @@ def daten(nummer, bewertung=None):
       if t is not None:
          je.setdefault(t, []).append(r / zellen)
    ri = [(t, _median(v)) for t, v in sorted(je.items())]
-   return dict(nummer=nummer, cnenn=cnenn, zellen=zellen, kap=kap, ri=ri, bewertung=e)
+   # Mac-App 0.9.4: Innenwiderstand von Hand (Vierleiter) als EIGENE Reihe – andere Meßart, nie mit den Schätzwerten
+   # aus Stromsprüngen gemischt. [(datetime, Ω je Zelle, Ladezustand)]
+   # 0.9.4: internal resistance by hand (four-wire) as a SEPARATE series – never mixed with the estimates.
+   try:
+      from . import handeingabe as H
+      ri_hand = [(t, m / 1000.0, lz) for t, m, lz in H.ri_verlauf(nummer)]
+   except Exception:
+      _plog.debug("daten: Ri von Hand fehlt", exc_info=True)
+      ri_hand = []
+   return dict(nummer=nummer, cnenn=cnenn, zellen=zellen, kap=kap, ri=ri, ri_hand=ri_hand, bewertung=e)
 
 
 def _ri_anstieg(ri):
@@ -119,6 +129,17 @@ def _ri_anstieg(ri):
    if not anf:
       return None, None, None
    return 100.0 * (jetzt - anf) / anf, anf, jetzt
+
+
+def _ri_hand_anstieg(d):
+   """Mac-App 0.9.4: (erster, aktueller, %) des Ri von Hand in Ω je Zelle (handeingabe.ri_anstieg) oder None.
+   0.9.4: (first, current, %) of the manual Ri in Ω per cell, or None."""
+   w = d.get("ri_hand") or []
+   if not w:
+      return None
+   from . import handeingabe as H
+   r = H.ri_anstieg(None, werte=w)
+   return (r[0], r[1], r[2]) if r else None
 
 
 def _sp_werkzeuge(sprache):
@@ -159,6 +180,11 @@ def warnung(nummer, schwelle_kap=None, schwelle_ri=None, d=None, sprache="de"):
    if anstieg is not None and anstieg > sr:
       teile.append(u(T.KText("c_verlauf.innenwiderstand_m_je_zelle")) % (
          zahl(anf * 1000, 0), zahl(jetzt * 1000, 0), round(anstieg), round(sr)))
+   # Mac-App 0.9.4: Ri von Hand getrennt bewertet (gleicher Ladezustand) / manual Ri rated separately (same state)
+   rh = _ri_hand_anstieg(d)
+   if rh is not None and rh[2] > sr:
+      teile.append(T.t("c_hand094.warnung_ri_hand", _sp, erster=zahl(rh[0] * 1000, 1), aktuell=zahl(rh[1] * 1000, 1),
+                       prozent=round(rh[2]), schwelle=round(sr)))
    if not teile:
       return None
    return u(T.KText("c_verlauf.alterung")) + " ".join(teile)
@@ -195,6 +221,16 @@ def html(nummer, d=None, ueberschrift=True, mit_warnung=True, sprache=None):
    elif d["ri"]:
       z.append("<p style='margin:2px 0'>%s</p>" % (u(T.KText("c_verlauf.innenwiderstand_m_je_zelle_2")) %
                                                     zahl(d["ri"][-1][1] * 1000, 0)))
+   # Mac-App 0.9.4: Ri von Hand (Vierleiter) eigene Zeile / manual Ri own line
+   if d.get("ri_hand"):
+      rh = _ri_hand_anstieg(d)
+      if rh is not None:
+         z.append("<p style='margin:2px 0'>%s</p>" % T.t("c_hand094.verlauf_ri_hand_anstieg", sp,
+                                                          anzahl=len(d["ri_hand"]), erster=zahl(rh[0] * 1000, 1),
+                                                          aktuell=zahl(rh[1] * 1000, 1), prozent=round(rh[2])))
+      else:
+         z.append("<p style='margin:2px 0'>%s</p>" % T.t("c_hand094.verlauf_ri_hand", sp,
+                                                          wert=zahl(d["ri_hand"][-1][1] * 1000, 1)))
    return "".join(z)
 
 
@@ -226,7 +262,7 @@ def diagramm(d, schwelle_kap=None, sprache=None):
    if schwelle_kap is None:
       schwelle_kap = schwellen()[0]
    prozent = bool(d["cnenn"])
-   zeiten = [t for t, *_ in d["kap"]] + [t for t, _ in d["ri"]]
+   zeiten = [t for t, *_ in d["kap"]] + [t for t, _ in d["ri"]] + [t for t, *_ in d.get("ri_hand") or []]
    ax = QtCharts.QDateTimeAxis()
    ax.setFormat("dd.MM.yy" if sp == "de" else "yyyy-MM-dd")
    ax.setTitleText(u(T.KText("c_verlauf.datum")))
@@ -276,14 +312,16 @@ def diagramm(d, schwelle_kap=None, sprache=None):
          sw.append(float(a.toMSecsSinceEpoch()), schwelle_kap); sw.append(float(b.toMSecsSinceEpoch()), schwelle_kap)
          chart.addSeries(sw); sw.attachAxis(ax); sw.attachAxis(ay)
 
-   if d["ri"]:
+   ri_hand = d.get("ri_hand") or []
+   if d["ri"] or ri_hand:
       ar = QtCharts.QValueAxis()
       ar.setTitleText(u(T.KText("c_verlauf.ri_m_zelle")))
       ar.setLabelFormat("%.0f")
       ar.setTitleBrush(QtGui.QBrush(QtGui.QColor(FARBE_RI)))
       chart.addAxis(ar, QtCore.Qt.AlignRight)
       rw = [r * 1000 for _, r in d["ri"]]
-      ar.setRange(0, max(rw) * 1.25)
+      hw = [r * 1000 for _, r, _lz in ri_hand]
+      ar.setRange(0, max(rw + hw) * 1.25)
       ar.applyNiceNumbers()
       linie = QtCharts.QLineSeries(); linie.setName(u(T.KText("c_verlauf.innenwiderstand"))[:1].upper() + u(T.KText("c_verlauf.innenwiderstand"))[1:])
       pen = QtGui.QPen(QtGui.QColor(FARBE_RI)); pen.setWidthF(2.0); pen.setStyle(QtCore.Qt.DotLine); linie.setPen(pen)
@@ -292,9 +330,20 @@ def diagramm(d, schwelle_kap=None, sprache=None):
       punkte.setColor(QtGui.QColor(FARBE_RI)); punkte.setBorderColor(QtGui.QColor(FARBE_RI))
       for (t, _r), w in zip(d["ri"], rw):
          linie.append(_ms(t), w); punkte.append(_ms(t), w)
-      for s in (linie, punkte):
+      for s in ((linie, punkte) if d["ri"] else ()):
          chart.addSeries(s); s.attachAxis(ax); s.attachAxis(ar)
-      chart.legend().markers(punkte)[0].setVisible(False)
+      if d["ri"]:
+         chart.legend().markers(punkte)[0].setVisible(False)
+      # Mac-App 0.9.4: Ri von Hand als eigene Reihe (Rauten, eigene Legende) / manual Ri as own series
+      if ri_hand:
+         hp = QtCharts.QScatterSeries(); hp.setMarkerSize(10); hp.setName(u(T.KText("c_hand094.reihe_ri_hand")))
+         hp.setMarkerShape(QtCharts.QScatterSeries.MarkerShapeStar if hasattr(QtCharts.QScatterSeries,
+                                                                              "MarkerShapeStar")
+                           else QtCharts.QScatterSeries.MarkerShapeCircle)
+         hp.setColor(QtGui.QColor(FARBE_RI_HAND)); hp.setBorderColor(QtGui.QColor(FARBE_RI_HAND))
+         for (t, _r, _lz), w in zip(ri_hand, hw):
+            hp.append(_ms(t), w)
+         chart.addSeries(hp); hp.attachAxis(ax); hp.attachAxis(ar)
    return chart
 
 
@@ -465,7 +514,9 @@ class VerlaufDialog(QtWidgets.QDialog):
          rows = c.execute("SELECT ende, programm, messdatei FROM vorgaenge WHERE nummer=? AND COALESCE(messdatei,'')<>'' "
                           "ORDER BY id DESC LIMIT 50", (self.nummer,)).fetchall()
       for r in rows:
-         self.vorgang.addItem("%s · %s" % (r["ende"] or "?", r["programm"] or "?"), r["messdatei"])
+         from . import programmnamen as _PN094     # Mac-App 0.9.4: neutraler Name / neutral name
+         self.vorgang.addItem("%s · %s" % (r["ende"] or "?", _PN094.gespeichert_anzeige(r["programm"]) or "?"),
+                              r["messdatei"])
       self.vorgang.blockSignals(False)
       self._temperatur()
 

@@ -1,0 +1,48 @@
+# Mathias Akku-Werkzeug – 0.9.4: Raspberry Pi – Stromversorgung (Unterspannung/Drosselung), SoC-Temperatur,
+# USB-Laufwerke sicher auswerfen – Englisch
+# Mathias Akku-Werkzeug – 0.9.4: Raspberry Pi – power supply (under-voltage/throttling), SoC temperature, safely
+# ejecting USB drives – English
+#
+# Aufbau wie katalog.toml / layout as in katalog.toml. Ein Schlüssel darf nur in EINER Datei stehen.
+# A key may appear in ONE file only.
+#
+# Lizenz / licence: GPL v2 oder später / GPL v2 or later.
+
+[pi094]
+kachel_titel = "Raspberry Pi: power supply"
+unterspannung_hinweis = "⚠︎ Under-voltage: power supply/PoE too weak – USB devices and the charger connection may fail."
+seit_start_hinweis = "Under-voltage occurred since boot – check the power supply/PoE (USB devices and the charger connection may fail)."
+versorgung_ok = "Power supply OK"
+nicht_lesbar = "Power supply condition not readable"
+temperatur_kurz = "SoC {wert} °C"
+jetzt = "now: {liste}"
+seit_start = "since boot: {liste}"
+bit_unterspannung = "under-voltage"
+bit_frequenz_gedeckelt = "frequency capped"
+bit_gedrosselt = "throttled"
+bit_temperatur_grenze = "temperature limit reached"
+quelle = "Source: {quelle} · value {wert}"
+lb_zustand = "Raspberry Pi: power supply/throttling get_throttled=%s, now: %s"
+lb_wieder_ok = "Raspberry Pi: power supply OK again (get_throttled=%s)"
+laufwerke_titel = "USB drives"
+keine_laufwerke = "No USB drive connected."
+knopf_auswerfen = "Safely eject"
+knopf_neu_lesen = "Read again"
+rueckfrage = "Safely eject “{name}” now? It cannot be used afterwards until it is plugged in again."
+nicht_eingehaengt = "not mounted"
+eingehaengt_unter = "mounted at {punkte}"
+datenordner_hier = "The data folder is on this drive – move it first."
+ok = "“{name}” can be unplugged now."
+ok_ohne_abschalten = "“{name}” is unmounted and can be unplugged (powering off failed: {grund})."
+fehler = "“{name}” could not be ejected: {grund}"
+grund_benutzt = "the drive is in use (a file or folder on it is still open)"
+grund_recht = "not authorised (udisks2/polkit rule missing?)"
+grund_unbekannt = "unknown error"
+unbekanntes_laufwerk = "Unknown or protected drive – read the list again."
+kein_pi = "Only available on the Raspberry Pi."
+recht_fehlt = "The “settings” permission is missing."
+menue = "Safely eject USB drives …"
+dialog_titel = "Safely eject USB drives"
+spalte_laufwerk = "Drive"
+spalte_groesse = "Size"
+spalte_zustand = "Condition"

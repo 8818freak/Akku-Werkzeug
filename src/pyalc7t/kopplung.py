@@ -112,6 +112,7 @@ def schema(cfg_http):
 
 
 def _int(x, vorgabe):
+   """x als Ganzzahl; leer oder ungültig → vorgabe. / x as an integer; empty or invalid → vorgabe."""
    try:
       return int(x) if x not in (None, "") else vorgabe
    except (TypeError, ValueError):

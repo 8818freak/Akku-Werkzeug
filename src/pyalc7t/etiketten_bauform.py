@@ -76,9 +76,12 @@ MEDIEN = {
    # geprüft). Übrige Dymo-Formate: Druckbereich unbekannt → vorsichtig 2 mm Rand; Etikett quer angeordnet und um 90°
    # gedreht auf die hochkant liegende Seite gesetzt.
    # pages as in the CUPS PPD; content only inside the imageable area plus 0.5 mm.
+   # Mac-App 0.9.4: code_breit_ok – Hinweis „Code breiter als der halbe Durchmesser“ bleibt still (11353 ist für
+   # AAA/AAAA gedacht, Code ~8 mm + Nummer ist dort Absicht). / the "code wider than half the diameter" note stays
+   # quiet (11353 is meant for AAA/AAAA, a ~8 mm code + number is intended there).
    "dymo11353": dict(name=T.KText("vm093c.eb_11353"), art="einzel", b=9.5, h=20.5,
                      modul_min=0.25, seite=(25.4, 25.4), plaetze=[(1.95, 2.87), (13.9, 2.87)], ppd="w72h72",
-                     drehen=False, text_quer=True),
+                     drehen=False, text_quer=True, code_breit_ok=True),
    "dymo11355": dict(name="Dymo LabelWriter 11355 – 51 × 19 mm", art="einzel", b=46.8, h=15.05, modul_min=0.25,
                      seite=(19.05, 50.8), plaetze=[(2.0, 2.0)], ppd="w54h144"),
    "dymo11352": dict(name="Dymo LabelWriter 11352 – 54 × 25 mm", art="einzel", b=50.3, h=21.4, modul_min=0.25,
@@ -204,7 +207,28 @@ STANDARD = dict(bauform="AA", art="wickel", medium="ptouch12", frei_b=50.0, frei
                 falz=True,
                 # Mac-App 0.9.3: „FT“ auf Etiketten von Flachkopf-Akkus (ab Werk an; erscheint nur bei markierten Akkus)
                 # 0.9.3: "FT" on labels of flat-top batteries (on by default; appears only on marked batteries)
-                ft=True)
+                ft=True,
+                # Mac-App 0.9.4: Akkunummer immer in Klarschrift (Vorrang vor allen anderen Feldern; der Code wird dafür
+                # verkleinert, nur wenn er dann unlesbar wäre, weggelassen)
+                # 0.9.4: battery number always in plain text (wins over all other fields; the code is shrunk for it and
+                # left out only if it would become unreadable)
+                nummer_immer=True)
+NUMMER_MIN_MM = 2.5        # Mac-App 0.9.4: kleinste Zeilenhöhe der Nummer bei „immer in Klarschrift“ / smallest number line
+NUMMER_KLEIN_MM = 4.5      # Mac-App 0.9.4: Nummer unter dem Code auf kleinen Etiketten (11353: ~4 mm) / number under the code
+KLEIN_FLAECHE_MM2 = 300.0  # Mac-App 0.9.4: Stanzetiketten darunter gelten als klein (11353: 9,5 × 20,5) / small die-cut labels
+
+
+def ist_klein(medium):
+   """Mac-App 0.9.4: kleines Stanzetikett (11353, Zebra 25 × 13 …)? Dann ab Werk nur Code + Nummer.
+   0.9.4: small die-cut label (11353, Zebra 25 × 13 …)? Then code + number only by default."""
+   m = MEDIEN.get(medium) or {}
+   return m.get("art") == "einzel" and float(m.get("b") or 99) * float(m.get("h") or 99) < KLEIN_FLAECHE_MM2
+
+
+def felder_vorgabe(medium):
+   """Mac-App 0.9.4: Felder ab Werk je Etikettengröße: klein → nur die Nummer (neben dem Code), sonst wie bisher.
+   0.9.4: factory fields per label size: small → the number only (next to the code), else as before."""
+   return ["nummer"] if ist_klein(medium) else list(STD_FELDER)
 
 
 # --------------------------------------------------------------------------- Maße / dimensions
@@ -548,10 +572,34 @@ def _block(w, h, nummer, texte, cfg, cmax):
    m = max(0.4, min(1.0, 0.06 * min(w, h)))
    items, code = [], None
    tx, ty, tw, th = m, m, w - 2 * m, h - 2 * m
+   quer = w >= h
+   # Mac-App 0.9.4: „Nummer immer in Klarschrift“ – Platz für die Nummer zuerst freihalten; kompakt = nur Nummer (und
+   # FT) unter dem Code, als Gruppe mittig (11353: Code oben ~8 mm, Nummer darunter ~4 mm)
+   # 0.9.4: "number always in plain text" – keep room for the number first; compact = number (and FT) only below the
+   # code, centred as a group (11353: code on top ~8 mm, number below ~4 mm)
+   nr_vorrang = bool(cfg.get("nummer_immer")) and any(f == "nummer" for f, _t in texte)
+   kompakt = (not quer and cfg["code"] != "kein" and bool(texte)
+              and all(f in ("nummer", "flachkopf") for f, _t in texte))
+   code_weg = False
    if cfg["code"] != "kein":
-      quer = w >= h
       cmax_hart = min((h if quer else w) - 2 * m, 0.55 * (w if quer else h))
-      s = min(cmax_hart, cmax)
+      if kompakt:
+         cmax_hart = min(w - 2 * m, h - 3 * m - NUMMER_KLEIN_MM * len(texte))
+      s = min(cmax_hart, cmax if not kompakt else 1e9)
+      gedeckelt = False
+      if nr_vorrang:
+         nr_text = next(t for f, t in texte if f == "nummer")
+         platz = (max(3.0, len(nr_text) * 0.62 * NUMMER_MIN_MM) if quer else NUMMER_MIN_MM)
+         grenze = (w if quer else h) - 3 * m - platz
+         if grenze < s:
+            # die weiche Rundungsgrenze darf den Code danach nicht über die Nummer wachsen lassen
+            # the soft curvature limit must not grow the code over the number afterwards
+            s, gedeckelt = grenze, True
+            cmax_hart = min(cmax_hart, grenze)
+      if kompakt and s > cmax and art_ist_wickel(cfg):
+         gedeckelt_rund = True
+      else:
+         gedeckelt_rund = False
       code = code_waehlen(nummer, s, cfg["code"], cfg["inhalt"], cfg.get("modul_min")) if s > 1.0 else None
       # Rundungsgrenze ist weich: reicht sie nicht für die Mindestmodulgröße, darf der Code größer werden, solange
       # das Etikett Platz hat. / the curvature limit is soft: grow the code up to the label space if needed.
@@ -564,6 +612,11 @@ def _block(w, h, nummer, texte, cfg, cmax):
             code = code_waehlen(nummer, s, cfg["code"], cfg["inhalt"], mm)
             if code and s > cmax:
                code["gewoelbt"] = True
+      if gedeckelt and (code is None or code["modul"] < mm - 0.01):
+         # Mac-App 0.9.4: Nummer hat Vorrang – ein dafür unlesbar kleiner Code entfällt / number wins, unreadable code goes
+         code, code_weg = None, True
+      if code and gedeckelt_rund:
+         code["gewoelbt"] = True
       if code:
          s = _auf_druckpunkte(code, s, cfg)
          if quer:
@@ -574,25 +627,50 @@ def _block(w, h, nummer, texte, cfg, cmax):
             ty, th = m + s + m, h - s - 3 * m
          items.append(dict(art="code", x=cx, y=cy, s=s, **code))
    gewicht = [1.6 if f == "nummer" else 1.0 for f, _ in texte]
-   weg = []
+   weg = ["code"] if code_weg else []
    texte = list(texte)
    if tw < 3.0 or th < MIN_TEXT_MM:
-      return items, code, [f for f, _ in texte]
+      return items, code, weg + [f for f, _ in texte]
    if texte and th / sum(gewicht) < MIN_TEXT_MM and tw >= 30.0:
-      return _spalten(items, code, tx, ty, tw, th, texte)
+      items, code, w2 = _spalten(items, code, tx, ty, tw, th, texte)
+      return items, code, weg + w2
    while texte and th / sum(gewicht) < MIN_TEXT_MM:
       # Mac-App 0.6.0: nach Priorität weglassen: Nummer > Kapazität > Typ > Name > Datum
       # drop by priority: number > capacity > type > name > date
+      # Mac-App 0.9.4: bei „Nummer immer“ bleibt die Nummer als letzte stehen / with "number always" it stays last
+      if nr_vorrang and len(texte) == 1 and texte[0][0] == "nummer":
+         break
       i = max(range(len(texte)), key=lambda j: (PRIORITAET.get(texte[j][0], 9), j))
       weg.insert(0, texte.pop(i)[0]); gewicht.pop(i)
    if texte:
       basis = min(th / sum(gewicht), MAX_TEXT_MM)
       hoehen = [min(basis * g, MAX_NUMMER_MM if f == "nummer" else MAX_TEXT_MM) for (f, _), g in zip(texte, gewicht)]
-      y = ty + (th - sum(hoehen)) / 2
+      if kompakt and code:
+         # Mac-App 0.9.4: Code und Nummer als Gruppe mittig, Nummer bescheiden (~4 mm) / code and number centred
+         hoehen = [min(hh, NUMMER_KLEIN_MM) for hh in hoehen]
+         gruppe = code_s(items) + m + sum(hoehen)
+         y0 = max(m, (h - gruppe) / 2)
+         for it in items:
+            if it["art"] == "code":
+               it["y"] = y0
+         y = y0 + code_s(items) + m
+      else:
+         y = ty + (th - sum(hoehen)) / 2
       for (f, t), hh in zip(texte, hoehen):
          items.append(dict(art="text", x=tx, y=y, b=tw, h=hh, text=t, feld=f, fett=f == "nummer", rot=0))
          y += hh
    return items, code, weg
+
+
+def code_s(items):
+   """Mac-App 0.9.4: Kantenlänge des Codes unter den Elementen (0 ohne Code). / code side among the items."""
+   return next((it["s"] for it in items if it["art"] == "code"), 0.0)
+
+
+def art_ist_wickel(cfg):
+   """Mac-App 0.9.4: Wickeletikett auf einer Rundzelle (Code auf der Rundung)? / wrap label on a round cell?"""
+   b = BAUFORMEN.get(cfg.get("bauform")) or {}
+   return cfg.get("art") == "wickel" and not b.get("pack") and not b.get("seite")
 
 
 def dpi_fuer(cfg):
@@ -679,6 +757,9 @@ def anordnen(nummer, cfg, daten=None):
    if daten is None:
       daten = akkudaten(nummer)
    texte = ft_einfuegen(werte(nummer, cfg["felder"], daten), cfg, daten)
+   if cfg.get("nummer_immer") and not any(f == "nummer" for f, _t in texte):
+      # Mac-App 0.9.4: Nummer immer in Klarschrift, auch wenn das Feld abgewählt ist / number always in plain text
+      texte.insert(0, ("nummer", str(nummer)))
    items, code, weg = [], None, []
    if art == "fahne":
       fb = max(5.0, min(float(cfg["fahne_b"]), (b - 4.0) / 2))
@@ -698,15 +779,45 @@ def anordnen(nummer, cfg, daten=None):
    else:
       it, code, weg = _block(b, h, nummer, texte, cfg, code_max(bf, art) if art == "wickel" else 1e9)
       items = it
-   if code and code.get("gewoelbt"):
+   if code and code.get("gewoelbt") and not MEDIEN.get(cfg["medium"], {}).get("code_breit_ok"):
       hinweise.append(T.KText("vm093b.code_breit"))
    if code and code["modul"] < cfg["modul_min"] - 0.01:
       hinweise.append(T.KText("vm093b.code_klein")
                       % ("%.2f" % code["modul"]).replace(".", ","))
+   if "code" in weg:
+      weg = [f for f in weg if f != "code"]
+      hinweise.append(T.KText("e094.code_weg_nummer"))
+      code_weg = True
+   else:
+      code_weg = False
    if weg:
       namen = dict(FELDER, flachkopf=FT_TEXT)
       hinweise.append(T.KText("vm093b.kein_platz") % ", ".join(namen.get(f, f) for f in weg))
-   return dict(b=b, h=h, items=items, code=code, weg=weg, hinweise=hinweise)
+   return dict(b=b, h=h, items=items, code=code, weg=weg, hinweise=hinweise, code_weg=code_weg)
+
+
+def felder_status(nummer, cfg, daten=None):
+   """Mac-App 0.9.4: Vorschau-Markierung je Feld: {feld: "ok" | "weg" | "leer"} – „weg“ = paßt nicht auf das
+   Etikett (in der Vorschau grau statt still weggelassen), „leer“ = keine Daten. Zusätzlich "code": "ok" | "weg" |
+   "aus". / 0.9.4: preview marking per field: "weg" = does not fit (grey in the preview instead of silently dropped),
+   "leer" = no data; plus "code"."""
+   cfg = dict(STANDARD, **(cfg or {}))
+   if daten is None:
+      daten = akkudaten(nummer)
+   lay = anordnen(nummer, cfg, daten)
+   gezeigt = {it.get("feld") for it in lay["items"] if it["art"] == "text"}
+   aus = {}
+   for f in cfg["felder"]:
+      if f in lay["weg"]:
+         aus[f] = "weg"
+      elif f in gezeigt:
+         aus[f] = "ok"
+      else:
+         aus[f] = "leer"
+   if cfg.get("nummer_immer") and "nummer" not in aus:
+      aus["nummer"] = "ok" if "nummer" in gezeigt else "weg"
+   aus["code"] = "aus" if cfg["code"] == "kein" else ("weg" if lay.get("code_weg") or not lay["code"] else "ok")
+   return aus
 
 
 # --------------------------------------------------------------------------- Zeichnen (Qt) / drawing (Qt)

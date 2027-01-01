@@ -409,6 +409,8 @@ def vergleichen(a, b):
 
 
 def hat_daten(ordner):
+   """True, wenn der Ordner mindestens einen Eintrag hat (Lesefehler = False).
+   True if the folder has at least one entry (read error = False)."""
    try:
       return any(True for _ in os.scandir(ordner))
    except OSError:

@@ -1,6 +1,384 @@
-# Mathias Akku-Werkzeug (Mathias' battery tool) – Changes · Ver. 0.9.3.1 · as of 29.12.2026
+# Mathias Akku-Werkzeug (Mathias' battery tool) – Changes · Ver. 0.9.4 · as of 31.12.2026
 
 [Deutsch](CHANGELOG.md)
+
+## 0.9.4 – 01.01.2027
+
+### Manual entry: process and internal resistance by hand
+
+- **Enter a process by hand** (battery list → “By hand …”, interface `/api/v1/hand/vorgang`): for chargers without a
+  usable interface. Battery, device, slot (optional), program (neutral name plus the name on the device), start/end,
+  charged or discharged amount in mAh with the meaning of the end value according to the manual, voltage/current
+  (optional), remark. Origin “by hand”, clearly marked in the history; plausibility notes before saving. Only a
+  discharge of a full battery counts as capacity for ageing, health and pairing.
+- **Internal resistance by hand (four-wire)** (battery list → “Measure Ri …”, `/api/v1/hand/ri`): mΩ with one decimal,
+  pulse current, state of charge (full/half/empty/unknown), temperature, remark; any number per battery. Kept strictly
+  apart from the estimates from current steps: own series in the history, own reason in ageing and retirement,
+  selectable source for pairing; a rise is only compared at the same state of charge. Clear warning as long as no
+  reverse-polarity protection of the Ri sockets is documented for the meter. The Ri field of the first check-in now
+  creates such a reading (one decimal); old values stay readable.
+- **Device descriptions without protocol** (`protokoll = "keine"`): ALC 9000, LiitoKala Lii-500, Vapcell S4 Plus,
+  Powerex MH-C9000 and MH-C9000PRO, XTAR VC8, Opus BT-C3100 – with programs, names on the device, meaning of the end
+  value and sources. They only serve the manual entry and the pilot; command sets are forbidden in them.
+- **New features**: `pc_schnittstelle`, `anbindung` (new feature type “auswahl”: none/read only/control),
+  `temperaturfuehler` (per channel) and `verpolschutz_ri` – “no” for ALC 5000, ALC 8500, ALC 8500-2 and the robbe and
+  Voltcraft versions according to their manuals. Features still do not count towards the driver checksum; the
+  checksums of the 14 drivers are unchanged.
+- **Charging pilot for devices without control** (“Device without control …”, `/api/v1/hand/lotse`): “Set on the
+  device: …” with currents within the device limits and the expected duration; “Process started on the device” notes
+  the process, optionally with a reminder at the expected end; “Enter result” opens the manual entry pre-filled.
+- **Functions and front panel in the driver format** (data only): `[[funktionen]]` describes every device function
+  (programs and measuring functions such as Ri, voltage, temperature, load test) with device name, parameters
+  (range/step/values), chemistries, slots, end value and operating steps (key, count, display); unknown keys can only be
+  chosen by hand, the pilot ignores them. `[frontplatte]` with housing (also as an SVG outline), display and keys
+  (rectangle/circle/path, rotation), source and licence required. Drawing follows later.
+- The pilot without control only plans with own devices (“My devices without interface …”, `/api/v1/hand/eigene`),
+  searches functions across devices (`/api/v1/hand/funktion`) and points to an own controllable device that can do
+  the same.
+- Without a documented temperature sensor the features state: over-temperature limit on the device not effective.
+- Database: new tables `ri_messungen` and `hand_offen`, new columns in `vorgaenge` (origin, driver, device program, end
+  value, from full, end voltage, current, remark). Upgrade with backup in one transaction; existing processes stay
+  unchanged (origin “device”). Guest batteries, renumbering, deleting and the import “add” carry the Ri readings.
+- Interface: only new paths under `/api/v1/hand/…`; `lotse/erstaufnahme` additionally returns `ri_vorgang`.
+- **Web interface for manual entry** (battery page, card “By hand”, only with the right “edit batteries”, not for the
+  role “Simple”): “Enter by hand” (check first, confirm the notes in a box, then save), “Measure Ri” with a clear red
+  warning without documented reverse-polarity protection, list of Ri readings with delete (question), open manual runs
+  with “Enter result”/“Discard” and the pilot without control (“Set on the device: …”). Phone-friendly, light/dark like
+  the other pages. After scanning, the charging pilot page links to it when own devices without interface are entered.
+
+### Device survey: driver functions, ten new devices without interface
+
+- **Device functions in the drivers** (`[[funktionen]]`): ALC 3000, 5000, 7000, 8000, 8500, 8500-2, robbe ALC 8500-2,
+  Voltcraft ALC 8500, ALM 7004, ALM 7010, ALM 9010 M and SkyRC MC3000 now list their functions beyond the programs (forming and
+  cycle with setting ranges, Ri measurement, stored capacities, lead battery activator, storage from firmware 2.08) with
+  source and key steps. The driver checksums stay the same: `[[funktionen]]` and `[frontplatte]`, like `[merkmale]`, do
+  not count – they contain no commands.
+- **“On the device only”** (`nur_am_geraet = true`): for such functions the pilot offers manual entry only, also on
+  controllable devices. Set for the Ri measurement of the ALC 8500 family and the ALC 5000, for “Maintain” of the ALC
+  8500-2/Voltcraft and for “Batt IR” of the MC3000 (no interface command triggers it; only the Ri value from the program
+  start is readable), likewise for the stored discharge capacities of the ALM 7004, 7010 and 9010 M (reading them via
+  the interface is not documented).
+- **New function keys** `aktivator`, `tiefentladene_wecken`, `schonladung` with neutral names (DE/EN), new parameter
+  kinds `anzahl` and `prozent`; `auswahl` requires a list of values.
+- **Up to 32 channels** per driver file (before: 8).
+- **Limits per slot and form factor** (`bauform` in the `grenzen` entry, e.g. 9 V block with 20 mA charge/60 mA
+  discharge in the middle slot of the ALC 1000/1010 Expert, slots 3 and 8 of the ALC 2000 Expert). Pilot and manual
+  entry respect them; with an unknown form factor the smaller value applies.
+- **Limits per chemistry** (`chemie` in the `grenzen` entry, e.g. Opus BT-C3100: NiCd/NiMH discharge up to 0.7 A only).
+  Pilot and manual entry respect them; with an unknown chemistry the smaller value applies.
+- **Pure measuring and discharge devices** without protocol: current 0 = “cannot do this”, allowed without programs if
+  functions are described.
+- **Ten new device descriptions without interface** (manual entry only, from manuals and ELVjournal, not checked on the
+  device): ELV ALC 100, ALC 1000 Expert, ALC 1010 Expert, ALC 2000 Expert (10 slots), ALM 7000, ALM 7002, ALM 7003,
+  PML 9000, Akku-Kapazitäts-Meßgerät (capacity meter), RIM 1000.
+- **Corrections from evidence:** Opus BT-C3100 complete from manual V2.2 (battery types, limits per slot, Discharge,
+  Test, Quick Test as Ri measurement on the device only); “Refresh” is refreshing (3 × discharge and charge), end value
+  of Refresh and Test open because the sources contradict each other; ALC 100, ALC 1000/1010/2000 Expert and ALM 7003:
+  PC interface “unknown” instead of “no” (not expressly denied); Vapcell S4 Plus has a temperature sensor per slot; XTAR VC8 shows the internal resistance (IR);
+  Powerex MH-C9000 “Cycle”: end value open because the German and English manuals contradict each other (until a
+  device test).
+
+### Feature catalogue (basis for reverse-polarity protection per device and own program names)
+
+- New central list of all device features (`src/pyalc7t/merkmale.py`): per feature type and allowed values
+  (yes/no/unknown), display text in German and English, a “safety-relevant” flag and the cautious value the program
+  acts on when a value is “unknown”. New feature = catalogue entry + texts + values in the driver.
+- Every driver file has a section `[merkmale]` (per feature `wert`, `quelle`, `seite`, optionally per channel
+  `kanaele`); missing features count as “unknown”, child drivers (`basiert_auf`) inherit the features and replace the
+  whole entry per feature.
+- The checker reports unknown features, invalid values, unknown fields, wrong channels and a safety-relevant “yes”
+  without a source. Such entries count as “unknown”, the driver stays usable (message in the program log).
+- First feature: **reverse-polarity protection** – documented per device from the manuals (see below); “unknown” acts as
+  “no”. Also “shared output stage”, derived from the existing device description (no
+  change in behaviour).
+- The `[merkmale]` section is not part of the driver checksum: releases of unverified drivers stay valid.
+- Interface: `GET /api/v1/status` additionally returns `merkmale` per device (name and value in the caller's language);
+  existing fields unchanged.
+- Gap list per device: `werkzeuge/merkmale_pruefen.py`.
+
+### Reverse-polarity protection documented per device, device-dependent warning
+
+- The manuals of all devices were checked for reverse-polarity protection and the findings (document and page) were
+  entered in the drivers. Documented as unprotected: ALC 7000 Expert (channels 1 and 2; a reversed battery destroys
+  the channel at once) and SkyRC MC3000. ELV's ALC 3000, 5000, 8000 and 8500 (also robbe and Voltcraft) do name a
+  "reverse-polarity protection", but it is only a fuse that "usually" blows and has to be replaced; according to an ELV
+  FAQ even the shunt can be destroyed. They therefore stay cautiously "unknown". According to the manuals the Ri
+  measurement of the ALC 5000/8500 is never protected. ALM devices: no statement.
+- The polarity note in Quick start now depends on device and channel: a clear red warning for "no" and "unknown", a
+  milder grey note (with source) only for documented protection. Without a device the previous warning remains.
+- Driver checksums unchanged.
+
+### Own, manufacturer-neutral program names with the name on the device
+
+- The program names the chargers' programs uniformly: Charge, Discharge, Discharge and charge, Measure capacity,
+  Refresh, Cycles, Maintenance, Forming, Storage. It adds what the program is called on the device, e.g.
+  “Measure capacity (on the device: Refresh)” on the SkyRC MC3000 – equal device names mean different things per
+  manufacturer. In English the addition is only shown where the device's name means something else; mere German words
+  for the same program (“Laden”, “Zyklus”) are left out.
+- All drivers describe per program the name on the device, briefly in German and English what this device does, and –
+  only where the manual documents it – what the value shown at the end means (`endwert`: charged, taken out or no
+  capacity; e.g. the ALC 8xxx devices show the amount charged after “Test”). Sources are in the driver (`quelle`).
+- These entries are not part of the driver checksum; the checksums of all fourteen drivers are unchanged, releases stay
+  valid.
+- Shown in: program selection of the tile (short name, opened with the device name, description as tooltip), quick
+  start, charging pilot (also “set on the device”), history and report, device info of the ALC 8xxx devices, web page.
+- The previous name is still what is stored; old entries (also “Entl./Laden” and English names) are mapped and shown
+  with the new name.
+- Interface only extended: per channel `programm_schluessel`, `programm_neutral`, `programm_geraet`,
+  `programm_anzeige`, `programm_beschreibung`, `programm_endwert`; for battery processes `programm_schluessel` and
+  `programm_neutral`; in the charging pilot `programm_anzeige`. `programm` stays unchanged.
+- User manual (section “Program names”), “Interfaces and drivers” and the charging lexicon updated.
+- ALM 7004: own names from its manual (“Testen”, “Warten”, “Regenerieren (Zyklen)”) and own descriptions (e.g.
+  “Warten” fully discharges weekly, not 20 % as on the ALM 7010). ALM 7006 and ALM 9010 M use the ALM 7010 names
+  (Test, Wartung, Zyklen) and keep inheriting. New in driver files for this: `programme_ergaenzen = true` – a child
+  driver changes single `[[programme]]` entries of its base (same `app`) instead of replacing the whole list; display
+  fields are never mixed from two manuals. Checksums unchanged.
+- ALC 7000 Expert: the driver explains why the end value of “Test” and “Zyklus” stays open (the manual names the
+  capacity taken out only for discharging).
+- Messages and the log name the program neutrally with the device's name (e.g. “Kapazität messen (am Gerät:
+  Refresh)”); in the English interface such stored entries are translated. The header line of the measurement file
+  keeps the previous name.
+- Battery list (web page): the last process shows the neutral name. `GET /api/v1/akkus` adds
+  `letztes_programm_schluessel` and `letztes_programm_neutral`; `letztes_programm` stays unchanged.
+- MQTT unified: in the JSON per channel `programm` is now the manufacturer-neutral name (before: the stored name such
+  as “Entl./Laden”), plus the same program fields as in `/api/v1/status`. New topics `…/programm` (neutral name) and
+  `…/programm_schluessel` (stable key such as `test` – meant for automations); Home Assistant gets a sensor
+  “Programm”. The HTTP interface `/api/v1` stays unchanged.
+
+### Labels: printer per label type, roll change request, table per form factor
+
+- New label settings (button *Label settings …* in the label dialog, formerly “Available labels”): label choice
+  *Everything on one label type* / *Two label types (small and large)* / *Matching per form factor (table)*, plus the
+  loaded rolls per printer (roll 1, roll 2 for twin printers). Several identical printers, e.g. one LabelWriter 320 per
+  label type, appear as rows of their own. Empty = default of the print queue.
+- Print dialog: *Automatic per label type* – every label goes to the printer holding the matching roll, mixed jobs are
+  split per printer; *Rolls …* changes the loaded rolls quickly.
+- If the loaded roll does not match: “Please load roll X into printer Y (probably loaded: Z)” with *Changed* (the roll
+  is remembered), *Ignore* (print to fit the loaded roll) and *Cancel*. Unknown roll → no question. Start value of the
+  loaded roll: the default of the CUPS queue.
+- Unattended printing (service/Pi, older apps): no question, printed to fit the loaded roll, a note at the label queue
+  of the charging pilot page.
+- Table per form factor (*Customise …*): label, attachment, fields with tick boxes and order, code yes/no, with a
+  real-size preview. Fields that do not fit are shown grey (also in the label dialog) instead of being dropped
+  silently.
+- By default small labels (Dymo 11353 and similar) carry only code and battery number: code on top (about 8 mm), number
+  below (about 4 mm). Page and slots of the 11353 unchanged. Large labels as before.
+- With the 11353 roll (meant for AAA/AAAA) the note “code wider than half the diameter” no longer appears – code and
+  number are intended there. Other rolls unchanged.
+- New switch *Always print the battery number in plain text* (on by default): the number wins over all other fields;
+  the code is shrunk for it and only left out if it would otherwise be unreadable.
+- Existing settings stay valid: “Always use this one” becomes “Everything on one label type”, own fields or QR code
+  become the default for all form factors; without a setting the loaded roll is used as before.
+- Web page: printer choice with *Automatic per label type* and the loaded rolls, the same roll question as in the
+  program; in the service the label settings on the setup page (step printer).
+- Interface (additional, existing fields and paths unchanged): `POST /api/v1/etikett` with `"drucker": "auto"`,
+  `"rueckfrage"` (409 `code: "rolle_wechseln"`, `rueckfragen`) and `"wechsel"`, answer with `drucker_auftraege`,
+  `abgebrochen`, `hinweise`; `GET /api/v1/drucker` with `rollen`, `rollen_namen`, `automatisch`;
+  `GET /api/v1/etikett/warteschlange` with `hinweise`, new `POST …/hinweise_leeren`; new
+  `GET/POST /api/v1/etikett/einstellungen` (changing only with the permission “settings”).
+- Twin printers: the input slot (`InputSlot`) is provided for but still untested.
+
+### Label notes reach the operator
+
+- Central note list “labels”: every note and every question from label printing – change roll, printed on the loaded
+  roll, layout notes (“does not quite go round” …), print errors, printer not reachable, job stuck or printer stopped
+  according to CUPS – ends up there, whether printing was started on the computer, on the web page, via app/API or
+  unattended. It stays visible until it is acknowledged or the question is answered; stored in the data folder
+  (`etiketten_hinweise.json`), so it survives a restart. Identical open notes are merged (“2×”).
+- Questions can be answered from any interface (*Changed* / *Ignore* / *Cancel*); the waiting print then continues
+  or is dropped. A print never runs twice.
+- Program: button “Labels: N open” in the status bar (red for questions and errors) and *Batteries → Label notes …*;
+  when a question or an error comes from outside, the list opens by itself. Roll questions asked and print errors
+  shown on the computer are listed as well (done).
+- Web page: banner “Labels: N open” on every page and a new phone-friendly page `/etiketten` with list and buttons
+  (also for the role “Simple”). New notes also go through the notification path (phone, browser notification).
+- CUPS state after printing: if a job is still not finished after 90 s or the printer reports “stopped”, there is the
+  note “printer reports …” or “possible paper jam”.
+- Interface (new paths/fields only): `GET /api/v1/etikett/hinweise`, `POST /api/v1/etikett/hinweis_antwort`,
+  `POST /api/v1/etikett/hinweise_bestaetigen`; `POST /api/v1/etikett` additionally answers with `hinweis_id` (409) or
+  `hinweis_ids` and accepts `hinweis_id`; `GET /api/v1/info` with `etikett_hinweise`. The Android app shows the list
+  with its next version.
+
+### Raspberry Pi: power supply and safely ejecting USB drives
+
+- **Power supply**: tile “Raspberry Pi: power supply” on the start page of the web page (in the desktop program on the
+  Pi in the status bar) with SoC temperature and the firmware reports from `vcgencmd get_throttled` (alternatively
+  sysfs or hwmon `rpi_volt`): under-voltage, frequency capped, throttled, temperature limit – now and since boot. Read
+  at most every 30 s. With under-voltage a clear note “power supply/PoE too weak – USB devices and the charger
+  connection may fail”; every change written once to the program log, under-voltage additionally as a notification of
+  kind “system”. Nothing appears on other systems.
+- **Safely eject USB drives** (web page with the “settings” permission, desktop program on the Pi: File menu): only
+  USB/removable drives, never the system drive; if the data folder is on it, “move it first”. With confirmation:
+  `sync`, `udisksctl unmount` per partition, `udisksctl power-off`; result “can be unplugged now” or an error with the
+  reason (“in use”, “not authorised”). Commands without a shell, only devices from the self-determined list.
+- **New interface paths** (existing ones unchanged): `GET /api/v1/system/pi`, `GET /api/v1/system/laufwerke`,
+  `POST /api/v1/system/auswerfen`.
+- **Pi package**: polkit rule extended by three udisks2 actions for the service user (removable drives only);
+  `udisks2` as a suggested package.
+
+### Manual PDFs: cross references work for users
+
+- Links between the manuals (operating instructions, setup and administration, interfaces and drivers, charging
+  lexicon) pointed to the build machine as `file:///…` in the PDF – for users they led nowhere, and user and folder
+  names were in the file. Now they jump relatively into the other manual PDF of the same language (as stored in the
+  program package under `Manual/`), straight to the heading; links within a manual stay PDF-internal jumps, web links
+  stay web links.
+- Every heading is a named destination in the PDF, so jumps from outside find their target too.
+- The PDF build checks every manual PDF and the short description and fails on `file://` links, absolute paths
+  (`/Users/…`, `C:\…`) or missing destinations (`werkzeuge/pdf_verweise.py`, needs `qpdf`).
+- Hand-out copies (archive/web server and GitHub release, each a flat folder) are now made by script
+  (`werkzeuge/pdf_weitergabe.sh`, `pdf_verweise.py --weitergabe`); in them, links into another manual point to the
+  download area `https://www.telefonanleitungen.de/downloads/Verschiedenes/Mathias%20Akku-Werkzeug` instead of
+  nowhere. The check requires there: no relative jump, no `file://`, no absolute path.
+
+### Driver format: front panel and display, sales names, versions, firmware coverage, sources
+
+- **Front panel with LEDs and sockets**: `leuchten` (identifier, printing, colour, shape, position) and `buchsen`
+  (identifier, channel, pole, colour, position) – so the pilot can later point at the right socket and polarity.
+  Identifiers ASCII lower case with digits and "_" only, the real printing freely in `aufdruck`; key steps name the
+  identifiers.
+- **Slots for round-cell chargers** (`schaechte`: identifier, channel, slot form such as rund_aa, 9v_block,
+  flach, universal, position in mm, optional length/width) instead of sockets.
+- **New section `[anzeige]`** preparing the evaluation of display photos: fields (meaning from a fixed key set, font
+  7-segment/dot matrix/text, digits, units, position as a share 0–1 of the display), marks (capsules and symbols for
+  program, battery type …), views with a recognition feature and `gilt_wenn` referring to an LED. Test photos stay
+  outside the driver files.
+- Rebranded devices inherit front panel and display via `basiert_auf`; an own entry replaces the inherited one as a
+  whole, with a different channel count both are dropped.
+- **Class "device setting"**: calibration, choosing the display channel, showing the settings and setting the storage
+  voltage are part of the vocabulary but are never used by the pilot.
+- **Sales names** (name, manufacturer, order number, source), **versions** (with connection) and **sources** (only
+  manufacturer/dealer addresses reachable today, with check date); in `[firmware]` also the known versions with
+  evidence, the range covered by the driver and the versions checked on a device. Shown in the window "Documents and
+  articles" and on the web page; interface added only (`geraeteinfo` in `/api/v1/unterlagen`).
+- **Warning for firmware not covered** in the device header, on the web page and in the interface
+  (`firmware_abdeckung`) – notice only, nothing is blocked.
+- Functions optionally with `ab_firmware`: available only when the device reported a matching firmware (otherwise
+  the pilot does not offer them); Maintain and storage voltage on ALC 8500-2, Voltcraft and robbe from 2.08.
+  `[firmware]` with `eignung` (free text) and `oem_annahme` (robbe: ELV firmware 2.08 presumably fits, equality presumed
+  – notice, no update recommendation). Sources with `dateityp`; new developer tool `werkzeuge/bezugsquellen_pruefen.py`
+  checks by content instead of HTTP status alone.
+- **ALC 7000 Expert 422-51 without RS-232**: own device description without protocol (`alc7000-422-51`), selectable
+  among the own devices of manual entry.
+- Data adopted: front panel, display, sales names and firmware for ALC 7000 and ALC 8500-2 (Voltcraft and robbe inherit
+  front panel, display and firmware; same housing), key steps with ASCII identifiers, sources for ALC 8500-2 and
+  Voltcraft. None of the new sections counts for the driver checksum; the checksums of the 14 drivers are unchanged.
+
+### Corrections from the evidence (after the test build)
+
+- ALC 1000/1010/2000 Expert: the 9 V block has its own contacts and is channel 5 (on the ALC 2000 also channel 10);
+  channels 3 and 8 are normal round-cell slots. On the ALC 1000 Expert the layout is now documented by a colour photo.
+- Powerex MH-C9000 "Cycle": end value "discharged" (discharge capacity of the final cycle according to the Maha manual,
+  the Maha FAQ and a test report; the German manual is very probably mistranslated here).
+- ALC 8500-2 and Voltcraft: "Maintain" can be started via the interface (no longer "device only"); only setting the
+  storage voltage is officially device only and stays blocked. "Resume?" values device only.
+- Opus BT-C3100: device name "Discharge Refresh"; the end value of "Charge Test" stays open.
+- ALM 7004: display "Zyklen (am Gerät: Regenerieren)" instead of a doubled name.
+- Main window: long neutral program names ("Discharge and charge") pushed the columns "Set"/"Measured" below each
+  other (buttons below the window edge) and were cut at the start. The channel field now shows a short name
+  ("Disch./Charge"), the full name in the tooltip; too long texts are elided at the end with "…", the width stays as in
+  0.9.3.1.
+
+### Device survey, second round
+
+- **New devices without interface** (manual entry only): ELV GZM 500 (battery monitor), ELV PB 500 (condition of a
+  lead-acid battery in percent, new measuring function "show condition") and Dlyfull T5, also sold as ELV ML10000
+  (144246) and by Conrad (2250367) – with a note that the displayed internal resistance is useless and the capacity
+  depends on the slot. The ALC 9000 is described completely anew, with overview and channel window; the end value of
+  "discharge & charge" and "capacity test" stays open because the article does not name it.
+- **Front panel and display** for almost all devices: ALC 1000/1010/2000 Expert, ALC 3000, 5000, 8000, 8500, 9000,
+  ALM 7004/7006/7010/9010, RIM 1000, Lii-500, S4 Plus, Opus BT-C3100, SkyRC MC3000 and Powerex MH-C9000. Voltcraft and
+  robbe inherit the drawing of the ALC 8500-2, the MH-C9000PRO does not (its front is not documented).
+- **Sales names and sources** for all these devices; the sources are rechecked (each file fully downloaded and looked
+  at) and replace the list of 26 December. Firmware 2.04 of the ALC 8500-2 added from a user report; for the robbe unit
+  2.08 is noted as "probably suitable" (equality assumed, no recommendation).
+- **Open questions settled:** reverse-polarity protection now documented with a source for the Dlyfull T5 and PB 500.
+  PB 500: red LED in the drawing, note on the recessed button (press with a pen); the built-in sensor only measures the
+  ambient temperature, hence "temperature sensor missing". ALC 9000: sensor sockets per channel documented, the sensor
+  itself is an accessory – the feature stays cautiously "unknown", now with a source; socket colours documented.
+  Lii-500: Ri and voltage with one press on the slot key (all values are shown at once). XTAR VC8: limits for slots
+  5–8 added (charge only). MH-C9000: display field CYL as the cycle count.
+- ALC 7000: version 443-95 has RS-232; only 422-51 is without.
+- "Calibration" as a device setting also on the Voltcraft ALC 8500 and robbe ALC 8500-2 (robbe: equality assumed).
+- Driver format: `kanal` on display fields, `zeilen` and `erkennung_kopf` in views, channel number as the value of a
+  mark, `frontplatte_erben = false`. Key names in all operating steps as the ASCII identifier of the drawing. The
+  checksums of the 14 drivers with a protocol are unchanged.
+
+### Safety lock for the LowBat limit (ALC 3000 and ALC 5000)
+
+- The LowBat limit (minimum input voltage of the supplying car battery) can now only be changed if the device reports a
+  raw value of 100 to 122 (10.0–12.2 V). A third-party capture of an ALC 8500-2 showed 11000 there; were the divisor
+  wrong, “12.0 V” would have switched the battery protection off. If the device reports anything else or nothing has
+  been read yet, the field stays locked, a notice shows the raw value, and the value is written back unchanged – in the
+  parameter dialog, when restoring a device backup and on every other write path.
+- Driver format: new field attribute `schreibbar_wenn_roh = [from, to]`; the driver check rejects nonsensical values.
+  This changes the driver checksums of ALC 3000 and ALC 5000 (confirm unlocks of these drivers again).
+
+### Safety bug: temperature sensors that dropped out
+
+- When an external temperature sensor dropped out (DS18B20 unplugged, read errors, TEMPer gone, MQTT sensor silent),
+  its last value stayed forever: display, `GET /api/v1/fuehler` and the measurement file ("Temperatur … Fühler …")
+  showed a wrong temperature without any notification. Now a value counts as stale when it is older than two polling
+  cycles (60 seconds), for MQTT sensors older than 5 minutes (they usually report only on change; adjustable as
+  `[fuehler] mqtt_veraltet_s`). A stale sensor no longer delivers a temperature to the measurement file, “Last read”
+  and the analysis web page show “missing since …”, and one “warning” notification is sent (with the assigned
+  channel); when it delivers values again, an all-clear follows, also as a “warning” notification (it reaches the
+  same recipients). All sensors seen so far are reported, including unassigned ones. The check also runs with an
+  MQTT-only setup.
+- MQTT sensors: stored (retained) values, which the broker re-sends after every connect and at program start, do not
+  count as current. They appear at most as `zuletzt_c`, do not lift “missing” and do not go into the measurement
+  file; only a value sent live counts. Otherwise a dead sensor with retain would have been “fresh” again for
+  5 minutes after every reconnect.
+- Browser notifications: messages are only merged when they read the same or when the same channel transition is
+  reported twice (such as “finished” with and without mAh); warnings with a different text never. Until now all
+  sensor messages of one device within 20 seconds counted as one: two sensors failing at once gave only one
+  notification, and an over-temperature warning or all-clear shortly after a sensor failure on the same device did
+  not appear. MQTT, webhook and AGFEO were not affected.
+- Interface: `GET /api/v1/fuehler` additionally gives `fehlt` (true/false) and `zuletzt_c` (last value read) per
+  sensor; with `fehlt = true`, `temperatur_c` is null, so that older evaluations do not mistake a stale value for a
+  current one.
+
+### Corrections from the operating test on the Mac
+
+- Quick start and battery management show numbers with the language's decimal mark ("2,600 Ah" in German instead of
+  "2.600 Ah") and "1 cell" / "4 cells" instead of "cell(s)".
+- Manual entry: the multi-line explanation below device and program grows with its content (was cut off at top and
+  bottom); the "slot/channel" field is wide enough for two-digit channels (up to 32); the device choice is
+  alphabetical ("other meter" stays on top, also on the web page/interface) and no longer names the maker twice
+  ("Voltcraft ALC 8500 Expert (Conrad 200850)", "robbe ALC 8500-2 Expert").
+- Windows sticking out beyond the screen edge are moved inside when opened; the interfaces dialog scrolls its content,
+  Save and Close stay reachable.
+- Driver test: title without a doubled name, "1 channel" / "4 channels", "raw data" column limited (full content in
+  the tooltip), "sources" column wider and wrapped, the recording fills after every read command and explains itself
+  while empty; the question "save report?" appears at the driver test instead of detached.
+- Driver test: after closing it, the data monitor and the raw data log (`ALC7000-rohdaten.log`) of the ALC 7000 stayed
+  empty ("[tx  | rx ]"), already during the test. The driver test recording now passes the raw data on to the port
+  and is removed on closing; it no longer grows without limit (at most 20,000 entries).
+- Manuals and help: the date is set together with the version when building.
+- Label notes: "Confirm all notes" is only enabled when there are open notes; the list follows confirmations from the
+  web page or phone.
+- Internal resistance by hand (program and web page): only devices whose driver measures Ri are offered as the meter,
+  plus "other meter"; this drops the Dlyfull T5 / ELV ML10000 (its Ri reading was found useless in a test).
+- Form of address: the German texts of program, web page, app and manuals no longer use the formal "Sie"; they are
+  worded neutrally or use "Du" (e.g. the column "Deine Antwort" in the driver test). English is unchanged.
+- Temperatures and further numbers with the language's decimal mark: sensor values in the interfaces dialog
+  ("21,5 °C" in German), Pi temperature in tile and status line, currents in the driver assistant and in current
+  limit messages, capacity in the channel's battery type menu, package size of the Pi update on the web page.
+  Measurement files, exports and interfaces keep the point.
+
+### Documentation
+
+- Manuals, short description and README brought to 0.9.4: the user manual describes the alphabetical device choice of
+  manual entry, the choice of Ri meters, functions "only on the device" or "from firmware", short program names in
+  the channel field, the firmware coverage in the window "Documents and articles" and the language's decimal mark;
+  "Interfaces and drivers" describes the structure of `[merkmale]`, `merkmale` in `GET /api/v1/status`, the paths
+  `system/pi`, `system/laufwerke`, `system/auswerfen` and the LowBat lock among the safety rules.
+- Driver description complete: every field of the supplied driver files is described in "Interfaces and drivers",
+  including the new section 18.15 `[firmware]` (firmware notice) and the previously missing fields of the families
+  `elv-alm` and `skyrc-mc3000`; fields without effect on the program are marked "data only".
+- The short description now carries version and date like the manuals in `<span class="fassung">`/`<span
+  class="stand">`; `werkzeuge/handbuch_fassung.py` sets and checks them too, `werkzeuge/kurzbeschreibung_pdf.sh` sets
+  them at build time.
 
 ## 0.9.3.1 – 29.12.2026 – clean-up version
 

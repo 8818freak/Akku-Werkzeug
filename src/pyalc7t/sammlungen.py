@@ -440,6 +440,11 @@ def _freigabe_datei():
    return os.path.join(plattform.daten_ordner(), "Treiberfreigaben.json")
 
 
+# Abschnitte außerhalb der Treiber-Prüfsumme (siehe _kanonisch) / sections outside the driver checksum
+AUSSERHALB_PRUEFSUMME = ("basis", "firmware", "merkmale", "funktionen", "frontplatte", "anzeige", "vertriebsnamen",
+                         "ausfuehrungen", "bezugsquellen")
+
+
 def _kanonisch(d):
    """Kanonische, JSON-taugliche Form eines (aufgelösten) Treibers ohne „basis“ – für Hash und Vergleich.
    canonical JSON-able form of a (resolved) driver without "basis" – for the hash and comparison.
@@ -447,9 +452,28 @@ def _kanonisch(d):
    das Programm an das Gerät schickt; neue Firmware-Daten oder geprüfte Links dürfen Freigaben und bestätigte
    Erststarts nicht ungültig machen. Alle Hashes von vor 0.9.2 bleiben gleich (dort gab es den Abschnitt nicht).
    0.9.2: also without the "firmware" section (firmware notice: versions, links). It changes nothing sent to the
-   device; new firmware data must not invalidate releases. All hashes from before 0.9.2 stay the same."""
-   return json.loads(json.dumps({k: w for k, w in d.items() if k not in ("basis", "firmware")}, sort_keys=True,
-                                ensure_ascii=False, default=str))
+   device; new firmware data must not invalidate releases. All hashes from before 0.9.2 stay the same.
+   Mac-App 0.9.4: ebenso ohne „merkmale“ (Merkmalskatalog: Verpolschutz usw. – Wissen über das Gerät, keine Befehle);
+   neue Merkmalswerte dürfen Freigaben nicht ungültig machen, alle älteren Hashes bleiben gleich.
+   0.9.4: likewise without "merkmale" (feature catalogue: knowledge about the device, no commands); older hashes stay.
+   Mac-App 0.9.4 (Programmnamen): in [[programme]] zählen die reinen Anzeigefelder (geraetename, beschreibung,
+   beschreibung_en, endwert, quelle – programmnamen.ANZEIGEFELDER) nicht mit; code/app/name usw. bleiben drin.
+   0.9.4 (program names): in [[programme]] the display-only fields do not count; code/app/name etc. stay in.
+   Mac-App 0.9.4 (Geräteentwürfe): ebenso ohne [[funktionen]] und [frontplatte] (funktionen.py). Sie enthalten keine
+   Befehle – nur Gerätenamen, Parameterbereiche, Bedienschritte, Quellen und nur_am_geraet, das das Senden nur
+   EINSCHRÄNKT, nie freigibt. Neue Funktionsangaben dürfen Freigaben nicht ungültig machen; alle Hashes von vor diesem
+   Schritt bleiben gleich (die 14 Treiber mit Protokoll hatten keinen dieser Abschnitte).
+   0.9.4 (device drafts): likewise without [[funktionen]] and [frontplatte]: no commands, only names, ranges, key
+   steps, sources and nur_am_geraet, which only RESTRICTS sending. Older hashes stay the same.
+   Mac-App 0.9.4 (nach der Testfassung): ebenso ohne [anzeige], vertriebsnamen, ausfuehrungen und bezugsquellen
+   (AUSSERHALB_PRUEFSUMME) – Wissen über Gerät, Namen und Bezug, keine Befehle; ältere Hashes bleiben gleich.
+   0.9.4 (after the test build): likewise without [anzeige], sales names, versions and sources; older hashes stay."""
+   from .programmnamen import ANZEIGEFELDER
+   aus = {k: w for k, w in d.items() if k not in AUSSERHALB_PRUEFSUMME}
+   if isinstance(aus.get("programme"), list):
+      aus["programme"] = [{f: v for f, v in p.items() if f not in ANZEIGEFELDER} if isinstance(p, dict) else p
+                          for p in aus["programme"]]
+   return json.loads(json.dumps(aus, sort_keys=True, ensure_ascii=False, default=str))
 
 
 def treiber_hash(b):

@@ -1,0 +1,179 @@
+# =============================================================================================
+#  Gerätebeschreibung OHNE Protokoll (ab 0.9.4) / device description WITHOUT protocol – Vapcell S4 Plus (V3.0)
+#  Aufbau siehe alc9000.toml. Quelle: User Manual S4 PLUS (V3.0); Geräteblatt des Zwillings 2026-12-30, nicht am
+#  Gerät geprüft. / not checked on a real device.
+# =============================================================================================
+format = "akku-werkzeug-treiber"
+formatversion = 1
+
+schluessel = "vapcell-s4plus"
+reihenfolge = 220
+name = "S4 Plus"
+hersteller = "Vapcell"
+protokoll = "keine"
+getestet = false
+quelle = "User Manual S4 PLUS (V3.0)"
+hinweis = "Nur Handeingabe. Die Schächte werden nacheinander angezeigt (CH1–CH4); der Schirm geht 5 min nach dem Ende aus, die Werte bleiben gespeichert. Entladen mit 1 A nur in Schacht 1 und 4."
+hinweis_en = "Manual entry only. The slots are shown one after another (CH1–CH4); the screen goes off 5 min after the end, the values remain stored. Discharging with 1 A only in slots 1 and 4."
+
+[kanaele]
+anzahl = 4
+# Laden bis 3 A (NiMH/NiCd höchstens 1 A), Entladen 0,25/0,5/1 A, 1 A nur Schacht 1 und 4 (S. 11)
+grenzen = [
+  { kanal = 1, i_laden = 3.0, i_entladen = 1.0 },
+  { kanal = 2, i_laden = 3.0, i_entladen = 0.5 },
+  { kanal = 3, i_laden = 3.0, i_entladen = 0.5 },
+  { kanal = 4, i_laden = 3.0, i_entladen = 1.0 },
+]
+
+[[akkutypen]]
+name = "Li-Ion"
+app = "liion"
+[[akkutypen]]
+name = "NiMH"
+app = "nimh"
+lade_c_max = 1
+[[akkutypen]]
+name = "NiCd"
+app = "nicd"
+
+[[programme]]
+app = "laden"
+name = "Charge"
+geraetename = "Charge"
+beschreibung = "Lädt (Li-Ion CC/CV bis 4,2 V, NiMH/NiCd −dV/dt); die mAh sind laut Anleitung kein Kapazitätswert."
+beschreibung_en = "Charges (Li-ion CC/CV up to 4.2 V, NiMH/NiCd −dV/dt); according to the manual the mAh are not a capacity value."
+endwert = "geladen"
+quelle = "User Manual S4 PLUS V3.0, S. 3, 11"
+[[programme]]
+app = "entladen"
+name = "Discharge"
+geraetename = "Discharge"
+beschreibung = "Entlädt bis 2,5 V (Li-Ion) bzw. 0,9 V (NiMH/NiCd)."
+beschreibung_en = "Discharges down to 2.5 V (Li-ion) or 0.9 V (NiMH/NiCd)."
+endwert = "entladen"
+quelle = "User Manual S4 PLUS V3.0, S. 3, 11"
+[[programme]]
+app = "test"
+name = "Cap test"
+geraetename = "Cap test"
+beschreibung = "Lädt, entlädt, lädt; angezeigt werden die entladenen mAh (Kapazität)."
+beschreibung_en = "Charges, discharges, charges; shows the discharged mAh (capacity)."
+endwert = "entladen"
+quelle = "User Manual S4 PLUS V3.0, S. 11"
+[[programme]]
+app = "lagern"
+name = "Storage"
+geraetename = "Storage"
+beschreibung = "Lädt oder entlädt auf 3,70 V (Lagerspannung)."
+beschreibung_en = "Charges or discharges to 3.70 V (storage voltage)."
+endwert = "keiner"
+quelle = "User Manual S4 PLUS V3.0, S. 11"
+[[programme]]
+app = "auffrischen"
+name = "Repair"
+geraetename = "Repair"
+beschreibung = "Li-Ion: schwach anladen; NiMH/NiCd: mehrere Zyklen."
+beschreibung_en = "Li-ion: gentle pre-charge; NiMH/NiCd: several cycles."
+quelle = "User Manual S4 PLUS V3.0, S. 11"
+
+# Mac-App 0.9.4: Funktionen außer den Programmen – Anzeige je Schacht (CH1–CH4): V, mAh, Wh, °C, mΩ (S. 5–6).
+# 0.9.4: functions beyond the programs – display per slot.
+[[funktionen]]
+schluessel = "ri_messen"
+geraetename = "mΩ"
+kanaele = [1, 2, 3, 4]
+ergebnisse = ["mohm"]
+quelle = "S4 PLUS User Manual V3.0, S. 5–6"
+
+[[funktionen]]
+schluessel = "spannung_messen"
+geraetename = "V"
+kanaele = [1, 2, 3, 4]
+ergebnisse = ["spannung"]
+quelle = "S4 PLUS User Manual V3.0, S. 5–6"
+
+[[funktionen]]
+schluessel = "temperatur_messen"
+geraetename = "°C"
+kanaele = [1, 2, 3, 4]
+ergebnisse = ["temperatur"]
+quelle = "S4 PLUS User Manual V3.0, S. 5–6"
+
+[merkmale]
+pc_schnittstelle = { wert = "nein", quelle = "User Manual S4 PLUS V3.0" }
+anbindung = "keine"
+verpolschutz = { wert = "ja", quelle = "S4 PLUS User Manual V3.0, Abschnitt 2.3 (Anzeige Err) und 4.2", seite = "6, 12" }
+# Mac-App 0.9.4: je Schacht ein Fühler am Akku („Temperature sensors are installed in each slot“, Abschnitt 3.4).
+# Über 65 °C senkt das Gerät Ströme über 1500 mA um zwei Stufen, über 70 °C höchstens 500 mA; eine Abschaltung nennt
+# die Anleitung nicht. / one sensor per slot at the battery (section 3.4); above 65/70 °C the current is reduced, no
+# shut-off is stated.
+temperaturfuehler = { wert = "vorhanden", quelle = "S4 PLUS User Manual V3.0, Abschnitt 3.4", seite = "8" }
+
+# ---------------------------------------------------------------------------------- Frontplatte und Anzeige
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings vapcell-s4-plus_frontplatte (Stand 2026-12-31, Format
+# Nr. 169). Nicht Teil der Treiber-Prüfsumme. Hinweise des Entwurfs:
+# Vapcell S4 Plus (V3.0): Draufsicht und Anzeigefelder. Format nach Mac Nr. 169, schaechte nach VM Nr. 228.
+# Aus der Zeichnung der Anleitung, KEIN Foto: Die Felder sind an echten Anzeigen ungeprüft.
+# Gehäusemaße geschätzt (über die gezeichnete Zelle 21700), nicht aus der Anleitung.
+# mA und mAh stehen an derselben Stelle, nur die Einheit unterscheidet sie. Lage von „Discharge“ und „Repair“ nicht
+# belegt.
+# Der Schalter Manual/Auto sitzt an der rechten Seite, nicht auf der Oberseite.
+# 0.9.4 (device drafts round 2): twin's draft of the front panel and display fields; not part of the driver checksum.
+[frontplatte]
+quelle = "eigene Nachzeichnung nach der Zeichnung im User Manual V3.0 S. 2"
+lizenz = "CC0"
+gehaeuse = { breite = 120, hoehe = 180 }
+display = { pos = [17.1, 118.6, 85.0, 36.0] }
+tasten = [
+  { kennung = "mode", aufdruck = "MODE", form = "rechteck", pos = [19.1, 164.0, 12.3, 7.5] },
+  { kennung = "display", aufdruck = "DISPLAY", form = "rechteck", pos = [53.6, 164.0, 12.3, 7.5] },
+  { kennung = "current", aufdruck = "CURRENT", form = "rechteck", pos = [88.3, 164.0, 12.3, 7.5] },
+]
+schaechte = [
+  { kennung = "schacht_1", kanal = 1, form = "universal", pos = [9.9, 20.8, 19.3, 83.6] },
+  { kennung = "schacht_2", kanal = 2, form = "universal", pos = [37.1, 20.8, 19.3, 83.6] },
+  { kennung = "schacht_3", kanal = 3, form = "universal", pos = [63.5, 20.8, 19.3, 83.6] },
+  { kennung = "schacht_4", kanal = 4, form = "universal", pos = [90.6, 20.8, 19.3, 83.6] },
+]
+
+[anzeige]
+art = "lcd_segment"
+blasse_segmente = false
+quelle = "eigene Nachzeichnung nach der Zeichnung im User Manual V3.0 S. 2"
+felder = [
+  { kennung = "prozent", bedeutung = "text", schrift = "7segment", stellen = 2, einheiten = ["%"], pos = [0.145, 0.66, 0.135, 0.28], einheit_pos = [0.28, 0.73, 0.075, 0.2] },
+  { kennung = "spannung", bedeutung = "spannung", schrift = "7segment", stellen = 3, einheiten = ["V"], pos = [0.39, 0.63, 0.105, 0.155], einheit_pos = [0.495, 0.65, 0.04, 0.13] },
+  { kennung = "zeit", bedeutung = "zeit", schrift = "7segment", stellen = 4, einheiten = ["h"], pos = [0.38, 0.82, 0.14, 0.155], einheit_pos = [0.52, 0.84, 0.045, 0.13] },
+  { kennung = "ri", bedeutung = "ri", schrift = "7segment", stellen = 2, einheiten = ["mΩ"], pos = [0.6, 0.635, 0.075, 0.15], einheit_pos = [0.675, 0.65, 0.07, 0.13] },
+  { kennung = "temperatur", bedeutung = "temperatur", schrift = "7segment", stellen = 2, einheiten = ["°C"], pos = [0.615, 0.825, 0.07, 0.15], einheit_pos = [0.685, 0.83, 0.05, 0.14] },
+  { kennung = "strom", bedeutung = "strom", schrift = "7segment", stellen = 4, einheiten = ["mA"], pos = [0.755, 0.635, 0.135, 0.15], einheit_pos = [0.89, 0.65, 0.1, 0.13] },
+  { kennung = "kapazitaet", bedeutung = "kapazitaet", schrift = "7segment", stellen = 4, einheiten = ["mAh"], pos = [0.755, 0.635, 0.135, 0.15], einheit_pos = [0.89, 0.65, 0.1, 0.13] },
+  { kennung = "energie", bedeutung = "text", schrift = "7segment", stellen = 3, einheiten = ["Wh"], pos = [0.82, 0.825, 0.115, 0.15], einheit_pos = [0.935, 0.84, 0.065, 0.13] },
+]
+marken = [
+  { kennung = "m_ch1", aufdruck = "CH1", bedeutung = "kanal", wert = 1, pos = [0.005, 0.34, 0.09, 0.09] },
+  { kennung = "m_ch2", aufdruck = "CH2", bedeutung = "kanal", wert = 2, pos = [0.257, 0.34, 0.09, 0.09] },
+  { kennung = "m_ch3", aufdruck = "CH3", bedeutung = "kanal", wert = 3, pos = [0.509, 0.34, 0.09, 0.09] },
+  { kennung = "m_ch4", aufdruck = "CH4", bedeutung = "kanal", wert = 4, pos = [0.761, 0.34, 0.09, 0.09] },
+  { kennung = "m_charge", aufdruck = "Charge", bedeutung = "programm", wert = "laden", pos = [0.0, 0.47, 0.175, 0.13] },
+  { kennung = "m_captest", aufdruck = "Cap test", bedeutung = "programm", wert = "test", pos = [0.42, 0.47, 0.17, 0.13] },
+  { kennung = "m_storage", aufdruck = "Storage", bedeutung = "programm", wert = "lagern", pos = [0.65, 0.47, 0.17, 0.13] },
+  { kennung = "m_auto", aufdruck = "Auto", bedeutung = "text", wert = "auto", pos = [0.0, 0.79, 0.105, 0.12] },
+  { kennung = "m_manual", aufdruck = "Manual", bedeutung = "text", wert = "manuell", pos = [0.0, 0.79, 0.13, 0.12] },
+]
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen, Bezugsquellen
+# Mac-App 0.9.4 (Geräteentwürfe Runde 2): Entwurf des Zwillings vapcell-s4-plus_namen_fw (Stand 2026-12-31).
+# Bezugsquellen am 31.12.2026 vom Zwilling ganz geladen und geprüft (PDF geöffnet, ZIP fehlerfrei, Inhalt gegen den
+# Titel; dateityp). Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4 (device drafts round 2): twin's draft of sales names and sources (fully downloaded and checked on
+# 2026-12-31). Not part of the driver checksum.
+[[vertriebsnamen]]
+name = "S4 Plus"
+hersteller = "Vapcell"
+quelle = "User Manual V3.0"
+
+# Heute keine direkt erreichbare Bezugsquelle bekannt. / no directly reachable source known today.
+# Firmware: in den Unterlagen kein Stand genannt (Entwurf: bekannt = [], abgedeckt „nicht belegt“) – daher
+# kein Abschnitt [firmware]. / firmware: no version named in the documents – hence no [firmware] section.

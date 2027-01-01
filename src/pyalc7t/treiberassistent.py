@@ -99,10 +99,17 @@ def pruefen(d):
       for k, g in {int(g["kanal"]): g for g in erg.get("kanaele", {}).get("grenzen", [])}.items():
          gb = basis.grenzen.get(k)
          if gb and (g["i_laden"] > gb["i_laden"] or g["i_entladen"] > gb["i_entladen"]):
-            hinweise.append(_TX.t("c_treiberassistent.strom_ueber_basis", kanal=k, laden="%.2f" % g["i_laden"],
-                                 entladen="%.2f" % g["i_entladen"], basis_laden="%.2f" % gb["i_laden"],
-                                 basis_entladen="%.2f" % gb["i_entladen"]))
+            hinweise.append(_TX.t("c_treiberassistent.strom_ueber_basis", kanal=k, laden=_zahl(g["i_laden"]),
+                                 entladen=_zahl(g["i_entladen"]), basis_laden=_zahl(gb["i_laden"]),
+                                 basis_entladen=_zahl(gb["i_entladen"])))
    return erg, fehler, hinweise
+
+
+def _zahl(x, n=2):
+   """Mac-App 0.9.4: Stromwert für die Anzeige mit dem Dezimalzeichen der Programmsprache (Deutsch Komma, Englisch
+   Punkt). / 0.9.4: current value for display with the decimal mark of the program language (German comma, English
+   point)."""
+   return _TX.Zahl(x, n).text(_TX.sprache())
 
 
 def text(d):
@@ -141,11 +148,11 @@ def emulator_test(d):
          u = t.read_Mess(k)
          g = b.grenzen.get(k, {})
          z.append(_TX.t("c_treiberassistent.kanal_messung", kanal=k, ok="ok" if u is not None else "–",
-                        laden="%.2f" % g.get("i_laden", 0), entladen="%.2f" % g.get("i_entladen", 0)))
+                        laden=_zahl(g.get("i_laden", 0)), entladen=_zahl(g.get("i_entladen", 0))))
       k = 1
       il = min(0.1, b.grenzen.get(k, {}).get("i_laden", 0.1))
       t.write_ILad(k, il)
-      z.append(_TX.t("c_treiberassistent.ladestrom_vorgemerkt", strom="%.2f" % il))
+      z.append(_TX.t("c_treiberassistent.ladestrom_vorgemerkt", strom=_zahl(il)))
       z.append(_TX.t("c_treiberassistent.akkutypen", liste=", ".join("%s (%s)" % (a.get("name"), a.get("app")) for a in b.akkutypen)))
       ok = True
    except Exception as e:

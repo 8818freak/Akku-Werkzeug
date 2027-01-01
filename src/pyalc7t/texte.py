@@ -271,6 +271,8 @@ class _Vorauswahl(object):
    __slots__ = ("anfang", "ende", "immer", "rest")
 
    def __init__(self, raender):
+      """Verteilt die Muster nach Anfang, Ende oder „immer“ und gruppiert „immer“ nach Mittelstück.
+      sorts the patterns by head, tail or "always" and groups "always" by middle piece."""
       anf, end, self.immer, self.rest = [], [], [], []
       for i, (a, e, mitte) in enumerate(raender):
          self.rest.append((e, mitte))

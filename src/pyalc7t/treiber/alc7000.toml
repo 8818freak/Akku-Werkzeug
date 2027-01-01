@@ -10,7 +10,7 @@
 #    [schnittstelle]       – Baudrate usw.
 #    [kanaele]             – Kanalzahl, Strom-/Leistungsgrenzen, Kanäle mit gemeinsamer Endstufe
 #    [[akkutypen]]         – Gerätecode, App-Name, erlaubte Programme
-#    [[programme]]         – Gerätecode, App-Name
+#    [[programme]]         – Gerätecode, App-Name; ab 0.9.4 Gerätebezeichnung, Beschreibung, Endwert
 #    faehigkeiten          – welche Funktionen der App das Gerät unterstützt
 # =============================================================================================
 format = "akku-werkzeug-treiber"
@@ -97,30 +97,70 @@ zellen_max = [12, 12, 6, 6]
 lade_c_max = 1                   # Mac-App 0.8.8 (FMT 4/2002)
 programme = ["laden", "entladen_laden", "entladen", "test", "auffrischen", "zyklisch"]
 
+# Mac-App 0.9.4: geraetename/beschreibung/beschreibung_en/endwert/quelle = reine Anzeige (herstellerneutrale
+# Programmnamen, programmnamen.py); nicht in der Treiber-Prüfsumme. endwert = was der am Ende angezeigte
+# Kapazitätswert bedeutet (geladen|entladen|keiner), nur mit Beleg in der Anleitung.
+# 0.9.4: display-only fields (neutral program names); not part of the checksum. endwert = meaning of the capacity
+# shown at the end (charged|discharged|none), only when documented in the manual.
 [[programme]]
 code = 0
 app = "laden"
 name = "Laden"
+geraetename = "Laden"
+beschreibung = "Lädt ohne Vorentladung auf die tatsächliche Kapazität, danach zeitlich unbegrenzte Impuls-Erhaltungsladung. Unter 100 mV je Zelle läßt das Gerät nur „Auffrischen“ zu."
+beschreibung_en = "Charges without pre-discharge to the actual capacity, then unlimited pulse trickle charge. Below 100 mV per cell the device only allows “Auffrischen” (refresh)."
+quelle = "ALC 7000 Expert Bedienungsanleitung V 1.3 (2009-04), Kap. 7.1"
 [[programme]]
 code = 2
 app = "entladen_laden"
 name = "Entl./Laden"
+geraetename = "Entladen/Laden"
+beschreibung = "Entlädt bis 1 V je Zelle, startet dann selbst die Ladung mit dem eingestellten Ladestrom, danach Impuls-Erhaltungsladung."
+beschreibung_en = "Discharges down to 1 V per cell, then starts the charge with the set current by itself, then pulse trickle charge."
+quelle = "ALC 7000 Expert Bedienungsanleitung V 1.3 (2009-04), Kap. 7.3"
 [[programme]]
 code = 1
 app = "entladen"
 name = "Entladen"
+geraetename = "Entladen"
+beschreibung = "Entlädt mit dem eingestellten Strom bis 1 V je Zelle; die entnommene Kapazität steht danach im Display."
+beschreibung_en = "Discharges with the set current down to 1 V per cell; the capacity taken out is then shown on the display."
+endwert = "entladen"
+quelle = "ALC 7000 Expert Bedienungsanleitung V 1.3 (2009-04), Kap. 7.2"
+# Mac-App 0.9.4: endwert bei „Test“ und „Zyklus“ bewußt NICHT belegt (unklar). Die Anleitung (ALC 7000 Expert Bau-
+# und Bedienungsanleitung V 7.3, Abschnitt Test) beschreibt Laden → Entladen mit Messung → Laden → Erhaltung; der Satz
+# „die aus dem Akku entnommene Kapazität ist direkt auf dem Display abzulesen“ steht nur beim ENTLADEN. Ob nach „Test“
+# die entnommene oder die zuletzt eingeladene Menge stehen bleibt, sagt sie nicht; bei „Zyklus“ nennt sie die
+# „maximale Kapazität“ ohne zu sagen, ob geladen oder entladen. Erst nach Beleg (Gerätetest) eintragen.
+# 0.9.4: endwert for "Test" and "Zyklus" deliberately NOT set (unclear). The manual (V 7.3, section Test) describes
+# charge → discharge with measurement → charge → trickle; "the capacity taken out can be read directly on the display"
+# is only stated for DISCHARGE. Whether the discharged or the last charged amount stays shown after "Test" is not said;
+# for "Zyklus" it names the "maximum capacity" without saying charged or discharged. Enter only with proof (device test).
 [[programme]]
 code = 3
 app = "test"
 name = "Test"
+geraetename = "Test"
+beschreibung = "Lädt voll, entlädt unter den eingestellten Nennbedingungen bis zur Entladeschlußspannung (Kapazitätsmessung), lädt wieder und geht in die Impuls-Erhaltungsladung."
+beschreibung_en = "Charges fully, discharges under the set nominal conditions down to the end-of-discharge voltage (capacity measurement), charges again and switches to pulse trickle charge."
+quelle = "ALC 7000 Expert Bedienungsanleitung V 1.3 (2009-04), Kap. 7.6"
 [[programme]]
 code = 5
 app = "auffrischen"
 name = "Auffrischen"
+geraetename = "Auffrischen"
+beschreibung = "Für schadhafte, tiefentladene oder überlagerte Akkus: beseitigt einen Zellenschluß mit Stromimpulsen, dann zwei Zyklen – der erste mit 0,1 C zeitgesteuert ohne −ΔU (Nennkapazität muß stimmen), der zweite mit dem eingestellten Ladestrom."
+beschreibung_en = "For damaged, deeply discharged or over-stored batteries: clears a shorted cell with current pulses, then two cycles – the first at 0.1 C timer-controlled without −ΔV (the rated capacity must be right), the second with the set charging current."
+quelle = "ALC 7000 Expert Bedienungsanleitung V 1.3 (2009-04), Kap. 7.4"
+# endwert nicht belegt – Begründung oben bei „Test“. / endwert not set – reason above at "Test".
 [[programme]]
 code = 4
 app = "zyklisch"
 name = "Zyklisch"
+geraetename = "Zyklus"
+beschreibung = "Regenerieren: lädt und entlädt so lange, bis keine Kapazitätssteigerung mehr festzustellen ist; zeigt danach die höchste Kapazität, dann Impuls-Erhaltungsladung."
+beschreibung_en = "Regenerate: charges and discharges until no further increase in capacity is found; then shows the highest capacity, then pulse trickle charge."
+quelle = "ALC 7000 Expert Bedienungsanleitung V 1.3 (2009-04), Kap. 7.5"
 
 
 # ---------------------------------------------------------------------------------- Prüfassistent
@@ -228,3 +268,211 @@ treiber_geprueft = []
 treiber_unterlagen = []
 warnungen = []
 warnungen_en = []
+# Mac-App 0.9.4 (nach der Testfassung): bekannte, abgedeckte und geprüfte Stände (Entwurf des Zwillings
+# alc7000_namen_fw, Stand 2026-12-31). / 0.9.4: known, covered and checked versions (twin's draft).
+bekannt = [
+  { version = "1.6", quelle = "am eigenen Gerät gelesen (Befehl V), Treibertest 2026-12-26" },
+]
+abgedeckt = "1.6; andere Stände sind uns nicht bekannt, ELV hat nie ein Update angeboten"
+abgedeckt_en = "1.6; no other versions are known to us, ELV never offered an update"
+geprueft = ["1.6"]
+
+# ---------------------------------------------------------------------------------- Merkmale
+# Mac-App 0.9.4: Merkmalskatalog (src/pyalc7t/merkmale.py). Je Merkmal eine Zeile:
+#   name = { wert = "ja" | "nein" | "unbekannt", quelle = "Unterlage, Kapitel", seite = "12" }
+#   optional je Kanal: kanaele = { 3 = "nein" }. Fehlt ein Merkmal, gilt „unbekannt“ (Programm verfährt vorsichtig).
+#   Sicherheitsrelevantes „ja“ nur mit Quelle. Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4: feature catalogue. One line per feature; missing = "unknown" (cautious). Safety-relevant "ja" only with a
+#   source. Not part of the driver checksum.
+[merkmale]
+# Belegt 2026-12-30 (Mac-App 0.9.4, Durchsicht der Anleitungen). / documented 2026-12-30 (review of the manuals).
+# Kanal 1/2: „Die Sicherung SI 200 dient zum Schutz des angeschlossenen Akkus bei Verpolung“ – schützt den Akku,
+# nicht den Kanal; aus der Praxis bekannt: ein verpolter Akku zerstört den Kanal sofort → „nein“.
+# Kanal 3: „Ladestrom gelangt über die zum Verpolungsschutz dienende Diode D 300“ – widerspricht der
+# Praxiserfahrung; am 30.12.2026 bestätigt: auch Kanal 3 übersteht keine Verpolung → „nein“.
+# channels 1/2: the fuse protects the battery, not the channel; known from practice: reversed battery destroys the
+# channel at once → "no". Channel 3: a series diode "for reverse-polarity protection" contradicts practice; confirmed 30.12.2026: channel 3 does not survive reversal either → "no".
+verpolschutz = { wert = "nein", quelle = "ALC 7000 Expert Bau- und Bedienungsanleitung V 7.3 2010-04.pdf (Schaltungsbeschreibung); Praxiserfahrung", seite = "9–10" }
+# Mac-App 0.9.4 (Handeingabe): Anbindung an das Programm – dieser Treiber liest und steuert das Gerät.
+# 0.9.4 (manual entry): connection to the program – this driver reads and controls the device.
+pc_schnittstelle = "ja"
+anbindung = "steuern"
+
+# =============================================================================================
+# Mac-App 0.9.4: Gerätefunktionen [[funktionen]] (funktionen.py) – Entwurf des Zwillings aus der Anleitung,
+# nicht am Gerät geprüft; Seiten = PDF-Seiten. Zählt nicht zur Prüfsumme. nur_am_geraet = true: geht nur am
+# Gerät, der Lotse bietet dafür nur die Handeingabe an.
+# 0.9.4: device functions – draft from the manual, not checked on the device; not part of the checksum.
+# nur_am_geraet = true: on the device only, the pilot offers manual entry only.
+# Quelle: Bedienungsanleitung ALC 7000 Expert V 1.4 2009-10
+# =============================================================================================
+# Keine Meßfunktion über die Programme hinaus gefunden. Hier nur „Auffrischen“ ergänzt.
+
+[[funktionen]]
+schluessel = "auffrischen"
+geraetename = "Auffrischen"
+# Ausschließlich Nickel-Akkus. Bei tiefentladenem Akku (< 100 mV je Zelle) ist nur diese Funktion startbar (S. 10).
+# nickel batteries only; with a deeply discharged battery (< 100 mV per cell) only this function starts (p. 10)
+chemien = ["nicd_nimh"]
+quelle = "Bedienungsanleitung ALC 7000 Expert V 1.4 2009-10, S. 10 und 12"
+
+# Mac-App 0.9.4 (nach der Testfassung): weitere Geräteeinstellungen, die nur am Gerät gehen (Entwurf des Zwillings
+# alc7000_funktionen, Stand 2026-12-31). Ergebnis der Durchsicht: Alle sechs Programme, alle Akkudaten (Typ, Kapazität,
+# Zellenzahl/Nennspannung, Lade- und Entladestrom) sowie Start/Stopp gehen auch über die Schnittstelle (Befehlssatz:
+# Lesen f u i e k t a s h w v V, Schreiben F U T A I E K aus alc7t, PMess4Win und pyalc7t). Ob das Gerät weitere,
+# unbekannte Befehle hat, ist nicht geprüft und wird nicht ausprobiert. Weder am Gerät noch über die Schnittstelle
+# einstellbar: Lüfter (S. 14), Fortsetzen nach Netzausfall (S. 15, immer aktiv). Klasse „Geräteeinstellung“: nie für
+# den Lotsen.
+# 0.9.4 (after the test build): further device settings that work on the device only (twin's draft). All six programs,
+# all battery data and start/stop also work via the interface. Class "device setting": never for the pilot.
+
+[[funktionen]]
+schluessel = "abgleich"
+geraetename = "CAL"
+nur_am_geraet = true
+# Nur für Fachleute: verstellt die Meßwerte und Ströme des Geräts. / experts only: changes readings and currents.
+quelle = "ALC 7000 Expert Abgleichbeschreibung, Schritt 1–15"
+tasten = [ { taste = "eingabe", anzeige = "Eingabe und ↑ zusammen beim Einschalten gedrückt halten: U ---- CAL" } ]
+
+[[funktionen]]
+schluessel = "anzeigekanal_waehlen"
+geraetename = "Kanal"
+nur_am_geraet = true
+# Wechselt nur, welchen Kanal das Display zeigt; über die Schnittstelle sind alle vier Kanäle ohnehin einzeln lesbar.
+# only changes which channel the display shows; via the interface all four channels can be read anyway.
+quelle = "Bedienungsanleitung ALC 7000 Expert V 1.4 2009-10, S. 14"
+tasten = [ { taste = "kanal", anzahl = 1, anzeige = "nächste Kanalnummer links oben" } ]
+
+[[funktionen]]
+schluessel = "einstellungen_anzeigen"
+geraetename = "Anzeige der programmierten Einstellungen"
+nur_am_geraet = true
+# Nur die Anzeige im Display; dieselben Werte sind über die Schnittstelle lesbar (t, k, u, i, e).
+# display only; the same values can be read via the interface (t, k, u, i, e).
+quelle = "Bedienungsanleitung ALC 7000 Expert V 1.4 2009-10, S. 15"
+tasten = [ { taste = "pfeil_links", anzahl = 1, anzeige = "Akkutyp, Ladestromvorgabe, Nennkapazität" }, { taste = "pfeil_links", anzahl = 1, anzeige = "Nennspannung, Entladestromvorgabe" }, { taste = "pfeil_links", anzahl = 1, anzeige = "normale Anzeige" } ]
+
+# ---------------------------------------------------------------------------------- Vertriebsnamen, Ausführungen
+# Mac-App 0.9.4 (nach der Testfassung): Entwurf des Zwillings alc7000_namen_fw (Stand 2026-12-31). Kein Ableger unter
+# anderem Markennamen in unseren Unterlagen gefunden. Die führenden zwei Ziffern der alten Nummern (11-, 13-) wechseln je
+# Heft und gehören nicht zur eigentlichen Nummer. Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4 (after the test build): twin's draft; no rebranded version found in our documents. Not part of the checksum.
+[[vertriebsnamen]]
+name = "Akku-Lade-Center ALC 7000 Expert, Fertiggerät ohne RS-232"
+hersteller = "ELV"
+bestellnr = "422-51"
+quelle = "ELVjournal 1/2001 PDF-S. 91; 3/2001 PDF-S. 89"
+
+[[vertriebsnamen]]
+name = "Akku-Lade-Center ALC 7000 Expert, Fertiggerät mit RS-232 und Software"
+hersteller = "ELV"
+bestellnr = "422-52"
+quelle = "ELVjournal 1/2001 PDF-S. 91; 3/2001 PDF-S. 89"
+
+[[vertriebsnamen]]
+name = "Akku-Lade-Center ALC 7000 Expert, Komplettbausatz mit RS-232 und Software"
+hersteller = "ELV"
+bestellnr = "386-21 / 038621"
+quelle = "ELVjournal 3/2001 PDF-S. 89; ELV-Shopseite, Stand 2023-03-31"
+
+[[vertriebsnamen]]
+name = "ELV Akku-Lade-Center ALC 7000 Expert, SMD vorbestückt, Komplettbausatz"
+hersteller = "ELV"
+bestellnr = "443-95 / 044395"
+quelle = "ELV-Shopseite, Stand 2023-03-29"
+
+# Die Ausführung 422-51 wurde OHNE RS-232-Schnittstelle verkauft: dafür gibt es eine eigene Gerätebeschreibung ohne
+# Protokoll (Handeingabe, Ladelotse „am Gerät einstellen“), wählbar bei den eigenen Geräten.
+# version 422-51 was sold WITHOUT an RS-232 port: it gets its own description without a protocol (manual entry).
+[[ausfuehrungen]]
+name = "Fertiggerät ohne RS-232"
+name_en = "Ready-built unit without RS-232"
+bestellnr = "422-51"
+anbindung = "keine"
+hinweis = "Diese Ausführung hat keine RS-232-Schnittstelle: nur Handeingabe – Programm und Ströme am Gerät einstellen, das Ergebnis von Hand eintragen."
+hinweis_en = "This version has no RS-232 port: manual entry only – set program and currents on the device, enter the result by hand."
+
+[[ausfuehrungen]]
+name = "Fertiggerät mit RS-232 und Software"
+name_en = "Ready-built unit with RS-232 and software"
+bestellnr = "422-52"
+anbindung = "steuern"
+
+[[ausfuehrungen]]
+name = "Komplettbausatz mit RS-232 und Software"
+name_en = "Complete kit with RS-232 and software"
+bestellnr = "386-21 / 038621"
+anbindung = "steuern"
+
+[[ausfuehrungen]]
+name = "Komplettbausatz, SMD vorbestückt"
+name_en = "Complete kit, SMD parts pre-fitted"
+bestellnr = "443-95 / 044395"
+# Mac-App 0.9.4 (Runde 2, Zwilling Nr. 238): mit RS-232 – Titel der ELV-Shopseite „inkl. RS-232-Schnittstelle/
+# Software“. Von den vier bekannten Ausführungen ist nur 422-51 ohne. / with RS-232 per the ELV shop page title.
+anbindung = "steuern"
+
+# ---------------------------------------------------------------------------------- Frontplatte und Anzeige
+# Mac-App 0.9.4 (nach der Testfassung): Entwurf des Zwillings alc7000_frontplatte (Stand 2026-12-31, Format Nr. 169).
+# Maße in mm aus dem Produktfoto, auf 272 mm Gehäusebreite bezogen; Genauigkeit einige mm. Lage der Marken aus der
+# Segmenttest-Abbildung der Anleitung S. 7, über „Kanal“, „mAh“ und „NC/NiMH“ auf das Foto umgerechnet. Einheit IMMER
+# mitlesen: Fotos echter Geräte zeigen A und Ah, die Abbildungen der Anleitung mA und mAh. Beide Pfeile = Entladen/Laden;
+# Kreispfeile allein = Zyklus, zusammen mit „Auffrischen“ = Auffrischen. „Defekt“ wird in der Anleitung nicht erklärt;
+# ohne belegte Bedeutung weggelassen: „Tief-“, „Auto“, „R A M“, „Temp.“, „− +“. Ein Blei-Zeichen ist in der Abbildung
+# nicht zu erkennen: fehlt „NC/NiMH“, nicht einfach Blei annehmen. Nicht Teil der Treiber-Prüfsumme.
+# 0.9.4 (after the test build): twin's draft of the front panel and display fields; dimensions in mm from the product
+# photo (accuracy a few mm), marks from the segment test picture of the manual p. 7. Always read the unit (real devices
+# show A and Ah, the manual mA and mAh). Not part of the driver checksum.
+[frontplatte]
+quelle = "eigene Nachzeichnung nach Fotos; Gehäusemaße: Bedienungsanleitung ALC 7000 Expert V 1.4 2009-10 S. 16"
+lizenz = "CC0"
+gehaeuse = { breite = 272, hoehe = 92 }
+display = { pos = [58.7, 26.2, 51.7, 30.5] }
+tasten = [
+  { kennung = "eingabe", aufdruck = "Eingabe", form = "kreis", pos = [38.1, 25.5, 8.0, 8.0] },
+  { kennung = "funktion", aufdruck = "Funktion", form = "kreis", pos = [38.1, 37.5, 8.0, 8.0] },
+  { kennung = "kanal", aufdruck = "Kanal", form = "kreis", pos = [38.1, 49.8, 8.0, 8.0] },
+  { kennung = "netz", aufdruck = "Ein/Aus-Zeichen", form = "kreis", pos = [22.2, 61.7, 8.0, 8.0] },
+  { kennung = "pfeil_hoch", aufdruck = "↑", form = "kreis", pos = [123.4, 25.5, 8.0, 8.0] },
+  { kennung = "pfeil_runter", aufdruck = "↓", form = "kreis", pos = [123.4, 37.5, 8.0, 8.0] },
+  { kennung = "pfeil_links", aufdruck = "←", form = "kreis", pos = [123.4, 49.8, 8.0, 8.0] },
+  { kennung = "start_stopp", aufdruck = "Start Stop", form = "kreis", pos = [123.4, 61.7, 8.0, 8.0] },
+]
+leuchten = [
+  { kennung = "kanal_1", aufdruck = "Kanal 1", farbe = "gruen", form = "kreis", pos = [160.5, 39.1, 3.3, 3.3] },
+  { kennung = "kanal_2", aufdruck = "Kanal 2", farbe = "gruen", form = "kreis", pos = [187.4, 39.1, 3.3, 3.3] },
+  { kennung = "kanal_3", aufdruck = "Kanal 3", farbe = "gruen", form = "kreis", pos = [214.6, 39.1, 3.3, 3.3] },
+  { kennung = "kanal_4", aufdruck = "Kanal 4", farbe = "gruen", form = "kreis", pos = [242.1, 39.1, 3.3, 3.3] },
+]
+buchsen = [
+  { kennung = "kanal_1_plus", kanal = 1, pol = "plus", farbe = "rot", form = "kreis", pos = [156.6, 45.8, 10.6, 10.6] },
+  { kennung = "kanal_1_minus", kanal = 1, pol = "minus", farbe = "schwarz", form = "kreis", pos = [156.6, 59.7, 10.6, 10.6] },
+  { kennung = "kanal_2_plus", kanal = 2, pol = "plus", farbe = "rot", form = "kreis", pos = [183.4, 45.8, 10.6, 10.6] },
+  { kennung = "kanal_2_minus", kanal = 2, pol = "minus", farbe = "schwarz", form = "kreis", pos = [183.4, 59.7, 10.6, 10.6] },
+  { kennung = "kanal_3_plus", kanal = 3, pol = "plus", farbe = "rot", form = "kreis", pos = [211.0, 45.8, 10.6, 10.6] },
+  { kennung = "kanal_3_minus", kanal = 3, pol = "minus", farbe = "schwarz", form = "kreis", pos = [211.0, 59.7, 10.6, 10.6] },
+  { kennung = "kanal_4_plus", kanal = 4, pol = "plus", farbe = "rot", form = "kreis", pos = [238.2, 45.8, 10.6, 10.6] },
+  { kennung = "kanal_4_minus", kanal = 4, pol = "minus", farbe = "schwarz", form = "kreis", pos = [238.2, 59.7, 10.6, 10.6] },
+]
+
+[anzeige]
+art = "segment"
+blasse_segmente = false
+quelle = "Bedienungsanleitung ALC 7000 Expert V 1.4 2009-10 S. 7; Fotos, entzerrt; Displaybeschreibung 2026-12-29"
+felder = [
+  { kennung = "spannung", bedeutung = "spannung", schrift = "7segment", stellen = 4, einheiten = ["V"], pos = [0.582, 0.11, 0.275, 0.203], einheit_pos = [0.883, 0.193, 0.08, 0.126] },
+  { kennung = "strom", bedeutung = "strom", schrift = "7segment", stellen = 4, einheiten = ["mA", "A"], pos = [0.582, 0.434, 0.275, 0.201], einheit_pos = [0.858, 0.521, 0.13, 0.118] },
+  { kennung = "kapazitaet", bedeutung = "kapazitaet", schrift = "7segment", stellen = 4, einheiten = ["mAh", "Ah"], pos = [0.582, 0.754, 0.275, 0.198], einheit_pos = [0.855, 0.831, 0.133, 0.121] },
+  { kennung = "kanal", bedeutung = "kanal", schrift = "7segment", stellen = 2, pos = [0.031, 0.115, 0.11, 0.198] },
+]
+marken = [
+  { kennung = "m_auffrischen", aufdruck = "Auffrischen", bedeutung = "programm", wert = "auffrischen", pos = [0.31, 0.045, 0.25, 0.092] },
+  { kennung = "m_entladen", aufdruck = "Entladen", bedeutung = "programm", wert = "entladen", pos = [0.378, 0.154, 0.182, 0.094] },
+  { kennung = "m_voll", aufdruck = "Voll", bedeutung = "zustand", wert = "voll", pos = [0.193, 0.427, 0.105, 0.085] },
+  { kennung = "m_test", aufdruck = "TEST", bedeutung = "programm", wert = "test", pos = [0.218, 0.512, 0.056, 0.305] },
+  { kennung = "m_kreis", aufdruck = "Kreispfeile", bedeutung = "programm", wert = "zyklisch", pos = [0.017, 0.398, 0.116, 0.397] },
+  { kennung = "m_pfeil_entladen", aufdruck = "Pfeil aus dem Akku", bedeutung = "richtung", wert = "entladen", pos = [0.277, 0.502, 0.154, 0.121] },
+  { kennung = "m_pfeil_laden", aufdruck = "Pfeil in den Akku", bedeutung = "richtung", wert = "laden", pos = [0.277, 0.618, 0.154, 0.116] },
+  { kennung = "m_ncnimh", aufdruck = "NC/NiMH", bedeutung = "akkutyp", wert = "nicd_nimh", pos = [0.378, 0.858, 0.182, 0.089] },
+  { kennung = "m_defekt", aufdruck = "Defekt", bedeutung = "zustand", wert = "defekt", pos = [0.378, 0.265, 0.182, 0.094] },
+]
