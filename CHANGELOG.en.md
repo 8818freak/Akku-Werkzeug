@@ -26,7 +26,9 @@
   checksums of the 14 drivers are unchanged.
 - **Charging pilot for devices without control** (“Device without control …”, `/api/v1/hand/lotse`): “Set on the
   device: …” with currents within the device limits and the expected duration; “Process started on the device” notes
-  the process, optionally with a reminder at the expected end; “Enter result” opens the manual entry pre-filled.
+  the process, optionally with a reminder at the expected end; “Enter result” opens the manual entry pre-filled. The
+  suggestion clearly states “Not monitored: the device protects itself, the program does not.” and advises preparing
+  all settings before inserting the battery, because some devices start by themselves shortly after insertion.
 - **Functions and front panel in the driver format** (data only): `[[funktionen]]` describes every device function
   (programs and measuring functions such as Ri, voltage, temperature, load test) with device name, parameters
   (range/step/values), chemistries, slots, end value and operating steps (key, count, display); unknown keys can only be

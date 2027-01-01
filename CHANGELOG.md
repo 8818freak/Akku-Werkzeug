@@ -26,7 +26,9 @@
   Treiber-Prüfsumme; die Prüfsummen der 14 Treiber sind unverändert.
 - **Ladelotse für Geräte ohne Steuerung** („Gerät ohne Steuerung …“, `/api/v1/hand/lotse`): „Am Gerät einstellen: …“
   mit Strömen innerhalb der Gerätegrenzen und voraussichtlicher Dauer; „Vorgang am Gerät gestartet“ merkt den Vorgang
-  vor, auf Wunsch mit Erinnerung zum erwarteten Ende; „Ergebnis eintragen“ öffnet die Handeingabe vorbelegt.
+  vor, auf Wunsch mit Erinnerung zum erwarteten Ende; „Ergebnis eintragen“ öffnet die Handeingabe vorbelegt. Der
+  Vorschlag sagt deutlich „Nicht überwacht: Das Gerät schützt selbst, das Programm nicht.“ und rät, alle Einstellungen
+  vor dem Einlegen vorzubereiten, weil manche Geräte kurz nach dem Einlegen von selbst starten.
 - **Funktionen und Frontplatte im Treiberformat** (nur Daten): `[[funktionen]]` beschreibt jede Gerätefunktion
   (Programme und Meßfunktionen wie Ri, Spannung, Temperatur, Lasttest) mit Gerätename, Parametern (Bereich/Raster/
   Werte), Chemien, Schächten, Endwert und Bedienschritten (Taste, Anzahl, Anzeige); unbekannte Schlüssel sind nur von
